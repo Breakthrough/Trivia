@@ -1,0 +1,125 @@
+/* Game introductions. The phone already reserves a square for the artwork.
+   Rapid Fire has a question count next to it. Hogwash goes straight to its title. */
+.room[data-mode="rapid-fire"] .intro,
+.controller[data-phase="intro"] .centered:has(> .avatar-art + .eyebrow) {
+  --show-badge: url("../img/emblems/rapid-fire.svg");
+  --show-light: #ff942f50;
+}
+.room[data-mode="bluff"] .intro,
+.controller[data-phase="intro"] .centered:has(> .avatar-art + h1) {
+  --show-badge: url("../img/emblems/hogwash.svg");
+  --show-light: #c975ff60;
+}
+
+.room .intro-title { position: relative; }
+.room .intro-title::after {
+  content: "";
+  position: absolute;
+  inset: -0.12em auto auto calc(100% + 0.32em);
+  width: 1.35em;
+  height: 1.35em;
+  background: var(--show-badge) center / contain no-repeat;
+  filter: drop-shadow(0 0 0.2em var(--show-light));
+  pointer-events: none;
+}
+
+/* Keep the original phone avatar on browsers without :has(). */
+@supports selector(:has(*)) {
+  .controller[data-phase="intro"] .centered > .avatar-art {
+    background: var(--show-badge) center / contain no-repeat;
+    filter: drop-shadow(0 0 1.25rem var(--show-light));
+  }
+  .controller[data-phase="intro"] .centered > .avatar-art > * { visibility: hidden; }
+}
+
+.room .intro-title,
+.controller[data-phase="intro"][data-paused="false"] .centered h1 {
+  text-shadow: 0 0 0.65em var(--show-light);
+}
+
+/* The correct answer lights up in place. Keep questions, facts and controls still. */
+.room[data-phase="reveal"] .option.is-right,
+.controller[data-phase="reveal"] .answer.right {
+  box-shadow: inset 0 0 1.2em #5fd38d12, 0 0 1em #5fd38d29;
+}
+.room[data-phase="reveal"] .bluff-solution,
+.controller[data-phase="reveal"][data-paused="false"] .centered h1 {
+  color: var(--good);
+  text-shadow: 0 0 0.8em #5fd38d55;
+}
+
+/* Small clusters of starlight flank the final ranking. */
+.room .final > .eyebrow,
+.controller[data-stage="final"] .lobby > .eyebrow {
+  position: relative;
+  color: var(--accent-strong);
+}
+.room .final > .eyebrow { --spark-size: 1.6em; }
+:is(.room .final, .controller[data-stage="final"] .lobby) > .eyebrow::before,
+:is(.room .final, .controller[data-stage="final"] .lobby) > .eyebrow::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  margin-top: -0.5em;
+  width: 1em;
+  height: 1em;
+  font-size: var(--spark-size, 1em);
+  background: linear-gradient(135deg, #fff8ce, var(--accent));
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  pointer-events: none;
+}
+:is(.room .final, .controller[data-stage="final"] .lobby) > .eyebrow::before { right: calc(100% + 0.65em); }
+:is(.room .final, .controller[data-stage="final"] .lobby) > .eyebrow::after { left: calc(100% + 0.65em); }
+
+.room .winner-art,
+.controller[data-stage="final"] .lobby > .avatar-art {
+  filter: drop-shadow(0 0 1em #ffc14545);
+}
+.room .final-title,
+.controller[data-stage="final"] .lobby h1 {
+  color: var(--accent-strong);
+  text-shadow: 0 0 0.65em #ffc1454d;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .room .intro-title::after,
+  .controller[data-phase="intro"] .centered > .avatar-art {
+    animation: show-badge 660ms var(--ease) both;
+  }
+  .room .intro-title,
+  .controller[data-phase="intro"][data-paused="false"] .centered h1,
+  .room[data-phase="reveal"] .bluff-solution,
+  .controller[data-phase="reveal"][data-paused="false"] .centered h1,
+  .room .final-title,
+  .controller[data-stage="final"] .lobby h1 {
+    animation: show-title 420ms var(--ease) both;
+  }
+  .room[data-phase="reveal"] .option.is-right .option-letter,
+  .controller[data-phase="reveal"] .answer.right .letter {
+    animation: show-badge 440ms var(--ease) both;
+  }
+  :is(.room .final, .controller[data-stage="final"] .lobby) > .eyebrow::before,
+  :is(.room .final, .controller[data-stage="final"] .lobby) > .eyebrow::after {
+    animation: show-twinkle 820ms 100ms var(--ease) both;
+  }
+  :is(.room .final, .controller[data-stage="final"] .lobby) > .eyebrow::after { animation-delay: 260ms; }
+  .room .winner-art,
+  .controller[data-stage="final"] .lobby > .avatar-art {
+    animation: show-badge 620ms 100ms var(--ease) both;
+  }
+}
+
+@keyframes show-title {
+  from { opacity: 0; transform: translateY(0.18em); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes show-badge {
+  from { opacity: 0; transform: rotate(-14deg) scale(0.68); }
+  62% { opacity: 1; transform: rotate(4deg) scale(1.08); }
+  to { transform: none; }
+}
+@keyframes show-twinkle {
+  from { opacity: 0; transform: scale(0.25) rotate(-55deg); }
+  55% { opacity: 1; transform: scale(1.35) rotate(12deg); }
+  to { transform: none; }
+}
