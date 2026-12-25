@@ -103,7 +103,10 @@
  * @property {ShowState | null} show
  * @property {ModeState | null} mode
  * @property {Phase | null} phase  Null when the stage is not "playing".
- * @property {number} phaseCount   The id of the newest phase. It is 0 before the first phase.
+ * @property {number} phaseCount   A number that grows by 1 with each new phase. The id of a new phase
+ *                                 is this number. It also grows by 1 each time the stage or the
+ *                                 position in the show changes without a new phase: when a mode ends,
+ *                                 when "skipMode" removes the next mode, and when the show ends.
  * @property {Object<string, any[]>} queue  The pack items of the modes that come next, by mode id.
  */
 
@@ -136,7 +139,8 @@
  *   also starts a new show after the last mode, and all scores then start at 0.
  * - "intent" is an input from a phone. The engine ignores it when phaseId is not the current phase
  *   id, and when the seat is away or not known. The current phase id is the id of the phase or,
- *   without a phase, the id of the newest phase (GameState.phaseCount). The views give it.
+ *   without a phase, GameState.phaseCount. It is a new number after each change of the phase, of
+ *   the stage and of the position in the show. The views give it.
  *   The kinds that start with "lead:" are for the engine and not for the mode (see LeadKind).
  * - "tick" says that this many milliseconds have passed. The engine ignores it while paused. One
  *   tick ends one phase at most, and time that is left over does not go into the next phase.

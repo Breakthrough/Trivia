@@ -933,6 +933,80 @@ test("between two modes, skipMode removes the mode that comes next", () => {
   assertEqual(state.stage, "final");
 });
 
+test("a second click on skipMode during a mode does not remove the next mode", () => {
+  const state = inInput(3, ["quiz", "trio", "stuck"]);
+  const click = { type: "skipMode", phaseId: currentPhaseId(state) };
+  const result = run(state, MODES, click, click, click);
+  assertEqual(result.state.stage, "between");
+  assertEqual(result.state.show.index, 0);
+  assertEqual(Object.keys(result.state.queue), ["trio", "stuck"]);
+  assertEqual(hostView(result.state, MODES).next.id, "trio");
+  assert(currentPhaseId(result.state) !== click.phaseId, "the end of a mode gives a new phase id");
+});
+
+test("a second tap of the lead on skipMode during a mode does not remove the next mode", () => {
+  const state = inInput(3, ["quiz", "trio", "stuck"]);
+  const tap = lead(state, "s1", LEAD.skipMode);
+  const result = run(state, MODES, tap, tap, tap);
+  assertEqual(result.state.stage, "between");
+  assertEqual(Object.keys(result.state.queue), ["trio", "stuck"]);
+});
+
+test("between two modes, a second click on skipMode does not remove a second mode", () => {
+  const between = playMode(inIntro(3, ["quiz", "trio", "stuck"]), {});
+  const click = { type: "skipMode", phaseId: currentPhaseId(between) };
+  const result = run(between, MODES, click, click);
+  assertEqual(result.state.stage, "between");
+  assertEqual(result.state.show.index, 1);
+  assertEqual(Object.keys(result.state.queue), ["stuck"]);
+  const tap = lead(between, "s1", LEAD.skipMode);
+  assertEqual(run(between, MODES, tap, tap).state.stage, "between");
+});
+
+test("a second click on nextMode does not start the mode after a mode without items", () => {
+  const start = show(["quiz", "trio", "stuck"], { items: { quiz: ITEMS, stuck: ITEMS } });
+  const between = playMode(run(lobby(3), MODES, start).state, {});
+  const click = { type: "nextMode", phaseId: currentPhaseId(between) };
+  const result = run(between, MODES, click, click);
+  // The mode "trio" has no items, so it ends immediately. The second click must not start "stuck".
+  assertEqual(result.state.stage, "between");
+  assertEqual(result.state.show.index, 1);
+  assertEqual(result.state.mode, null);
+});
+
+test("the engine ignores a skipMode of the lead that comes after the mode ended", () => {
+  let state = playQuestion(playQuestion(inInput(3, ["quiz", "trio"]), {}), {});
+  state = run(state, MODES, { type: "tick", ms: 10000 }).state;
+  state = run(state, MODES, { type: "tick", ms: 3000 }, { type: "narrationDone", phaseId: state.phase.id }).state;
+  assertEqual(state.phase.name, "scores");
+  // The lead taps during the last "scores" phase. The tap comes after the end of the mode.
+  const late = lead(state, "s1", LEAD.skipMode);
+  const between = run(state, MODES, { type: "tick", ms: 4000 }).state;
+  assertEqual(between.stage, "between");
+  const result = run(between, MODES, late);
+  assert(result.state === between, "the late tap must not remove the next mode");
+  assertEqual(result.effects, []);
+});
+
+test("the current phase id changes each time the stage or the position in the show changes", () => {
+  let state = lobby(3);
+  const ids = [currentPhaseId(state)];
+  state = run(state, MODES, show(["quiz", "trio", "stuck"])).state;
+  ids.push(currentPhaseId(state));
+  // The mode ends, the next mode is removed, and the show ends.
+  for (const type of ["skipMode", "skipMode", "endShow"]) {
+    state = run(state, MODES, { type }).state;
+    ids.push(currentPhaseId(state));
+  }
+  assertEqual(state.stage, "final");
+  assertEqual(ids, [0, 1, 2, 3, 4]);
+  assertEqual(hostView(state, MODES).phaseId, 4);
+  assertEqual(seatView(state, MODES, "s1").phaseId, 4);
+  // The last "skipMode" between two modes ends the show.
+  const last = run(playMode(inIntro(3, ["quiz", "trio"]), {}), MODES, { type: "skipMode" });
+  assertEqual(last.state.stage, "final");
+});
+
 test("after the last mode, the stage is final and the announcer gives the winner", () => {
   let state = inInput(3, ["quiz"]);
   state = playQuestion(state, { s2: 1 });

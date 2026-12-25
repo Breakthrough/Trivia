@@ -431,7 +431,18 @@ function finishMode(state, effects) {
   if (!show || show.index >= show.modes.length - 1) return toFinal(state, effects);
   effects.push({ type: "sfx", name: "modeEnd" });
   effects.push({ type: "say", role: "announcer", lines: [SHOW_LINES.between], phaseId: null });
-  return { ...state, stage: "between", mode: null, phase: null };
+  return { ...withoutPhase(state), stage: "between" };
+}
+
+/**
+ * Gives the state with no mode, no phase and a new current phase id. The engine uses it each time
+ * the stage or the position in the show changes without a new phase. An event that carries the old
+ * id then does nothing, for example a second click on "Skip mode".
+ * @param {GameState} state
+ * @returns {GameState}
+ */
+function withoutPhase(state) {
+  return { ...state, mode: null, phase: null, phaseCount: state.phaseCount + 1 };
 }
 
 /**
@@ -448,7 +459,7 @@ function toFinal(state, effects) {
   if (winners.length > 1) lines.push(SHOW_LINES.tie);
   effects.push({ type: "sfx", name: "final" });
   effects.push({ type: "say", role: "announcer", lines, phaseId: null });
-  return { ...state, stage: "final", mode: null, phase: null, paused: false, queue: {} };
+  return { ...withoutPhase(state), stage: "final", paused: false, queue: {} };
 }
 
 /**
@@ -498,7 +509,7 @@ function skipMode(state, modes, effects) {
   const queue = { ...state.queue };
   delete queue[state.show.modes[index]];
   const next = { ...state, show: { ...state.show, index }, queue };
-  return index >= state.show.modes.length - 1 ? toFinal(next, effects) : next;
+  return index >= state.show.modes.length - 1 ? toFinal(next, effects) : withoutPhase(next);
 }
 
 /**
@@ -615,7 +626,8 @@ function givePoints(seats, points, weight) {
 // ---------------------------------------------------------------------------------------------
 
 /**
- * Gives the current phase id: the id of the phase or, without a phase, the id of the newest phase.
+ * Gives the current phase id: the id of the phase or, without a phase, the phase count of the state.
+ * The id changes with each new phase, and each time the stage or the position in the show changes.
  * A phone sends this id with each intent.
  * @param {GameState} state
  * @returns {number}
