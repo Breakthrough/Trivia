@@ -137,8 +137,9 @@ export function reduce(state, event, modes) {
 function handle(state, event, modes, effects) {
   if (event && GUARDED_EVENTS.has(event.type)) {
     // A second click on a button of the host screen comes with the id of the phase that has ended.
-    const phaseId = /** @type {{ phaseId?: number }} */ (event).phaseId;
-    if (phaseId !== undefined && phaseId !== currentPhaseId(state)) return null;
+    // An event without the id, or with the id null, has no such check.
+    const phaseId = /** @type {{ phaseId?: number | null }} */ (event).phaseId;
+    if (phaseId !== undefined && phaseId !== null && phaseId !== currentPhaseId(state)) return null;
   }
   switch (event && event.type) {
     case "seatJoined":
@@ -614,7 +615,12 @@ function callMode(state, modes, event, effects) {
   if (!module) return finishMode(state, effects);
   const source = randomSource(state.seed);
   const step = module.step(mode.data, event, makeContext(state, source.random));
-  return applyStep(state, source.seed(), step, effects, event.type === "phaseEnd");
+  const next = applyStep(state, source.seed(), step, effects, event.type === "phaseEnd");
+  // When the mode made the timer of the phase shorter, the phase can be at its end: a mode ends a
+  // phase at once with the time 0. A paused game waits for the first tick after the pause.
+  const old = state.phase;
+  const cut = old !== null && next.phase !== null && next.phase.id === old.id && next.phase.remainingMs !== old.remainingMs;
+  return cut && !next.paused ? endPhaseIfDue(next, modes, effects) : next;
 }
 
 /**
@@ -633,7 +639,10 @@ function applyStep(state, seed, step, effects, mustAdvance) {
   const data = result.data === undefined ? mode.data : result.data;
   const starts = Boolean(result.phase);
   const ends = Boolean(result.done) || (mustAdvance && !starts);
-  const cuts = typeof result.endPhaseInMs === "number" && state.phase !== null && !starts && !ends;
+  // The mode can make the timer shorter, not longer. A value that is not a time does nothing.
+  const cutMs = timeOrNull(result.endPhaseInMs);
+  const timer = state.phase ? state.phase.remainingMs : null;
+  const cuts = cutMs !== null && state.phase !== null && !starts && !ends && (timer === null || cutMs < timer);
   const hasPoints = Boolean(result.points) && Object.keys(/** @type {object} */ (result.points)).length > 0;
   const hasEffects = Array.isArray(result.effects) && result.effects.length > 0;
   if (data === mode.data && seed === state.seed && !starts && !ends && !cuts && !hasPoints && !hasEffects) return state;
@@ -645,11 +654,7 @@ function applyStep(state, seed, step, effects, mustAdvance) {
   if (hasEffects) effects.push(.../** @type {Effect[]} */ (result.effects));
   if (ends) return finishMode(next, effects);
   if (starts) return startPhase(next, /** @type {PhaseSpec} */ (result.phase), effects);
-  if (cuts) {
-    const phase = /** @type {Phase} */ (next.phase);
-    const left = Math.max(0, /** @type {number} */ (result.endPhaseInMs));
-    next = { ...next, phase: { ...phase, remainingMs: phase.remainingMs === null ? left : Math.min(phase.remainingMs, left) } };
-  }
+  if (cuts) next = { ...next, phase: { .../** @type {Phase} */ (next.phase), remainingMs: cutMs } };
   return next;
 }
 
@@ -828,15 +833,17 @@ function resume(state, modes, effects) {
   if (!state.paused) return null;
   /** @type {GameState} */
   let next = { ...state, paused: false };
-  if (next.stage !== "playing" || !next.mode || !next.phase) return next;
-  const phaseId = next.phase.id;
-  // The mode did not hear about seats that changed during the pause.
+  const old = next.phase;
+  if (next.stage !== "playing" || !next.mode || !old) return next;
+  // The pause stopped the clip. The wait for the clip starts again with its full time.
+  const waits = isNarrationPending(old);
+  if (waits) next = { ...next, phase: { ...old, remainingMs: old.totalMs } };
+  // The mode did not hear about seats that changed during the pause. The mode can now make the
+  // timer shorter or start a new phase, so this call comes after the new start of the wait.
   next = callMode(next, modes, { type: "seatsChanged" }, effects);
-  const phase = next.phase;
-  if (next.stage === "playing" && phase && phase.id === phaseId && isNarrationPending(phase)) {
-    // The pause stopped the clip. The clip starts again, and the wait for it starts again.
-    if (phase.say) effects.push({ type: "say", role: phase.say.role, lines: phase.say.lines.slice(), phaseId });
-    next = { ...next, phase: { ...phase, remainingMs: phase.totalMs } };
+  // The clip starts again when the game is in the same phase.
+  if (waits && old.say && next.phase !== null && next.phase.id === old.id) {
+    effects.push({ type: "say", role: old.say.role, lines: old.say.lines.slice(), phaseId: old.id });
   }
   return next;
 }

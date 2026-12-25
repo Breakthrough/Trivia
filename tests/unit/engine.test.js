@@ -710,6 +710,67 @@ test("a mode that starts no phase after the end of a phase ends", () => {
   assertEqual(state.stage, "between");
 });
 
+/**
+ * A mode for the tests of the timer. Its "input" phase has a timer of 5 seconds, and the item gives
+ * its least time. An intent makes the timer end in the time that is the value of the intent. Then the
+ * "clip" phase waits for a clip. When the seats change in the "clip" phase, the mode makes the wait
+ * end in 2 seconds.
+ */
+const timing = {
+  ...quiz,
+  id: "timing",
+  start: (ctx) => ({ data: { log: [] }, phase: { name: "input", timerMs: 5000, minMs: ctx.items[0].minMs } }),
+  step(data, event, ctx) {
+    if (event.type === "intent") return { data, endPhaseInMs: event.value };
+    if (event.type === "seatsChanged") return ctx.phase.name === "clip" ? { data, endPhaseInMs: 2000 } : { data };
+    if (event.type !== "phaseEnd" || ctx.phase.name !== "input") return { data, done: true };
+    return { data: { log: [...data.log, event.reason] }, phase: { name: "clip", say: { role: "narrator", lines: ["timing/clip"] } } };
+  },
+  currentItem: () => null,
+  hostView: (data) => data,
+  seatView: (data) => data,
+};
+
+/** Starts the mode "timing" and gives the state in its "input" phase. */
+function inTiming(minMs = 0) {
+  return run(lobby(2), [timing], show(["timing"], { items: { timing: [{ id: "x", tone: "family", minMs }] } })).state;
+}
+
+test("a timer value of a mode that is not a time does not change the timer", () => {
+  const state = inTiming();
+  for (const value of [NaN, -1, Infinity, -Infinity, "0", null, undefined, {}, [0], true]) {
+    const next = run(state, [timing], answer(state, "s1", value)).state;
+    assertEqual(next.phase.remainingMs, 5000, String(value));
+    assertEqual(run(next, [timing], { type: "tick", ms: 5000 }).state.phase.name, "clip", String(value));
+  }
+  assertEqual(run(state, [timing], answer(state, "s1", 1500)).state.phase.remainingMs, 1500);
+  assertEqual(run(state, [timing], answer(state, "s1", 9000)).state.phase.remainingMs, 5000);
+});
+
+test("a mode ends the phase at once with the timer value 0", () => {
+  const state = inTiming();
+  const result = run(state, [timing], answer(state, "s1", 0));
+  assertEqual(result.state.phase.name, "clip");
+  assertEqual(result.state.mode.data.log, ["timer"]);
+  assertEqual(ofType(result.effects, "say"), [{ type: "say", role: "narrator", lines: ["timing/clip"], phaseId: result.state.phase.id }]);
+});
+
+test("the timer value 0 does not end a phase before its least time", () => {
+  let state = inTiming(3000);
+  state = run(state, [timing], { type: "tick", ms: 1000 }, answer(state, "s1", 0)).state;
+  assertEqual([state.phase.name, state.phase.remainingMs], ["input", 0]);
+  state = run(state, [timing], { type: "tick", ms: 1999 }).state;
+  assertEqual(state.phase.name, "input");
+  state = run(state, [timing], { type: "tick", ms: 1 }).state;
+  assertEqual(state.phase.name, "clip");
+});
+
+test("the timer value 0 ends a phase at once when its least time has passed", () => {
+  let state = inTiming(3000);
+  state = run(state, [timing], { type: "tick", ms: 3000 }, answer(state, "s1", 0)).state;
+  assertEqual(state.phase.name, "clip");
+});
+
 // Pause and resume ----------------------------------------------------------------------------
 
 test("pause stops the timer and the voice", () => {
@@ -760,6 +821,32 @@ test("resume does not start a clip again that has ended", () => {
   const result = run(state, MODES, { type: "resume" });
   assertEqual(ofType(result.effects, "say"), []);
   assertEqual(result.state.phase.name, "reveal");
+});
+
+test("resume keeps a timer that the mode makes shorter after the pause", () => {
+  let state = inTiming();
+  state = run(state, [timing], { type: "tick", ms: 5000 }, { type: "tick", ms: 20000 }).state;
+  assertEqual([state.phase.name, state.phase.remainingMs], ["clip", NARRATION_CAP_MS - 20000]);
+  state = run(state, [timing], { type: "pause" }, { type: "seatStatus", seatId: "s2", connected: false }).state;
+  const result = run(state, [timing], { type: "resume" });
+  // The wait for the clip starts again with 30 seconds. Then the mode makes it 2 seconds.
+  assertEqual(result.state.phase.remainingMs, 2000);
+  assertEqual(ofType(result.effects, "say"), [{ type: "say", role: "narrator", lines: ["timing/clip"], phaseId: state.phase.id }]);
+  assertEqual(run(result.state, [timing], { type: "tick", ms: 2000 }).state.stage, "final");
+});
+
+test("a host event with the phase id null has no check of the id", () => {
+  const state = inInput();
+  assertEqual(run(state, MODES, { type: "pause", phaseId: null }).state.paused, true);
+  assertEqual(run(state, MODES, { type: "skipQuestion", phaseId: null }).state.mode.data.index, 1);
+  assertEqual(run(state, MODES, { type: "skipMode", phaseId: null }).state.stage, "final");
+  assertEqual(run(state, MODES, { type: "flagItem", phaseId: null }).effects.length, 1);
+  const paused = run(state, MODES, { type: "pause" }).state;
+  assertEqual(run(paused, MODES, { type: "resume", phaseId: null }).state.paused, false);
+  const between = playMode(inIntro(3, ["quiz", "trio"]), {});
+  assertEqual(run(between, MODES, { type: "nextMode", phaseId: null }).state.stage, "playing");
+  // A phone must send the id. An intent with the id null is not accepted.
+  assert(run(state, MODES, { type: "intent", seatId: "s1", phaseId: null, kind: "answer", value: 1 }).state === state);
 });
 
 test("the mode hears after the pause about seats that changed during the pause", () => {

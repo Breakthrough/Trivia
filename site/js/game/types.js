@@ -121,15 +121,15 @@
  *   | { type: "setTone", tone: Tone }
  *   | { type: "startShow", modes: string[], length: Length, lastIsFull: boolean,
  *       items: Object<string, any[]> }
- *   | { type: "nextMode", phaseId?: number }
+ *   | { type: "nextMode", phaseId?: number | null }
  *   | { type: "intent", seatId: string, phaseId: number, kind: string, value?: any }
  *   | { type: "tick", ms: number }
  *   | { type: "narrationDone", phaseId: number, played?: boolean }
- *   | { type: "pause", phaseId?: number }
- *   | { type: "resume", phaseId?: number }
- *   | { type: "skipQuestion", phaseId?: number }
- *   | { type: "skipMode", phaseId?: number }
- *   | { type: "flagItem", phaseId?: number }
+ *   | { type: "pause", phaseId?: number | null }
+ *   | { type: "resume", phaseId?: number | null }
+ *   | { type: "skipQuestion", phaseId?: number | null }
+ *   | { type: "skipMode", phaseId?: number | null }
+ *   | { type: "flagItem", phaseId?: number | null }
  *   | { type: "removeAnswer", answerId: string }
  *   | { type: "endShow" }} GameEvent
  * All that can happen to a game. The engine ignores an event that is not possible in the current
@@ -159,7 +159,8 @@
  * - "flagItem" records the current pack item for a later review, without a skip.
  * - "pause", "resume", "skipQuestion", "skipMode", "nextMode" and "flagItem" can carry the
  *   current phase id. The engine then ignores the event when the id is not current, so a second
- *   click on a button does not skip a second question. Without the id, the engine does the event.
+ *   click on a button does not skip a second question. Without the id, and with the id null, the
+ *   engine does the event.
  */
 
 /**
@@ -228,6 +229,9 @@
  * @property {PhaseSpec} [phase]               Start this new phase. Without it, the phase stays.
  * @property {number} [endPhaseInMs]           Make the timer of the current phase end in this time,
  *                                             if that is sooner. Use it when all seats have answered.
+ *                                             With 0, the phase ends at once, but not before its
+ *                                             least time. A value that is not a number of 0 or more
+ *                                             does nothing.
  * @property {Object<string, number>} [points] Points to add for each seat id, before the weight of the
  *                                             mode. A value can be negative.
  * @property {Effect[]} [effects]              Effects for the host page. A "say" effect here has the
