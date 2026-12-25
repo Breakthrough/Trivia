@@ -1,12 +1,20 @@
 // Tests of the content packs: the checks of a pack file and the selection of the items of a show.
 import { assert, assertEqual, assertThrows, test } from "../harness.js";
 import { join, run } from "../helpers.js";
-import { PackError, isItemForTone, isTriviaItem, loadShowItems, packUrl, readPack, selectItems } from "../../site/js/game/content.js";
+import { PackError, isBluffItem, isItemForTone, isTriviaItem, loadShowItems, packUrl, readPack, selectItems } from "../../site/js/game/content.js";
 import { createGame } from "../../site/js/game/engine.js";
 import { modes } from "../../site/js/game/modes/index.js";
 import { randomSource } from "../../site/js/game/random.js";
 
 const FIXTURE = new URL("../fixtures/trivia.json", import.meta.url).href;
+
+test("bluff packs need a blank, a truth, aliases and at least four house lies", () => {
+  const valid = { id: "b1", tone: "family", prompt: "A ____", truth: "bike", aliases: [], lies: ["car", "truck", "bus", "train"] };
+  assert(isBluffItem(valid));
+  assert(!isBluffItem({ ...valid, prompt: "No blank" }));
+  assert(!isBluffItem({ ...valid, lies: ["one", "two", "three"] }));
+  assertEqual(readPack("bluff", [{ ...valid, id: "bad", truth: "" }, valid]), [valid]);
+});
 
 /** Gets the data of the fixture pack. */
 async function fixtureData() {

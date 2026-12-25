@@ -5,6 +5,7 @@ import { formatChange, formatPoints, optionLetter, ordinal, plural, wedgeLabel }
 import { Icon } from "../ui/icons.js";
 import { html, useEffect, useState } from "../ui/lib.js";
 import { ArmButton, RatingBadge, TimerBar } from "../ui/parts.js";
+import { Bluff } from "./bluff.js";
 
 /** @typedef {import("../net/session-types.js").PlayerSession} PlayerSession */
 /** @typedef {import("../game/types.js").SeatView} SeatView */
@@ -164,6 +165,8 @@ export function Controller({ game, session, away, exit }) {
       </section>`;
   } else if (game.stage === "playing" && game.mode?.id === "rapid-fire") {
     body = html`<${Playing} key=${game.phaseId} game=${game} send=${send} away=${away} />`;
+  } else if (game.stage === "playing" && game.mode?.id === "bluff") {
+    body = html`<${Bluff} key=${game.phaseId} game=${game} send=${send} away=${away} />`;
   } else if (game.stage === "lobby" || game.stage === "final") {
     body = html`<${Lobby} game=${game} send=${send} away=${away} />`;
   } else {

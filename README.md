@@ -128,6 +128,10 @@ uv run --python 3.13 --with playwright python scripts/e2e/links_smoke.py --built
 The test prints the times that it measured. The exit code is 1 when a scenario fails. Add
 `--only both,reload` to run some scenarios, and `--verbose` to see the log of each page.
 
+Run `uv run scripts/e2e/ui_smoke.py --built` after the build to play through the host and phone
+screens with local bots. Add `--out FOLDER` to save the screenshots outside the repository.
+Run `uv run scripts/e2e/bluff_ui.py --built` to test the bluff screens with ten players.
+
 Text with accents or symbols must use escapes, for example `\u00e9` in JSON and JavaScript, and
 `&eacute;` in HTML.
 

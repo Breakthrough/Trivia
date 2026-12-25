@@ -11,6 +11,7 @@
 //   seed=N       The seed of the game and of the bots. A run with a seed is the same each time.
 //   speed=N      The clock of the game runs N times faster.
 //   lead=0       Phone page: the player of this page is not the lead.
+//   mode=bluff   Phone page: play the bluff round instead of Rapid Fire.
 //   sim=X        Act out a state. Host page: "second-tab". Phone page: "noroom", "full",
 //                "locked", "version", "name" or "avatar".
 //
@@ -159,10 +160,28 @@ function createCore(options) {
     }
   }
 
-  /** Lets each bot answer and spin at its time. The bots know only the mode "Rapid Fire". */
+  /** The bluff bots use only what the phone can see. */
+  function bluffBots(phase) {
+    if (phase.name !== "write" && phase.name !== "pick") return;
+    for (const [index, seat] of state.seats.entries()) {
+      const bot = bots.get(seat.id);
+      if (!bot || !seat.connected || phase.elapsedMs < options.firstAnswerMs + index * 500) continue;
+      const view = seatView(state, modes, seat.id).mode.view;
+      if (phase.name === "write" && !view.submitted) {
+        intent(seat.id, "write", "A secret plan involving " + (index + 1) + " ducks");
+      } else if (view.canPick && !view.pick && view.options.length) {
+        const answer = view.options[Math.floor(random() * view.options.length)];
+        intent(seat.id, "pick", { id: answer.id, double: random() < 0.3 });
+      }
+    }
+  }
+
+  /** Lets each bot answer and spin at its time. */
   function runBots() {
     const phase = state.phase;
-    if (state.stage !== "playing" || state.paused || !phase || !state.mode || state.mode.id !== "rapid-fire") return;
+    if (state.stage !== "playing" || state.paused || !phase || !state.mode) return;
+    if (state.mode.id === "bluff") return bluffBots(phase);
+    if (state.mode.id !== "rapid-fire") return;
     const data = state.mode.data;
     if (phase.name === "input") {
       for (const seat of state.seats) {
@@ -431,8 +450,9 @@ export function joinRoom(options) {
     }
     if (effect.type === "request" && effect.name === "startShow") {
       const tone = core.state().tone;
-      loadShowItems({ modeIds: ["rapid-fire"], modes, tone, length: "full" }).then(
-        (items) => core.apply({ type: "startShow", modes: ["rapid-fire"], length: "full", lastIsFull: false, items }),
+      const modeIds = [new URLSearchParams(location.search).get("mode") === "bluff" ? "bluff" : "rapid-fire"];
+      loadShowItems({ modeIds, modes, tone, length: "full" }).then(
+        (items) => core.apply({ type: "startShow", modes: modeIds, length: "full", lastIsFull: false, items }),
         (error) => console.warn("The demo could not start the game: " + error.message),
       );
     }

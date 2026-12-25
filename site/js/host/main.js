@@ -58,7 +58,7 @@ const SITE = siteAddress();
 /**
  * All that the page shows.
  * @type {{ view: "start" | "room", busy: boolean, error: string | null, rating: RatingChoice,
- *   saved: { room: string } | null, screen: HostScreen | null, selected: string, starting: boolean,
+ *   saved: { room: string } | null, screen: HostScreen | null, selected: string, length: "short" | "full", starting: boolean,
  *   notice: Notice | null, flagCount: number, reloaded: boolean }}
  */
 const state = {
@@ -70,6 +70,7 @@ const state = {
   saved: null,
   screen: null,
   selected: modes[0].id,
+  length: "full",
   starting: false,
   notice: null,
   flagCount: readFlags().length,
@@ -180,7 +181,9 @@ async function openRoom(kind) {
     }
     attach(next);
     if (!first.resumed) next.dispatch({ type: "setTone", tone: toneOf(state.rating) });
-    set({ view: "room", busy: false, saved: null, reloaded: first.resumed });
+    const show = first.game.show;
+    set({ view: "room", busy: false, saved: null, reloaded: first.resumed,
+      selected: show?.modes[0]?.id || modes[0].id, length: show?.length || "full" });
   } catch (error) {
     const code = error && /** @type {any} */ (error).code;
     set({
@@ -218,17 +221,18 @@ async function startShow() {
   const game = current.screen().game;
   if (!game.actions.start) return;
   const playable = playableModes(/** @type {any} */ ({ seats: game.seats }), modes).map((module) => module.id);
-  const modeId = playable.includes(state.selected) ? state.selected : playable[0];
-  if (!modeId) {
-    showNotice({ kind: "error", text: "The game needs 2 players or more." });
+  const modeId = state.selected;
+  const length = state.length;
+  if (!playable.includes(modeId)) {
+    showNotice({ kind: "error", text: "Wait for more players or choose a different game." });
     return;
   }
   showNotice(null);
   set({ starting: true });
   try {
-    const items = await loadShowItems({ modeIds: [modeId], modes, tone: game.tone, length: "full" });
+    const items = await loadShowItems({ modeIds: [modeId], modes, tone: game.tone, length });
     if (session !== current) return;
-    current.dispatch({ type: "startShow", modes: [modeId], length: "full", lastIsFull: false, items });
+    current.dispatch({ type: "startShow", modes: [modeId], length, lastIsFull: false, items });
   } catch (error) {
     if (session !== current) return;
     const text = error instanceof PackError ? error.message : "The game did not start. Try again.";
@@ -278,6 +282,9 @@ const actions = {
   resume: () => send("resume"),
   skipQuestion: () => send("skipQuestion"),
   flagItem: () => send("flagItem"),
+  removeAnswer: (answerId, phaseId) => {
+    if (session && session.screen().game.phaseId === phaseId) session.dispatch({ type: "removeAnswer", answerId, phaseId });
+  },
   skipMode: () => send("skipMode"),
   nextMode: () => send("nextMode"),
   endShow: () => {
@@ -296,6 +303,7 @@ const actions = {
   closeRoom,
   dismissNotice: () => showNotice(null),
   selectMode: (modeId) => set({ selected: modeId }),
+  selectLength: (length) => set({ length }),
 };
 
 /** The page: the start screen, or the screen of the open room. */
@@ -309,7 +317,7 @@ function App() {
     };
   }, []);
   if (state.view === "room" && state.screen) {
-    return html`<${Room} screen=${state.screen} site=${SITE} selected=${state.selected} starting=${state.starting}
+    return html`<${Room} screen=${state.screen} site=${SITE} selected=${state.selected} length=${state.length} starting=${state.starting}
       reloaded=${state.reloaded} notice=${state.notice} flagCount=${state.flagCount} actions=${actions} />`;
   }
   return html`<${StartScreen} rating=${state.rating} onRating=${(/** @type {RatingChoice} */ rating) => set({ rating })}

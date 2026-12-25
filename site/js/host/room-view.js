@@ -10,6 +10,7 @@ import { Icon } from "../ui/icons.js";
 import { html, useLayoutEffect, useMemo, useRef, useState } from "../ui/lib.js";
 import { ArmButton, FitText, RatingBadge } from "../ui/parts.js";
 import { Board } from "./board.js";
+import { BluffBody, BluffReview, bluffMarks } from "./bluff-view.js";
 import { makeQrCode, qrPath } from "./qr.js";
 import { RapidFireBody, rapidFireMarks, rapidFireNotes, rapidFireProgress } from "./rapid-fire-view.js";
 
@@ -34,6 +35,8 @@ import { RapidFireBody, rapidFireMarks, rapidFireNotes, rapidFireProgress } from
  * @property {() => void} closeRoom
  * @property {() => void} dismissNotice
  * @property {(modeId: string) => void} selectMode
+ * @property {(length: "short" | "full") => void} selectLength
+ * @property {(answerId: string, phaseId: number) => void} removeAnswer
  */
 
 /**
@@ -45,7 +48,8 @@ import { RapidFireBody, rapidFireMarks, rapidFireNotes, rapidFireProgress } from
 
 /** One line for each game that the lobby can offer. @type {Object<string, string>} */
 const MODE_LINES = {
-  "rapid-fire": "Answer fast for more points, and spin the bonus wheel.",
+  "rapid-fire": "Answer fast and spin the wheel.",
+  bluff: "Write a lie and find the truth.",
 };
 
 /**
@@ -71,20 +75,55 @@ function QrPicture(props) {
 }
 
 /**
- * The lobby: how to join, the room code, the games and the start button.
- * @param {{ screen: HostScreen, site: string, selected: string, starting: boolean, actions: RoomActions }} props
+ * Pick another game without closing the room or losing the seats.
+ * @param {{ screen: HostScreen, selected: string, length: string, starting: boolean, actions: RoomActions }} props
  */
-function LobbyBody(props) {
+function GamePicker(props) {
   const { screen, actions } = props;
   const game = screen.game;
+  const replay = game.stage === "final";
   const playable = playableModes(/** @type {any} */ ({ seats: game.seats }), modes).map((module) => module.id);
   const canStart = game.actions.start && playable.includes(props.selected) && !props.starting;
-  const local = /^(localhost|127\.|\[::1\])/.test(new URL(props.site).host);
   const selected = modes.find((module) => module.id === props.selected);
+  const unit = selected.pack === "bluff" ? "prompts" : "questions";
+  const need = Math.max(2, selected.minPlayers);
+  return html`
+    <div class="picker">
+      <fieldset class="games" disabled=${props.starting}>
+        <legend class="sr-only">Game</legend>
+        ${modes.map((module) => html`
+          <label key=${module.id} class="game-card">
+            <input type="radio" name="game" value=${module.id} checked=${props.selected === module.id}
+              onChange=${() => actions.selectMode(module.id)} />
+            <span class="game-text">
+              <span class="game-title">${modeTitle(module, game.tone)} <small>${Math.max(2, module.minPlayers)}+ players</small></span>
+              <span class="game-line">${MODE_LINES[module.id] || ""}</span>
+            </span>
+          </label>`)}
+      </fieldset>
+      <div class="picker-row">
+        <fieldset class="length" disabled=${props.starting}>
+          <legend class="sr-only">Game length</legend>
+          ${["short", "full"].map((length) => html`
+            <label key=${length}>
+              <input type="radio" name="length" value=${length} checked=${props.length === length}
+                onChange=${() => actions.selectLength(length)} />
+              ${length === "short" ? "Short" : "Full"} (${selected.itemCount(length)} ${unit})
+            </label>`)}
+        </fieldset>
+        <button type="button" class="btn btn-primary btn-big" id=${replay ? "play-again" : "start-game"}
+          disabled=${!canStart} onClick=${actions.start}>
+          ${props.starting ? "Loading..." : !canStart ? "Need " + need + " players" : replay ? "Play again" : "Start the game"}
+        </button>
+        ${replay ? html`<${ArmButton} class="btn" label="New room" sure="Close this room?" onConfirm=${actions.closeRoom} />` : null}
+      </div>
+    </div>`;
+}
 
-  let hint = "All players are in? Then start the game.";
-  if (props.starting) hint = "The questions load.";
-  else if (!canStart && selected) hint = modeTitle(selected, game.tone) + " needs " + Math.max(2, selected.minPlayers) + " players or more.";
+/** @param {Parameters<typeof GamePicker>[0] & { site: string }} props */
+function LobbyBody(props) {
+  const { screen } = props;
+  const local = /^(localhost|127\.|\[::1\])/.test(new URL(props.site).host);
 
   return html`
     <section class="lobby">
@@ -94,7 +133,7 @@ function LobbyBody(props) {
           <li>
             <span class="step-number" aria-hidden="true">1</span>
             <div>
-              <p class="step-label">Scan the code with a phone, or open</p>
+              <p class="step-label">Scan the QR code or open</p>
               <p class="lobby-address">${shortAddress(props.site)}</p>
               ${local ? html`<p class="lobby-local">This address works only on this computer.</p>` : null}
             </div>
@@ -102,7 +141,7 @@ function LobbyBody(props) {
           <li>
             <span class="step-number" aria-hidden="true">2</span>
             <div>
-              <p class="step-label">Enter the room code</p>
+              <p class="step-label">Enter the code if prompted</p>
             </div>
           </li>
           <li class="lobby-code-row">
@@ -110,30 +149,7 @@ function LobbyBody(props) {
           </li>
         </ol>
       </div>
-      <div class="lobby-start">
-        <fieldset class="games">
-          <legend class="eyebrow">Game</legend>
-          ${modes.map((module) => {
-            const ready = playable.includes(module.id);
-            return html`
-              <label key=${module.id} class=${"game-card" + (ready ? "" : " is-off")}>
-                <input type="radio" name="game" value=${module.id} checked=${props.selected === module.id} disabled=${!ready}
-                  onChange=${() => actions.selectMode(module.id)} />
-                <span class="game-text">
-                  <span class="game-title">${modeTitle(module, game.tone)}</span>
-                  <span class="game-line">${MODE_LINES[module.id] || ""}</span>
-                </span>
-                <span class="game-need">${Math.max(2, module.minPlayers)} to 10 players</span>
-              </label>`;
-          })}
-        </fieldset>
-        <div class="lobby-go">
-          <button type="button" class="btn btn-primary btn-big" id="start-game" disabled=${!canStart} onClick=${actions.start}>
-            Start the game
-          </button>
-          <p class="lobby-hint" role="status">${hint}</p>
-        </div>
-      </div>
+      <${GamePicker} ...${props} />
     </section>
   `;
 }
@@ -164,10 +180,10 @@ function BetweenBody(props) {
 
 /**
  * The end of the show: the winner, and the buttons for a new game.
- * @param {{ game: HostView, starting: boolean, actions: RoomActions }} props
+ * @param {Parameters<typeof GamePicker>[0]} props
  */
 function FinalBody(props) {
-  const { game, actions } = props;
+  const game = props.screen.game;
   const winners = game.seats.filter((seat) => seat.rank === 1);
   const scored = winners.length > 0 && winners[0].score > 0;
   const shown = winners.slice(0, 4);
@@ -188,11 +204,7 @@ function FinalBody(props) {
           </div>`)}
         ${winners.length > shown.length ? html`<p class="winner-more">and ${winners.length - shown.length} more</p>` : null}
       </div>
-      <div class="body-actions">
-        <button type="button" class="btn btn-primary btn-big" id="play-again" disabled=${!game.actions.start || props.starting}
-          onClick=${actions.start}>Play again</button>
-        <${ArmButton} class="btn btn-big" label="New room" sure="Close this room?" onConfirm=${actions.closeRoom} />
-      </div>
+      <${GamePicker} ...${props} />
     </section>
   `;
 }
@@ -265,9 +277,10 @@ function PauseCover(props) {
     if (button.current) button.current.focus();
   }, []);
   const here = game.seats.filter((seat) => seat.connected).length;
+  const review = game.mode?.id === "bluff" && game.phase?.name === "review";
   return html`
     <div class="cover" role="dialog" aria-modal="true" aria-labelledby="cover-title">
-      <div class="cover-card">
+      <div class=${"cover-card" + (review ? " review-card" : "")}>
         <p class="eyebrow">${props.reloaded ? "The game is saved" : "Paused"}</p>
         <h2 id="cover-title" class="cover-title">${props.reloaded ? "Continue where you stopped" : "The game is paused"}</h2>
         <p class="cover-line">
@@ -276,6 +289,7 @@ function PauseCover(props) {
               + plural(game.seats.length, "player", "players") + " " + (here === 1 ? "is" : "are") + " back."
             : "The timer stands still. The phones show \"Paused\"."}
         </p>
+        ${review ? html`<${BluffReview} game=${game} remove=${actions.removeAnswer} />` : null}
         <div class="body-actions">
           <button type="button" class="btn btn-primary btn-big" id="resume-game" ref=${button} disabled=${!game.actions.resume}
             onClick=${actions.resume}>${props.reloaded ? "Continue the game" : "Continue"}</button>
@@ -294,6 +308,7 @@ function PauseCover(props) {
  * @param {HostScreen} props.screen
  * @param {string} props.site        The address of the start page of the site, for the join link.
  * @param {string} props.selected    The id of the game that the lobby has selected.
+ * @param {string} props.length      The length the host selected.
  * @param {boolean} props.starting   True while the questions load.
  * @param {boolean} props.reloaded   True when the room came from a reload and the host has not continued yet.
  * @param {Notice | null} props.notice
@@ -306,6 +321,7 @@ export function Room(props) {
   const [manage, setManage] = useState(false);
   const phase = game.phase ? game.phase.name : "";
   const isRapidFire = game.stage === "playing" && game.mode !== null && game.mode.id === "rapid-fire";
+  const isBluff = game.stage === "playing" && game.mode?.id === "bluff";
   const showManage = game.stage !== "playing" || manage;
 
   let title = "Join the game";
@@ -313,6 +329,10 @@ export function Room(props) {
   if (game.stage === "playing" && game.mode) {
     title = game.mode.title;
     sub = isRapidFire ? rapidFireProgress(game) : "";
+    if (isBluff) {
+      const view = game.mode.view;
+      sub = view.number ? "Prompt " + view.number + " of " + view.count : plural(view.count, "prompt", "prompts");
+    }
   } else if (game.stage === "between") {
     title = "Scores so far";
     sub = game.show ? "Game " + (game.show.index + 1) + " of " + game.show.modes.length + " is done." : "";
@@ -322,10 +342,11 @@ export function Room(props) {
   }
 
   let body;
-  if (game.stage === "lobby") body = html`<${LobbyBody} screen=${screen} site=${props.site} selected=${props.selected} starting=${props.starting} actions=${actions} />`;
+  if (game.stage === "lobby") body = html`<${LobbyBody} ...${props} />`;
   else if (game.stage === "between") body = html`<${BetweenBody} game=${game} actions=${actions} />`;
-  else if (game.stage === "final") body = html`<${FinalBody} game=${game} starting=${props.starting} actions=${actions} />`;
+  else if (game.stage === "final") body = html`<${FinalBody} ...${props} />`;
   else if (isRapidFire) body = html`<${RapidFireBody} game=${game} />`;
+  else if (isBluff) body = html`<${BluffBody} game=${game} remove=${actions.removeAnswer} />`;
   else body = html`<section class="between"><h2 class="between-title">This game has no screen yet.</h2></section>`;
 
   return html`
@@ -347,7 +368,7 @@ export function Room(props) {
         </header>
         <main class="room-main">${body}</main>
         <aside class="room-board">
-          <${Board} game=${game} marks=${isRapidFire ? rapidFireMarks(game) : {}} notes=${isRapidFire ? rapidFireNotes(game) : {}}
+          <${Board} game=${game} marks=${isRapidFire ? rapidFireMarks(game) : isBluff ? bluffMarks(game) : {}} notes=${isRapidFire ? rapidFireNotes(game) : {}}
             manage=${showManage} onLead=${actions.setLead} onKick=${actions.kick} />
         </aside>
         <footer class="room-tools">

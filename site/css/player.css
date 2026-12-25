@@ -184,6 +184,41 @@
 .answer.wrong .letter { background: var(--bad); color: var(--bad-ink); }
 #spin { font-size: 2rem; width: 100%; min-height: 6rem; }
 
+/* Bluff. Only the answers scroll so the pick button and timer stay visible. */
+.phone-bluff { flex: 1; display: flex; flex-direction: column; gap: var(--gap); overflow-wrap: anywhere; }
+.phone-bluff .timer { flex: 1; }
+.phone-bluff h1 { font-size: clamp(1.2rem, 3vh, 1.6rem); line-height: 1.25; }
+.phone-bluff h2 { font-size: var(--text-l); }
+.phone-bluff h2 small { font-size: var(--text-s); color: var(--muted); font-weight: 500; }
+.phone-bluff .write { margin-block: auto; }
+.controller[data-phase="pick"] { height: 100vh; height: 100dvh; }
+[data-phase="pick"] .phone-bluff { gap: 0.5rem; min-height: 9rem; }
+[data-phase="pick"] .phone-bluff h1 { font-size: var(--text-m); }
+.pick-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.15rem;
+  flex: 1 0 7rem;
+}
+.pick-list .bluff-option {
+  display: flex;
+  justify-content: space-between;
+  text-align: left;
+  padding: 0.55rem 0.8rem;
+  min-height: max-content;
+  flex: 1 0 var(--touch);
+  max-height: 5.5rem;
+  background: var(--panel-2);
+}
+.bluff-option[aria-pressed="true"] { color: var(--accent); background: var(--accent-wash); border-color: var(--accent); }
+.bluff-option:focus-visible { outline-offset: -0.2rem; }
+.double { display: flex; gap: 0.6rem; align-items: center; min-height: var(--touch); font-size: var(--text-s); }
+.double input { flex: none; width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--accent); }
+.double strong { display: block; color: var(--accent); }
+
 @media (max-height: 700px), (max-width: 359px) {
   .player-page { --gap: 0.55rem; }
   .phone { padding-inline: max(0.85rem, env(safe-area-inset-left)) max(0.85rem, env(safe-area-inset-right)); }

@@ -63,6 +63,13 @@ export function isTriviaItem(item) {
     && typeof item.tone === "string";
 }
 
+/** @param {any} item */
+export function isBluffItem(item) {
+  return isAnyItem(item) && isText(item.prompt) && item.prompt.includes("____")
+    && isText(item.truth) && typeof item.tone === "string" && Array.isArray(item.aliases)
+    && item.aliases.every(isText) && Array.isArray(item.lies) && item.lies.length >= 4 && item.lies.every(isText);
+}
+
 /**
  * Tells if the value can be an item of a pack that this file has no rule for.
  * @param {any} item
@@ -73,7 +80,7 @@ function isAnyItem(item) {
 }
 
 /** The check of the items of each pack. @type {Object<string, (item: any) => boolean>} */
-const ITEM_CHECKS = { trivia: isTriviaItem };
+const ITEM_CHECKS = { trivia: isTriviaItem, bluff: isBluffItem };
 
 /**
  * Reads the items from the data of a pack file. It leaves out each item that is not complete
@@ -254,7 +261,8 @@ export async function loadShowItems({ modeIds, modes, tone, length, lastIsFull =
 export async function itemText(pack, itemId) {
   try {
     const item = (await loadPack(pack)).find((entry) => String(entry.id) === itemId);
-    return item && typeof item.q === "string" ? item.q : "";
+    const text = item && (item.prompt || item.q);
+    return typeof text === "string" ? text : "";
   } catch (error) {
     return "";
   }

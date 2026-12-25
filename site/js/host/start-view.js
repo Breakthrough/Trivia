@@ -38,7 +38,7 @@ export function StartScreen(props) {
   return html`
     <div class="start" data-screen="start">
       <main class="start-card">
-        <p class="eyebrow">Rapid Fire \u00b7 2 to 10 players</p>
+        <p class="eyebrow">Party games \u00b7 2 to 10 players</p>
         <h1 class="start-title">STUDIO <span>LIVE</span></h1>
         <p class="start-line">Open a room on the big screen. Each player joins with a phone.</p>
 
