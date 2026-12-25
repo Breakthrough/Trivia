@@ -17,6 +17,31 @@ the controller. The site is static. It runs on GitHub Pages and needs no server 
 5. The host selects the tone (Cheeky or R-rated) and the games. An announcer voice and a narrator
    voice speak on the host screen.
 
+## Connection test
+
+The page https://breakthrough.github.io/Trivia/diag/ tests the two links between the host screen
+and a phone.
+
+1. Open the page on the computer and select "Host a test room". The page shows a room code.
+2. Open the page on a phone and join with the room code.
+3. Each page shows the state and the ping time of each link, and a log.
+4. Select "Send 50 pings at once" to see if a link loses messages in a burst.
+
+To test one link alone, clear "WebRTC" or "Relay" before you host the room. Do the test with the
+phone on Wi-Fi and with the phone on mobile data. Load the host page again during a test: the room
+code must stay, and the phone must connect again.
+
+The links use these public servers. They are not part of this project.
+
+| Server | Use |
+|---|---|
+| `0.peerjs.com` | The PeerJS broker. It sets up the WebRTC data channel. The messages of the game do not go through it. |
+| `broker.emqx.io`, `mqtt-dashboard.com` | MQTT brokers. They relay the messages when no data channel is open. |
+
+The messages on the relay are encrypted with a key that comes from the room code. A room code has
+only 4 letters, so a person can find it by trial. The encryption stops casual reading only. The
+game sends no secret data.
+
 ## Planned games
 
 | Game | In one sentence |
@@ -55,6 +80,19 @@ python check_ascii.py _site    # Check the built site.
 The workflow in `.github/workflows/pages.yml` runs these steps for each push and each pull request.
 A push to `main` also publishes `_site/` to GitHub Pages.
 
+The test of the links is not a part of the workflow, because it uses the public servers. It needs
+[uv](https://docs.astral.sh/uv/) and the internet. It starts the site on a free port and opens a
+host page and a phone page in a browser without a window.
+
+```
+uv run --with playwright playwright install chromium                          # One time: get the browser.
+uv run --python 3.13 --with playwright python scripts/e2e/links_smoke.py      # Test site/.
+uv run --python 3.13 --with playwright python scripts/e2e/links_smoke.py --built   # Test _site/.
+```
+
+The test prints the times that it measured. The exit code is 1 when a scenario fails. Add
+`--only both,reload` to run some scenarios, and `--verbose` to see the log of each page.
+
 Text with accents or symbols must use escapes, for example `\u00e9` in JSON and JavaScript, and
 `&eacute;` in HTML.
 
@@ -65,9 +103,17 @@ Text with accents or symbols must use escapes, for example `\u00e9` in JSON and 
 | `site/` | The site as the browser gets it: pages, styles, scripts, images. |
 | `site/index.html` | The start page and the phone controller. |
 | `site/host/index.html` | The host screen. |
+| `site/diag/index.html` | The connection test page. |
+| `site/js/shared/` | Code for all pages: room codes, room keys and encryption, the build id. |
+| `site/js/net/` | The links between a phone and the host: WebRTC, the MQTT relay, and their shared interface. |
+| `site/js/vendor/` | Libraries from other projects, with their licenses and checksums. The build does not change them. |
 | `scripts/` | Python scripts to serve and build the site. |
+| `scripts/e2e/` | Tests that drive a browser. |
 | `check_ascii.py` | The ASCII check. |
 
 ## License
 
 BSD 2-Clause. See [LICENSE](LICENSE).
+
+The folder `site/js/vendor/` has code from other projects. Each file there has its license text
+in the same folder.
