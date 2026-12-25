@@ -335,7 +335,9 @@ export class MqttClient {
 
   /**
    * Sends a ping, if no ping waits for its answer. The connection fails when the broker
-   * sends nothing before the time limit.
+   * sends nothing before the time limit. The browser gives a frame only when the frame is
+   * complete. Thus a very large frame on a slow line can exceed the time limit. The relay
+   * link keeps its publishes small, so this does not occur there.
    * @param {Attempt} attempt
    */
   _ping(attempt) {
@@ -388,6 +390,8 @@ export class MqttClient {
         this._fail(attempt, "the broker sent text");
         return;
       }
+      // Each frame shows that the connection is alive, also a part of a large packet.
+      attempt.pingSentAt = 0;
       let packets;
       try {
         packets = attempt.reader.push(new Uint8Array(event.data));
@@ -414,8 +418,6 @@ export class MqttClient {
    * @param {Uint8Array} body
    */
   _onPacket(attempt, head, body) {
-    // Each packet shows that the connection is alive.
-    attempt.pingSentAt = 0;
     const type = head & 0xf0;
 
     if (type === CONNACK) {
