@@ -1,0 +1,261 @@
+// The content packs. The host page loads the items of a pack and gives them to the engine with
+// the event "startShow". The engine stays pure: it does not load files and does not select items.
+//
+// A pack is the file content/packs/<pack>.json. The file holds a list of items, or an object
+// with the list in "items". An item of the pack "trivia" has the keys id, topic, level, tone, q,
+// a, w, fact and src. "a" is the right answer and "w" holds three wrong answers.
+//
+// docs/rules.md: the game does not use an item again until all items of that pack have been
+// used on this host. This file keeps the ids of the used items in the storage of the browser.
+
+import { withBuild } from "../shared/build.js";
+import { shuffle } from "./random.js";
+
+/** @typedef {import("./types.js").Length} Length */
+/** @typedef {import("./types.js").ModeModule} ModeModule */
+/** @typedef {import("./types.js").Tone} Tone */
+
+const STORAGE_KEY = "studio-live:used-items:v1";
+const PACK_NAME = /^[a-z0-9-]{1,40}$/;
+
+/**
+ * The tone tags of the items that each tone of the game can show. A rated game is not in the
+ * list: it shows all items. The engine has the same rule and applies it again.
+ * @type {Object<string, string[]>}
+ */
+const ITEM_TONES = { family: ["family"], cheeky: ["family", "mild"] };
+
+/**
+ * The error of a pack that the host page cannot use. The message is a sentence for the host.
+ * "code" is "missing" (the file did not load), "format" (the file is not a pack) or "empty"
+ * (the pack has no item that the game can use).
+ */
+export class PackError extends Error {
+  /**
+   * @param {"missing" | "format" | "empty"} code
+   * @param {string} message
+   */
+  constructor(code, message) {
+    super(message);
+    this.name = "PackError";
+    this.code = code;
+  }
+}
+
+/**
+ * @param {any} value
+ * @returns {boolean} True for a text that is not empty.
+ */
+function isText(value) {
+  return typeof value === "string" && value.trim() !== "";
+}
+
+/**
+ * Tells if the value is a complete item of the pack "trivia".
+ * @param {any} item
+ * @returns {boolean}
+ */
+export function isTriviaItem(item) {
+  return Boolean(item) && typeof item === "object"
+    && (isText(item.id) || Number.isFinite(item.id))
+    && isText(item.q) && isText(item.a)
+    && Array.isArray(item.w) && item.w.length === 3 && item.w.every(isText)
+    && typeof item.tone === "string";
+}
+
+/**
+ * Tells if the value can be an item of a pack that this file has no rule for.
+ * @param {any} item
+ * @returns {boolean}
+ */
+function isAnyItem(item) {
+  return Boolean(item) && typeof item === "object" && (isText(item.id) || Number.isFinite(item.id));
+}
+
+/** The check of the items of each pack. @type {Object<string, (item: any) => boolean>} */
+const ITEM_CHECKS = { trivia: isTriviaItem };
+
+/**
+ * Reads the items from the data of a pack file. It leaves out each item that is not complete
+ * and each item whose id came before.
+ * @param {string} pack  The name of the pack.
+ * @param {any} data     The value of the JSON file.
+ * @returns {any[]} The items that the game can use.
+ */
+export function readPack(pack, data) {
+  const list = Array.isArray(data) ? data : data && typeof data === "object" ? data.items : null;
+  if (!Array.isArray(list)) throw new PackError("format", "The file of the pack \"" + pack + "\" is not a correct pack.");
+  const check = Object.prototype.hasOwnProperty.call(ITEM_CHECKS, pack) ? ITEM_CHECKS[pack] : isAnyItem;
+  const seen = new Set();
+  const items = list.filter((item) => {
+    if (!check(item) || seen.has(String(item.id))) return false;
+    seen.add(String(item.id));
+    return true;
+  });
+  if (items.length === 0) throw new PackError("empty", "The pack \"" + pack + "\" has no questions that the game can use.");
+  return items;
+}
+
+/**
+ * @param {string} pack The name of the pack.
+ * @returns {string} The address of the pack file, with the build id.
+ */
+export function packUrl(pack) {
+  return withBuild(new URL("../../content/packs/" + pack + ".json", import.meta.url).href);
+}
+
+/** The packs that the page has loaded. @type {Map<string, Promise<any[]>>} */
+const loaded = new Map();
+
+/**
+ * Loads the items of a pack. The page loads each pack one time.
+ * The promise fails with a PackError when the file is missing or not correct.
+ * @param {string} pack                 The name of the pack, for example "trivia".
+ * @param {typeof fetch} [fetcher]      The function that gets the file. The tests give a different one.
+ * @returns {Promise<any[]>}
+ */
+export function loadPack(pack, fetcher) {
+  const known = loaded.get(pack);
+  if (known && !fetcher) return known;
+  const promise = fetchPack(pack, fetcher || fetch.bind(globalThis));
+  if (!fetcher) {
+    loaded.set(pack, promise);
+    // A failure must not stay, so the host can try again.
+    promise.catch(() => loaded.delete(pack));
+  }
+  return promise;
+}
+
+/**
+ * @param {string} pack
+ * @param {typeof fetch} fetcher
+ * @returns {Promise<any[]>}
+ */
+async function fetchPack(pack, fetcher) {
+  const missing = new PackError("missing", "The questions of the pack \"" + pack + "\" did not load. Check the connection and try again.");
+  if (!PACK_NAME.test(pack)) throw missing;
+  let response;
+  try {
+    response = await fetcher(packUrl(pack));
+  } catch (error) {
+    throw missing;
+  }
+  if (!response.ok) throw missing;
+  let data;
+  try {
+    data = await response.json();
+  } catch (error) {
+    throw new PackError("format", "The file of the pack \"" + pack + "\" is not a correct pack.");
+  }
+  return readPack(pack, data);
+}
+
+/**
+ * Tells if a game of this tone can show the item. The engine has the same rule.
+ * @param {any} item
+ * @param {Tone} tone
+ * @returns {boolean}
+ */
+export function isItemForTone(item, tone) {
+  if (tone === "rated") return true;
+  const tags = Object.prototype.hasOwnProperty.call(ITEM_TONES, tone) ? ITEM_TONES[tone] : ITEM_TONES.family;
+  return tags.includes(item.tone);
+}
+
+/**
+ * Selects the items of one game of a mode: only the items for the tone, in random order, and the
+ * items that this host has not used come first. When the pack has too few items that are not
+ * used, a new round of the pack starts.
+ * @param {any[]} items       The items of the pack.
+ * @param {Object} options
+ * @param {Tone} options.tone
+ * @param {number} options.count      The number of items that the mode needs.
+ * @param {string[]} options.used     The ids of the items that this host has used.
+ * @param {() => number} options.random A number from 0 to 1, not including 1.
+ * @returns {{ items: any[], used: string[] }} The selected items and the new list of used ids.
+ *   The list can hold fewer items than the mode needs.
+ */
+export function selectItems(items, { tone, count, used, random }) {
+  const usable = items.filter((item) => isItemForTone(item, tone));
+  const usedIds = new Set(used);
+  const fresh = shuffle(usable.filter((item) => !usedIds.has(String(item.id))), random);
+  if (fresh.length >= count) {
+    const picked = fresh.slice(0, count);
+    return { items: picked, used: [...used, ...picked.map((item) => String(item.id))] };
+  }
+  // All items for this tone have been used. A new round starts with the items that fill the game.
+  const old = shuffle(usable.filter((item) => usedIds.has(String(item.id))), random).slice(0, count - fresh.length);
+  const usableIds = new Set(usable.map((item) => String(item.id)));
+  const kept = used.filter((id) => !usableIds.has(id));
+  return { items: [...fresh, ...old], used: [...kept, ...old.map((item) => String(item.id))] };
+}
+
+/**
+ * Reads the ids of the used items of each pack.
+ * @param {Storage} storage
+ * @returns {Object<string, string[]>}
+ */
+function readUsed(storage) {
+  try {
+    const value = JSON.parse(storage.getItem(STORAGE_KEY) || "{}");
+    return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  } catch (error) {
+    return {};
+  }
+}
+
+/**
+ * Loads the packs of the modes of a show and selects the items of each mode.
+ * The promise fails with a PackError when a pack is missing or wrong, or when a pack has no
+ * item for the tone.
+ * @param {Object} options
+ * @param {string[]} options.modeIds     The ids of the modes of the show, in order.
+ * @param {ModeModule[]} options.modes   The list of mode modules.
+ * @param {Tone} options.tone
+ * @param {Length} options.length        The length of each mode.
+ * @param {boolean} [options.lastIsFull] True when the last mode has the full length.
+ * @param {Storage} [options.storage]    Where the ids of the used items are. The default is localStorage.
+ * @param {() => number} [options.random]
+ * @param {typeof fetch} [options.fetcher]
+ * @returns {Promise<Object<string, any[]>>} The items for the event "startShow", by mode id.
+ */
+export async function loadShowItems({ modeIds, modes, tone, length, lastIsFull = false, storage = localStorage, random = Math.random, fetcher }) {
+  const used = readUsed(storage);
+  /** @type {Object<string, any[]>} */
+  const result = {};
+  for (const [index, id] of modeIds.entries()) {
+    const module = modes.find((entry) => entry.id === id);
+    if (!module) throw new PackError("missing", "The game \"" + id + "\" does not exist.");
+    const items = await loadPack(module.pack, fetcher);
+    const isLast = index === modeIds.length - 1;
+    const count = module.itemCount(lastIsFull && isLast ? "full" : length);
+    const list = Array.isArray(used[module.pack]) ? used[module.pack].map(String) : [];
+    const selected = selectItems(items, { tone, count, used: list, random });
+    if (selected.items.length === 0) {
+      throw new PackError("empty", "The pack \"" + module.pack + "\" has no questions for this rating.");
+    }
+    used[module.pack] = selected.used;
+    result[id] = selected.items;
+  }
+  try {
+    storage.setItem(STORAGE_KEY, JSON.stringify(used));
+  } catch (error) {
+    // A full storage must not stop the game. The host then sees some questions again.
+  }
+  return result;
+}
+
+/**
+ * Gives the text of an item for a person, for example for the list of flagged questions.
+ * @param {string} pack
+ * @param {string} itemId
+ * @returns {Promise<string>} The text of the question. Empty when the pack or the item is not there.
+ */
+export async function itemText(pack, itemId) {
+  try {
+    const item = (await loadPack(pack)).find((entry) => String(entry.id) === itemId);
+    return item && typeof item.q === "string" ? item.q : "";
+  } catch (error) {
+    return "";
+  }
+}

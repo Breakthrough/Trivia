@@ -1,0 +1,236 @@
+/* Design tokens: the colors, sizes and fonts that all pages share. */
+:root {
+  color-scheme: dark;
+
+  /* The dark stage and its surfaces, from the back to the front. */
+  --stage: #0b0f17;
+  --stage-glow: #1d2a44;
+  --panel: #151c28;
+  --panel-2: #1d2636;
+  --panel-3: #263146;
+  --line: #2b3648;
+  --line-strong: #46556f;
+
+  /* Text. Each text color has a contrast of 7:1 or more on the panels. */
+  --text: #f2f5fa;
+  --muted: #a9b4c6;
+
+  /* The one warm accent, and the colors that carry a meaning. A mark never uses color alone. */
+  --accent: #ffc145;
+  --accent-strong: #ffd67e;
+  --accent-ink: #1a1200;
+  --accent-wash: rgba(255, 193, 69, 0.14);
+  --good: #5fd38d;
+  --good-ink: #04200f;
+  --good-wash: rgba(95, 211, 141, 0.16);
+  --bad: #ff8a8a;
+  --bad-ink: #2b0606;
+  --bad-wash: rgba(255, 138, 138, 0.14);
+  --focus: #7cc4ff;
+
+  --font-text: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+
+  /* The type scale of the phone and of the pages with plain text. */
+  --text-xs: 0.8125rem;
+  --text-s: 0.9375rem;
+  --text-m: 1.0625rem;
+  --text-l: 1.3125rem;
+  --text-xl: 1.75rem;
+  --text-2xl: 2.5rem;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  --radius-s: 0.5rem;
+  --radius: 0.875rem;
+  --radius-l: 1.25rem;
+
+  /* The smallest size of a control that a finger must hit. */
+  --touch: 3rem;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --fast: 160ms;
+  --slow: 420ms;
+}
+
+/* Shared styles for the host and phone. */
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: var(--stage);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: radial-gradient(120% 70% at 50% -10%, var(--stage-glow), var(--stage) 62%) fixed var(--stage);
+  color: var(--text);
+  font: 400 var(--text-m)/1.45 var(--font-text);
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1, h2, h3, p, ol, ul, fieldset, legend { margin: 0; padding: 0; }
+h1, h2, h3 { line-height: 1.1; text-wrap: balance; }
+ol, ul { list-style: none; }
+fieldset { border: 0; min-width: 0; }
+p { text-wrap: pretty; }
+a { color: var(--accent); text-underline-offset: 0.2em; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+[hidden] { display: none !important; }
+
+:focus-visible {
+  outline: 0.19em solid var(--focus);
+  outline-offset: 0.16em;
+}
+
+/* Text for a screen reader only. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.eyebrow {
+  color: var(--accent);
+  font-size: 0.8em;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.muted { color: var(--muted); }
+
+/* Buttons. A page sets the font size, and the button takes its size from it. */
+.btn {
+  min-height: 2.6em;
+  padding: 0.5em 1.15em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  background: var(--panel-3);
+  color: var(--text);
+  border: 0.12em solid var(--line-strong);
+  border-radius: 0.6em;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), transform var(--fast) var(--ease);
+}
+.btn:hover:not(:disabled) { border-color: var(--text); }
+.btn:active:not(:disabled) { transform: translateY(0.06em) scale(0.985); }
+.btn:disabled { opacity: 0.45; }
+.btn-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn-primary:hover:not(:disabled) { background: var(--accent-strong); border-color: var(--accent-strong); }
+.btn-quiet { background: transparent; }
+.btn.is-armed, .tool.is-armed { background: var(--bad); color: var(--bad-ink); border-color: var(--bad); }
+
+/* The badge with the rating of the game. */
+.rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.28em 0.75em;
+  border: 0.1em solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--panel-2);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.rating-age {
+  padding: 0.05em 0.45em;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--stage);
+  font-size: 0.82em;
+}
+.rating[data-tone="cheeky"] .rating-age, .rating[data-tone="rated"] .rating-age { background: var(--accent); color: var(--accent-ink); }
+
+/* A small label on a seat, for example "Lead" or "Away". */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.08em 0.5em;
+  border: 0.09em solid currentColor;
+  border-radius: 999px;
+  font-size: 0.78em;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.chip-lead { color: var(--accent); }
+.chip-away { color: var(--bad); }
+
+.avatar-art { display: block; width: 100%; height: 100%; }
+.icon { display: block; width: 1.15em; height: 1.15em; flex: none; }
+
+/* The timer of a phase: a bar that gets shorter, and the seconds that are left. */
+.timer {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+}
+.timer-track {
+  flex: 1;
+  height: 0.55em;
+  border-radius: 999px;
+  background: var(--panel-3);
+  overflow: hidden;
+}
+.timer-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transform-origin: left center;
+  transform: scaleX(var(--part, 1));
+}
+.timer-count {
+  min-width: 1.6em;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.timer.is-low .timer-fill { background: var(--bad); }
+.timer.is-low .timer-count { color: var(--bad); }
+.timer.is-off { visibility: hidden; }
+
+.spinner {
+  width: 2.2em;
+  height: 2.2em;
+  border: 0.28em solid var(--line-strong);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(1turn); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

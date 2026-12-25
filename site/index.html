@@ -9,24 +9,14 @@
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0b0f17">
   <meta name="build" content="dev">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'self' wss://0.peerjs.com wss://broker.emqx.io:8084 wss://mqtt-dashboard.com:8884; base-uri 'none'; form-action 'none'">
   <link rel="icon" href="img/icon.svg">
-  <link rel="stylesheet" href="css/tokens.css">
-  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/studio.css">
+  <link rel="stylesheet" href="css/player.css">
   <script type="module" src="js/player/main.js"></script>
 </head>
-<body>
-  <main class="card">
-    <p class="eyebrow">Rapid Fire &middot; 2 to 10 players</p>
-    <h1>STUDIO LIVE</h1>
-    <p>Start a room on the big screen. Scan the QR code or enter the four letters on your phone to play.</p>
-    <p class="muted">All ages (12+) by default. The host can turn on 18+ mode.</p>
-    <p class="links">
-      <a class="button" href="quick/">Join a game</a>
-      <a class="button" href="quick/host/">Host a game</a>
-      <a href="https://github.com/Breakthrough/Trivia">Source code on GitHub</a>
-    </p>
-  </main>
-  <footer>Build <span id="build">dev</span></footer>
+<body class="player-page">
+  <main id="app"><p class="boot">STUDIO LIVE</p></main>
+  <noscript><p class="boot">Enable JavaScript to join the game.</p></noscript>
 </body>
 </html>

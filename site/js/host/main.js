@@ -1,4 +1,324 @@
 // The start of the host page, which is the big screen.
-import { showBuild } from "../shared/build.js";
+//
+// The page shows what the session gives it (see net/session-types.js) and sends the commands of
+// the host to the session. It also does the effects of the engine: it loads the items of a show,
+// it answers the "say" effects, and it keeps the list of flagged questions.
+//
+// With "demo=1" in the address, the page uses the fake session of dev/fake-session.js.
+// With "join=<address>" in the address, the join link uses that address of the site.
 
-showBuild();
+import { PackError, itemText, loadShowItems } from "../game/content.js";
+import { playableModes } from "../game/engine.js";
+import { modes } from "../game/modes/index.js";
+import { withLinks } from "../ui/format.js";
+import { html, render, useEffect, useState } from "../ui/lib.js";
+import { createAudioDirector } from "./audio-director.js";
+import { addFlag, readFlags, saveFlagsFile } from "./flags.js";
+import { Room } from "./room-view.js";
+import { StartScreen, toneOf } from "./start-view.js";
+
+/** @typedef {import("../game/types.js").Effect} Effect */
+/** @typedef {import("../net/session-types.js").HostScreen} HostScreen */
+/** @typedef {import("../net/session-types.js").HostSession} HostSession */
+/** @typedef {import("./room-view.js").Notice} Notice */
+/** @typedef {import("./start-view.js").RatingChoice} RatingChoice */
+
+const params = new URLSearchParams(location.search);
+const DEMO = params.get("demo") === "1";
+
+/** An info message goes away after this time. */
+const NOTICE_MS = 4500;
+
+/**
+ * Loads the code of the session: the real session, or the fake session of the demo.
+ * @returns {Promise<any>} The module. It has openHostRoom(), and it can have savedHostRoom().
+ */
+function loadSessionModule() {
+  return DEMO ? import("../dev/fake-session.js") : import("../net/host-room.js");
+}
+
+/**
+ * @returns {string} The address of the start page of the site, which the phones open.
+ */
+function siteAddress() {
+  const given = params.get("join");
+  if (given) {
+    try {
+      const url = new URL(given);
+      if (url.protocol === "https:" || url.protocol === "http:") return withLinks(url, params);
+    } catch (error) {
+      // The address is not correct. The page uses its own address.
+    }
+  }
+  return withLinks(new URL("../", location.href), params);
+}
+
+const SITE = siteAddress();
+
+/**
+ * All that the page shows.
+ * @type {{ view: "start" | "room", busy: boolean, error: string | null, rating: RatingChoice,
+ *   saved: { room: string } | null, screen: HostScreen | null, selected: string, starting: boolean,
+ *   notice: Notice | null, flagCount: number, reloaded: boolean }}
+ */
+const state = {
+  view: "start",
+  busy: false,
+  error: null,
+  // The 18+ mode is off each time the page loads. The page does not save it.
+  rating: { adult: false, tone: "cheeky" },
+  saved: null,
+  screen: null,
+  selected: modes[0].id,
+  starting: false,
+  notice: null,
+  flagCount: readFlags().length,
+  reloaded: false,
+};
+
+let redraw = () => {};
+
+/**
+ * Changes what the page shows.
+ * @param {Partial<typeof state>} patch
+ */
+function set(patch) {
+  Object.assign(state, patch);
+  redraw();
+}
+
+/** The open session. @type {HostSession | null} */
+let session = null;
+/** A saved room that the session opened before the host selected "Continue" or "New room". @type {HostSession | null} */
+let held = null;
+/** @type {(() => void)[]} */
+let listeners = [];
+/** @type {Promise<any> | null} */
+let sessionModule = null;
+let noticeTimer = 0;
+
+const audio = createAudioDirector((event) => {
+  if (session) session.dispatch(event);
+});
+
+/** @returns {Promise<any>} The module of the session. A failed load is tried again the next time. */
+function getSessionModule() {
+  if (!sessionModule) {
+    sessionModule = loadSessionModule();
+    sessionModule.catch(() => {
+      sessionModule = null;
+    });
+  }
+  return sessionModule;
+}
+
+/**
+ * Shows a message to the host. An info message goes away by itself.
+ * @param {Notice | null} notice
+ */
+function showNotice(notice) {
+  clearTimeout(noticeTimer);
+  set({ notice });
+  if (notice && notice.kind === "info") noticeTimer = window.setTimeout(() => set({ notice: null }), NOTICE_MS);
+}
+
+/** Asks the session if this browser has a saved room, so the start screen can offer it. */
+async function findSavedRoom() {
+  try {
+    const module = await getSessionModule();
+    if (typeof module.savedHostRoom === "function" && state.view === "start") set({ saved: module.savedHostRoom() || null });
+  } catch (error) {
+    set({ error: "The code of the game did not load. Check the connection and load this page again." });
+  }
+}
+
+/**
+ * Starts to show the screens of a session.
+ * @param {HostSession} next
+ */
+function attach(next) {
+  session = next;
+  listeners = [next.onScreen(showScreen), next.onEffect(doEffect)];
+  showScreen(next.screen());
+}
+
+/** @param {HostScreen} screen */
+function showScreen(screen) {
+  // After a reload, the screen shows "Continue the game" until the game runs again.
+  set(state.reloaded && !screen.game.paused ? { screen, reloaded: false } : { screen });
+}
+
+/**
+ * Opens the room of this browser. This click is also the action that permits sound later.
+ * @param {"new" | "continue"} kind
+ */
+async function openRoom(kind) {
+  if (state.busy) return;
+  audio.unlock();
+  set({ busy: true, error: null });
+  try {
+    const module = await getSessionModule();
+    /** @type {HostSession} */
+    let next;
+    if (kind === "continue" && held) {
+      next = held;
+      held = null;
+    } else {
+      const forget = kind === "new" && (held !== null || state.saved !== null);
+      if (held) {
+        held.close({ forget: true });
+        held = null;
+      }
+      next = await module.openHostRoom(forget ? { modes, fresh: true } : { modes });
+    }
+    const first = next.screen();
+    if (first.resumed && kind === "new") {
+      // The session opened a saved room that the page did not know. The host must select.
+      held = next;
+      set({ busy: false, saved: { room: next.room } });
+      return;
+    }
+    attach(next);
+    if (!first.resumed) next.dispatch({ type: "setTone", tone: toneOf(state.rating) });
+    set({ view: "room", busy: false, saved: null, reloaded: first.resumed });
+  } catch (error) {
+    const code = error && /** @type {any} */ (error).code;
+    set({
+      busy: false,
+      error: code === "second-tab"
+        ? "A different tab of this browser is the host already. Close that tab, or use it."
+        : "The room did not open. Check the connection and try again.",
+    });
+  }
+}
+
+/** Closes the room and forgets it. The page shows the start screen again. */
+function closeRoom() {
+  if (!session) return;
+  listeners.forEach((remove) => remove());
+  listeners = [];
+  session.close({ forget: true });
+  session = null;
+  clearTimeout(noticeTimer);
+  set({ view: "start", screen: null, saved: null, notice: null, starting: false, reloaded: false, rating: { adult: false, tone: "cheeky" } });
+}
+
+/**
+ * Sends an event of the host with the current phase id, so a second click does nothing.
+ * @param {"pause" | "resume" | "skipQuestion" | "skipMode" | "nextMode" | "flagItem"} type
+ */
+function send(type) {
+  if (session) session.dispatch({ type, phaseId: session.screen().game.phaseId });
+}
+
+/** Loads the items of the selected game and starts the show. On a failure, the lobby stays. */
+async function startShow() {
+  if (!session || state.starting) return;
+  const current = session;
+  const game = current.screen().game;
+  if (!game.actions.start) return;
+  const playable = playableModes(/** @type {any} */ ({ seats: game.seats }), modes).map((module) => module.id);
+  const modeId = playable.includes(state.selected) ? state.selected : playable[0];
+  if (!modeId) {
+    showNotice({ kind: "error", text: "The game needs 2 players or more." });
+    return;
+  }
+  showNotice(null);
+  set({ starting: true });
+  try {
+    const items = await loadShowItems({ modeIds: [modeId], modes, tone: game.tone, length: "full" });
+    if (session !== current) return;
+    current.dispatch({ type: "startShow", modes: [modeId], length: "full", lastIsFull: false, items });
+  } catch (error) {
+    if (session !== current) return;
+    const text = error instanceof PackError ? error.message : "The game did not start. Try again.";
+    showNotice({ kind: "error", text: text + " The room stays open." });
+  }
+  set({ starting: false });
+}
+
+/**
+ * Adds a question to the list of flagged questions.
+ * @param {Extract<Effect, { type: "flagItem" }>} effect
+ */
+async function recordFlag(effect) {
+  const tone = session ? session.screen().game.tone : "family";
+  const at = new Date().toISOString();
+  const text = await itemText(effect.pack, effect.itemId);
+  try {
+    addFlag({ pack: effect.pack, itemId: effect.itemId, modeId: effect.modeId, reason: effect.reason, at, tone, text });
+  } catch (error) {
+    showNotice({ kind: "error", text: "The browser did not save the flagged question." });
+    return;
+  }
+  set({ flagCount: readFlags().length });
+  showNotice({ kind: "info", text: effect.reason === "skip" ? "The question is skipped and flagged." : "The question is flagged." });
+}
+
+/**
+ * Does an effect of the engine.
+ * @param {Effect} effect
+ */
+function doEffect(effect) {
+  audio.handle(effect);
+  if (effect.type === "request" && effect.name === "startShow") startShow();
+  if (effect.type === "flagItem") recordFlag(effect);
+}
+
+/** Lets the browser save the list of flagged questions as a file. */
+function saveFlags() {
+  const name = saveFlagsFile();
+  showNotice({ kind: "info", text: "Saved as " + name + "." });
+}
+
+/** @type {import("./room-view.js").RoomActions} */
+const actions = {
+  start: startShow,
+  pause: () => send("pause"),
+  resume: () => send("resume"),
+  skipQuestion: () => send("skipQuestion"),
+  flagItem: () => send("flagItem"),
+  skipMode: () => send("skipMode"),
+  nextMode: () => send("nextMode"),
+  endShow: () => {
+    if (session) session.dispatch({ type: "endShow" });
+  },
+  setLead: (seatId) => {
+    if (session) session.dispatch({ type: "setLead", seatId });
+  },
+  kick: (seatId) => {
+    if (session) session.dispatch({ type: "kick", seatId });
+  },
+  lock: (locked) => {
+    if (session) session.dispatch({ type: "lock", locked });
+  },
+  saveFlags,
+  closeRoom,
+  dismissNotice: () => showNotice(null),
+  selectMode: (modeId) => set({ selected: modeId }),
+};
+
+/** The page: the start screen, or the screen of the open room. */
+function App() {
+  const [, setCount] = useState(0);
+  useEffect(() => {
+    redraw = () => setCount((count) => count + 1);
+    findSavedRoom();
+    return () => {
+      redraw = () => {};
+    };
+  }, []);
+  if (state.view === "room" && state.screen) {
+    return html`<${Room} screen=${state.screen} site=${SITE} selected=${state.selected} starting=${state.starting}
+      reloaded=${state.reloaded} notice=${state.notice} flagCount=${state.flagCount} actions=${actions} />`;
+  }
+  return html`<${StartScreen} rating=${state.rating} onRating=${(/** @type {RatingChoice} */ rating) => set({ rating })}
+    saved=${state.saved} busy=${state.busy} error=${state.error} onOpen=${() => openRoom("new")}
+    onContinue=${() => openRoom("continue")} />`;
+}
+
+const root = document.getElementById("app");
+if (root) {
+  root.textContent = "";
+  render(html`<${App} />`, root);
+}

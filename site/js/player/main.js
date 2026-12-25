@@ -1,4 +1,59 @@
-// The start of the phone page.
-import { showBuild } from "../shared/build.js";
+// The phone connects to one room per page. Keep the room in the address so
+// a reload lets the session reclaim the seat.
+import { cleanRoomCode, isRoomCode } from "../shared/codes.js";
+import { html, render, useEffect, useState } from "../ui/lib.js";
+import { Controller } from "./controller.js";
+import { FindRoom, JoinForm, Waiting, Closed } from "./join.js";
 
-showBuild();
+const params = new URLSearchParams(location.search);
+const room = cleanRoomCode(params.get("room"));
+
+/** @typedef {import("../net/session-types.js").PlayerSession} PlayerSession */
+
+/** Return to the code entry screen without carrying a previous room or build. */
+function leave() {
+  const url = new URL(location.href);
+  url.searchParams.delete("room");
+  url.searchParams.delete("v");
+  location.replace(url);
+}
+
+/** Show the last view even during a brief interruption. */
+function Phone() {
+  const [session, setSession] = useState(/** @type {PlayerSession | null} */ (null));
+  const [failed, setFailed] = useState(false);
+  const [, refresh] = useState(0);
+  useEffect(() => {
+    const pending = params.get("demo") === "1" ? import("../dev/fake-session.js") : import("../net/player-room.js");
+    pending.then(({ joinRoom }) => {
+      const current = joinRoom({ room });
+      const redraw = () => refresh((n) => n + 1);
+      current.onStatus(redraw);
+      current.onView(redraw);
+      setSession(current);
+    }).catch(() => setFailed(true));
+  }, []);
+
+  const status = session && session.status();
+  const game = session && session.view();
+  const exit = () => {
+    if (session) session.leave();
+    leave();
+  };
+  if (failed || status?.state === "closed" || status?.reason === "version") {
+    return html`<${Closed} room=${room} reason=${status?.reason || "failed"} exit=${exit} />`;
+  }
+  if (!session || !status || !game || status.state === "connecting" || (status.state === "joined" && !game.seat)) {
+    return html`<${Waiting} room=${room} exit=${exit} />`;
+  }
+  if (!game.seat) {
+    return html`<${JoinForm} session=${session} game=${game} status=${status} exit=${exit} />`;
+  }
+  return html`<${Controller} session=${session} game=${game} away=${status.state !== "joined"} exit=${exit} />`;
+}
+
+const root = document.getElementById("app");
+if (root) {
+  root.textContent = "";
+  render(isRoomCode(room) ? html`<${Phone} />` : html`<${FindRoom} />`, root);
+}
