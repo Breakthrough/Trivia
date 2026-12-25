@@ -7,6 +7,7 @@
 // With "demo=1" in the address, the page uses the fake session of dev/fake-session.js.
 // With "join=<address>" in the address, the join link uses that address of the site.
 
+import { keepAwake } from "../shared/wake.js";
 import { PackError, itemText, loadShowItems } from "../game/content.js";
 import { playableModes } from "../game/engine.js";
 import { modes } from "../game/modes/index.js";
@@ -23,6 +24,7 @@ import { StartScreen, toneOf } from "./start-view.js";
 /** @typedef {import("./room-view.js").Notice} Notice */
 /** @typedef {import("./start-view.js").RatingChoice} RatingChoice */
 
+keepAwake();
 const params = new URLSearchParams(location.search);
 const DEMO = params.get("demo") === "1";
 
@@ -198,6 +200,7 @@ async function openRoom(kind) {
 /** Closes the room and forgets it. The page shows the start screen again. */
 function closeRoom() {
   if (!session) return;
+  audio.handle({ type: "stopVoice" });
   listeners.forEach((remove) => remove());
   listeners = [];
   session.close({ forget: true });
@@ -211,6 +214,7 @@ function closeRoom() {
  * @param {"pause" | "resume" | "skipQuestion" | "skipMode" | "nextMode" | "flagItem"} type
  */
 function send(type) {
+  if (type === "resume") audio.unlock();
   if (session) session.dispatch({ type, phaseId: session.screen().game.phaseId });
 }
 
@@ -277,6 +281,11 @@ function saveFlags() {
 
 /** @type {import("./room-view.js").RoomActions} */
 const actions = {
+  voiceEnabled: audio.isEnabled,
+  toggleVoice: () => {
+    audio.setEnabled(!audio.isEnabled());
+    redraw();
+  },
   start: startShow,
   pause: () => send("pause"),
   resume: () => send("resume"),

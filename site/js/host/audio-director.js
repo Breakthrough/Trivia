@@ -9,13 +9,13 @@ async function load(name, signal) {
   return response;
 }
 
-async function readClips(signal) {
-  const manifest = await (await load("manifest.json", signal)).json();
+async function readClips(folder, signal) {
+  const manifest = await (await load(folder + "manifest.json", signal)).json();
   const clips = new Map();
   for (const clip of manifest.clips) {
-    const match = /^(trivia\.tr-\d{4}\.(?:q|a|fact))\.(?:family|cheeky|rated)\.1$/.exec(clip.id);
+    const match = /^((?:trivia\.tr|bluff\.bl)-\d{4}\.(?:q|a|fact))\.(?:family|cheeky|rated)\.1$/.exec(clip.id);
     if (match && clip.role === "narrator" && clip.file === clip.id + ".mp3") {
-      clips.set(match[1].replaceAll(".", "/"), clip.file);
+      clips.set(match[1].replaceAll(".", "/"), folder + clip.file);
     }
   }
   return clips;
@@ -27,8 +27,9 @@ async function readClips(signal) {
  */
 export function createAudioDirector(dispatch) {
   let context = null;
+  let ready = Promise.resolve();
   let enabled = true;
-  let manifest = null;
+  const manifests = new Map();
   let generation = 0;
   let queue = Promise.resolve();
   let active = null;
@@ -37,14 +38,18 @@ export function createAudioDirector(dispatch) {
     if (!enabled) return;
     try {
       if (!context) context = new AudioContext();
-      if (context.state !== "running") context.resume().catch(() => {});
-      if (!manifest) {
+      if (context.state !== "running") {
+        // A suspended audio device can take a moment to resume after a pause.
+        ready = Promise.race([context.resume(), new Promise((resolve) => setTimeout(resolve, 1500))]).catch(() => {});
+      }
+      for (const folder of ["", "bluff/"]) {
+        if (manifests.has(folder)) continue;
         const request = new AbortController();
         const timeout = setTimeout(() => request.abort(), 4000);
-        manifest = readClips(request.signal).catch(() => {
-          manifest = null;
+        manifests.set(folder, readClips(folder, request.signal).catch(() => {
+          manifests.delete(folder);
           return null;
-        }).finally(() => clearTimeout(timeout));
+        }).finally(() => clearTimeout(timeout)));
       }
     } catch {
       // If the browser cannot play sound, captions still follow the engine clock.
@@ -68,7 +73,8 @@ export function createAudioDirector(dispatch) {
     active = job;
     try {
       if (!enabled || !context || effect.role !== "narrator") return;
-      const clips = await manifest;
+      await ready;
+      const clips = await manifests.get(effect.lines[0]?.startsWith("bluff/") ? "bluff/" : "");
       if (!clips || ticket !== generation || context.state !== "running") return;
       const files = effect.lines.map((line) => clips.get(line));
       if (!files.length || files.some((file) => !file)) return;

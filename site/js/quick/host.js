@@ -76,6 +76,7 @@ function showStart(problem) {
     const data = new FormData(/** @type {HTMLFormElement} */ (form));
     audio.setEnabled(data.has("voice"));
     const settings = {
+      voice: audio.isEnabled(),
       tone: adult.checked ? String(data.get("rating")) : "family",
       length: /** @type {"short" | "full"} */ (data.get("length") === "full" ? "full" : "short"),
     };
@@ -158,6 +159,8 @@ function showControls(view) {
   controls.replaceChildren(
     control(audio.isEnabled() ? "Mute voice" : "Enable voice", () => {
       audio.setEnabled(!audio.isEnabled());
+      current.settings.voice = audio.isEnabled();
+      current.save();
       render(true);
     }),
     view.paused ? control("Continue", () => current.resume()) : control("Pause", () => current.pause(), !view.actions.pause),
@@ -181,6 +184,7 @@ async function start() {
   const saved = isRoomCode(code) ? readSavedRoom(code) : null;
   if (saved) {
     const settings = saved.settings || { tone: saved.state.tone, length: "short" };
+    if (settings.voice === false) audio.setEnabled(false);
     await openRoom(code, settings, saved);
   } else {
     showStart();

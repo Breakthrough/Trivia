@@ -22,6 +22,8 @@ import { RapidFireBody, rapidFireMarks, rapidFireNotes, rapidFireProgress } from
  * What the host can do on the screen of a room. main.js makes these functions.
  * @property {() => void} start
  * @property {() => void} pause
+ * @property {() => boolean} voiceEnabled
+ * @property {() => void} toggleVoice
  * @property {() => void} resume
  * @property {() => void} skipQuestion
  * @property {() => void} flagItem
@@ -253,6 +255,9 @@ function Tools(props) {
             </button>
             ${game.stage === "between" ? html`<${ArmButton} class="tool" icon="stop" label="End show" sure="Really end?" onConfirm=${actions.endShow} />` : null}
             <${ArmButton} class="tool" icon="door" label="Close the room" sure="Close the room?" onConfirm=${actions.closeRoom} />`}
+        <button type="button" class="tool" id="tool-voice" onClick=${actions.toggleVoice}>
+          ${actions.voiceEnabled() ? "Mute voice" : "Enable voice"}
+        </button>
         <button type="button" class="tool" id="tool-save-flags" disabled=${props.flagCount === 0} onClick=${actions.saveFlags}>
           <${Icon} name="save" /><span>Save flagged questions (${props.flagCount})</span>
         </button>

@@ -1,10 +1,12 @@
 // The phone connects to one room per page. Keep the room in the address so
 // a reload lets the session reclaim the seat.
+import { keepAwake } from "../shared/wake.js";
 import { cleanRoomCode, isRoomCode } from "../shared/codes.js";
 import { html, render, useEffect, useState } from "../ui/lib.js";
 import { Controller } from "./controller.js";
 import { FindRoom, JoinForm, Waiting, Closed } from "./join.js";
 
+keepAwake();
 const params = new URLSearchParams(location.search);
 const room = cleanRoomCode(params.get("room"));
 

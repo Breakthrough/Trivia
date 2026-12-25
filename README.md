@@ -5,22 +5,29 @@ the controller. The site is static. It runs on GitHub Pages and needs no server 
 
 **Site:** https://breakthrough.github.io/Trivia/
 
-## Play Rapid Fire
+## Play Rapid Fire or Hogwash
 
-1. Open the [host screen](https://breakthrough.github.io/Trivia/quick/host/) on a computer or TV.
-2. Choose 6 or 10 questions and start a room. The default is All ages (12+).
-   For adults only, turn on 18+ mode and choose Cheeky or R-rated.
-3. Each player scans the QR code or opens the [phone page](https://breakthrough.github.io/Trivia/quick/)
-   and enters the four letters. Choose a name and a free avatar.
-4. Start the game when everyone has joined. Tap one answer per question.
-   The fastest player with a correct answer spins the wheel.
-5. Use New game to return to the lobby with the same players. Save flagged questions
-   downloads a JSON file that includes skipped questions.
+1. Open the [host screen](https://breakthrough.github.io/Trivia/host/) on a computer or TV.
+   Turn on the sound for narration. The default is All ages (12+). For adults only, turn
+   on 18+ mode and choose Cheeky or R-rated.
+2. Open a room. Each player scans the QR code or opens the
+   [phone page](https://breakthrough.github.io/Trivia/) and enters the four letters.
+   Choose a nickname and an avatar.
+3. Choose a game and a length. Start when everyone has joined.
+4. At the final scores, choose either game and press Play again to keep the same players.
 
-Keep the host tab open. The game uses a public relay and needs an internet connection.
-Use a nickname. The browser saves the room, your seat and the host's flags on the device.
-Phones need HTTPS. For a headless test on one PC, run `uv run scripts/e2e/quick_play.py`.
-It builds the site and plays six questions with three phones over the relay.
+| Game | Players | Short / Full | How to play |
+|---|---|---|---|
+| Rapid Fire | 2 to 10 | 6 / 10 questions | Answer fast. The fastest correct player spins the bonus wheel. |
+| Hogwash | 3 to 10 | 2 / 4 prompts | Write a convincing lie, then find the truth among the other players' lies. |
+
+Each game has 60 voiced items across the ratings. Only the host plays audio. The host can
+mute the voice, pause, skip and save flagged questions. Keep the host tab open. The game
+uses a public relay and needs an internet connection. Avoid personal details in answers.
+
+For a headless test with three phones on one PC, run `uv run scripts/e2e/party.py`.
+The earlier [Rapid Fire host](https://breakthrough.github.io/Trivia/quick/host/) still works
+with its own [phone page](https://breakthrough.github.io/Trivia/quick/).
 
 ## Connection test
 
@@ -51,8 +58,6 @@ game sends no secret data.
 
 | Game | In one sentence |
 |---|---|
-| Rapid Fire | Answer fast for more points, and spin a bonus wheel. |
-| Bulls**t | Write a lie for an odd fact, then find the truth among the lies. |
 | Time Stamp | Put a pin on the year when something happened. |
 | The Grid | Select a tile from a category grid, and stake points on the hot tiles. |
 | The Climb | Solve logic puzzles that get more difficult. |
