@@ -120,6 +120,39 @@ The test prints the times that it measured. The exit code is 1 when a scenario f
 Text with accents or symbols must use escapes, for example `\u00e9` in JSON and JavaScript, and
 `&eacute;` in HTML.
 
+## Voices
+
+The game has two voices. The announcer speaks the game events. The narrator speaks the questions
+and the answers. The script `scripts/tts_generate.py` generates the voice clips with Gemini TTS
+(`gemini-3.8-flash-tts`) and writes them as MP3 files. The voices are computer-generated.
+
+You need [uv](https://docs.astral.sh/uv/) and a Gemini API key in the environment variable
+`GEMINI_API_KEY`. uv gets the Python version and the packages that the script needs.
+
+```
+uv run scripts/tts_generate.py lines.json --dry-run    # Estimate the cost. Make no call.
+uv run scripts/tts_generate.py lines.json              # Generate the clips that are missing.
+uv run scripts/tts_generate.py lines.json --check      # Check that each line has a good clip.
+```
+
+- The lines file is a JSON list. Each line has the keys `id`, `role` and `text`. The role is
+  `announcer` or `narrator`. The optional key `say` gives the words to speak when they must differ
+  from the caption in `text`. The optional keys `style` and `voice` replace the style and the voice
+  of the role.
+- The script writes `<hash>.mp3`, `manifest.json` and `report.json` into `site/audio/`. The hash
+  is made from the spoken text, the voice, the style, the model and the audio settings. Thus the
+  script generates a clip again only when one of these changes.
+- The manifest gives the file, the role, the duration in milliseconds and the caption for each
+  line. The report lists the lines that the API blocked and the lines that failed a check. The
+  game shows the caption when a line has no clip.
+- The script makes each clip mono MP3 at 48 kbit/s. It sets the loudness to a target for each
+  role, and it checks the duration, the loudness and the end of each clip.
+- The script records the cost of each API call in the file `.tts-ledger.json`, at the higher
+  published price. Git does not track this file. The script stops before the total cost becomes
+  more than the budget. The default budget is 30 US dollars. Use `--budget` to change it.
+- The command `uv run scripts/tts_generate.py assets/voices/audition.json --out _audition
+  --name-by-id` generates the same sample lines in each candidate voice.
+
 ## Layout
 
 | Path | Contents |
@@ -136,8 +169,9 @@ Text with accents or symbols must use escapes, for example `\u00e9` in JSON and 
 | `site/js/game/modes/` | One file for each game. |
 | `docs/rules.md` | The rules of all games. The game code and its tests must agree with it. |
 | `tests/` | The unit tests, the tests page and a small test tool. |
-| `scripts/` | Python scripts to serve and build the site. |
 | `scripts/e2e/` | Tests that drive a browser. |
+| `scripts/` | Python scripts to serve and build the site, and to generate the voice clips. |
+| `assets/voices/` | The sample lines for the voice audition. |
 | `check_ascii.py` | The ASCII check. |
 
 ## License
