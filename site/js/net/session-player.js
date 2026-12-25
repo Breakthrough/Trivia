@@ -387,9 +387,16 @@ class PlayerCore {
     if (run < this._viewRun || (run === this._viewRun && number <= this._viewNumber)) return null;
     this._viewRun = run;
     this._viewNumber = number;
+    const resumed = this.view?.paused && !view.paused;
     this.view = view;
     // An intent for a phase that ended is of no use.
     this._pending = this._pending.filter((item) => item.phaseId === view.phaseId);
+    if (resumed) {
+      for (const item of this._pending) {
+        if (!item.kind.startsWith("lead:")) item.sentAt = -Infinity;
+      }
+      this._resend(this._clock.now());
+    }
     return view;
   }
 
@@ -448,6 +455,7 @@ class PlayerCore {
   _resend(now) {
     if (!this._seat || !this._confirmed) return;
     for (const item of this._pending) {
+      if (this.view?.paused && !item.kind.startsWith("lead:")) continue;
       if (now - item.sentAt < RESEND_MS) continue;
       item.sentAt = now;
       this._sendAll({

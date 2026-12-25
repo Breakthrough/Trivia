@@ -31,6 +31,18 @@ async function playToInput(seats, options) {
   return { world, phones };
 }
 
+test("an answer in transit at pause counts when the same question resumes", async () => {
+  const { world, phones } = await playToInput(3);
+  const phone = phones[1];
+  world.host.dispatch({ type: "pause" });
+  assert(phone.session.intent("answer", 2));
+  await world.run(1400);
+  assertEqual(world.host.screen().game.mode.view.answered, []);
+  world.host.dispatch({ type: "resume" });
+  await world.run(800);
+  assertEqual(phone.session.view().mode.view.answer, 2);
+});
+
 test("no phone gets the right answer before the reveal, or the view of a different seat", async () => {
   const { world, phones } = await playToInput(3);
   const ids = phones.map(seatIdOf);

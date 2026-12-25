@@ -621,8 +621,11 @@ class HostCore {
       this._ping(peer, link, message);
     } else if (message.type === "intent") {
       if (message.i > seat.i) {
-        seat.i = message.i;
         this._advance();
+        // A tap can be in transit when the host pauses. Leave it unconfirmed
+        // so the phone can send it again if this phase resumes.
+        if (this._state.paused && !message.kind.startsWith("lead:")) return;
+        seat.i = message.i;
         this._apply({ type: "intent", seatId: seat.id, phaseId: message.phaseId, kind: message.kind, value: message.value });
       }
       link.send({ type: "ack", i: seat.i });
@@ -1021,8 +1024,9 @@ class HostCore {
         peer.sent = { key, at: now, n: this._viewCount, remainingMs: timer };
         peer.stale = false;
       } else {
-        // No link is open. The view goes out when a link opens.
+          // An open link can be busy. Retry even if the lobby has not changed.
         peer.stale = true;
+          if (Array.from(peer.links.values()).some((link) => link.state === "open")) this._viewsStale = true;
       }
     }
   }
