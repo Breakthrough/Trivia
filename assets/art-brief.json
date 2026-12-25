@@ -1,0 +1,21 @@
+[
+  {
+    "id": "rapid-fire-bg",
+    "kind": "background",
+    "use": "The background of the host screen in the Rapid Fire mode.",
+    "tool": "Gemini image generation through the agy command line tool (model gemini-4-neon-xhigh)",
+    "made": "2026-12-25",
+    "original": "assets/originals/rapid-fire-bg.png",
+    "output": "site/img/bg/rapid-fire-bg.webp",
+    "prompt": "The background of a TV game screen for a fast quiz round in a party game for adults. Subject: an abstract night-time studio stage seen from the audience, with a few warm amber spotlight beams that cross a deep blue-black haze, soft floor reflections, and a darker calm area in the centre where text will sit. Style: clean modern digital illustration, slightly stylised, rich but not busy. Wide 16:9 format, as large as the tool allows. It must contain no text, no letters, no numbers, no logos, no people, no faces, and nothing that looks like a real TV show set."
+  },
+  {
+    "id": "time-stamp",
+    "kind": "emblem",
+    "use": "The emblem of the Time Stamp mode.",
+    "tool": "SVG code written by the model gemini-4-neon-xhigh through the agy command line tool",
+    "made": "2026-12-25",
+    "output": "site/img/emblems/time-stamp.svg",
+    "prompt": "A small emblem for a game mode about guessing the year of an event. Subject: a map-style pin that stands on a short horizontal timeline with three tick marks. Use viewBox 0 0 64 64, at most two colours (amber #ffc145 and off-white #f2f5fa) on a transparent background, simple bold shapes that stay clear at 32 pixels, no text, ASCII characters only."
+  }
+]
