@@ -141,13 +141,18 @@ Multiple choice, speed, and a bonus wheel. Pack: `trivia`.
 
 ### Bulls**t
 
-Write a lie, then find the truth. Pack: `bluff`. Minimum 3 players.
+Write a lie, then find the truth. In All ages, the title is **Hogwash**.
+Pack: `bluff`. Minimum 3 players.
 
 - Length: 4 prompts (short: 2).
-- **Write** (40 seconds): each player writes a lie that fills the blank.
+- **Write** (40 seconds): each player writes a lie that fills the blank. Sending a final
+  answer locks it. At the deadline the last nonempty draft on each phone also counts.
+- **Review** (8 seconds): the screen shows shuffled answers without names. The host can
+  pause and remove a player answer. A house answer fills the gap if necessary.
 - **Pick** (25 seconds): the screen and the phones show the truth, the lies of the players and house
   lies, in random order. Each player picks the answer that they think is true. With the pick, a
-  player can select **Double down**.
+  player can select **Double down**. Players can change their pick until the timer ends.
+  Writing and picking each end one second after every connected player who can act has done so.
 - The list has at least 5 answers. House lies fill the list. A player does not see their own lie in
   the list on the phone.
 - **Match rules:** the game compares answers without case, accents, punctuation, a leading "a",
@@ -160,8 +165,9 @@ Write a lie, then find the truth. Pack: `bluff`. Minimum 3 players.
   - Number words in two parts can be a year or two numbers: "nineteen eighty four" matches "1984",
     and "fifty fifty" matches "50/50".
   - Words that are divided in different places match: "ice cream" and "icecream".
-  - A lie that matches the truth or one of its aliases: the player gets 500 immediately and does not
-    pick in this prompt. The phone says "That is the truth. You get 500."
+  - When a lie matches the truth or an alias, the phone immediately confirms the 500-point
+    award and sits out the pick. As with all points, the award goes on the board at scores.
+    A skip before scores cancels it.
   - Lies that match each other become one answer. The players who wrote it share its points equally.
   - A lie that matches a house lie belongs to the player, and the house lie is not added.
 - **Points for each prompt (budget 2,500):**
@@ -169,8 +175,9 @@ Write a lie, then find the truth. Pack: `bluff`. Minimum 3 players.
   - You pick a wrong answer with Double down: you lose 500.
   - For each other player who picks your lie: `1,000 / (players who can pick, not counting you)`.
   - A pick of a house lie gives points to no one.
-- **Reveal:** the screen shows each lie with its pickers and its writer, from the least picked to the
-  most picked, then the truth.
+- **Lies:** the screen shows each lie with its pickers and its writers, from the least picked
+  to the most picked, for two seconds per lie. The **reveal** shows the truth and fact for
+  at least four seconds. Scores follow.
 
 ### Time Stamp
 
