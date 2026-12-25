@@ -17,5 +17,23 @@
     "made": "2026-12-25",
     "output": "site/img/emblems/time-stamp.svg",
     "prompt": "A small emblem for a game mode about guessing the year of an event. Subject: a map-style pin that stands on a short horizontal timeline with three tick marks. Use viewBox 0 0 64 64, at most two colours (amber #ffc145 and off-white #f2f5fa) on a transparent background, simple bold shapes that stay clear at 32 pixels, no text, ASCII characters only."
+  },
+  {
+    "id": "rapid-fire",
+    "kind": "emblem",
+    "use": "The Rapid Fire badge in the host lobby.",
+    "tool": "SVG code written by the model gemini-4-neon-xhigh through the agy command line tool",
+    "made": "2026-12-25",
+    "output": "site/img/emblems/rapid-fire.svg",
+    "prompt": "Write original SVG source code for two striking game mode emblems, each standalone viewBox 0 0 160 160 with transparent background, to be displayed on a midnight-blue TV studio game lobby as lively bold enamel badges readable at 50 px. Rapid Fire: a custom lightning bolt comet bursting from a tilted red-orange speed dial with warm golden facets and luminous white highlights. Hogwash: a mischievous grinning pink pig face with a teal masquerade mask and purple speech bubble silhouette. Both have chunky ink outlines and small sparkles, energetic shapes, great contrast. No text, characters from existing works, logos, scripts, filters, external references, inline styles, or images. Follow scripts/art_optimize.py SVG allowlist, ASCII. First output rapid fire and then hogwash. Return only two separate svg code blocks, no file edits."
+  },
+  {
+    "id": "hogwash",
+    "kind": "emblem",
+    "use": "The Hogwash badge in the host lobby.",
+    "tool": "SVG code written by the model gemini-4-neon-xhigh through the agy command line tool",
+    "made": "2026-12-25",
+    "output": "site/img/emblems/hogwash.svg",
+    "prompt": "Write original SVG source code for two striking game mode emblems, each standalone viewBox 0 0 160 160 with transparent background, to be displayed on a midnight-blue TV studio game lobby as lively bold enamel badges readable at 50 px. Rapid Fire: a custom lightning bolt comet bursting from a tilted red-orange speed dial with warm golden facets and luminous white highlights. Hogwash: a mischievous grinning pink pig face with a teal masquerade mask and purple speech bubble silhouette. Both have chunky ink outlines and small sparkles, energetic shapes, great contrast. No text, characters from existing works, logos, scripts, filters, external references, inline styles, or images. Follow scripts/art_optimize.py SVG allowlist, ASCII. First output rapid fire and then hogwash. Return only two separate svg code blocks, no file edits."
   }
 ]

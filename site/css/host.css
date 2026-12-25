@@ -154,6 +154,13 @@
    --------------------------------------------------------------------------------------------- */
 
 .room { position: fixed; inset: 0; }
+.room[data-mode="rapid-fire"] {
+  background: linear-gradient(#080e1b99, #080e1be6), url("../img/bg/rapid-fire-bg.webp") center / cover;
+}
+.room[data-mode="bluff"] {
+  background: radial-gradient(ellipse at 15% 0%, #49275f, transparent 52%),
+    radial-gradient(ellipse at 100% 100%, #0d3b46, transparent 55%), var(--stage);
+}
 .room-grid {
   position: absolute;
   inset: 0;
@@ -378,6 +385,7 @@
   width: calc(19 * var(--u));
   height: calc(19 * var(--u));
   border-radius: calc(0.8 * var(--u));
+  forced-color-adjust: none;
   background: #ffffff;
 }
 .qr.is-missing { display: grid; place-items: center; padding: calc(2 * var(--u)); color: #0b0f17; text-align: center; }
@@ -408,6 +416,22 @@
 .picker { width: 100%; display: grid; gap: var(--u); text-align: left; }
 .games { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--u); }
 .game-card { background: var(--panel); gap: calc(0.75 * var(--u)); }
+.game-card::after {
+  content: "";
+  flex: none;
+  width: calc(4.5 * var(--u));
+  height: calc(4.5 * var(--u));
+  background: url("../img/emblems/rapid-fire.svg") center / contain no-repeat;
+}
+.game-card:has([value="bluff"])::after { background-image: url("../img/emblems/hogwash.svg"); }
+@media (prefers-reduced-motion: no-preference) {
+  .game-card:has(input:checked)::after { animation: badge-pop 380ms ease-out; }
+  @keyframes badge-pop {
+    0% { transform: scale(0.85) rotate(-10deg); }
+    50% { transform: scale(1.12) rotate(5deg); }
+    100% { transform: none; }
+  }
+}
 .game-text { flex: 1; min-width: 0; }
 .game-title small { margin-left: 0.35em; color: var(--muted); font-size: var(--h-s); font-weight: 500; }
 .picker-row, .length, .length label { display: flex; align-items: center; gap: var(--u); }
