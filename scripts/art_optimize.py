@@ -7,7 +7,7 @@
 Examples:
   uv run scripts/art_optimize.py            Write each output that is missing or not current.
   uv run scripts/art_optimize.py --all      Write all outputs again.
-  python scripts/art_optimize.py --check    Write nothing. Report the problems and exit with code 1.
+  python scripts/art_optimize.py --check    Write nothing. Exit with code 1 when there is a problem.
 
 A background is a PNG original. The script writes it as a WebP file for the site.
 An emblem is SVG code from a language model. The script only checks it. An emblem can have only
@@ -20,6 +20,7 @@ The --check mode needs no packages. The other modes need Pillow, which uv instal
 """
 
 import argparse
+import datetime
 import hashlib
 import json
 import os
@@ -45,16 +46,18 @@ KINDS = {
     ),
 }
 ID = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
-DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 # The folders that hold only art files. Each file in them must have an entry in the brief.
 ART_FOLDERS = ("assets/originals", "site/img/bg", "site/img/emblems")
 # A path of the brief is relative to the repository and uses "/". It has no ".." and no drive.
-PATH = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*")
+# A name cannot start or end with ".", because Windows reads "bg." as "bg".
+PATH = re.compile(r"[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*(/[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*)*")
 
 WEBP_QUALITY = 82
 WEBP_METHOD = 6
 # A change of the settings makes all outputs not current.
-SETTINGS = f"webp quality={WEBP_QUALITY} method={WEBP_METHOD}"
+# Increase the version when the conversion code changes.
+SETTINGS = f"version=1 webp quality={WEBP_QUALITY} method={WEBP_METHOD}"
 IMAGE_MODES = ("RGB", "RGBA", "L", "LA", "P")
 
 SVG_NAMESPACE = "{http://www.w3.org/2000/svg}"
@@ -73,14 +76,17 @@ SVG_ATTRIBUTES = frozenset((
 ))
 # A document type, an entity, a CDATA section or a processing instruction can hide code.
 SVG_MARKUP = re.compile(r"<[!?](?!--)")
-SVG_DECLARATION = re.compile(r"\A<\?xml\s[^?>]*\?>")
-# A value can have a link to a part of the same file, and a colour function. Only a transform can
-# have other functions. Thus no value can load a file.
-SVG_SAFE_FUNCTION = re.compile(r"url\(#[A-Za-z0-9_-]+\)|\b(?:rgb|rgba|hsl|hsla)\(")
-SVG_URL = re.compile(r"url\s*\(", re.IGNORECASE)
+# Only this XML declaration is permitted. A different encoding could hide code from the check.
+SVG_DECLARATION = re.compile(r'\A<\?xml version="1\.0"( encoding="(UTF-8|utf-8|US-ASCII|us-ascii)")?\s*\?>')
+# A value can have a link to a part of the same file, and a colour function. A transform can have
+# only the transform functions. Thus no value can load a file.
+SVG_SAFE_FUNCTION = re.compile(r"(?<![A-Za-z0-9_-])(?:url\(#[A-Za-z0-9_-]+\)|(?:rgb|rgba|hsl|hsla)\([0-9.,%/\s-]*\))")
+SVG_FUNCTION_NAME = re.compile(r"([A-Za-z0-9_-]*)\s*\(")
+SVG_TRANSFORM_NAMES = frozenset(("matrix", "translate", "scale", "rotate", "skewX", "skewY"))
 SVG_TRANSFORMS = frozenset(("transform", "gradientTransform"))
 SVG_TEXT_ATTRIBUTES = frozenset(("aria-label",))
-SVG_VIEW_BOX = re.compile(r"\s*-?\d+(\.\d+)?([\s,]+-?\d+(\.\d+)?){3}\s*")
+SVG_NUMBER = r"-?[0-9]+(?:\.[0-9]+)?"
+SVG_VIEW_BOX = re.compile(rf"\s*{SVG_NUMBER}[\s,]+{SVG_NUMBER}[\s,]+({SVG_NUMBER})[\s,]+({SVG_NUMBER})\s*")
 
 
 def sha256(path):
@@ -115,8 +121,9 @@ def check_svg(data):
     problems = []
     if root.tag != SVG_NAMESPACE + "svg":
         problems.append("the first element of the emblem is not an svg element in the SVG namespace")
-    if not SVG_VIEW_BOX.fullmatch(root.get("viewBox", "")):
-        problems.append("the svg element has no viewBox of four numbers")
+    view_box = SVG_VIEW_BOX.fullmatch(root.get("viewBox", ""))
+    if not view_box or float(view_box.group(1)) <= 0 or float(view_box.group(2)) <= 0:
+        problems.append("the svg element has no viewBox of four numbers with a width and a height above zero")
     for element in root.iter():
         name = element.tag[len(SVG_NAMESPACE):] if str(element.tag).startswith(SVG_NAMESPACE) else None
         if name not in SVG_ELEMENTS:
@@ -127,14 +134,39 @@ def check_svg(data):
         if element is not root and (element.tail or "").strip():
             problems.append(f"there is text after the element {name}")
         for key, value in element.attrib.items():
-            rest = SVG_SAFE_FUNCTION.sub("", value)
             if key not in SVG_ATTRIBUTES:
                 problems.append(f"the attribute {key} of the element {name} is not permitted")
-            elif key in SVG_TEXT_ATTRIBUTES:
-                continue
-            elif "\\" in value or SVG_URL.search(rest) or ("(" in rest and key not in SVG_TRANSFORMS):
+            elif not is_safe_value(key, value):
                 problems.append(f"the attribute {key} of the element {name} has a link or a function that is not permitted")
     return problems
+
+
+def is_safe_value(key, value):
+    """Returns True when the value of a permitted SVG attribute can load no file."""
+    if key in SVG_TEXT_ATTRIBUTES:
+        return True
+    if "\\" in value:
+        return False
+    if key in SVG_TRANSFORMS:
+        return all(function in SVG_TRANSFORM_NAMES for function in SVG_FUNCTION_NAME.findall(value))
+    return "(" not in SVG_SAFE_FUNCTION.sub("", value)
+
+
+def is_date(text):
+    """Returns True for a real date in the form 2026-12-25."""
+    try:
+        return bool(DATE.fullmatch(text)) and bool(datetime.date(*map(int, text.split("-"))))
+    except ValueError:
+        return False
+
+
+def is_inside(relative, folder):
+    """Returns True when the path is really in the folder. A link in the path can point elsewhere."""
+    try:
+        (ROOT / relative).resolve().relative_to(ROOT / folder)
+        return True
+    except (OSError, ValueError):
+        return False
 
 
 def check_entry(entry):
@@ -152,12 +184,12 @@ def check_entry(entry):
         return [f"{name}: the keys must be exactly {', '.join(keys)}"]
     if not all(isinstance(entry[key], str) and entry[key].strip() for key in keys):
         return [f"{name}: each value must be a text that is not empty"]
-    if not DATE.fullmatch(entry["made"]):
+    if not is_date(entry["made"]):
         return [f"{name}: the value of made must be a date such as 2026-12-25"]
     problems = []
     for key, (folder, extension) in paths.items():
         path = entry[key]
-        if not PATH.fullmatch(path) or not path.startswith(folder) or not path.endswith(extension):
+        if not PATH.fullmatch(path) or not path.startswith(folder) or not path.endswith(extension) or not is_inside(path, folder):
             problems.append(f"{name}: the {key} must be a path in {folder} that ends with {extension}")
         elif (key == "original" or kind == "emblem") and not find_exact(path):
             problems.append(f"{name}: the file {path} does not exist with exactly this name")
@@ -182,9 +214,9 @@ def check_files(entries):
     listed = {entry[key] for entry in entries for key in ("original", "output") if key in entry}
     problems = []
     # An SVG file of the site that is not an emblem, such as the icon, gets the same check.
-    for path in sorted(ROOT.glob("site/**/*.svg")):
+    for path in sorted(ROOT.glob("site/**/*")):
         relative = path.relative_to(ROOT).as_posix()
-        if relative not in listed:
+        if path.is_file() and path.suffix.lower() == ".svg" and relative not in listed:
             problems += [f"{relative}: {problem}" for problem in check_svg(path.read_bytes())]
     for folder in ART_FOLDERS:
         for path in sorted((ROOT / folder).glob("*")):
@@ -213,6 +245,7 @@ def write_atomic(path, write):
     try:
         with handle:
             write(handle)
+        os.chmod(handle.name, 0o644)  # A temporary file is private. The result is a normal file.
         os.replace(handle.name, path)
     finally:
         if os.path.exists(handle.name):
@@ -221,12 +254,15 @@ def write_atomic(path, write):
 
 def write_background(entry):
     """Writes the PNG original of a background as a WebP file. Returns the record for the lock."""
-    from PIL import Image  # The --check mode must work without this package.
+    try:
+        from PIL import Image  # The --check mode must work without this package.
+    except ImportError:
+        raise ValueError("an output is not current, and the package Pillow is necessary to write it. Use uv run.") from None
 
     original, output = ROOT / entry["original"], ROOT / entry["output"]
     with Image.open(original) as image:
         if image.format != "PNG" or image.mode not in IMAGE_MODES:
-            raise ValueError(f"{entry['id']}: the original must be a PNG file with 8 bits for each channel")
+            raise ValueError("the original must be a PNG file with 8 bits for each channel")
         # A picture with transparent parts keeps them.
         has_alpha = image.mode in ("RGBA", "LA") or "transparency" in image.info
         picture = image.convert("RGBA" if has_alpha else "RGB")
@@ -273,12 +309,12 @@ if __name__ == "__main__":
             sys.exit("\n".join(problems))
     else:
         records = {}
-        try:
-            for entry in backgrounds:
-                current = not args.all and is_current(entry, lock)
+        for entry in backgrounds:
+            current = not args.all and is_current(entry, lock)
+            try:
                 records[entry["output"]] = lock[entry["output"]] if current else write_background(entry)
-        except (OSError, ValueError) as error:
-            sys.exit(str(error))
+            except (OSError, ValueError) as error:
+                sys.exit(f"{entry['id']}: {error}")
         if records != lock:
             text = json.dumps(records, indent=2, sort_keys=True) + "\n"
             write_atomic(LOCK, lambda file: file.write(text.encode("ascii")))

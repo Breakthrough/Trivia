@@ -2,6 +2,6 @@
   "site/img/bg/rapid-fire-bg.webp": {
     "original": "d04ee548f34cb6366a6e9ddd471bb27dfbecf4c00192a0fba2ae3683c7dc5dbf",
     "output": "ba6400ac0303755168fe578ebe1e89499ecce6a9682f1173e9bbb20b85efb024",
-    "settings": "webp quality=82 method=6"
+    "settings": "version=1 webp quality=82 method=6"
   }
 }

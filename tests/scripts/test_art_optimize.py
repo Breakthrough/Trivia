@@ -53,6 +53,15 @@ BAD = {
     "text after element": f'<svg {NS} viewBox="0 0 64 64"><g/>hello</svg>',
     "animate": f'<svg {NS} viewBox="0 0 64 64"><rect width="1" height="1"><animate attributeName="x" to="5"/></rect></svg>',
     "class attribute": f'<svg {NS} viewBox="0 0 64 64"><rect class="a" width="1" height="1"/></svg>',
+    "bad declaration": f'<?xml bogus?><svg {NS} viewBox="0 0 64 64"/>',
+    "declaration version 2": f'<?xml version="2.0"?><svg {NS} viewBox="0 0 64 64"/>',
+    "declaration utf-7": f'<?xml version="1.0" encoding="UTF-7"?><svg {NS} viewBox="0 0 64 64"><title>+ADw-script+AD4-</title></svg>',
+    "viewBox of zeros": f'<svg {NS} viewBox="0 0 0 0"/>',
+    "viewBox negative size": f'<svg {NS} viewBox="0 0 -64 -64"/>',
+    "transform with image-set": f'<svg {NS} viewBox="0 0 64 64"><g transform="image-set(&quot;https://example.com/a.png&quot; 1x)"/></svg>',
+    "transform with url": f'<svg {NS} viewBox="0 0 64 64"><g transform="url(https://example.com/a.png)"/></svg>',
+    "fill with prefix before rgb": f'<svg {NS} viewBox="0 0 64 64"><rect width="1" height="1" fill="x-rgb(https://example.com/a.png)"/></svg>',
+    "fill rgb with a link inside": f'<svg {NS} viewBox="0 0 64 64"><rect width="1" height="1" fill="rgb(url(https://example.com/a.png))"/></svg>',
 }
 BAD_BYTES = {
     "utf-16 without mark": f'<svg {NS} viewBox="0 0 64 64"><script>alert(1)</script></svg>'.encode("utf-16-le"),
@@ -118,6 +127,9 @@ BAD_ENTRIES = {
     "tool number": {"tool": 3},
     "prompt list": {"prompt": []},
     "made not a date": {"made": "yesterday"},
+    "made not a real date": {"made": "2026-99-99"},
+    "output folder name ends with a dot": {"output": "site/img/bg./rapid-fire-bg.webp"},
+    "output name starts with a dot": {"output": "site/img/bg/.hidden.webp"},
     "extra key": {"extra": "x"},
 }
 for name, change in BAD_ENTRIES.items():
