@@ -86,10 +86,9 @@ export function updateTimer(root, view) {
 }
 
 /** Shows changing wedges, and then the result. Call it often. */
-export function animateWheel(root) {
+export function animateWheel(root, elapsed) {
   const element = root.querySelector(".wedge[data-result]");
   if (!element) return;
-  const elapsed = performance.now() - Number(element.getAttribute("data-start"));
   if (elapsed >= SPIN_SHOW_MS) {
     element.textContent = element.getAttribute("data-result");
     element.classList.add("done");
@@ -122,7 +121,7 @@ function scoreTable(view, changes) {
     el("tr", null,
       el("td.rank", { textContent: ordinal(seat.rank) }),
       el("td", null, playerTag(seat)),
-      changes ? el("td.change", { textContent: signed(changes[seat.id] || 0) }) : null,
+      changes ? el(changes[seat.id] < 0 ? "td.change.loss" : "td.change", { textContent: signed(changes[seat.id] || 0) }) : null,
       el("td.total", { textContent: String(seat.score) })))));
 }
 
@@ -138,7 +137,7 @@ function wheelScreen(view) {
   }
   return el("div.center", null,
     el("h2", null, playerTag(spinner), el("span", { textContent: " spins the wheel" })),
-    el("p.wedge", { textContent: names[0], "data-names": JSON.stringify(names), "data-result": result, "data-start": performance.now() }),
+    el("p.wedge", { textContent: names[0], "data-names": JSON.stringify(names), "data-result": result }),
     el("p.big.wedge-help", { textContent: help, hidden: true }));
 }
 

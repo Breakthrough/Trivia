@@ -7,7 +7,7 @@ import { showBuild } from "../shared/build.js";
 import { cleanRoomCode, isRoomCode } from "../shared/codes.js";
 import { deriveRoomKeys } from "../shared/crypto.js";
 import { el, keepAwake, paint, playerTag } from "./dom.js";
-import { LETTERS, ordinal, signed, TONE_NAMES, wedgeHelp, wedgeText } from "./labels.js";
+import { LETTERS, ordinal, signed, TONE_NAMES, wedgeText } from "./labels.js";
 import { cleanName, isSecret, makeSecret, NAME_MAX } from "./protocol.js";
 
 const app = /** @type {HTMLElement} */ (document.getElementById("app"));
@@ -33,6 +33,7 @@ let name = "";
 let avatar = "";
 /** True when the player pressed "Join", or has a seat in this room from before. */
 let wantsJoin = false;
+let savedThisSeat = false;
 let joinSentAt = -RESEND_MS;
 /** The reason why the host refused the join, or an empty text. */
 let refused = "";
@@ -72,6 +73,7 @@ function loadSeat() {
 }
 
 function saveSeat() {
+  savedThisSeat = true;
   writeJson("quick.seat." + code, { seat: secret, name, avatar });
   writeJson("quick.profile", { name, avatar });
 }
@@ -84,11 +86,24 @@ async function connect() {
   if (link) link.close();
   link = null;
   view = null;
-  const keys = await deriveRoomKeys(wanted);
+  let keys;
+  try {
+    keys = await deriveRoomKeys(wanted);
+  } catch {
+    if (linkCode !== wanted) return;
+    linkCode = "";
+    wantsJoin = false;
+    formError = "Open this game over HTTPS to connect.";
+    render();
+    return;
+  }
   if (linkCode !== wanted) return;
   link = createRelayLink({ keys, name: makePeerName(), log: (text) => console.debug(text) });
   link.onState((state) => {
-    if (state === "open" && wantsJoin) sendJoin();
+    if (state === "open" && wantsJoin) {
+      sendJoin();
+      if (pending) pending.at = -RESEND_MS;
+    }
     render();
   });
   link.onMessage(receive);
@@ -105,11 +120,15 @@ function sendJoin() {
 function receive(message) {
   if (!message || typeof message !== "object") return;
   if (message.t === "view" && message.view && Array.isArray(message.view.seats)) {
+    if (pending && view?.paused && !message.view.paused) pending.at = -RESEND_MS;
     view = message.view;
     viewAt = performance.now();
-    if (view.seat) refused = "";
-    // The host does not know this seat, for example after a reload of the host page.
-    else if (wantsJoin && (view.can.join || view.stage === "playing") && performance.now() - joinSentAt > RESEND_MS) sendJoin();
+    if (view.seat) {
+      refused = "";
+      if (view.stage === "playing") wantsJoin = true;
+      if (secret && wantsJoin && !savedThisSeat) saveSeat();
+    }
+    repair();
     render();
   } else if (message.t === "refused") {
     refused = String(message.reason);
@@ -122,10 +141,9 @@ function receive(message) {
 }
 
 function sendIntent(kind, value) {
-  if (!link || link.state !== "open" || !view) return;
-  if (link.send({ t: "intent", seat: secret, phaseId: view.phaseId, kind, value })) {
-    pending = { phaseId: view.phaseId, kind, value, at: performance.now() };
-  }
+  if (!view || view.paused) return;
+  const sent = link?.state === "open" && link.send({ t: "intent", seat: secret, phaseId: view.phaseId, kind, value });
+  if (sent || kind !== "lead:start") pending = { phaseId: view.phaseId, kind, value, at: sent ? performance.now() : -RESEND_MS };
   render();
 }
 
@@ -138,7 +156,8 @@ function sentNow(kind) {
 function repair() {
   if (!link || link.state !== "open" || !view) return;
   const now = performance.now();
-  if (wantsJoin && !view.seat && view.can.join && now - joinSentAt > RESEND_MS) sendJoin();
+  if (wantsJoin && !view.seat && (view.can.join || !refused) && now - joinSentAt > RESEND_MS) sendJoin();
+  if (!view.seat || view.paused) return;
   if (!pending || pending.phaseId !== view.phaseId || now - pending.at < RESEND_MS || !view.mode) return;
   const unanswered = pending.kind === "answer" && view.phase.name === "input" && view.mode.view.answer === null;
   const unspun = pending.kind === "spin" && view.phase.name === "spin";
@@ -181,13 +200,19 @@ function buildForm() {
 
   codeInput.addEventListener("input", () => {
     codeInput.value = cleanRoomCode(codeInput.value);
-    if (isRoomCode(codeInput.value) && codeInput.value !== code) {
+    if (codeInput.value !== code) {
+      linkCode = "";
+      link?.close();
+      link = view = pending = null;
+      secret = refused = formError = "";
+      wantsJoin = savedThisSeat = false;
       code = codeInput.value;
-      refused = "";
-      loadSeat();
-      nameInput.value = name;
-      history.replaceState(null, "", "?join=" + code);
-      connect();
+      history.replaceState(null, "", isRoomCode(code) ? "?join=" + code : location.pathname);
+      if (isRoomCode(code)) {
+        const saved = readJson("quick.seat." + code);
+        secret = isSecret(saved?.seat) ? saved.seat : "";
+        connect();
+      }
     }
     render();
   });
@@ -198,8 +223,8 @@ function buildForm() {
   element.addEventListener("submit", (event) => {
     event.preventDefault();
     name = cleanName(nameInput.value);
-    if (!code || !name || !avatar) {
-      formError = !code ? "Enter the 4 letters of the room code." : !name ? "Enter your name." : "Pick a picture.";
+    if (!isRoomCode(code) || !name || !avatar || !linkCode) {
+      formError = !isRoomCode(code) ? "Enter the 4 letters of the room code." : !name ? "Enter your name." : !avatar ? "Pick a picture." : "Use HTTPS to join.";
       updateForm();
       return;
     }
@@ -208,7 +233,7 @@ function buildForm() {
     refused = "";
     formError = "";
     wantsJoin = true;
-    saveSeat();
+    savedThisSeat = false;
     sendJoin();
     render();
   });
@@ -227,7 +252,7 @@ function updateForm() {
   if (formError) text = formError;
   else if (refused === "avatar") text = "A different player has that picture. Pick another.";
   else if (refused === "name") text = "Enter a different name.";
-  else if (code && !view) text = "Looking for room " + code + "...";
+  else if (isRoomCode(code) && !view) text = "Looking for room " + code + "...";
   else if (link && link.state !== "open") text = "Connecting...";
   form.status.textContent = text;
 }
@@ -237,7 +262,7 @@ function updateForm() {
 function screenName() {
   if (!wantsJoin) return "form";
   if (!view) return "connecting";
-  if (!view.seat) return view.stage === "playing" || refused === "full" ? "waiting" : "connecting";
+  if (!view.seat) return refused === "playing" || refused === "full" ? "waiting" : "connecting";
   if (view.stage === "playing") return view.phase.name;
   return view.stage;
 }
@@ -292,7 +317,7 @@ function answerButtons(data) {
       el("button.answer.o" + index + (chosen === index ? ".chosen" : ""), {
         type: "button", "data-option": index, disabled: chosen !== null || view.paused, onclick: () => sendIntent("answer", index),
       }, el("span.letter", { textContent: LETTERS[index] }), el("span.text", { textContent: text })))),
-    chosen !== null ? el("p.sent", { textContent: "Answer sent" }) : null);
+    chosen !== null ? el("p.sent", { textContent: data.answer === null ? "Sending..." : "Answer locked in" }) : null);
 }
 
 function revealScreen(data) {
@@ -310,7 +335,8 @@ function scoresScreen(data) {
   let wheelText = null;
   if (data.wheel) {
     const spinner = view.seats.find((other) => other.id === data.wheel.spinnerId);
-    wheelText = "Wheel: " + wedgeText(data.wheel.kind, data.wheel.value) + (spinner ? " for " + spinner.name : "") + ". " + wedgeHelp(data.wheel.kind, data.wheel.value);
+    wheelText = (spinner ? spinner.name + " spun " : "Wheel: ") + wedgeText(data.wheel.kind, data.wheel.value)
+      + ". Your wheel points: " + signed(data.wheel.points);
   }
   return el("div.center", null,
     el("p.points", { textContent: signed(data.change || 0) }),
@@ -337,7 +363,8 @@ function gameScreen(screen) {
       changeButton("Change name or room"));
   }
   if (screen === "waiting") {
-    return note(refused === "full" ? "The room is full" : "A game is in progress", refused === "full" ? "A room has 10 players." : "Keep this page open. You join when the game ends.");
+    return el("div.center", null, note(refused === "full" ? "The room is full" : "A game is in progress",
+      "Keep this page open to join when a seat is available."), changeButton("Change name or room"));
   }
   if (screen === "lobby") {
     return el("div.center", null,

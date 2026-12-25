@@ -38,7 +38,8 @@ BUILD_META = re.compile(r"""(<meta\s+name="build"\s+content=")[^"]*(")""")
 def find_build_id(source):
     """Returns an id that changes when the name or the contents of a site file change."""
     digest = hashlib.sha256()
-    for path in sorted(source.rglob("*")):
+    # Windows sorts Path objects without regard to case. Match the order on Pages.
+    for path in sorted(source.rglob("*"), key=lambda item: item.parts):
         if path.is_file():
             digest.update(path.relative_to(source).as_posix().encode("utf-8"))
             digest.update(b"\0")

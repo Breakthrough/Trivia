@@ -41,6 +41,14 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 
 # The page tells each violation of its policy in the console, so the test can find it.
 REPORT_POLICY = """
+window.speech = [];
+const startSource = AudioBufferSourceNode.prototype.start;
+AudioBufferSourceNode.prototype.start = function (...args) {
+  const clip = { start: performance.now(), ms: this.buffer.duration * 1000 };
+  this.addEventListener("ended", () => { clip.end = performance.now(); });
+  window.speech.push(clip);
+  return startSource.apply(this, args);
+};
 document.addEventListener("securitypolicyviolation", (event) => {
   console.error("POLICY-VIOLATION " + event.violatedDirective + " " + event.blockedURI);
 });
@@ -185,7 +193,16 @@ class Game:
         """Check the first question, then reload the host and recover all seats."""
         url = self.host.page.url
         self.host.page.locator("#start-game").click()
+        self.host.wait_screen("reading")
+        self.host.page.wait_for_function("() => speech.length === 1", timeout=8000)
+        self.host.page.get_by_role("button", name="Pause").click()
+        self.host.page.wait_for_function("() => !!speech[0].end", timeout=1500)
+        self.host.page.locator("#continue").click()
         self.host.wait_screen("input")
+        clips = self.host.page.evaluate("() => speech")
+        if len(clips) != 2 or clips[1].get("end", 0) - clips[1]["start"] < clips[1]["ms"] - 200:
+            raise Failure("The narrator did not finish before input: %s" % clips)
+        self.note("voice stopped on pause and finished before answers opened")
         for phone in self.phones:
             phone.wait_screen("input")
         self.answer(self.phones[0], 1, True)
@@ -196,10 +213,19 @@ class Game:
             raise Failure("The host lost its room on reload.")
         self.host.page.wait_for_function("() => document.querySelectorAll('.chips li:not(.away)').length === 3")
         for phone in self.phones:
+            phone.wait_screen("input")
             phone.page.locator("p.paused").wait_for()
         self.host.page.locator("#continue").click()
         self.phones[0].page.locator(".chosen").wait_for()
         self.note("host reload: same room, three players and the first answer")
+        for phone in self.phones[1:]:
+            phone.page.locator("button.answer:enabled").first.wait_for()
+            self.answer(phone, 1, False)
+        self.host.wait_screen("reveal")
+        self.host.page.wait_for_function("() => speech.length === 2 && !!speech[1].end")
+        self.note("the voice read the answer and fact after reload")
+        if any(phone.page.evaluate("() => speech.length") for phone in self.phones):
+            raise Failure("A phone played a host clip.")
 
     def play(self):
         self.host.page.locator("#start-game").click()

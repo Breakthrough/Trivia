@@ -2,6 +2,7 @@
 // the game. host-room.js has the logic of the game. host-screens.js makes the screens.
 
 import { readFlags, saveFlagsFile } from "../host/flags.js";
+import { createAudioDirector } from "../host/audio-director.js";
 import { showBuild, withBuild } from "../shared/build.js";
 import { isRoomCode, makeRoomCode } from "../shared/codes.js";
 import { deriveRoomKeys } from "../shared/crypto.js";
@@ -15,12 +16,13 @@ const root = document.documentElement;
 
 /** @type {HostRoom | null} */
 let room = null;
+const audio = createAudioDirector((event) => room?.dispatch(event));
 /** @type {any[]} */
 let items = [];
 /** The key of the screen that the page shows now. */
 let shownKey = "";
 /** The time of the first click on "New game" during a game. */
-let armedAt = 0;
+let stopTimer = null;
 
 /** @returns {Promise<any[]>} The items of the trivia pack. */
 async function loadPack() {
@@ -50,7 +52,7 @@ function showStart(problem) {
   });
   const button = el("button.button.start", { type: "submit", textContent: "Start a room" });
   const form = el("form.card.setup", { autocomplete: "off" },
-    el("p.eyebrow", { textContent: "STUDIO LIVE - quick test" }),
+    el("p.eyebrow", { textContent: "STUDIO LIVE - 2 to 10 players" }),
     el("h1", { textContent: "Rapid Fire" }),
     el("fieldset", null,
       el("legend", { textContent: "Rating" }),
@@ -61,11 +63,18 @@ function showStart(problem) {
       el("legend", { textContent: "Length" }),
       radio("length", "short", "Short - " + MODE.itemCount("short") + " questions", true),
       radio("length", "full", "Full - " + MODE.itemCount("full") + " questions")),
+    el("label.choice", null, el("input", { type: "checkbox", name: "voice", checked: true }),
+      el("span", { textContent: "Read questions and answers aloud" })),
     button,
     problem ? el("p.warning", { textContent: problem }) : null);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
+    if (!items.length) {
+      location.reload();
+      return;
+    }
     const data = new FormData(/** @type {HTMLFormElement} */ (form));
+    audio.setEnabled(data.has("voice"));
     const settings = {
       tone: adult.checked ? String(data.get("rating")) : "family",
       length: /** @type {"short" | "full"} */ (data.get("length") === "full" ? "full" : "short"),
@@ -76,13 +85,14 @@ function showStart(problem) {
     openRoom(code, settings, null);
   });
   app.replaceChildren(form);
+  if (!items.length) button.textContent = "Retry loading questions";
   controls.replaceChildren();
 }
 
 async function openRoom(code, settings, saved) {
   try {
     const keys = await deriveRoomKeys(code);
-    room = new HostRoom({ keys, items, settings, saved, onChange: render, onFlag: () => render(true) });
+    room = new HostRoom({ keys, items, settings, saved, audio, onChange: render, onFlag: () => render(true) });
     shownKey = "";
     render();
   } catch (error) {
@@ -103,6 +113,7 @@ function render(force) {
   root.dataset.number = view.mode ? String(view.mode.view.number) : "";
   root.dataset.paused = view.paused ? "1" : "";
   updateTimer(app, view);
+  if (view.phase?.name === "wheel") animateWheel(app, view.phase.totalMs - view.phase.remainingMs);
 }
 
 function screen(view) {
@@ -113,7 +124,7 @@ function screen(view) {
       relayOpen: current.relayOpen,
       settings: current.settings,
       count: MODE.itemCount(current.settings.length),
-      onStart: () => current.startGame(),
+      onStart: () => { audio.unlock(); current.startGame(); },
       onRemove: (seatId) => current.removeSeat(seatId),
     });
   }
@@ -129,19 +140,29 @@ function control(text, onclick, disabled) {
 function showControls(view) {
   const current = /** @type {HostRoom} */ (room);
   const flags = readFlags().length;
-  const newGame = control("New game", (event) => {
+  const playing = view.stage === "playing";
+  const newGame = control(playing && stopTimer ? "Click again to stop" : "New game", () => {
     // A second click stops a game in play, so one wrong click does not stop it.
-    if (current.state.stage === "playing" && performance.now() - armedAt > 3000) {
-      armedAt = performance.now();
-      /** @type {HTMLElement} */ (event.currentTarget).textContent = "Click again to stop";
+    if (playing && !stopTimer) {
+      stopTimer = setTimeout(() => {
+        stopTimer = null;
+        showControls(current.view());
+      }, 3000);
+      showControls(view);
       return;
     }
-    armedAt = 0;
+    clearTimeout(stopTimer);
+    stopTimer = null;
     current.newGame();
   }, view.stage === "lobby");
   controls.replaceChildren(
+    control(audio.isEnabled() ? "Mute voice" : "Enable voice", () => {
+      audio.setEnabled(!audio.isEnabled());
+      render(true);
+    }),
     view.paused ? control("Continue", () => current.resume()) : control("Pause", () => current.pause(), !view.actions.pause),
-    control("Skip question", () => current.skip(), !view.actions.skipQuestion),
+    control("Skip question", () => current.dispatch({ type: "skipQuestion", phaseId: view.phaseId }), !view.actions.skipQuestion),
+    control("Flag question", () => current.dispatch({ type: "flagItem", phaseId: view.phaseId }), !view.actions.flagItem),
     control("Save flagged questions (" + flags + ")", () => saveFlagsFile(), flags === 0),
     newGame,
   );
@@ -156,7 +177,6 @@ async function start() {
     showStart(error instanceof Error ? error.message : String(error));
     return;
   }
-  setInterval(() => animateWheel(app), 100);
   const code = new URLSearchParams(location.search).get("room");
   const saved = isRoomCode(code) ? readSavedRoom(code) : null;
   if (saved) {

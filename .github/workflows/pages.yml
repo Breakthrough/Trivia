@@ -23,6 +23,11 @@ jobs:
           python-version: '3.13'
       - name: Check that the tracked files are ASCII
         run: python check_ascii.py
+      - name: Check the packs and Rapid Fire narration
+        run: |
+          python scripts/check_content.py
+          python tests/scripts/test_narrator_lines.py
+          python scripts/narrator_lines.py --check site/audio/manifest.json
       - name: Install the browser for the unit tests
         run: |
           python -m pip install playwright==1.66.1

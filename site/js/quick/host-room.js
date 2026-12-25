@@ -26,16 +26,6 @@ const AWAY_GRACE_MS = 3000;
 /** The seat id of a phone that has no seat. The engine never has a seat with this id. */
 const GUEST_ID = "guest";
 
-/**
- * Plays the lines of a "say" effect. There is no audio yet, so no clip can play. The engine then
- * holds the phase for its read time.
- * @param {import("../game/types.js").Effect} effect
- * @returns {Promise<boolean>} True when at least one clip played.
- */
-function playLines(effect) {
-  return Promise.resolve(false);
-}
-
 /** @returns {number} A random seed for the engine. */
 function randomSeed() {
   return crypto.getRandomValues(new Uint32Array(1))[0];
@@ -97,12 +87,14 @@ export class HostRoom {
    * @param {Object} options
    * @param {import("../shared/crypto.js").RoomKeys} options.keys
    * @param {any[]} options.items The items of the trivia pack.
+   * @param {ReturnType<typeof import("../host/audio-director.js").createAudioDirector>} options.audio
    * @param {{ tone: string, length: "short" | "full" }} options.settings
    * @param {ReturnType<typeof readSavedRoom>} [options.saved] A saved game of the room.
    * @param {() => void} options.onChange The screen must show the new state.
    * @param {() => void} options.onFlag A question went into the list of flagged questions.
    */
-  constructor({ keys, items, settings, saved, onChange, onFlag }) {
+  constructor({ keys, items, settings, saved, audio, onChange, onFlag }) {
+    this.audio = audio;
     this.code = keys.code;
     this.settings = settings;
     this.items = items;
@@ -187,12 +179,8 @@ export class HostRoom {
 
   /** @param {any} effect */
   runEffect(effect) {
-    if (effect.type === "say") {
-      const done = playLines(effect);
-      if (effect.phaseId !== null) {
-        done.then((played) => this.dispatch({ type: "narrationDone", phaseId: effect.phaseId, played }));
-      }
-    } else if (effect.type === "flagItem") {
+    this.audio.handle(effect);
+    if (effect.type === "flagItem") {
       this.flag(effect);
     } else if (effect.type === "request" && effect.name === "startShow") {
       queueMicrotask(() => this.startGame());
@@ -247,11 +235,8 @@ export class HostRoom {
   }
 
   resume() {
+    this.audio.unlock();
     this.dispatch({ type: "resume", phaseId: currentPhaseId(this.state) });
-  }
-
-  skip() {
-    this.dispatch({ type: "skipQuestion", phaseId: currentPhaseId(this.state) });
   }
 
   /** @param {string} seatId */
@@ -266,7 +251,7 @@ export class HostRoom {
   newGame() {
     const old = this.state;
     // The phase count continues, so an old message of a phone cannot fit a new phase.
-    let next = { ...createGame(old.room, randomSeed()), tone: old.tone, phaseCount: old.phaseCount };
+    let next = { ...createGame(old.room, randomSeed()), tone: old.tone, phaseCount: old.phaseCount + 1 };
     for (const seat of old.seats) {
       next = reduce(next, { type: "seatJoined", seat: { id: seat.id, name: seat.name, avatar: seat.avatar } }, modes).state;
       if (!seat.connected) next = reduce(next, { type: "seatStatus", seatId: seat.id, connected: false }, modes).state;
@@ -402,6 +387,7 @@ export class HostRoom {
 
   close() {
     this.closed = true;
+    this.audio.handle({ type: "stopVoice" });
     clearInterval(this.timer);
     clearInterval(this.repair);
     this.relay.close();
