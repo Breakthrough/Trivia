@@ -179,6 +179,41 @@ test("the host can remove a merged lie during a pause and only before picking", 
   assertEqual(state.seats.map((seat) => seat.score), [0, 0, 0]);
 });
 
+test("after a reload in review the phones have the full pick time to return", () => {
+  const saved = saveState(expire(toWrite()));
+  let state = apply(loadState(saved, modes), { type: "resume" });
+  assert(state.seats.every((seat) => !seat.connected));
+  state = expire(state);
+  assertEqual([state.phase.name, state.phase.remainingMs], ["pick", 25000]);
+  state = apply(state, { type: "tick", ms: 5000 });
+  state = apply(state, { type: "seatStatus", seatId: "s1", connected: true });
+  state = vote(state, 1, "Ottawa");
+  assertEqual(state.phase.remainingMs, 1000);
+  assertEqual(mine(expire(expire(state)), 1).change, 1000);
+});
+
+test("moderation keeps review ids stable and shuffles replacements into the ballot", () => {
+  const positions = new Set();
+  for (let seed = 1; seed <= 10; seed++) {
+    let state = send(toWrite(3, ITEMS, seed), 1, "write", "Berlin");
+    state = expire(send(state, 2, "write", "Madrid"));
+    const before = big(state).options;
+    const answerId = before.find((o) => o.text === "Berlin").id;
+    state = apply(state, { type: "removeAnswer", answerId });
+    const review = big(state).options;
+    const kept = before.filter((o) => o.id !== answerId);
+    assertEqual(review.slice(0, kept.length), kept);
+    const replacement = review[kept.length].text;
+    state = expire(state);
+    const ballot = big(state).options;
+    assertEqual(ballot.map((o) => o.id), ["o1", "o2", "o3", "o4", "o5"]);
+    assertEqual(ballot.map((o) => o.text).sort(), review.map((o) => o.text).sort());
+    assertEqual(mine(state, 2).options, ballot.filter((o) => o.text !== "Madrid"));
+    positions.add(ballot.findIndex((o) => o.text === replacement));
+  }
+  assert(positions.size > 1, "the replacement lies must not always be last");
+});
+
 test("all players who found the truth skip picking and a skip voids awards", () => {
   let state = toWrite();
   for (let i = 1; i <= 3; i++) state = send(state, i, "write", "Ottawa");

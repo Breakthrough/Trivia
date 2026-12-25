@@ -119,6 +119,11 @@ function fill(options, data, ctx) {
   return list;
 }
 
+/** Number the answers after the shuffle so the ids give no hint about their origin. */
+function shuffledOptions(options, ctx) {
+  return shuffle(options, ctx.random).map((option, index) => ({ ...option, id: "o" + (index + 1) }));
+}
+
 function review(data, ctx) {
   let next = data;
   const item = currentItem(data, ctx);
@@ -131,9 +136,7 @@ function review(data, ctx) {
     if (match) match.writers.push(id);
     else choices.push({ id: "", text, writers: [id], truth: false });
   }
-  // Assign ids only after the shuffle. The id and the order give no hint about the truth.
-  const options = shuffle(fill(choices, next, ctx), ctx.random)
-    .map((option, index) => ({ ...option, id: "o" + (index + 1) }));
+  const options = shuffledOptions(fill(choices, next, ctx), ctx);
   return { data: { ...next, options, nextId: options.length + 1 }, phase: { name: "review", timerMs: REVIEW_MS } };
 }
 
@@ -209,8 +212,11 @@ function step(data, event, ctx) {
     if (name === "reading") return { data, phase: { name: "write", timerMs: WRITE_MS } };
     if (name === "write") return review(data, ctx);
     if (name === "review") {
-      const canPick = ctx.seats.some((seat) => seat.connected && !data.matched.includes(seat.id));
-      return { data, phase: { name: "pick", timerMs: canPick ? PICK_MS : ALL_ANSWERED_MS } };
+      const connected = ctx.seats.filter((seat) => seat.connected);
+      const allMatched = connected.length > 0 && connected.every((seat) => data.matched.includes(seat.id));
+      // Keep ids stable during review. At the vote, shuffle again to hide the replacement house lies.
+      const next = data.removed.length ? { ...data, options: shuffledOptions(data.options, ctx) } : data;
+      return { data: next, phase: { name: "pick", timerMs: allMatched ? ALL_ANSWERED_MS : PICK_MS } };
     }
     if (name === "pick") return showLies(data, ctx);
     if (name === "lies") return reveal(data, ctx);
