@@ -1,3 +1,7 @@
 __pycache__/
 /_site/
 /.venv/
+/.tts-ledger.json
+/.tts-ledger.json.tmp
+/.tts-cache/
+/_audition/
