@@ -105,22 +105,29 @@ Each question goes through these phases. A mode can add phases of its own.
 
 Multiple choice, speed, and a bonus wheel. Pack: `trivia`.
 
-- Length: 10 questions (short: 6). Timer: 12 seconds. Four options.
+- Length: 10 questions (short: 6). Timer: 12 seconds. Four options. The screen shows the options
+  when the `input` phase starts. The `reveal` phase is at least 3 seconds.
 - A correct answer gets speed points with a base of 1,000 (so 500 to 1,000). A wrong answer or no
   answer gets 0.
 - First answer counts.
-- **Streak:** from the third correct answer in a row, each correct answer gets 100 more.
+- **Streak:** from the third correct answer in a row, each correct answer gets 100 more. A wrong
+  answer or no answer ends the streak. A question that the host skips does not change the streak.
 - **Wheel:** after the reveal, the fastest correct player spins the wheel. If no player is correct,
-  there is no spin. The wheel has 12 wedges:
+  there is no spin. With equal times, the answer that the host got first is the fastest.
+- The spinner starts the wheel from the phone (8 seconds, then the game starts it). The game does
+  not wait for a spinner who is away. The wheel turns for 6 seconds. The wheel has 12 wedges:
 
 | Wedge | Count | Effect |
 |---|---|---|
 | +100, +200, +300, +400, +500 | 1 each | The spinner gets these points. |
 | +200 | 1 more | The spinner gets these points. |
-| Double | 1 | The spinner gets the points of this question a second time. |
+| Double | 1 | The spinner gets the points of this question a second time, with the streak points. |
 | Steal 200 | 1 | The spinner takes 200 from the leader. A spinner who is the leader takes from second place. |
 | Share | 2 | Each other connected player gets 100. |
 | Whiff | 2 | Nothing. |
+
+- For the Steal wedge, the leader is the player with the most points after this question. The
+  spinner takes at most the points that the leader has.
 
 ### Bulls**t
 
