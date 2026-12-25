@@ -727,6 +727,28 @@ test("skipQuestion ends the question with no points", () => {
   assertEqual(result.effects[0], { type: "stopVoice" });
 });
 
+test("a host event with the id of an earlier phase is ignored", () => {
+  const state = inInput();
+  const click = { type: "skipQuestion", phaseId: state.phase.id };
+  const result = run(state, MODES, click, click, click);
+  assertEqual(result.state.mode.data.index, 1, "three clicks skip one question");
+  assertEqual(ofType(result.effects, "flagItem").length, 1);
+  for (const type of ["pause", "skipQuestion", "skipMode", "flagItem"]) {
+    const stale = run(state, MODES, { type, phaseId: state.phase.id - 1 });
+    assert(stale.state === state, type);
+    assertEqual(stale.effects, []);
+  }
+  const paused = run(state, MODES, { type: "pause", phaseId: state.phase.id }).state;
+  assertEqual(paused.paused, true);
+  assert(run(paused, MODES, { type: "resume", phaseId: 0 }).state === paused);
+  assertEqual(run(paused, MODES, { type: "resume", phaseId: state.phase.id }).state.paused, false);
+  const between = playMode(inIntro(3, ["quiz", "trio"]), {});
+  const next = { type: "nextMode", phaseId: between.phaseCount };
+  const started = run(between, MODES, next, next).state;
+  assertEqual([started.mode.id, started.phase.name], ["trio", "intro"]);
+  assert(run(between, MODES, { type: "nextMode", phaseId: between.phaseCount - 1 }).state === between);
+});
+
 test("skipQuestion in the reveal gives no points", () => {
   let state = inInput();
   state = run(state, MODES, answer(state, "s1", 1), { type: "tick", ms: 10000 }).state;

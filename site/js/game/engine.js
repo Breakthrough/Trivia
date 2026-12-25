@@ -64,6 +64,9 @@ const ITEM_TONES = new Map([
   ["cheeky", ["family", "mild"]],
 ]);
 
+/** The events of the host that can carry a phase id. See the type GameEvent. */
+const GUARDED_EVENTS = new Set(["pause", "resume", "skipQuestion", "skipMode", "nextMode", "flagItem"]);
+
 /** The event that the engine does for each kind of lead intent. */
 const LEAD_EVENTS = new Map([
   [LEAD.pause, "pause"],
@@ -122,6 +125,11 @@ export function reduce(state, event, modes) {
  * @returns {GameState | null}
  */
 function handle(state, event, modes, effects) {
+  if (event && GUARDED_EVENTS.has(event.type)) {
+    // A second click on a button of the host screen comes with the id of the phase that has ended.
+    const phaseId = /** @type {{ phaseId?: number }} */ (event).phaseId;
+    if (phaseId !== undefined && phaseId !== currentPhaseId(state)) return null;
+  }
   switch (event && event.type) {
     case "seatJoined":
       return seatJoined(state, event, modes, effects);

@@ -115,15 +115,15 @@
  *   | { type: "setTone", tone: Tone }
  *   | { type: "startShow", modes: string[], length: Length, lastIsFull: boolean,
  *       items: Object<string, any[]> }
- *   | { type: "nextMode" }
+ *   | { type: "nextMode", phaseId?: number }
  *   | { type: "intent", seatId: string, phaseId: number, kind: string, value?: any }
  *   | { type: "tick", ms: number }
  *   | { type: "narrationDone", phaseId: number, played?: boolean }
- *   | { type: "pause" }
- *   | { type: "resume" }
- *   | { type: "skipQuestion" }
- *   | { type: "skipMode" }
- *   | { type: "flagItem" }
+ *   | { type: "pause", phaseId?: number }
+ *   | { type: "resume", phaseId?: number }
+ *   | { type: "skipQuestion", phaseId?: number }
+ *   | { type: "skipMode", phaseId?: number }
+ *   | { type: "flagItem", phaseId?: number }
  *   | { type: "removeAnswer", answerId: string }
  *   | { type: "endShow" }} GameEvent
  * All that can happen to a game. The engine ignores an event that is not possible in the current
@@ -146,6 +146,9 @@
  * - "skipQuestion" ends the question with no points. In the stage "between", "skipMode" removes
  *   the mode that comes next.
  * - "flagItem" records the current pack item for a later review, without a skip.
+ * - "pause", "resume", "skipQuestion", "skipMode", "nextMode" and "flagItem" can carry the
+ *   current phase id. The engine then ignores the event when the id is not current, so a second
+ *   click on a button does not skip a second question. Without the id, the engine does the event.
  */
 
 /**
