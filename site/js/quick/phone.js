@@ -1,6 +1,7 @@
 // The phone page of the quick game: the form to join, and then the controller of the player.
 
 import { createRelayLink } from "../net/relay-link.js";
+import { fitPhoneText } from "../ui/phone-type.js";
 import { makePeerName } from "../net/link.js";
 import { AVATARS, isAvatarId } from "../shared/avatars.js";
 import { showBuild } from "../shared/build.js";
@@ -416,6 +417,8 @@ function render() {
       view && view.paused ? el("p.paused", { textContent: "Paused" }) : null,
       gameScreen(screen),
     ].filter(Boolean));
+    updateCountdown();
+    fitPhoneText();
   }
   updateCountdown();
 }

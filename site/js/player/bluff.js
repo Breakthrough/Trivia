@@ -79,13 +79,13 @@ function Pick({ game, send, away }) {
         <button type="button" class="btn bluff-option" key=${option.id} data-id=${option.id} disabled=${pending}
           aria-pressed=${String(id === option.id)} onClick=${() => setId(option.id)}>
           <bdi>${option.text}</bdi>
-          ${id === option.id ? html`<${Icon} name="check" />` : null}
+          <span class="pick-mark" aria-hidden="true">${id === option.id ? html`<${Icon} name="check" />` : null}</span>
         </button>`)}
     </div>
     <label class="double">
       <input type="checkbox" id="double" checked=${double} disabled=${pending}
         onChange=${(event) => setDouble(event.currentTarget.checked)} />
-      <span><strong>Double down</strong> +1,500 right / -500 wrong</span>
+      <span><strong>Double down</strong> +1,500 right / lose up to 500 if wrong</span>
     </label>
     <button type="button" id="send-pick" class="btn btn-primary action"
       disabled=${!selected || !view.canPick || away || pending}

@@ -3,7 +3,8 @@
 import { AvatarArt } from "../ui/avatar-art.js";
 import { formatChange, formatPoints, optionLetter, ordinal, plural, wedgeLabel } from "../ui/format.js";
 import { Icon } from "../ui/icons.js";
-import { html, useEffect, useState } from "../ui/lib.js";
+import { html, useEffect, useLayoutEffect, useState } from "../ui/lib.js";
+import { fitPhoneText } from "../ui/phone-type.js";
 import { ArmButton, RatingBadge, TimerBar } from "../ui/parts.js";
 import { Bluff } from "./bluff.js";
 
@@ -141,6 +142,7 @@ export function Controller({ game, session, away, exit }) {
   const [failed, setFailed] = useState(false);
   const { seat, phase } = game;
   const lead = seat.id === game.leadId;
+  useLayoutEffect(fitPhoneText, [game.phaseId, game.paused, game.mode?.view.answer, menu, away]);
   useEffect(() => {
     setMenu(false);
     setFailed(false);

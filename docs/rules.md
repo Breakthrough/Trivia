@@ -172,7 +172,7 @@ Pack: `bluff`. Minimum 3 players.
   - A lie that matches a house lie belongs to the player, and the house lie is not added.
 - **Points for each prompt (budget 2,500):**
   - You pick the truth: 1,000. With Double down: 1,500.
-  - You pick a wrong answer with Double down: you lose 500.
+    - You pick a wrong answer with Double down: you lose 500. Your total cannot fall below zero.
   - For each other player who picks your lie: `1,000 / (players who can pick, not counting you)`.
   - A pick of a house lie gives points to no one.
 - **Lies:** the screen shows each lie with its pickers and its writers, from the least picked
