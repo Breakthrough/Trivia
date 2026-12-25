@@ -19,7 +19,7 @@ export function makeItems(count) {
       id: "t" + number,
       topic: "Topic " + (number % 3),
       level: 1 + (number % 3),
-      tone: "mild",
+      tone: "family",
       q: "What is the right answer of question " + number + "?",
       a: "Right " + number,
       w: ["Wrong " + number + " a", "Wrong " + number + " b", "Wrong " + number + " c"],

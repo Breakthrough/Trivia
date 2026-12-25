@@ -10,6 +10,7 @@ import {
   currentPhaseId,
   hostView,
   loadState,
+  modeTitle,
   playableModes,
   reduce,
   saveState,
@@ -99,13 +100,13 @@ const stuck = {
 const MODES = [quiz, trio, stuck];
 
 const ITEMS = [
-  { id: "q1", tone: "mild", a: 1, points: 100 },
-  { id: "q2", tone: "mild", a: 2, points: 200 },
-  { id: "q3", tone: "mild", a: 3, points: 300 },
+  { id: "q1", tone: "family", a: 1, points: 100 },
+  { id: "q2", tone: "family", a: 2, points: 200 },
+  { id: "q3", tone: "family", a: 3, points: 300 },
 ];
 
 // In these items, a wrong answer for the third item gets -1000.
-const HARSH = [ITEMS[0], ITEMS[1], { id: "q3", tone: "mild", a: 3, points: 300, wrong: -1000 }];
+const HARSH = [ITEMS[0], ITEMS[1], { id: "q3", tone: "family", a: 3, points: 300, wrong: -1000 }];
 
 /** Makes a lobby with this many seats. */
 function lobby(count = 3) {
@@ -160,12 +161,12 @@ function playMode(state, answers) {
 
 // ---------------------------------------------------------------------------------------------
 
-test("createGame gives a lobby with the cheeky tone", () => {
+test("createGame gives a lobby with the tone for all ages", () => {
   const state = createGame("ABCD", 77);
   assertEqual(state, {
     schema: SCHEMA,
     room: "ABCD",
-    tone: "cheeky",
+    tone: "family",
     stage: "lobby",
     seats: [],
     leadId: null,
@@ -340,21 +341,96 @@ test("an away lead stays the lead", () => {
   assertEqual(state.leadId, "s1");
 });
 
-test("the host selects the tone before the game", () => {
+test("the host selects one of three tones before the game", () => {
   let state = lobby(2);
-  state = run(state, MODES, { type: "setTone", tone: "rated" }).state;
-  assertEqual(state.tone, "rated");
-  assert(run(state, MODES, { type: "setTone", tone: "loud" }).state === state);
-  const playing = run(state, MODES, show()).state;
-  assert(run(playing, MODES, { type: "setTone", tone: "cheeky" }).state === playing);
+  assertEqual(state.tone, "family");
+  for (const tone of ["cheeky", "rated", "family"]) {
+    state = run(state, MODES, { type: "setTone", tone }).state;
+    assertEqual(state.tone, tone);
+    assert(run(state, MODES, { type: "setTone", tone }).state === state, "the same tone changes nothing");
+  }
+  for (const tone of ["loud", "mild", "", null, undefined, 18]) {
+    assert(run(state, MODES, { type: "setTone", tone }).state === state, String(tone));
+  }
 });
 
-test("a cheeky game uses only the items with the tone mild", () => {
-  const items = { quiz: [{ id: "a", tone: "spicy" }, { id: "b", tone: "mild" }, { id: "c" }, { id: "d", tone: "mild" }] };
-  const cheeky = run(lobby(2), MODES, show(["quiz"], { items })).state;
-  assertEqual(cheeky.mode.items.map((item) => item.id), ["b", "d"]);
-  const rated = run(lobby(2), MODES, { type: "setTone", tone: "rated" }, show(["quiz"], { items })).state;
-  assertEqual(rated.mode.items.map((item) => item.id), ["a", "b", "c"]);
+test("the tone cannot change during a show", () => {
+  const playing = run(lobby(2), MODES, show()).state;
+  assert(run(playing, MODES, { type: "setTone", tone: "cheeky" }).state === playing);
+  const between = playMode(inIntro(3, ["quiz", "trio"]), {});
+  assertEqual(between.stage, "between");
+  assert(run(between, MODES, { type: "setTone", tone: "rated" }).state === between);
+  const final = playMode(inIntro(3, ["quiz"]), {});
+  assertEqual(run(final, MODES, { type: "setTone", tone: "rated" }).state.tone, "rated");
+});
+
+/** Starts a show in a game of this tone and gives the ids of the items that the mode got. */
+function itemsFor(tone, list) {
+  const state = run(lobby(2), MODES, { type: "setTone", tone }, show(["quiz"], { items: { quiz: list }, length: "full" })).state;
+  return state.stage === "playing" ? state.mode.items.map((item) => item.id) : [];
+}
+
+test("the tone tag of an item is the lowest rating that can show the item", () => {
+  const list = [
+    { id: "s1", tone: "spicy" },
+    { id: "f1", tone: "family" },
+    { id: "m1", tone: "mild" },
+    { id: "none" },
+    { id: "other", tone: "FAMILY" },
+    null,
+    "text",
+    { id: "f2", tone: "family" },
+    { id: "m2", tone: "mild" },
+    { id: "f3", tone: "family" },
+  ];
+  // The mode takes 3 items at most, in the order of the list.
+  assertEqual(itemsFor("family", list), ["f1", "f2", "f3"]);
+  assertEqual(itemsFor("cheeky", list), ["f1", "m1", "f2"]);
+  assertEqual(itemsFor("rated", list), ["s1", "f1", "m1"]);
+});
+
+test("a game for all ages uses only the items with the tag family", () => {
+  assertEqual(itemsFor("family", [{ id: "a", tone: "mild" }, { id: "b", tone: "spicy" }, { id: "c" }]), []);
+  assertEqual(itemsFor("family", [{ id: "a", tone: "mild" }, { id: "b", tone: "family" }]), ["b"]);
+  // The game of a new room is a game for all ages.
+  const state = run(lobby(2), MODES, show(["quiz"], { items: { quiz: [{ id: "a", tone: "mild" }, { id: "b", tone: "family" }] } })).state;
+  assertEqual(state.mode.items.map((item) => item.id), ["b"]);
+});
+
+test("a cheeky game uses the items with the tags family and mild", () => {
+  assertEqual(itemsFor("cheeky", [{ id: "a", tone: "spicy" }, { id: "b", tone: "mild" }, { id: "c" }, { id: "d", tone: "family" }]), ["b", "d"]);
+});
+
+test("a rated game uses all items, also an item without a tag", () => {
+  assertEqual(itemsFor("rated", [{ id: "a", tone: "spicy" }, { id: "b" }, { id: "c", tone: "mild" }]), ["a", "b", "c"]);
+});
+
+/** A mode with a second title for a game for all ages. */
+const crude = { ...quiz, id: "crude", title: "Crude Name", familyTitle: "Polite Name" };
+
+test("the views show the second title of a mode in a game for all ages", () => {
+  const all = [quiz, crude];
+  const start = { ...show(["quiz", "crude"]), items: { quiz: ITEMS, crude: ITEMS } };
+  for (const [tone, title] of [["family", "Polite Name"], ["cheeky", "Crude Name"], ["rated", "Crude Name"]]) {
+    let state = run(lobby(2), all, { type: "setTone", tone }, start).state;
+    assertEqual(hostView(state, all).show.modes, [{ id: "quiz", title: "Quiz" }, { id: "crude", title }]);
+    assertEqual(seatView(state, all, "s1").show.modes[1].title, title);
+    state = run(state, all, { type: "skipMode" }).state;
+    assertEqual(hostView(state, all).next.title, title);
+    assertEqual(seatView(state, all, "s2").next.title, title);
+    state = run(state, all, { type: "nextMode" }).state;
+    assertEqual(hostView(state, all).mode.title, title);
+    assertEqual(seatView(state, all, "s1").mode.title, title);
+    assertEqual(hostView(state, all).mode.id, "crude");
+  }
+});
+
+test("a mode without a second title has the same title in all games", () => {
+  assertEqual(modeTitle(quiz, "family"), "Quiz");
+  assertEqual(modeTitle(quiz, "rated"), "Quiz");
+  assertEqual(modeTitle({ ...quiz, familyTitle: "" }, "family"), "Quiz");
+  assertEqual(modeTitle(crude, "family"), "Polite Name");
+  assertEqual(modeTitle(crude, "cheeky"), "Crude Name");
 });
 
 // The start of a show -------------------------------------------------------------------------
@@ -952,7 +1028,7 @@ test("the host view has the common parts and the view of the mode", () => {
   assertEqual(view, {
     stage: "playing",
     room: "ABCD",
-    tone: "cheeky",
+    tone: "family",
     paused: false,
     phaseId: 2,
     phase: { id: 2, name: "input", totalMs: 10000, remainingMs: 8500 },

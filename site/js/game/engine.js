@@ -19,6 +19,7 @@ import { addPoints, modeWeight, ranks, weighted } from "./scoring.js";
 /** @typedef {import("./types.js").Seat} Seat */
 /** @typedef {import("./types.js").SeatInfo} SeatInfo */
 /** @typedef {import("./types.js").SeatView} SeatView */
+/** @typedef {import("./types.js").Tone} Tone */
 
 /** The version of the structure of the game state. */
 export const SCHEMA = 1;
@@ -53,6 +54,16 @@ export const SHOW_LINES = Object.freeze({
   tie: "show/tie",
 });
 
+/**
+ * The tone tags of the items that each tone of the game can show. The tag of an item is the lowest
+ * rating that can show the item. A rated game is not in the list: it shows all items.
+ * @type {Map<string, string[]>}
+ */
+const ITEM_TONES = new Map([
+  ["family", ["family"]],
+  ["cheeky", ["family", "mild"]],
+]);
+
 /** The event that the engine does for each kind of lead intent. */
 const LEAD_EVENTS = new Map([
   [LEAD.pause, "pause"],
@@ -64,7 +75,7 @@ const LEAD_EVENTS = new Map([
 ]);
 
 /**
- * Makes the first state of a game. The stage is "lobby" and the tone is "cheeky".
+ * Makes the first state of a game. The stage is "lobby" and the tone is "family" (All ages).
  * @param {string} room The room code.
  * @param {number} seed The first state of the random source. The host page gets it from the browser.
  * @returns {GameState}
@@ -73,7 +84,7 @@ export function createGame(room, seed) {
   return {
     schema: SCHEMA,
     room: String(room),
-    tone: "cheeky",
+    tone: "family",
     stage: "lobby",
     seats: [],
     leadId: null,
@@ -283,7 +294,7 @@ function setLead(state, event) {
  */
 function setTone(state, event) {
   if (state.stage !== "lobby" && state.stage !== "final") return null;
-  if ((event.tone !== "cheeky" && event.tone !== "rated") || event.tone === state.tone) return null;
+  if (!["family", "cheeky", "rated"].includes(event.tone) || event.tone === state.tone) return null;
   return { ...state, tone: event.tone };
 }
 
@@ -298,6 +309,31 @@ function setTone(state, event) {
  */
 function findMode(modes, id) {
   return modes.find((module) => module.id === id) || null;
+}
+
+/**
+ * Tells if a game of this tone can show the pack item.
+ * @param {any} item
+ * @param {Tone} tone
+ * @returns {boolean}
+ */
+function isItemForTone(item, tone) {
+  if (!item || typeof item !== "object") return false;
+  if (tone === "rated") return true;
+  // A tone that the engine does not know gets the items of an All ages game.
+  const tags = ITEM_TONES.get(tone) || /** @type {string[]} */ (ITEM_TONES.get("family"));
+  return tags.includes(item.tone);
+}
+
+/**
+ * Gives the title of a mode for a game of this tone. A mode can have a second title for an
+ * All ages game.
+ * @param {ModeModule} module
+ * @param {Tone} tone
+ * @returns {string}
+ */
+export function modeTitle(module, tone) {
+  return tone === "family" && typeof module.familyTitle === "string" && module.familyTitle !== "" ? module.familyTitle : module.title;
 }
 
 /**
@@ -332,8 +368,7 @@ function startShow(state, event, modes, effects) {
   const queue = {};
   for (const id of ids) {
     const list = Array.isArray(given[id]) ? given[id] : [];
-    // A cheeky game uses only the items with the tone "mild".
-    const usable = list.filter((item) => item && typeof item === "object" && (state.tone !== "cheeky" || item.tone === "mild"));
+    const usable = list.filter((item) => isItemForTone(item, state.tone));
     // The copy makes sure that the state holds plain data and shares nothing with the event.
     queue[id] = JSON.parse(JSON.stringify(usable));
   }
@@ -419,7 +454,7 @@ function findNextMode(state, modes) {
   const id = state.show.modes[state.show.index + 1];
   const module = findMode(modes, id);
   if (!module) return null;
-  return { id, title: module.title, minPlayers: module.minPlayers, ready: countConnected(state) >= module.minPlayers };
+  return { id, title: modeTitle(module, state.tone), minPlayers: module.minPlayers, ready: countConnected(state) >= module.minPlayers };
 }
 
 /**
@@ -877,7 +912,7 @@ function makeModeView(state, modes, seat) {
   if (!module) return null;
   const ctx = makeContext(state, noRandom);
   const view = seat ? module.seatView(state.mode.data, ctx, seat) : module.hostView(state.mode.data, ctx);
-  return { id: module.id, title: module.title, length: state.mode.length, weight: state.mode.weight, view };
+  return { id: module.id, title: modeTitle(module, state.tone), length: state.mode.length, weight: state.mode.weight, view };
 }
 
 /**
@@ -908,7 +943,7 @@ function makeCommonView(state, modes) {
     show: show && {
       modes: show.modes.map((id) => {
         const module = findMode(modes, id);
-        return { id, title: module ? module.title : id };
+        return { id, title: module ? modeTitle(module, state.tone) : id };
       }),
       index: show.index,
       length: show.length,

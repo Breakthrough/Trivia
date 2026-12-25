@@ -7,8 +7,11 @@
 // network. The host page gives it events and does the effects. docs/rules.md has the game rules.
 
 /**
- * @typedef {"cheeky" | "rated"} Tone
- * The tone of the game. A cheeky game uses only items with the tone "mild".
+ * @typedef {"family" | "cheeky" | "rated"} Tone
+ * The tone of the game: its rating. "family" is the rating "All ages" and it is the default.
+ * A pack item has a tone tag: "family", "mild" or "spicy". The tag is the lowest rating that can
+ * show the item. A family game uses only the items with the tag "family". A cheeky game uses the
+ * items with the tags "family" and "mild". A rated game uses all items, also an item without a tag.
  */
 
 /**
@@ -127,8 +130,10 @@
  * state: it gives back the same state and no effects.
  * - "seatJoined" adds a seat in the lobby, between two modes and after the last mode. For a seat
  *   that the game has, it makes the seat connected. During a mode, the engine ignores a new seat.
+ * - "setTone" changes the tone in the lobby and after the last mode, not during a show.
  * - "startShow" carries the pack items of each mode. The host page selects them, so the engine
- *   stays pure. It also starts a new show after the last mode, and all scores then start at 0.
+ *   stays pure. The engine removes the items that the tone of the game cannot show. The event
+ *   also starts a new show after the last mode, and all scores then start at 0.
  * - "intent" is an input from a phone. The engine ignores it when phaseId is not the current phase
  *   id, and when the seat is away or not known. The current phase id is the id of the phase or,
  *   without a phase, the id of the newest phase (GameState.phaseCount). The views give it.
@@ -221,6 +226,9 @@
  * One game mode. Each file in site/js/game/modes/ exports one of these as "mode".
  * @property {string} id                     For example "rapid-fire".
  * @property {string} title                  The name that the players see.
+ * @property {string} [familyTitle]          The name that the players see in a game with the tone
+ *                                           "family". Without it, the title is the same in all games.
+ *                                           The views of the engine give the correct title.
  * @property {number} minPlayers
  * @property {string} pack                   The name of the content pack.
  * @property {(length: Length) => number} itemCount  The number of pack items for a game of this length.

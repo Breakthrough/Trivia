@@ -58,7 +58,7 @@ function spinWheel({ wedge, seats, pending, spinnerId = "s1", weight = 1, random
   const ctx = (name, numbers) =>
     deepFreeze({
       seats,
-      tone: "cheeky",
+      tone: "family",
       length: "full",
       items: makeItems(10),
       phase: { id: 5, name, totalMs: 8000, remainingMs: 8000, minMs: 0, elapsedMs: 0, awaitsNarration: false, silentMs: null, narration: null, say: null },

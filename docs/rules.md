@@ -24,9 +24,17 @@ All mode names are working names.
 
 ### Tone
 
-- The host selects the tone before the game: **Cheeky** or **R-rated**.
-- A Cheeky game uses only the items with the tone `mild`. An R-rated game uses all items.
-- Announcer lines have one wording for each tone when the wording is different.
+- A game has one of three ratings: **All ages** (age 12 and up), **Cheeky** (18+) or **R-rated**
+  (18+). All ages is the default. The host selects the rating before the game.
+- The host launch screen has an "18+ mode" checkbox. The checkbox is off each time a room starts.
+  The host can select Cheeky or R-rated only when the checkbox is on.
+- Each item has a tone tag: `family`, `mild` or `spicy`. The tag is the lowest rating that can show
+  the item. An All ages game uses only the items with the tag `family`. A Cheeky game uses the items
+  with the tags `family` and `mild`. An R-rated game uses all items.
+- Announcer lines have one wording for each rating when the wording is different.
+- A mode can have a second title for an All ages game.
+- The phones show the rating in the lobby.
+- The game cannot check the text that players write. The host can remove an answer.
 
 ### Phases
 
