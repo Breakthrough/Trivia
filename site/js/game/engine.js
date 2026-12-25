@@ -75,7 +75,7 @@ const ITEM_TONES = new Map([
 ]);
 
 /** The events of the host that can carry a phase id. See the type GameEvent. */
-const GUARDED_EVENTS = new Set(["pause", "resume", "skipQuestion", "skipMode", "nextMode", "flagItem"]);
+const GUARDED_EVENTS = new Set(["pause", "resume", "skipQuestion", "skipMode", "nextMode", "flagItem", "removeAnswer"]);
 
 /** The event that the engine does for each kind of lead intent. */
 const LEAD_EVENTS = new Map([
@@ -470,6 +470,8 @@ function startMode(state, modes, index, effects) {
 
 /**
  * Ends the current mode. The next stage is "between", or "final" after the last mode.
+ * A mode can end while the game is paused, when the host removes an answer. The pause then ends,
+ * because the pause is for a phase.
  * @param {GameState} state
  * @param {Effect[]} effects
  * @returns {GameState}
@@ -479,7 +481,7 @@ function finishMode(state, effects) {
   if (!show || show.index >= show.modes.length - 1) return toFinal(state, effects);
   effects.push({ type: "sfx", name: "modeEnd" });
   effects.push({ type: "say", role: "announcer", lines: [SHOW_LINES.between], phaseId: null });
-  return { ...withoutPhase(state), stage: "between" };
+  return { ...withoutPhase(state), stage: "between", paused: false };
 }
 
 /**
@@ -651,7 +653,11 @@ function applyStep(state, seed, step, effects, mustAdvance) {
   let next = { ...state, seed, mode: { ...mode, data } };
   if (hasPoints) next.seats = givePoints(next.seats, /** @type {Object<string, number>} */ (result.points), mode.weight);
   if ((starts || ends) && isNarrationPending(state.phase)) pushStopVoice(effects);
-  if (hasEffects) effects.push(.../** @type {Effect[]} */ (result.effects));
+  if (hasEffects) {
+    const list = /** @type {Effect[]} */ (result.effects);
+    // A paused game has no voice. A line that no phase waits for is then lost (see the type Effect).
+    effects.push(...(state.paused ? list.filter((effect) => effect.type !== "say") : list));
+  }
   if (ends) return finishMode(next, effects);
   if (starts) return startPhase(next, /** @type {PhaseSpec} */ (result.phase), effects);
   if (cuts) next = { ...next, phase: { .../** @type {Phase} */ (next.phase), remainingMs: cutMs } };
@@ -740,7 +746,8 @@ function startPhase(state, spec, effects) {
     narration: null,
     say,
   };
-  if (say) effects.push({ type: "say", role: say.role, lines: say.lines.slice(), phaseId: id });
+  // A paused game has no voice. The lines of the phase start when the game continues.
+  if (say && !state.paused) effects.push({ type: "say", role: say.role, lines: say.lines.slice(), phaseId: id });
   return { ...state, phase, phaseCount: id };
 }
 
@@ -896,6 +903,8 @@ function flagItem(state, modes, effects) {
 
 /**
  * The host removes an answer of a player from the screen. The mode knows the answer ids.
+ * The host can do this while the game is paused. The mode can then start a new phase or end, but
+ * the engine gives no "say" effect before the game continues.
  * @param {GameState} state
  * @param {Extract<GameEvent, { type: "removeAnswer" }>} event
  * @param {ModeModule[]} modes
