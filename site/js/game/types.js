@@ -269,6 +269,8 @@
 /**
  * @typedef {Object} Actions
  * What the host or the lead can do now. Each value is true when the engine accepts that event.
+ * "start" is true when the connected seats can play one mode or more. The event "startShow" also
+ * needs modes that the engine knows, and the minimum of the first mode.
  * @property {boolean} start
  * @property {boolean} pause
  * @property {boolean} resume
@@ -294,8 +296,9 @@
  * @property {{ modes: { id: string, title: string }[], index: number, length: Length,
  *   lastIsFull: boolean } | null} show
  * @property {{ id: string, title: string, minPlayers: number, ready: boolean } | null} next
- *   In the stage "between": the mode that comes next. "ready" is false while fewer seats than
- *   minPlayers are connected.
+ *   In the stage "between": the mode that comes next. "minPlayers" is the number of connected
+ *   seats that the mode needs: its minimum, and 2 or more. "ready" is false while fewer seats
+ *   are connected.
  * @property {{ id: string, title: string, length: Length, weight: number, view: any } | null} mode
  *   The current mode with the view that the mode makes.
  */

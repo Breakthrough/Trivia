@@ -346,6 +346,15 @@ export function modeTitle(module, tone) {
 }
 
 /**
+ * Gives the number of connected seats that a mode needs. A game needs 2 seats for each mode.
+ * @param {ModeModule} module
+ * @returns {number}
+ */
+function seatsNeeded(module) {
+  return Math.max(MIN_SEATS, module.minPlayers);
+}
+
+/**
  * Gives the modes that the connected seats can play now.
  * @param {GameState} state
  * @param {ModeModule[]} modes
@@ -353,7 +362,7 @@ export function modeTitle(module, tone) {
  */
 export function playableModes(state, modes) {
   const connected = countConnected(state);
-  return modes.filter((module) => connected >= Math.max(MIN_SEATS, module.minPlayers));
+  return modes.filter((module) => connected >= seatsNeeded(module));
 }
 
 /**
@@ -370,7 +379,7 @@ function startShow(state, event, modes, effects) {
   if (event.length !== "short" && event.length !== "full") return null;
   const first = findMode(modes, ids[0]);
   if (!first || !ids.every((id) => findMode(modes, id))) return null;
-  if (countConnected(state) < Math.max(MIN_SEATS, first.minPlayers)) return null;
+  if (countConnected(state) < seatsNeeded(first)) return null;
 
   const given = event.items && typeof event.items === "object" ? event.items : {};
   /** @type {Object<string, any[]>} */
@@ -474,7 +483,8 @@ function findNextMode(state, modes) {
   const id = state.show.modes[state.show.index + 1];
   const module = findMode(modes, id);
   if (!module) return null;
-  return { id, title: modeTitle(module, state.tone), minPlayers: module.minPlayers, ready: countConnected(state) >= module.minPlayers };
+  const minPlayers = seatsNeeded(module);
+  return { id, title: modeTitle(module, state.tone), minPlayers, ready: countConnected(state) >= minPlayers };
 }
 
 /**
@@ -896,7 +906,8 @@ function findActions(state, modes) {
   const playing = state.stage === "playing";
   const next = findNextMode(state, modes);
   return {
-    start: (state.stage === "lobby" || state.stage === "final") && !state.paused,
+    // "startShow" needs a mode that the connected seats can play.
+    start: (state.stage === "lobby" || state.stage === "final") && !state.paused && playableModes(state, modes).length > 0,
     pause: playing && !state.paused,
     resume: state.paused,
     skipQuestion: playing && !state.paused,

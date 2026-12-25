@@ -1118,6 +1118,44 @@ test("the lead asks the host page to start the show", () => {
   assertEqual(run(playing, MODES, lead(playing, "s1", LEAD.start)).effects, []);
 });
 
+test("the start is not possible with fewer than 2 connected seats or without a playable mode", () => {
+  const empty = createGame("ABCD", 1);
+  assertEqual(hostView(empty, MODES).actions.start, false);
+  const one = lobby(1);
+  assertEqual(hostView(one, MODES).actions.start, false);
+  assertEqual(seatView(one, MODES, "s1").can.start, false);
+  const asked = run(one, MODES, lead(one, "s1", LEAD.start));
+  assert(asked.state === one);
+  assertEqual(asked.effects, [], "the lead cannot ask for a start that the engine refuses");
+  // The second seat is away.
+  const away = run(lobby(2), MODES, { type: "seatStatus", seatId: "s2", connected: false }).state;
+  assertEqual(hostView(away, MODES).actions.start, false);
+  assertEqual(run(away, MODES, lead(away, "s1", LEAD.start)).effects, []);
+  // Two seats cannot play a mode that needs three.
+  const two = lobby(2);
+  assertEqual(hostView(two, [trio]).actions.start, false);
+  assertEqual(run(two, [trio], lead(two, "s1", LEAD.start)).effects, []);
+  assertEqual(hostView(two, []).actions.start, false);
+  assertEqual(hostView(lobby(3), [trio]).actions.start, true);
+  // The same rule applies after the last mode.
+  let final = playMode(inIntro(2, ["quiz"]), {});
+  assertEqual(hostView(final, MODES).actions.start, true);
+  final = run(final, MODES, { type: "seatStatus", seatId: "s2", connected: false }).state;
+  assertEqual(hostView(final, MODES).actions.start, false);
+});
+
+test("the next mode needs 2 connected seats, also when its minimum is lower", () => {
+  const solo = { ...quiz, id: "solo", minPlayers: 1 };
+  const all = [quiz, solo];
+  let state = run(lobby(2), all, show(["quiz", "solo"]), { type: "skipMode" }).state;
+  assertEqual(hostView(state, all).next, { id: "solo", title: "Quiz", minPlayers: 2, ready: true });
+  state = run(state, all, { type: "seatStatus", seatId: "s2", connected: false }).state;
+  assertEqual(hostView(state, all).next, { id: "solo", title: "Quiz", minPlayers: 2, ready: false });
+  assertEqual(hostView(state, all).actions.nextMode, false);
+  assert(run(state, all, { type: "nextMode" }).state === state);
+  assertEqual(playableModes(state, all), []);
+});
+
 test("the engine ignores a lead intent from a seat that is not the lead", () => {
   const state = inInput();
   for (const kind of Object.values(LEAD)) {
