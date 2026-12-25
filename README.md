@@ -122,36 +122,44 @@ Text with accents or symbols must use escapes, for example `\u00e9` in JSON and 
 
 ## Voices
 
-The game has two voices. The announcer speaks the game events. The narrator speaks the questions
-and the answers. The script `scripts/tts_generate.py` generates the voice clips with Gemini TTS
-(`gemini-3.8-flash-tts`) and writes them as MP3 files. The voices are computer-generated.
+The Rapid Fire narrator reads each question, then the answer and a short fact at the reveal.
+Only the host plays audio. The files in `site/audio/` use the Schedar voice from Gemini TTS
+(`gemini-3.8-flash-tts`). The narrator targets 12 characters per second. The announcer voice
+for game events is Algenib.
 
-You need [uv](https://docs.astral.sh/uv/) and a Gemini API key in the environment variable
-`GEMINI_API_KEY`. uv gets the Python version and the packages that the script needs.
+You can play and check the game without an API key. This command compares each narrator caption,
+rating and file name with the current trivia pack and checks that the files exist.
 
 ```
-uv run scripts/tts_generate.py lines.json --dry-run    # Estimate the cost. Make no call.
-uv run scripts/tts_generate.py lines.json              # Generate the clips that are missing.
-uv run scripts/tts_generate.py lines.json --check      # Check that each line has a good clip.
+python scripts/narrator_lines.py --check site/audio/manifest.json
 ```
 
-- The lines file is a JSON list. Each line has the keys `id`, `role` and `text`. The role is
-  `announcer` or `narrator`. The optional key `say` gives the words to speak when they must differ
-  from the caption in `text`. The optional keys `style` and `voice` replace the style and the voice
-  of the role.
-- The script writes `<hash>.mp3`, `manifest.json` and `report.json` into `site/audio/`. The hash
-  is made from the spoken text, the voice, the style, the model and the audio settings. Thus the
-  script generates a clip again only when one of these changes.
-- The manifest gives the file, the role, the duration in milliseconds and the caption for each
-  line. The report lists the lines that the API blocked and the lines that failed a check. The
-  game shows the caption when a line has no clip.
-- The script makes each clip mono MP3 at 48 kbit/s. It sets the loudness to a target for each
-  role, and it checks the duration, the loudness and the end of each clip.
-- The script records the cost of each API call in the file `.tts-ledger.json`, at the higher
-  published price. Git does not track this file. The script stops before the total cost becomes
-  more than the budget. The default budget is 30 US dollars. Use `--budget` to change it.
-- The command `uv run scripts/tts_generate.py assets/voices/audition.json --out _audition
-  --name-by-id` generates the same sample lines in each candidate voice.
+To update the clips, install [uv](https://docs.astral.sh/uv/). Set `GEMINI_API_KEY` in the
+environment only for generation. The dry run and the checks make no API calls.
+
+```
+python scripts/narrator_lines.py --out .tts-cache/narrator.json
+uv run scripts/tts_generate.py .tts-cache/narrator.json --name-by-id --dry-run
+uv run scripts/tts_generate.py .tts-cache/narrator.json --name-by-id
+uv run scripts/tts_generate.py .tts-cache/narrator.json --name-by-id --check
+```
+
+- The cost ledger is `~/.studio-live/tts-ledger.json`. All checkouts share its 30 USD budget.
+  The script charges the higher published price and stops before a call could exceed the budget.
+  Add `--new-ledger` only on the first run on a new machine.
+- The script stores the raw audio in `.tts-cache/` and renders mono MP3 files at 48 kbit/s.
+  It checks the duration, loudness and end of each clip. Run the same command to resume.
+  Keep the cache to avoid paying again when only the audio settings change.
+- Each line has an `id`, `role` and caption (`text`). Use `say` for a spoken spelling,
+  `style` for a direction and `voice` to override the default voice. For example, the file
+  `trivia.tr-0001.q.family.1.mp3` holds the question for item `tr-0001`. The rating in its name
+  is the lowest one that can play the item. The other parts are `a` and `fact`.
+- The manifest gives each clip's file name, role, duration in milliseconds, caption and hash.
+  If the API blocks a line or a clip fails a check, see `.tts-cache/narrator.report.json`.
+  Use a separate output folder (`--out`) for each other lines file, including
+  `assets/voices/audition.json`.
+- Run `python tests/scripts/test_narrator_lines.py` and `uv run tests/scripts/test_tts_generate.py`
+  to test the scripts without API calls.
 
 ## Layout
 
