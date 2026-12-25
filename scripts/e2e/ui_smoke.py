@@ -269,7 +269,7 @@ def run_host(browser, base, out):
     page.wait_for_function("() => document.querySelectorAll('.seat[data-seat]').length === 10")
     room = run.text(".lobby-code")
     run.expect(len(room) == 4, "the lobby must show a room code of 4 letters")
-    run.expect(page.locator("svg.qr path").count() == 1, "the lobby must show the QR code")
+    run.expect(page.locator("canvas.qr").is_visible(), "the lobby must show the QR code")
     run.expect("127.0.0.1" in run.text(".lobby-address"), "the lobby must show the join address")
     run.expect("Lead" in run.text(".seat[data-seat=bot-0]"), "the first player must be the lead")
     page.click(".seat[data-seat=bot-3] .seat-tool")

@@ -386,6 +386,7 @@
   height: calc(19 * var(--u));
   border-radius: calc(0.8 * var(--u));
   forced-color-adjust: none;
+  image-rendering: pixelated;
   background: #ffffff;
 }
 .qr.is-missing { display: grid; place-items: center; padding: calc(2 * var(--u)); color: #0b0f17; text-align: center; }

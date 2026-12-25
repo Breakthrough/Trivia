@@ -7,11 +7,11 @@ import { BUILD_ID } from "../shared/build.js";
 import { AvatarArt } from "../ui/avatar-art.js";
 import { formatPoints, joinLink, plural, shortAddress } from "../ui/format.js";
 import { Icon } from "../ui/icons.js";
-import { html, useLayoutEffect, useMemo, useRef, useState } from "../ui/lib.js";
+import { html, useLayoutEffect, useRef, useState } from "../ui/lib.js";
 import { ArmButton, FitText, RatingBadge } from "../ui/parts.js";
 import { Board } from "./board.js";
 import { BluffBody, BluffReview, bluffMarks } from "./bluff-view.js";
-import { makeQrCode, qrPath } from "./qr.js";
+import { drawQr } from "./qr.js";
 import { RapidFireBody, rapidFireMarks, rapidFireNotes, rapidFireProgress } from "./rapid-fire-view.js";
 
 /** @typedef {import("../game/types.js").HostView} HostView */
@@ -59,21 +59,11 @@ const MODE_LINES = {
  * @param {{ link: string }} props
  */
 function QrPicture(props) {
-  const picture = useMemo(() => {
-    try {
-      return qrPath(makeQrCode(props.link));
-    } catch (error) {
-      return null;
-    }
+  const canvas = useRef(null);
+  useLayoutEffect(() => {
+    drawQr(canvas.current, props.link);
   }, [props.link]);
-  if (!picture) return html`<div class="qr is-missing">The link is too long for a code.</div>`;
-  return html`
-    <svg class="qr" viewBox=${"0 0 " + picture.size + " " + picture.size} role="img" aria-label="QR code with the join link"
-      shape-rendering="crispEdges">
-      <rect width=${picture.size} height=${picture.size} fill="#ffffff" />
-      <path d=${picture.path} fill="#0b0f17" />
-    </svg>
-  `;
+  return html`<canvas class="qr" ref=${canvas} role="img" aria-label="QR code with the join link"></canvas>`;
 }
 
 /**

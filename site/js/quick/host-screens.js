@@ -2,32 +2,19 @@
 // view of the engine. The host page builds a screen again only when the view changes.
 
 import { createWheel } from "../host/bonus-wheel.js";
-import { makeQrCode, qrPath } from "../host/qr.js";
+import { drawQr } from "../host/qr.js";
 import { el, playerTag } from "./dom.js";
 import { LETTERS, ordinal, signed, TONE_NAMES, wedgeHelp, wedgeText } from "./labels.js";
 
 const animations = new WeakMap();
 
-const SVG = "http://www.w3.org/2000/svg";
-
-/**
- * @param {string} text The text of the QR code.
- * @returns {SVGElement}
- */
 function qrImage(text) {
-  const { path, size } = qrPath(makeQrCode(text));
-  const svg = document.createElementNS(SVG, "svg");
-  svg.setAttribute("viewBox", "0 0 " + size + " " + size);
-  svg.setAttribute("class", "qr");
-  svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", "QR code of the join link");
-  const back = document.createElementNS(SVG, "rect");
-  back.setAttribute("width", String(size));
-  back.setAttribute("height", String(size));
-  const dots = document.createElementNS(SVG, "path");
-  dots.setAttribute("d", path);
-  svg.append(back, dots);
-  return svg;
+  const canvas = document.createElement("canvas");
+  canvas.className = "qr";
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", "QR code of the join link");
+  drawQr(canvas, text);
+  return canvas;
 }
 
 /**

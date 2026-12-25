@@ -374,3 +374,25 @@ export function qrPath(code, margin = 4) {
   });
   return { path: parts.join(""), size: code.size + 2 * margin };
 }
+
+// Paint solid squares directly. The picture does not depend on SVG styling
+// or browser theme colors, and the white border is part of the bitmap.
+export function drawQr(canvas, link) {
+  try {
+    const { size, rows } = makeQrCode(link);
+    const unit = 16;
+    const margin = 4;
+    canvas.width = canvas.height = unit * (size + 2 * margin);
+    const ctx = canvas.getContext("2d", { alpha: false });
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#000";
+    rows.forEach((row, y) => {
+      for (let x = 0; x < size; x++) {
+        if (row[x] === "1") ctx.fillRect((x + margin) * unit, (y + margin) * unit, unit, unit);
+      }
+    });
+  } catch {
+    canvas.hidden = true;
+  }
+}
