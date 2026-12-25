@@ -1,0 +1,7 @@
+# SHA-256 checksums of the vendored files. Check them with: sha256sum -c checksums.txt
+# peerjs.min.js is dist/peerjs.min.js from https://registry.npmjs.org/peerjs/-/peerjs-1.5.5.tgz without changes.
+# peerjs.LICENSE.txt is the file LICENSE from the same package.
+# peerjs.THIRD-PARTY.txt has the licenses of the packages that peerjs.min.js contains.
+7604d8c31bec4f134b0d15c2d80b1d095ea18af005354f439f14291fcd7b4168  peerjs.min.js
+9407807dba7f47a79bfb3ac55759d63d77c9371ebd0616d5a093e97d3e810397  peerjs.LICENSE.txt
+0c2e9a175f150e302b32863dbb44cf8e9563a28595cee706073b5b85a0ffa7e9  peerjs.THIRD-PARTY.txt
