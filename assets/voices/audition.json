@@ -1,0 +1,98 @@
+[
+  {
+    "id": "announcer-fenrir-1-lead",
+    "role": "announcer",
+    "voice": "Fenrir",
+    "text": "And Rocket takes the lead with two questions to go! What a comeback!"
+  },
+  {
+    "id": "announcer-fenrir-2-times-up",
+    "role": "announcer",
+    "voice": "Fenrir",
+    "text": "Time's up! Pencils down!"
+  },
+  {
+    "id": "announcer-puck-1-lead",
+    "role": "announcer",
+    "voice": "Puck",
+    "text": "And Rocket takes the lead with two questions to go! What a comeback!"
+  },
+  {
+    "id": "announcer-puck-2-times-up",
+    "role": "announcer",
+    "voice": "Puck",
+    "text": "Time's up! Pencils down!"
+  },
+  {
+    "id": "announcer-algenib-1-lead",
+    "role": "announcer",
+    "voice": "Algenib",
+    "text": "And Rocket takes the lead with two questions to go! What a comeback!"
+  },
+  {
+    "id": "announcer-algenib-2-times-up",
+    "role": "announcer",
+    "voice": "Algenib",
+    "text": "Time's up! Pencils down!"
+  },
+  {
+    "id": "announcer-sadachbia-1-lead",
+    "role": "announcer",
+    "voice": "Sadachbia",
+    "text": "And Rocket takes the lead with two questions to go! What a comeback!"
+  },
+  {
+    "id": "announcer-sadachbia-2-times-up",
+    "role": "announcer",
+    "voice": "Sadachbia",
+    "text": "Time's up! Pencils down!"
+  },
+  {
+    "id": "narrator-charon-1-question",
+    "role": "narrator",
+    "voice": "Charon",
+    "text": "Which planet has a day that lasts longer than its year?"
+  },
+  {
+    "id": "narrator-charon-2-answer",
+    "role": "narrator",
+    "voice": "Charon",
+    "text": "The answer is Venus. One day there lasts two hundred and forty-three Earth days, which is a long time to wait for the weekend."
+  },
+  {
+    "id": "narrator-gacrux-1-question",
+    "role": "narrator",
+    "voice": "Gacrux",
+    "text": "Which planet has a day that lasts longer than its year?"
+  },
+  {
+    "id": "narrator-gacrux-2-answer",
+    "role": "narrator",
+    "voice": "Gacrux",
+    "text": "The answer is Venus. One day there lasts two hundred and forty-three Earth days, which is a long time to wait for the weekend."
+  },
+  {
+    "id": "narrator-sadaltager-1-question",
+    "role": "narrator",
+    "voice": "Sadaltager",
+    "text": "Which planet has a day that lasts longer than its year?"
+  },
+  {
+    "id": "narrator-sadaltager-2-answer",
+    "role": "narrator",
+    "voice": "Sadaltager",
+    "text": "The answer is Venus. One day there lasts two hundred and forty-three Earth days, which is a long time to wait for the weekend."
+  },
+  {
+    "id": "narrator-schedar-1-question",
+    "role": "narrator",
+    "voice": "Schedar",
+    "text": "Which planet has a day that lasts longer than its year?"
+  },
+  {
+    "id": "narrator-schedar-2-answer",
+    "role": "narrator",
+    "voice": "Schedar",
+    "text": "The answer is Venus. One day there lasts two hundred and forty-three Earth days, which is a long time to wait for the weekend."
+  }
+]
