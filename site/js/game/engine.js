@@ -462,10 +462,28 @@ function startMode(state, modes, index, effects) {
 
   const items = (state.queue[id] || []).slice(0, module.itemCount(length));
   next.mode = { id, length, weight, items, data: null };
-  if (weight !== 1) effects.push({ type: "say", role: "announcer", lines: [SHOW_LINES.lastMode], phaseId: null });
   const source = randomSource(next.seed);
   const step = module.start(makeContext(next, source.random));
-  return applyStep(next, source.seed(), step, effects, true);
+  return applyStep(next, source.seed(), weight === 1 ? step : sayLastMode(step, effects), effects, true);
+}
+
+/**
+ * Adds the line of the announcer for the last mode of a show. When the announcer speaks the lines
+ * of the first phase, the line goes before them: the phase then waits for it, and it starts again
+ * after a pause. A mode that ends at once gets no line.
+ * @param {ModeStep | undefined} step What the mode gives back at its start.
+ * @param {Effect[]} effects
+ * @returns {ModeStep | undefined}
+ */
+function sayLastMode(step, effects) {
+  const phase = step && !step.done ? step.phase : undefined;
+  if (!step || !phase) return step;
+  const say = phase.say;
+  if (say && say.role === "announcer") {
+    return { ...step, phase: { ...phase, say: { role: say.role, lines: [SHOW_LINES.lastMode, ...say.lines] } } };
+  }
+  effects.push({ type: "say", role: "announcer", lines: [SHOW_LINES.lastMode], phaseId: null });
+  return step;
 }
 
 /**

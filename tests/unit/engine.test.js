@@ -1136,7 +1136,10 @@ test("all points in the last mode of a show count 1.5 times", () => {
   const result = run(state, MODES, { type: "nextMode" });
   state = result.state;
   assertEqual(state.mode.weight, 1.5);
-  assertEqual(ofType(result.effects, "say")[0], { type: "say", role: "announcer", lines: ["show/last-mode"], phaseId: null });
+  // The announcer says that this is the last mode. The line is the first line of the intro.
+  assertEqual(ofType(result.effects, "say"), [
+    { type: "say", role: "announcer", lines: ["show/last-mode", "quiz/intro"], phaseId: state.phase.id },
+  ]);
   state = run(state, MODES, { type: "narrationDone", phaseId: state.phase.id }).state;
   state = playQuestion(state, { s2: 1 });
   assertEqual(scores(state), { s1: 100, s2: 150, s3: 0 });
@@ -1149,8 +1152,36 @@ test("all points in the last mode of a show count 1.5 times", () => {
 });
 
 test("a show with one mode has the weight 1", () => {
-  const state = inIntro(3, ["quiz"]);
-  assertEqual(state.mode.weight, 1);
+  const result = run(lobby(3), MODES, show(["quiz"]));
+  assertEqual(result.state.mode.weight, 1);
+  assertEqual(ofType(result.effects, "say"), [{ type: "say", role: "announcer", lines: ["quiz/intro"], phaseId: 1 }]);
+});
+
+test("the line for the last mode starts again after a pause in the intro", () => {
+  let state = run(playMode(inIntro(3, ["quiz", "trio"]), {}), MODES, { type: "nextMode" }).state;
+  assertEqual(state.phase.say, { role: "announcer", lines: ["show/last-mode", "quiz/intro"] });
+  state = run(state, MODES, { type: "pause" }).state;
+  const result = run(state, MODES, { type: "resume" });
+  assertEqual(ofType(result.effects, "say"), [
+    { type: "say", role: "announcer", lines: ["show/last-mode", "quiz/intro"], phaseId: state.phase.id },
+  ]);
+});
+
+test("the announcer does not say the line for the last mode when that mode has no items", () => {
+  const start = show(["quiz", "trio"], { items: { quiz: ITEMS, trio: [{ id: "x", tone: "spicy" }] } });
+  const between = playMode(run(lobby(3), MODES, start).state, {});
+  const result = run(between, MODES, { type: "nextMode" });
+  // No item of the last mode has the tone of the game, so the mode ends at once.
+  assertEqual(result.state.stage, "final");
+  assertEqual(ofType(result.effects, "say"), [{ type: "say", role: "announcer", lines: ["show/final", "show/tie"], phaseId: null }]);
+});
+
+test("the line for the last mode is an effect of its own when the first phase has no announcer lines", () => {
+  let state = playMode(inIntro(3, ["quiz", "stuck"]), {});
+  const result = run(state, MODES, { type: "nextMode" });
+  state = result.state;
+  assertEqual([state.mode.id, state.mode.weight, state.phase.name, state.phase.say], ["stuck", 1.5, "wait", null]);
+  assertEqual(ofType(result.effects, "say"), [{ type: "say", role: "announcer", lines: ["show/last-mode"], phaseId: null }]);
 });
 
 test("only the last mode of a show with three modes has the weight 1.5", () => {

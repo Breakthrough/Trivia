@@ -712,8 +712,12 @@ test("in the last mode of a show, the points of Rapid Fire count 1.5 times", () 
   };
   state = reduce(state, start, both).state;
   state = reduce(state, { type: "skipMode" }, both).state;
-  state = reduce(state, { type: "nextMode" }, both).state;
+  const last = reduce(state, { type: "nextMode" }, both);
+  state = last.state;
   assertEqual([state.mode.id, state.mode.weight, state.mode.length, state.mode.items.length], ["rapid-fire", 1.5, "full", 10]);
+  assertEqual(ofType(last.effects, "say"), [
+    { type: "say", role: "announcer", lines: ["show/last-mode", "rapid-fire/intro"], phaseId: state.phase.id },
+  ]);
   state = toReveal(state, { s1: { atMs: 3000, right: true } });
   assertEqual(state.mode.data.result.points, { s1: 880 });
   assertEqual(hostView(state, both).mode.view.points, { s1: 1320 });

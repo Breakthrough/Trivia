@@ -180,15 +180,32 @@
  *   | { type: "stopVoice" }
  *   | { type: "request", name: "startShow" }
  *   | { type: "flagItem", modeId: string, pack: string, itemId: string, reason: "skip" | "flag" }} Effect
- * What the host page must do after an event.
- * - "say": play these lines in order. A line is the id of a clip. When phaseId is a number, the host
- *   page sends "narrationDone" with that phaseId when the last clip ends. When no clip can play, the
- *   host page sends "narrationDone" immediately, with "played" set to false. The engine then holds
- *   the phase for the read time, so the host page does not need a timer of its own.
+ * What the host page must do after an event. The host page does the effects in the order of the list.
+ * - "say": play these lines in order. A line is the id of a clip.
+ *   The host page has one voice queue. A "say" effect adds its lines to the end of the queue, so
+ *   two lines never play at the same time. One result can have two "say" effects: their lines play
+ *   in the order of the list.
+ *   When phaseId is a number, a phase waits for the lines. The host page sends "narrationDone" with
+ *   that phaseId when the last clip of the effect ends. When no clip of the effect can play, the
+ *   host page sends "narrationDone" with "played" set to false, as soon as it knows that. The
+ *   engine then holds the phase for the read time, so the host page does not need a timer of its
+ *   own.
+ *   When phaseId is null, no phase waits for the lines. The game continues while they play, and the
+ *   host page sends nothing when they end. The lines of a later effect wait behind them in the
+ *   queue. The engine gives such lines when a stage starts without a phase ("show/between",
+ *   "show/final"). A mode gives them for a phase that must not wait for the voice.
+ *   After a pause, the engine gives the "say" effect of the current phase again, if the phase
+ *   still waits for it. It does not give a "say" effect with phaseId null again. A pause, a skip
+ *   and each other "stopVoice" remove those lines, so the screen must show as text what they say.
  *   The clip ids have these forms: "show/<event>" for the lines of the engine, "<mode id>/<event>"
  *   for the lines of a mode, "nick/<avatar id>" for the nickname of a player, and
  *   "<pack>/<item id>/<part>" for a part of a pack item ("q", "a" or "fact").
- * - "stopVoice": stop the voice now, for example after a skip or a pause.
+ *   In the last mode of a show, the engine puts the line "show/last-mode" before the lines of the
+ *   first phase of the mode, when the announcer speaks those lines.
+ * - "stopVoice": stop the clip that plays now and empty the voice queue. The host page sends no
+ *   "narrationDone" for the lines that it removes. The engine gives this effect for a pause, for a
+ *   skip, for the end of a show, and when a phase ends before its clip. In the list, it comes
+ *   before the "say" effects of the new phase.
  * - "request": the lead asks from the phone for something that only the host page can do.
  * - "flagItem": add this pack item to the list of flagged items. The host page keeps the list and
  *   can save it as a file. The reason is "skip" after "skipQuestion", and "flag" after "flagItem".
@@ -239,8 +256,10 @@
  * @property {Object<string, number>} [points] Points to add for each seat id, before the weight of the
  *                                             mode. A value can be negative.
  * @property {Effect[]} [effects]              Effects for the host page. A "say" effect here has the
- *                                             phaseId null. Lines that a phase waits for go into
- *                                             PhaseSpec.say.
+ *                                             phaseId null: no phase waits for it, and a pause
+ *                                             removes it (see the type Effect). Lines that a phase
+ *                                             waits for go into PhaseSpec.say. Use PhaseSpec.say
+ *                                             when the phase can wait for the lines.
  * @property {boolean} [done]                  True when the mode is complete.
  */
 
