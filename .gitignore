@@ -5,3 +5,4 @@ __pycache__/
 /.tts-ledger.json.tmp
 /.tts-cache/
 /_audition/
+/site/audio/*.tmp
