@@ -73,12 +73,31 @@ the site.
 
 ```
 python check_ascii.py          # All tracked files must be ASCII text or a known binary format.
+uv run scripts/run_tests.py    # Run the unit tests in a browser that has no window.
 python scripts/build.py        # Build the site into _site/, as the GitHub workflow does.
 python check_ascii.py _site    # Check the built site.
 ```
 
 The workflow in `.github/workflows/pages.yml` runs these steps for each push and each pull request.
 A push to `main` also publishes `_site/` to GitHub Pages.
+
+### Unit tests
+
+The unit tests are the files `tests/unit/*.test.js`. They run in Chromium, because the game code is
+browser code. The page `tests/index.html` runs all of them, and `scripts/run_tests.py` opens that
+page with [Playwright](https://playwright.dev/python/) in a browser that has no window.
+
+- With [uv](https://docs.astral.sh/uv/): `uv run scripts/run_tests.py`. uv gets the package
+  `playwright`. Install the browser one time with
+  `uv run --with playwright python -m playwright install chromium`.
+- Without uv: `python -m pip install playwright`, then `python -m playwright install chromium`,
+  then `python scripts/run_tests.py`.
+- To see the tests page in a browser of your own: `python scripts/run_tests.py --serve`.
+
+The tests include a score simulation for each finished game. It plays many full games with 3, 6
+and 10 players and does the checks of `docs/rules.md`, section 4.
+
+### Link test
 
 The test of the links is not a part of the workflow, because it uses the public servers. It needs
 [uv](https://docs.astral.sh/uv/) and the internet. It starts the site on a free port and opens a
@@ -107,6 +126,11 @@ Text with accents or symbols must use escapes, for example `\u00e9` in JSON and 
 | `site/js/shared/` | Code for all pages: room codes, room keys and encryption, the build id. |
 | `site/js/net/` | The links between a phone and the host: WebRTC, the MQTT relay, and their shared interface. |
 | `site/js/vendor/` | Libraries from other projects, with their licenses and checksums. The build does not change them. |
+| `site/js/game/` | The game engine. It is a pure function from a state and an event to a new state. |
+| `site/js/game/types.js` | The contract of the engine: the state, the events, the effects and the modes. |
+| `site/js/game/modes/` | One file for each game. |
+| `docs/rules.md` | The rules of all games. The game code and its tests must agree with it. |
+| `tests/` | The unit tests, the tests page and a small test tool. |
 | `scripts/` | Python scripts to serve and build the site. |
 | `scripts/e2e/` | Tests that drive a browser. |
 | `check_ascii.py` | The ASCII check. |
