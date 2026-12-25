@@ -2,7 +2,7 @@
 // Other files use the types in JSDoc comments, for example:
 //   /** @typedef {import("./types.js").GameState} GameState */
 //
-// The engine is a pure function: reduce(state, event) gives a new state and a list of effects.
+// The engine is a pure function: reduce(state, event, modes) gives a new state and a list of effects.
 // The engine does not read the clock, does not use Math.random and does not touch the page or the
 // network. The host page gives it events and does the effects. docs/rules.md has the game rules.
 
@@ -18,11 +18,20 @@
 
 /**
  * @typedef {Object} Seat
- * @property {string} id         The stable id of the seat. The phone keeps it.
+ * @property {string} id         The stable id of the seat. The phone keeps it. It has 1 to 64
+ *                               characters, and it is not the name of a property that all objects
+ *                               have, such as "constructor". Modes use the id as a key.
  * @property {string} name       The name of the player.
  * @property {string} avatar     The id of the avatar. No two seats have the same avatar.
  * @property {number} score      The points of the player in this show. Never below 0.
  * @property {boolean} connected False while the seat is away.
+ */
+
+/**
+ * @typedef {Object} VoiceLines
+ * Lines for a voice.
+ * @property {"announcer" | "narrator"} role
+ * @property {string[]} lines  The ids of the clips, in the order in which the host page plays them.
  */
 
 /**
@@ -34,6 +43,10 @@
  * @property {number} minMs              The phase does not end before this time has passed.
  * @property {number} elapsedMs          The time that has passed in this phase, without pauses.
  * @property {boolean} awaitsNarration   True when the phase ends when the voice clip ends.
+ * @property {number | null} silentMs    The least time of the phase when the voice clip cannot play.
+ * @property {"played" | "silent" | null} narration
+ *   How the voice clip ended. Null while the clip has not ended, and in a phase without a clip.
+ * @property {VoiceLines | null} say     The lines that the phase waits for.
  */
 
 /**
@@ -41,15 +54,25 @@
  * What a mode asks for when it starts a new phase. The engine makes the Phase from it.
  * @property {string} name
  * @property {number} [timerMs]            The time of the timer. Without it, the phase has no timer.
+ *                                         A phase that waits for a clip always has a timer: the
+ *                                         default is then 30 seconds.
  * @property {number} [minMs]              The least time of the phase. The default is 0.
  * @property {boolean} [awaitsNarration]   The phase ends when the voice clip ends. A timer, if given,
  *                                         is then the longest time that the phase waits for the clip.
+ * @property {VoiceLines} [say]            The lines that the phase waits for. The engine makes the
+ *                                         "say" effect with the id of the new phase, and makes it
+ *                                         again after a pause. With "say", awaitsNarration is true.
+ * @property {number} [silentMs]           The least time of the phase when the clip cannot play. Use
+ *                                         it for the read time of a text. The default is minMs.
  */
 
 /**
  * @typedef {Object} ShowState
- * @property {string[]} modes   The ids of the modes of the show, in order.
- * @property {number} index     The position of the current mode in the list.
+ * @property {string[]} modes       The ids of the modes of the show, in order.
+ * @property {number} index         The position of the current mode in the list. In the stage
+ *                                  "between", it is the position of the mode that ended.
+ * @property {Length} length        The length of each mode.
+ * @property {boolean} lastIsFull   True when the last mode has the full length.
  */
 
 /**
@@ -76,7 +99,8 @@
  * @property {number} seed       The state of the random source.
  * @property {ShowState | null} show
  * @property {ModeState | null} mode
- * @property {Phase | null} phase
+ * @property {Phase | null} phase  Null when the stage is not "playing".
+ * @property {number} phaseCount   The id of the newest phase. It is 0 before the first phase.
  * @property {Object<string, any[]>} queue  The pack items of the modes that come next, by mode id.
  */
 
@@ -89,30 +113,62 @@
  *   | { type: "startShow", modes: string[], length: Length, lastIsFull: boolean,
  *       items: Object<string, any[]> }
  *   | { type: "nextMode" }
- *   | { type: "intent", seatId: string, phaseId: number, kind: string, value: any }
+ *   | { type: "intent", seatId: string, phaseId: number, kind: string, value?: any }
  *   | { type: "tick", ms: number }
- *   | { type: "narrationDone", phaseId: number }
+ *   | { type: "narrationDone", phaseId: number, played?: boolean }
  *   | { type: "pause" }
  *   | { type: "resume" }
  *   | { type: "skipQuestion" }
  *   | { type: "skipMode" }
+ *   | { type: "flagItem" }
  *   | { type: "removeAnswer", answerId: string }
  *   | { type: "endShow" }} GameEvent
- * All that can happen to a game.
+ * All that can happen to a game. The engine ignores an event that is not possible in the current
+ * state: it gives back the same state and no effects.
+ * - "seatJoined" adds a seat in the lobby, between two modes and after the last mode. For a seat
+ *   that the game has, it makes the seat connected. During a mode, the engine ignores a new seat.
  * - "startShow" carries the pack items of each mode. The host page selects them, so the engine
- *   stays pure.
- * - "intent" is an input from a phone. The engine ignores it when phaseId is not the current phase.
- * - "tick" says that this many milliseconds have passed. The engine ignores it while paused.
+ *   stays pure. It also starts a new show after the last mode, and all scores then start at 0.
+ * - "intent" is an input from a phone. The engine ignores it when phaseId is not the current phase
+ *   id, and when the seat is away or not known. The current phase id is the id of the phase or,
+ *   without a phase, the id of the newest phase (GameState.phaseCount). The views give it.
+ *   The kinds that start with "lead:" are for the engine and not for the mode (see LeadKind).
+ * - "tick" says that this many milliseconds have passed. The engine ignores it while paused. One
+ *   tick ends one phase at most, and time that is left over does not go into the next phase.
+ * - "narrationDone": the host page sends it when the last clip of a "say" effect ends, with the
+ *   phaseId of the effect. "played" is false when no clip of the effect could play. The phase then
+ *   stays for its silentMs.
+ * - "skipQuestion" ends the question with no points. In the stage "between", "skipMode" removes
+ *   the mode that comes next.
+ * - "flagItem" records the current pack item for a later review, without a skip.
+ */
+
+/**
+ * @typedef {"lead:start" | "lead:pause" | "lead:resume" | "lead:skipQuestion" | "lead:skipMode"
+ *   | "lead:nextMode" | "lead:flagItem"} LeadKind
+ * The kinds of intent that only the lead seat can send. The engine does them as the events "pause",
+ * "resume", "skipQuestion", "skipMode", "nextMode" and "flagItem". For "lead:start", the engine
+ * gives the effect "request", because only the host page can make the event "startShow".
  */
 
 /**
  * @typedef {{ type: "say", role: "announcer" | "narrator", lines: string[], phaseId: number | null }
  *   | { type: "sfx", name: string }
- *   | { type: "stopVoice" }} Effect
+ *   | { type: "stopVoice" }
+ *   | { type: "request", name: "startShow" }
+ *   | { type: "flagItem", modeId: string, pack: string, itemId: string, reason: "skip" | "flag" }} Effect
  * What the host page must do after an event.
  * - "say": play these lines in order. A line is the id of a clip. When phaseId is a number, the host
- *   page sends "narrationDone" with that phaseId when the last clip ends or cannot play.
+ *   page sends "narrationDone" with that phaseId when the last clip ends. When no clip can play, the
+ *   host page sends "narrationDone" immediately, with "played" set to false. The engine then holds
+ *   the phase for the read time, so the host page does not need a timer of its own.
+ *   The clip ids have these forms: "show/<event>" for the lines of the engine, "<mode id>/<event>"
+ *   for the lines of a mode, "nick/<avatar id>" for the nickname of a player, and
+ *   "<pack>/<item id>/<part>" for a part of a pack item ("q", "a" or "fact").
  * - "stopVoice": stop the voice now, for example after a skip or a pause.
+ * - "request": the lead asks from the phone for something that only the host page can do.
+ * - "flagItem": add this pack item to the list of flagged items. The host page keeps the list and
+ *   can save it as a file. The reason is "skip" after "skipQuestion", and "flag" after "flagItem".
  */
 
 /**
@@ -123,28 +179,40 @@
  * @property {Length} length
  * @property {any[]} items         The pack items of this game of the mode.
  * @property {Phase | null} phase  The current phase. Null in the call to start.
+ * @property {string | null} leadId The lead seat, for a mode that lets the lead end a phase.
+ * @property {number} weight       The weight of the mode. A seat gets the points of a ModeStep
+ *                                 multiplied by this number. A mode needs it to show the points
+ *                                 that a seat gets, and to take no more points than a seat has.
  * @property {() => number} random A number from 0 to 1, not including 1, from the saved random source.
+ *                                 A view function must not call it.
  */
 
 /**
  * @typedef {{ type: "intent", seatId: string, kind: string, value: any }
- *   | { type: "phaseEnd", reason: "timer" | "narration" | "skip" }
+ *   | { type: "phaseEnd", reason: "timer" | "narration" | "silent" | "skip" }
  *   | { type: "seatsChanged" }
  *   | { type: "removeAnswer", answerId: string }} ModeEvent
- * What a mode can get. The engine sends "phaseEnd" when the timer of the phase ends, when the voice
- * clip ends, or when the host skips the question.
+ * What a mode can get.
+ * - "intent": an input from a connected seat in the current phase. The value comes from a phone, so
+ *   the mode must check its type and its range.
+ * - "phaseEnd": the timer of the phase ended ("timer"), the voice clip ended ("narration"), the clip
+ *   could not play and the silent time passed ("silent"), or the host skipped the question ("skip").
+ *   The mode must start a new phase or set "done". If it does not, the engine ends the mode.
+ * - "seatsChanged": a seat left, went away or came back. The engine also sends it after a pause.
  */
 
 /**
  * @typedef {Object} ModeStep
- * What a mode gives back.
+ * What a mode gives back. A mode must not change the data or the context that it gets.
  * @property {any} data                        The new private state of the mode.
  * @property {PhaseSpec} [phase]               Start this new phase. Without it, the phase stays.
  * @property {number} [endPhaseInMs]           Make the timer of the current phase end in this time,
  *                                             if that is sooner. Use it when all seats have answered.
  * @property {Object<string, number>} [points] Points to add for each seat id, before the weight of the
  *                                             mode. A value can be negative.
- * @property {Effect[]} [effects]
+ * @property {Effect[]} [effects]              Effects for the host page. A "say" effect here has the
+ *                                             phaseId null. Lines that a phase waits for go into
+ *                                             PhaseSpec.say.
  * @property {boolean} [done]                  True when the mode is complete.
  */
 
@@ -158,11 +226,70 @@
  * @property {(length: Length) => number} itemCount  The number of pack items for a game of this length.
  * @property {(ctx: ModeContext) => ModeStep} start
  * @property {(data: any, event: ModeEvent, ctx: ModeContext) => ModeStep} step
+ * @property {(data: any, ctx: ModeContext) => any} currentItem
+ *   The pack item that the players see now, or null when there is none (for example in the intro).
+ *   The engine uses its "id" when the host skips or flags a question.
  * @property {(data: any, ctx: ModeContext) => any} hostView
  *   The data that the big screen shows. It can hold all that the room can see.
  * @property {(data: any, ctx: ModeContext, seat: Seat) => any} seatView
  *   The data that the phone of this seat shows. It must not hold secrets of other seats or the
  *   correct answer before the reveal.
+ */
+
+/**
+ * @typedef {Object} SeatInfo
+ * A seat as the views show it.
+ * @property {string} id
+ * @property {string} name
+ * @property {string} avatar
+ * @property {number} score
+ * @property {boolean} connected
+ * @property {number} rank  The place of the seat. Seats with equal points share the rank.
+ */
+
+/**
+ * @typedef {Object} Actions
+ * What the host or the lead can do now. Each value is true when the engine accepts that event.
+ * @property {boolean} start
+ * @property {boolean} pause
+ * @property {boolean} resume
+ * @property {boolean} skipQuestion
+ * @property {boolean} skipMode
+ * @property {boolean} nextMode
+ * @property {boolean} flagItem
+ */
+
+/**
+ * @typedef {Object} CommonView
+ * The part of a view that is the same for the big screen and for all phones.
+ * @property {"lobby" | "playing" | "between" | "final"} stage
+ * @property {string} room
+ * @property {Tone} tone
+ * @property {boolean} paused
+ * @property {number} phaseId  The current phase id. A phone sends it back with each intent.
+ * @property {{ id: number, name: string, totalMs: number | null, remainingMs: number | null } | null} phase
+ *   The current phase. The times are null when the phase has no timer that the players must see.
+ *   A sender that compares views must ignore remainingMs, because each tick changes it.
+ * @property {SeatInfo[]} seats
+ * @property {string | null} leadId
+ * @property {{ modes: { id: string, title: string }[], index: number, length: Length,
+ *   lastIsFull: boolean } | null} show
+ * @property {{ id: string, title: string, minPlayers: number, ready: boolean } | null} next
+ *   In the stage "between": the mode that comes next. "ready" is false while fewer seats than
+ *   minPlayers are connected.
+ * @property {{ id: string, title: string, length: Length, weight: number, view: any } | null} mode
+ *   The current mode with the view that the mode makes.
+ */
+
+/**
+ * @typedef {CommonView & { actions: Actions }} HostView
+ * The data for the big screen.
+ */
+
+/**
+ * @typedef {CommonView & { seat: SeatInfo | null, can: Actions & { join: boolean } }} SeatView
+ * The data for one phone. "seat" is null when the game does not have the seat. "can" is all false
+ * for a seat that is not the lead, but for "join": it is true when the game accepts a new seat now.
  */
 
 export {};

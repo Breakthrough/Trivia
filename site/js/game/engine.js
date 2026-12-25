@@ -1,0 +1,990 @@
+// The game engine. It is a pure reducer: reduce(state, event, modes) gives a new state and a list
+// of effects, and it never changes its input. It does not read the clock, does not use Math.random
+// and does not touch the page or the network. types.js has the contract. docs/rules.md has the rules.
+
+import { randomSource } from "./random.js";
+import { addPoints, modeWeight, ranks, weighted } from "./scoring.js";
+
+/** @typedef {import("./types.js").Actions} Actions */
+/** @typedef {import("./types.js").Effect} Effect */
+/** @typedef {import("./types.js").GameEvent} GameEvent */
+/** @typedef {import("./types.js").GameState} GameState */
+/** @typedef {import("./types.js").HostView} HostView */
+/** @typedef {import("./types.js").ModeContext} ModeContext */
+/** @typedef {import("./types.js").ModeEvent} ModeEvent */
+/** @typedef {import("./types.js").ModeModule} ModeModule */
+/** @typedef {import("./types.js").ModeStep} ModeStep */
+/** @typedef {import("./types.js").Phase} Phase */
+/** @typedef {import("./types.js").PhaseSpec} PhaseSpec */
+/** @typedef {import("./types.js").Seat} Seat */
+/** @typedef {import("./types.js").SeatInfo} SeatInfo */
+/** @typedef {import("./types.js").SeatView} SeatView */
+
+/** The version of the structure of the game state. */
+export const SCHEMA = 1;
+
+/** A game has 2 to 10 players. */
+export const MIN_SEATS = 2;
+export const MAX_SEATS = 10;
+
+/** The longest id of a seat. */
+export const MAX_SEAT_ID_LENGTH = 64;
+
+/** A phase waits no longer than this time for a voice clip. */
+export const NARRATION_CAP_MS = 30000;
+
+/** The kinds of intent that only the lead seat can send. */
+export const LEAD = Object.freeze({
+  start: "lead:start",
+  pause: "lead:pause",
+  resume: "lead:resume",
+  skipQuestion: "lead:skipQuestion",
+  skipMode: "lead:skipMode",
+  nextMode: "lead:nextMode",
+  flagItem: "lead:flagItem",
+});
+
+/** The clip ids of the announcer lines that the engine starts. */
+export const SHOW_LINES = Object.freeze({
+  lastMode: "show/last-mode",
+  between: "show/between",
+  final: "show/final",
+  winner: "show/winner",
+  tie: "show/tie",
+});
+
+/** The event that the engine does for each kind of lead intent. */
+const LEAD_EVENTS = new Map([
+  [LEAD.pause, "pause"],
+  [LEAD.resume, "resume"],
+  [LEAD.skipQuestion, "skipQuestion"],
+  [LEAD.skipMode, "skipMode"],
+  [LEAD.nextMode, "nextMode"],
+  [LEAD.flagItem, "flagItem"],
+]);
+
+/**
+ * Makes the first state of a game. The stage is "lobby" and the tone is "cheeky".
+ * @param {string} room The room code.
+ * @param {number} seed The first state of the random source. The host page gets it from the browser.
+ * @returns {GameState}
+ */
+export function createGame(room, seed) {
+  return {
+    schema: SCHEMA,
+    room: String(room),
+    tone: "cheeky",
+    stage: "lobby",
+    seats: [],
+    leadId: null,
+    paused: false,
+    seed: Number(seed) >>> 0,
+    show: null,
+    mode: null,
+    phase: null,
+    phaseCount: 0,
+    queue: {},
+  };
+}
+
+/**
+ * Does one event. It gives the new state and the effects for the host page.
+ * When the event is not possible in this state, it gives the same state object and no effects.
+ * @param {GameState} state
+ * @param {GameEvent} event
+ * @param {ModeModule[]} modes The list of mode modules, from modes/index.js.
+ * @returns {{ state: GameState, effects: Effect[] }}
+ */
+export function reduce(state, event, modes) {
+  /** @type {Effect[]} */
+  const effects = [];
+  const next = handle(state, event, modes, effects);
+  return { state: next || state, effects };
+}
+
+/**
+ * Sends the event to its handler. A handler gives null when it ignores the event.
+ * @param {GameState} state
+ * @param {GameEvent} event
+ * @param {ModeModule[]} modes
+ * @param {Effect[]} effects The handler adds its effects to this list.
+ * @returns {GameState | null}
+ */
+function handle(state, event, modes, effects) {
+  switch (event && event.type) {
+    case "seatJoined":
+      return seatJoined(state, event, modes, effects);
+    case "seatLeft":
+      return seatLeft(state, event, modes, effects);
+    case "seatStatus":
+      return seatStatus(state, event, modes, effects);
+    case "setLead":
+      return setLead(state, event);
+    case "setTone":
+      return setTone(state, event);
+    case "startShow":
+      return startShow(state, event, modes, effects);
+    case "nextMode":
+      return nextMode(state, modes, effects);
+    case "intent":
+      return intent(state, event, modes, effects);
+    case "tick":
+      return tick(state, event, modes, effects);
+    case "narrationDone":
+      return narrationDone(state, event, modes, effects);
+    case "pause":
+      return pause(state, effects);
+    case "resume":
+      return resume(state, modes, effects);
+    case "skipQuestion":
+      return skipQuestion(state, modes, effects);
+    case "skipMode":
+      return skipMode(state, modes, effects);
+    case "flagItem":
+      return flagItem(state, modes, effects);
+    case "removeAnswer":
+      return removeAnswer(state, event, modes, effects);
+    case "endShow":
+      return endShow(state, effects);
+    default:
+      return null;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Seats, the lead and the tone
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Tells if the text can be the id of a seat. Modes use the id as a key of plain objects, so the id
+ * must not be the name of a property that all objects have.
+ * @param {any} id
+ * @returns {boolean}
+ */
+function isSeatId(id) {
+  return typeof id === "string" && id.length > 0 && id.length <= MAX_SEAT_ID_LENGTH && !(id in Object.prototype);
+}
+
+/**
+ * @param {GameState} state
+ * @param {any} id
+ * @returns {Seat | null}
+ */
+function findSeat(state, id) {
+  return state.seats.find((seat) => seat.id === id) || null;
+}
+
+/**
+ * @param {GameState} state
+ * @returns {number} The number of connected seats.
+ */
+function countConnected(state) {
+  return state.seats.filter((seat) => seat.connected).length;
+}
+
+/**
+ * Tells if the game accepts a new seat now: not during a mode, and not with 10 seats.
+ * @param {GameState} state
+ * @returns {boolean}
+ */
+export function canJoin(state) {
+  return state.stage !== "playing" && state.seats.length < MAX_SEATS;
+}
+
+/**
+ * Tells the mode that the seats changed. While the game is paused, the mode gets this after the pause.
+ * @param {GameState} state
+ * @param {ModeModule[]} modes
+ * @param {Effect[]} effects
+ * @returns {GameState}
+ */
+function notifySeats(state, modes, effects) {
+  if (state.stage !== "playing" || state.paused || !state.mode) return state;
+  return callMode(state, modes, { type: "seatsChanged" }, effects);
+}
+
+/**
+ * @param {GameState} state
+ * @param {Extract<GameEvent, { type: "seatJoined" }>} event
+ * @param {ModeModule[]} modes
+ * @param {Effect[]} effects
+ * @returns {GameState | null}
+ */
+function seatJoined(state, event, modes, effects) {
+  const joined = event.seat;
+  if (!joined || !isSeatId(joined.id)) return null;
+  const hasName = typeof joined.name === "string" && joined.name.trim() !== "";
+  const hasAvatar = typeof joined.avatar === "string" && joined.avatar !== "";
+  const avatarIsFree = hasAvatar && !state.seats.some((seat) => seat.id !== joined.id && seat.avatar === joined.avatar);
+  const open = state.stage !== "playing";
+  const known = findSeat(state, joined.id);
+
+  if (!known) {
+    if (!canJoin(state) || !hasName || !avatarIsFree) return null;
+    const seat = { id: joined.id, name: joined.name, avatar: joined.avatar, score: 0, connected: true };
+    return { ...state, seats: [...state.seats, seat], leadId: state.leadId === null ? seat.id : state.leadId };
+  }
+
+  // A seat that the game has comes back. It can change its name and its avatar when no mode runs.
+  const name = open && hasName ? joined.name : known.name;
+  const avatar = open && avatarIsFree ? joined.avatar : known.avatar;
+  if (known.connected && name === known.name && avatar === known.avatar) return null;
+  const seats = state.seats.map((seat) => (seat === known ? { ...seat, name, avatar, connected: true } : seat));
+  return notifySeats({ ...state, seats }, modes, effects);
+}
+
+/**
+ * @param {GameState} state
+ * @param {Extract<GameEvent, { type: "seatLeft" }>} event
+ * @param {ModeModule[]} modes
+ * @param {Effect[]} effects
+ * @returns {GameState | null}
+ */
+function seatLeft(state, event, modes, effects) {
+  if (!findSeat(state, event.seatId)) return null;
+  const seats = state.seats.filter((seat) => seat.id !== event.seatId);
+  let leadId = state.leadId;
+  if (leadId === event.seatId) {
+    const other = seats.find((seat) => seat.connected) || seats[0];
+    leadId = other ? other.id : null;
+  }
+  return notifySeats({ ...state, seats, leadId }, modes, effects);
+}
+
+/**
+ * @param {GameState} state
+ * @param {Extract<GameEvent, { type: "seatStatus" }>} event
+ * @param {ModeModule[]} modes
+ * @param {Effect[]} effects
+ * @returns {GameState | null}
+ */
+function seatStatus(state, event, modes, effects) {
+  const known = findSeat(state, event.seatId);
+  if (!known || typeof event.connected !== "boolean" || known.connected === event.connected) return null;
+  const seats = state.seats.map((seat) => (seat === known ? { ...seat, connected: event.connected } : seat));
+  return notifySeats({ ...state, seats }, modes, effects);
+}
+
+/**
+ * @param {GameState} state
+ * @param {Extract<GameEvent, { type: "setLead" }>} event
+ * @returns {GameState | null}
+ */
+function setLead(state, event) {
+  if (!findSeat(state, event.seatId) || state.leadId === event.seatId) return null;
+  return { ...state, leadId: event.seatId };
+}
+
+/**
+ * The host selects the tone before the game.
+ * @param {GameState} state
+ * @param {Extract<GameEvent, { type: "setTone" }>} event
+ * @returns {GameState | null}
+ */
+function setTone(state, event) {
+  if (state.stage !== "lobby" && state.stage !== "final") return null;
+  if ((event.tone !== "cheeky" && event.tone !== "rated") || event.tone === state.tone) return null;
+  return { ...state, tone: event.tone };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Shows and modes
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * @param {ModeModule[]} modes
+ * @param {any} id
+ * @returns {ModeModule | null}
+ */
+function findMode(modes, id) {
+  return modes.find((module) => module.id === id) || null;
+}
+
+/**
+ * Gives the modes that the connected seats can play now.
+ * @param {GameState} state
+ * @param {ModeModule[]} modes
+ * @returns {ModeModule[]}
+ */
+export function playableModes(state, modes) {
+  const connected = countConnected(state);
+  return modes.filter((module) => connected >= Math.max(MIN_SEATS, module.minPlayers));
+}
+
+/**
+ * @param {GameState} state
+ * @param {Extract<GameEvent, { type: "startShow" }>} event
+ * @param {ModeModule[]} modes
+ * @param {Effect[]} effects
+ * @returns {GameState | null}
+ */
+function startShow(state, event, modes, effects) {
+  if ((state.stage !== "lobby" && state.stage !== "final") || state.paused) return null;
+  const ids = event.modes;
+  if (!Array.isArray(ids) || ids.length === 0 || new Set(ids).size !== ids.length) return null;
+  if (event.length !== "short" && event.length !== "full") return null;
+  const first = findMode(modes, ids[0]);
+  if (!first || !ids.every((id) => findMode(modes, id))) return null;
+  if (countConnected(state) < Math.max(MIN_SEATS, first.minPlayers)) return null;
+
+  const given = event.items && typeof event.items === "object" ? event.items : {};
+  /** @type {Object<string, any[]>} */
+  const queue = {};
+  for (const id of ids) {
+    const list = Array.isArray(given[id]) ? given[id] : [];
+    // A cheeky game uses only the items with the tone "mild".
+    const usable = list.filter((item) => item && typeof item === "object" && (state.tone !== "cheeky" || item.tone === "mild"));
+    // The copy makes sure that the state holds plain data and shares nothing with the event.
+    queue[id] = JSON.parse(JSON.stringify(usable));
+  }
+  const next = {
+    ...state,
+    seats: state.seats.map((seat) => ({ ...seat, score: 0 })),
+    show: { modes: ids.slice(), index: 0, length: event.length, lastIsFull: Boolean(event.lastIsFull) },
+    queue,
+    mode: null,
+    phase: null,
+  };
+  effects.push({ type: "sfx", name: "showStart" });
+  return startMode(next, modes, 0, effects);
+}
+
+/**
+ * Starts the mode at this position of the show.
+ * @param {GameState} state A state with a show.
+ * @param {ModeModule[]} modes
+ * @param {number} index
+ * @param {Effect[]} effects
+ * @returns {GameState}
+ */
+function startMode(state, modes, index, effects) {
+  const show = { .../** @type {NonNullable<GameState["show"]>} */ (state.show), index };
+  const id = show.modes[index];
+  const module = findMode(modes, id);
+  const isLast = index === show.modes.length - 1;
+  const length = show.lastIsFull && isLast ? "full" : show.length;
+  const weight = modeWeight(index, show.modes.length);
+  const queue = { ...state.queue };
+  delete queue[id];
+  const next = { ...state, stage: /** @type {"playing"} */ ("playing"), show, queue, phase: null, mode: null };
+  if (!module) return finishMode(next, effects);
+
+  const items = (state.queue[id] || []).slice(0, module.itemCount(length));
+  next.mode = { id, length, weight, items, data: null };
+  if (weight !== 1) effects.push({ type: "say", role: "announcer", lines: [SHOW_LINES.lastMode], phaseId: null });
+  const source = randomSource(next.seed);
+  const step = module.start(makeContext(next, source.random));
+  return applyStep(next, source.seed(), step, effects, true);
+}
+
+/**
+ * Ends the current mode. The next stage is "between", or "final" after the last mode.
+ * @param {GameState} state
+ * @param {Effect[]} effects
+ * @returns {GameState}
+ */
+function finishMode(state, effects) {
+  const show = state.show;
+  if (!show || show.index >= show.modes.length - 1) return toFinal(state, effects);
+  effects.push({ type: "sfx", name: "modeEnd" });
+  effects.push({ type: "say", role: "announcer", lines: [SHOW_LINES.between], phaseId: null });
+  return { ...state, stage: "between", mode: null, phase: null };
+}
+
+/**
+ * Ends the show. The announcer gives the winner.
+ * @param {GameState} state
+ * @param {Effect[]} effects
+ * @returns {GameState}
+ */
+function toFinal(state, effects) {
+  const rank = ranks(state.seats);
+  const winners = state.seats.filter((seat) => rank[seat.id] === 1);
+  const lines = [SHOW_LINES.final];
+  if (winners.length === 1) lines.push(SHOW_LINES.winner, "nick/" + winners[0].avatar);
+  if (winners.length > 1) lines.push(SHOW_LINES.tie);
+  effects.push({ type: "sfx", name: "final" });
+  effects.push({ type: "say", role: "announcer", lines, phaseId: null });
+  return { ...state, stage: "final", mode: null, phase: null, paused: false, queue: {} };
+}
+
+/**
+ * Gives the mode that comes next in the stage "between", or null.
+ * @param {GameState} state
+ * @param {ModeModule[]} modes
+ * @returns {{ id: string, title: string, minPlayers: number, ready: boolean } | null}
+ */
+function findNextMode(state, modes) {
+  if (state.stage !== "between" || !state.show) return null;
+  const id = state.show.modes[state.show.index + 1];
+  const module = findMode(modes, id);
+  if (!module) return null;
+  return { id, title: module.title, minPlayers: module.minPlayers, ready: countConnected(state) >= module.minPlayers };
+}
+
+/**
+ * @param {GameState} state
+ * @param {ModeModule[]} modes
+ * @param {Effect[]} effects
+ * @returns {GameState | null}
+ */
+function nextMode(state, modes, effects) {
+  if (state.stage !== "between" || state.paused || !state.show) return null;
+  const next = findNextMode(state, modes);
+  // The game does not start a mode while fewer players than its minimum are connected.
+  if (next && !next.ready) return null;
+  return startMode(state, modes, state.show.index + 1, effects);
+}
+
+/**
+ * During a mode, "skipMode" ends the mode and keeps the points that the seats have.
+ * Between two modes, it removes the mode that comes next.
+ * @param {GameState} state
+ * @param {ModeModule[]} modes
+ * @param {Effect[]} effects
+ * @returns {GameState | null}
+ */
+function skipMode(state, modes, effects) {
+  if (state.paused) return null;
+  if (state.stage === "playing") {
+    pushStopVoice(effects);
+    return finishMode(state, effects);
+  }
+  if (state.stage !== "between" || !state.show) return null;
+  const index = state.show.index + 1;
+  const queue = { ...state.queue };
+  delete queue[state.show.modes[index]];
+  const next = { ...state, show: { ...state.show, index }, queue };
+  return index >= state.show.modes.length - 1 ? toFinal(next, effects) : next;
+}
+
+/**
+ * @param {GameState} state
+ * @param {Effect[]} effects
+ * @returns {GameState | null}
+ */
+function endShow(state, effects) {
+  if (state.stage !== "playing" && state.stage !== "between") return null;
+  pushStopVoice(effects);
+  return toFinal(state, effects);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Calls to the mode
+// ---------------------------------------------------------------------------------------------
+
+/** The random function of a view. A view must give the same data each time. */
+function noRandom() {
+  throw new Error("A view function must not use the random source.");
+}
+
+/**
+ * Makes the context that a mode gets with each call.
+ * @param {GameState} state A state with a mode.
+ * @param {() => number} random
+ * @returns {ModeContext}
+ */
+function makeContext(state, random) {
+  const mode = /** @type {NonNullable<GameState["mode"]>} */ (state.mode);
+  return {
+    seats: state.seats,
+    tone: state.tone,
+    length: mode.length,
+    items: mode.items,
+    phase: state.phase,
+    leadId: state.leadId,
+    weight: mode.weight,
+    random,
+  };
+}
+
+/**
+ * Gives an event to the current mode and does what the mode gives back.
+ * @param {GameState} state A state with a mode.
+ * @param {ModeModule[]} modes
+ * @param {ModeEvent} event
+ * @param {Effect[]} effects
+ * @returns {GameState}
+ */
+function callMode(state, modes, event, effects) {
+  const mode = /** @type {NonNullable<GameState["mode"]>} */ (state.mode);
+  const module = findMode(modes, mode.id);
+  if (!module) return finishMode(state, effects);
+  const source = randomSource(state.seed);
+  const step = module.step(mode.data, event, makeContext(state, source.random));
+  return applyStep(state, source.seed(), step, effects, event.type === "phaseEnd");
+}
+
+/**
+ * Does what a mode gives back: new data, points, effects, a new phase, a shorter timer, the end.
+ * @param {GameState} state        A state with a mode.
+ * @param {number} seed            The state of the random source after the call to the mode.
+ * @param {ModeStep | undefined} step
+ * @param {Effect[]} effects
+ * @param {boolean} mustAdvance    True after "phaseEnd" and after the start: the mode must start a
+ *                                 phase. If it does not, the mode ends, so the game does not stop.
+ * @returns {GameState}
+ */
+function applyStep(state, seed, step, effects, mustAdvance) {
+  const result = step || /** @type {ModeStep} */ ({ data: undefined });
+  const mode = /** @type {NonNullable<GameState["mode"]>} */ (state.mode);
+  const data = result.data === undefined ? mode.data : result.data;
+  const starts = Boolean(result.phase);
+  const ends = Boolean(result.done) || (mustAdvance && !starts);
+  const cuts = typeof result.endPhaseInMs === "number" && state.phase !== null && !starts && !ends;
+  const hasPoints = Boolean(result.points) && Object.keys(/** @type {object} */ (result.points)).length > 0;
+  const hasEffects = Array.isArray(result.effects) && result.effects.length > 0;
+  if (data === mode.data && seed === state.seed && !starts && !ends && !cuts && !hasPoints && !hasEffects) return state;
+
+  /** @type {GameState} */
+  let next = { ...state, seed, mode: { ...mode, data } };
+  if (hasPoints) next.seats = givePoints(next.seats, /** @type {Object<string, number>} */ (result.points), mode.weight);
+  if ((starts || ends) && isNarrationPending(state.phase)) pushStopVoice(effects);
+  if (hasEffects) effects.push(.../** @type {Effect[]} */ (result.effects));
+  if (ends) return finishMode(next, effects);
+  if (starts) return startPhase(next, /** @type {PhaseSpec} */ (result.phase), effects);
+  if (cuts) {
+    const phase = /** @type {Phase} */ (next.phase);
+    const left = Math.max(0, /** @type {number} */ (result.endPhaseInMs));
+    next = { ...next, phase: { ...phase, remainingMs: phase.remainingMs === null ? left : Math.min(phase.remainingMs, left) } };
+  }
+  return next;
+}
+
+/**
+ * Adds the points of a mode to the seats. The points get the weight of the mode.
+ * A score never goes below 0.
+ * @param {Seat[]} seats
+ * @param {Object<string, number>} points The points for each seat id, before the weight.
+ * @param {number} weight
+ * @returns {Seat[]}
+ */
+function givePoints(seats, points, weight) {
+  return seats.map((seat) => {
+    const value = Object.prototype.hasOwnProperty.call(points, seat.id) ? points[seat.id] : 0;
+    if (typeof value !== "number" || !Number.isFinite(value) || value === 0) return seat;
+    return { ...seat, score: addPoints(seat.score, weighted(value, weight)) };
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Phases, timers and the voice
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Gives the current phase id: the id of the phase or, without a phase, the id of the newest phase.
+ * A phone sends this id with each intent.
+ * @param {GameState} state
+ * @returns {number}
+ */
+export function currentPhaseId(state) {
+  return state.phase ? state.phase.id : state.phaseCount;
+}
+
+/**
+ * @param {Phase | null} phase
+ * @returns {boolean} True when the phase waits for a voice clip that has not ended.
+ */
+function isNarrationPending(phase) {
+  return phase !== null && phase.awaitsNarration && phase.narration === null;
+}
+
+/**
+ * Adds "stopVoice" to the effects, one time only.
+ * @param {Effect[]} effects
+ */
+function pushStopVoice(effects) {
+  if (!effects.some((effect) => effect.type === "stopVoice")) effects.push({ type: "stopVoice" });
+}
+
+/**
+ * @param {any} value
+ * @returns {number | null} The value when it is a time of 0 or more, and null if not.
+ */
+function timeOrNull(value) {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+/**
+ * Starts a new phase from what the mode asks for.
+ * @param {GameState} state
+ * @param {PhaseSpec} spec
+ * @param {Effect[]} effects
+ * @returns {GameState}
+ */
+function startPhase(state, spec, effects) {
+  const id = state.phaseCount + 1;
+  const say = spec.say ? { role: spec.say.role, lines: spec.say.lines.slice() } : null;
+  const awaitsNarration = Boolean(spec.awaitsNarration) || say !== null;
+  let timerMs = timeOrNull(spec.timerMs);
+  // A phase that waits for a clip always has a timer, so a clip that never ends cannot stop the game.
+  if (awaitsNarration && timerMs === null) timerMs = NARRATION_CAP_MS;
+  /** @type {Phase} */
+  const phase = {
+    id,
+    name: String(spec.name),
+    totalMs: timerMs,
+    remainingMs: timerMs,
+    minMs: timeOrNull(spec.minMs) || 0,
+    elapsedMs: 0,
+    awaitsNarration,
+    silentMs: timeOrNull(spec.silentMs),
+    narration: null,
+    say,
+  };
+  if (say) effects.push({ type: "say", role: say.role, lines: say.lines.slice(), phaseId: id });
+  return { ...state, phase, phaseCount: id };
+}
+
+/**
+ * Gives the reason why the phase must end now, or null when the phase continues.
+ * @param {Phase} phase
+ * @returns {"timer" | "narration" | "silent" | null}
+ */
+function findEndReason(phase) {
+  if (phase.elapsedMs < phase.minMs) return null;
+  if (phase.narration === "played") return "narration";
+  if (phase.narration === "silent") return "silent";
+  if (phase.remainingMs !== null && phase.remainingMs <= 0) return "timer";
+  return null;
+}
+
+/**
+ * Tells the mode that the phase ended, when it is time.
+ * @param {GameState} state A state with a phase.
+ * @param {ModeModule[]} modes
+ * @param {Effect[]} effects
+ * @returns {GameState}
+ */
+function endPhaseIfDue(state, modes, effects) {
+  const reason = findEndReason(/** @type {Phase} */ (state.phase));
+  return reason ? callMode(state, modes, { type: "phaseEnd", reason }, effects) : state;
+}
+
+/**
+ * @param {GameState} state
+ * @param {Extract<GameEvent, { type: "tick" }>} event
+ * @param {ModeModule[]} modes
+ * @param {Effect[]} effects
+ * @returns {GameState | null}
+ */
+function tick(state, event, modes, effects) {
+  if (state.stage !== "playing" || state.paused || !state.phase || !state.mode) return null;
+  const ms = timeOrNull(event.ms);
+  if (ms === null) return null;
+  const old = state.phase;
+  const phase = {
+    ...old,
+    elapsedMs: old.elapsedMs + ms,
+    remainingMs: old.remainingMs === null ? null : Math.max(0, old.remainingMs - ms),
+  };
+  return endPhaseIfDue({ ...state, phase }, modes, effects);
+}
+
+/**
+ * The voice clip of the phase ended, or it could not play.
+ * @param {GameState} state
+ * @param {Extract<GameEvent, { type: "narrationDone" }>} event
+ * @param {ModeModule[]} modes
+ * @param {Effect[]} effects
+ * @returns {GameState | null}
+ */
+function narrationDone(state, event, modes, effects) {
+  const old = state.phase;
+  if (state.stage !== "playing" || state.paused || !old || !state.mode) return null;
+  if (event.phaseId !== old.id || !isNarrationPending(old)) return null;
+  const silent = event.played === false;
+  const phase = {
+    ...old,
+    narration: /** @type {"played" | "silent"} */ (silent ? "silent" : "played"),
+    // Without a clip, the phase stays for the silent time, for example the read time of the text.
+    minMs: silent && old.silentMs !== null ? Math.max(old.minMs, old.silentMs) : old.minMs,
+  };
+  return endPhaseIfDue({ ...state, phase }, modes, effects);
+}
+
+/**
+ * @param {GameState} state
+ * @param {Effect[]} effects
+ * @returns {GameState | null}
+ */
+function pause(state, effects) {
+  if (state.stage !== "playing" || state.paused) return null;
+  pushStopVoice(effects);
+  return { ...state, paused: true };
+}
+
+/**
+ * Continues the game. The timer starts again with the time that was left.
+ * @param {GameState} state
+ * @param {ModeModule[]} modes
+ * @param {Effect[]} effects
+ * @returns {GameState | null}
+ */
+function resume(state, modes, effects) {
+  if (!state.paused) return null;
+  /** @type {GameState} */
+  let next = { ...state, paused: false };
+  if (next.stage !== "playing" || !next.mode || !next.phase) return next;
+  const phaseId = next.phase.id;
+  // The mode did not hear about seats that changed during the pause.
+  next = callMode(next, modes, { type: "seatsChanged" }, effects);
+  const phase = next.phase;
+  if (next.stage === "playing" && phase && phase.id === phaseId && isNarrationPending(phase)) {
+    // The pause stopped the clip. The clip starts again, and the wait for it starts again.
+    if (phase.say) effects.push({ type: "say", role: phase.say.role, lines: phase.say.lines.slice(), phaseId });
+    next = { ...next, phase: { ...phase, remainingMs: phase.totalMs } };
+  }
+  return next;
+}
+
+/**
+ * Ends the question with no points for all players. The mode decides what comes next.
+ * @param {GameState} state
+ * @param {ModeModule[]} modes
+ * @param {Effect[]} effects
+ * @returns {GameState | null}
+ */
+function skipQuestion(state, modes, effects) {
+  if (state.stage !== "playing" || state.paused || !state.mode || !state.phase) return null;
+  pushStopVoice(effects);
+  const flag = makeFlag(state, modes, "skip");
+  if (flag) effects.push(flag);
+  return callMode(state, modes, { type: "phaseEnd", reason: "skip" }, effects);
+}
+
+/**
+ * Makes the effect that records the current pack item, or null when the mode shows no item now.
+ * @param {GameState} state
+ * @param {ModeModule[]} modes
+ * @param {"skip" | "flag"} reason
+ * @returns {Extract<Effect, { type: "flagItem" }> | null}
+ */
+function makeFlag(state, modes, reason) {
+  if (state.stage !== "playing" || !state.mode) return null;
+  const module = findMode(modes, state.mode.id);
+  if (!module || typeof module.currentItem !== "function") return null;
+  const item = module.currentItem(state.mode.data, makeContext(state, noRandom));
+  if (!item || (typeof item.id !== "string" && typeof item.id !== "number")) return null;
+  return { type: "flagItem", modeId: module.id, pack: module.pack, itemId: String(item.id), reason };
+}
+
+/**
+ * Records the current pack item for a later review. The game continues, and a paused game stays paused.
+ * @param {GameState} state
+ * @param {ModeModule[]} modes
+ * @param {Effect[]} effects
+ * @returns {null} The state does not change. The host page keeps the list of flagged items.
+ */
+function flagItem(state, modes, effects) {
+  const flag = makeFlag(state, modes, "flag");
+  if (flag) effects.push(flag);
+  return null;
+}
+
+/**
+ * The host removes an answer of a player from the screen. The mode knows the answer ids.
+ * @param {GameState} state
+ * @param {Extract<GameEvent, { type: "removeAnswer" }>} event
+ * @param {ModeModule[]} modes
+ * @param {Effect[]} effects
+ * @returns {GameState | null}
+ */
+function removeAnswer(state, event, modes, effects) {
+  if (state.stage !== "playing" || !state.mode || typeof event.answerId !== "string") return null;
+  const next = callMode(state, modes, { type: "removeAnswer", answerId: event.answerId }, effects);
+  return next === state ? null : next;
+}
+
+/**
+ * An input from a phone.
+ * @param {GameState} state
+ * @param {Extract<GameEvent, { type: "intent" }>} event
+ * @param {ModeModule[]} modes
+ * @param {Effect[]} effects
+ * @returns {GameState | null}
+ */
+function intent(state, event, modes, effects) {
+  const seat = findSeat(state, event.seatId);
+  if (!seat || !seat.connected || typeof event.kind !== "string") return null;
+  if (event.phaseId !== currentPhaseId(state)) return null;
+
+  if (event.kind.startsWith("lead:")) {
+    if (seat.id !== state.leadId) return null;
+    if (event.kind === LEAD.start) {
+      if (findActions(state, modes).start) effects.push({ type: "request", name: "startShow" });
+      return null;
+    }
+    const type = LEAD_EVENTS.get(event.kind);
+    return type ? handle(state, /** @type {GameEvent} */ ({ type }), modes, effects) : null;
+  }
+
+  if (state.stage !== "playing" || state.paused || !state.mode) return null;
+  const next = callMode(state, modes, { type: "intent", seatId: seat.id, kind: event.kind, value: event.value }, effects);
+  return next === state ? null : next;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Views
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Gives what the host or the lead can do now.
+ * @param {GameState} state
+ * @param {ModeModule[]} modes
+ * @returns {Actions}
+ */
+function findActions(state, modes) {
+  const playing = state.stage === "playing";
+  const next = findNextMode(state, modes);
+  return {
+    start: (state.stage === "lobby" || state.stage === "final") && !state.paused,
+    pause: playing && !state.paused,
+    resume: state.paused,
+    skipQuestion: playing && !state.paused,
+    skipMode: (playing || state.stage === "between") && !state.paused,
+    nextMode: state.stage === "between" && !state.paused && (next === null || next.ready),
+    flagItem: makeFlag(state, modes, "flag") !== null,
+  };
+}
+
+/**
+ * @param {GameState} state
+ * @returns {SeatInfo[]} The seats with their ranks.
+ */
+function listSeats(state) {
+  const rank = ranks(state.seats);
+  return state.seats.map((seat) => ({
+    id: seat.id,
+    name: seat.name,
+    avatar: seat.avatar,
+    score: seat.score,
+    connected: seat.connected,
+    rank: rank[seat.id],
+  }));
+}
+
+/**
+ * Makes the view of the current mode for the big screen, or for one seat.
+ * @param {GameState} state
+ * @param {ModeModule[]} modes
+ * @param {Seat | null} seat Null for the big screen.
+ * @returns {{ id: string, title: string, length: import("./types.js").Length, weight: number, view: any } | null}
+ */
+function makeModeView(state, modes, seat) {
+  if (state.stage !== "playing" || !state.mode) return null;
+  const module = findMode(modes, state.mode.id);
+  if (!module) return null;
+  const ctx = makeContext(state, noRandom);
+  const view = seat ? module.seatView(state.mode.data, ctx, seat) : module.hostView(state.mode.data, ctx);
+  return { id: module.id, title: module.title, length: state.mode.length, weight: state.mode.weight, view };
+}
+
+/**
+ * Makes the part of a view that is the same for the big screen and for all phones.
+ * @param {GameState} state
+ * @param {ModeModule[]} modes
+ * @returns {Omit<import("./types.js").CommonView, "mode">}
+ */
+function makeCommonView(state, modes) {
+  const phase = state.phase;
+  // A timer that only limits the wait for a clip is not a timer that the players must see.
+  const isTimed = phase !== null && phase.totalMs !== null && !phase.awaitsNarration;
+  const show = state.show;
+  return {
+    stage: state.stage,
+    room: state.room,
+    tone: state.tone,
+    paused: state.paused,
+    phaseId: currentPhaseId(state),
+    phase: phase && {
+      id: phase.id,
+      name: phase.name,
+      totalMs: isTimed ? phase.totalMs : null,
+      remainingMs: isTimed ? phase.remainingMs : null,
+    },
+    seats: listSeats(state),
+    leadId: state.leadId,
+    show: show && {
+      modes: show.modes.map((id) => {
+        const module = findMode(modes, id);
+        return { id, title: module ? module.title : id };
+      }),
+      index: show.index,
+      length: show.length,
+      lastIsFull: show.lastIsFull,
+    },
+    next: findNextMode(state, modes),
+  };
+}
+
+/**
+ * Gives the plain data that the big screen shows.
+ * @param {GameState} state
+ * @param {ModeModule[]} modes
+ * @returns {HostView}
+ */
+export function hostView(state, modes) {
+  return { ...makeCommonView(state, modes), mode: makeModeView(state, modes, null), actions: findActions(state, modes) };
+}
+
+/**
+ * Gives the plain data that the phone of one seat shows. It holds no secret of a different seat.
+ * @param {GameState} state
+ * @param {ModeModule[]} modes
+ * @param {string} seatId The id of the seat. The game does not need to have the seat.
+ * @returns {SeatView}
+ */
+export function seatView(state, modes, seatId) {
+  const common = makeCommonView(state, modes);
+  const seat = findSeat(state, seatId);
+  const info = common.seats.find((other) => other.id === seatId) || null;
+  const isLead = seat !== null && seat.connected && seat.id === state.leadId;
+  const actions = findActions(state, modes);
+  /** @type {Actions} */
+  const none = { start: false, pause: false, resume: false, skipQuestion: false, skipMode: false, nextMode: false, flagItem: false };
+  return {
+    ...common,
+    mode: seat ? makeModeView(state, modes, seat) : null,
+    seat: info,
+    can: { ...(isLead ? actions : none), join: seat === null && canJoin(state) },
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Save and load
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Turns the state into text. The host page saves the text.
+ * @param {GameState} state
+ * @returns {string}
+ */
+export function saveState(state) {
+  return JSON.stringify(state);
+}
+
+/**
+ * Turns saved text back into a state. A loaded state is always paused, and all its seats are away,
+ * because the phones must connect again after a reload of the host page.
+ * @param {string} text
+ * @returns {GameState | null} Null when the text is not a state of this schema version.
+ */
+export function loadState(text) {
+  let state;
+  try {
+    state = JSON.parse(text);
+  } catch (error) {
+    return null;
+  }
+  if (!state || typeof state !== "object" || state.schema !== SCHEMA) return null;
+  if (typeof state.room !== "string" || !Array.isArray(state.seats)) return null;
+  if (!["lobby", "playing", "between", "final"].includes(state.stage)) return null;
+  if (state.stage === "playing" && (!state.mode || !state.phase || !state.show)) return null;
+  if (state.stage === "between" && !state.show) return null;
+  return {
+    ...state,
+    paused: true,
+    seats: state.seats.map((/** @type {Seat} */ seat) => ({ ...seat, connected: false })),
+  };
+}

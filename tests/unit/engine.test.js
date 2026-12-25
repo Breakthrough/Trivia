@@ -1,0 +1,1098 @@
+// Tests of the game engine. They use a small mode, so they do not need the rules of a real mode.
+import { assert, assertEqual, assertThrows, test } from "../harness.js";
+import { deepFreeze, join, ofType, run, scores } from "../helpers.js";
+import {
+  LEAD,
+  NARRATION_CAP_MS,
+  SCHEMA,
+  canJoin,
+  createGame,
+  currentPhaseId,
+  hostView,
+  loadState,
+  playableModes,
+  reduce,
+  saveState,
+  seatView,
+} from "../../site/js/game/engine.js";
+import { allAnswered } from "../../site/js/game/phases.js";
+
+/**
+ * Starts the question at this position, or ends the mode after the last question.
+ */
+function ask(data, index, ctx) {
+  if (index >= ctx.items.length) return { data, done: true };
+  return { data: { ...data, index, answers: {} }, phase: { name: "input", timerMs: 10000 } };
+}
+
+/**
+ * A small mode. Its phases are: "intro" (waits for a clip, 4 seconds without a clip), and for each
+ * item "input" (10 seconds), "reveal" (waits for a clip, at least 3 seconds, 5 seconds without a
+ * clip) and "scores" (4 seconds). A correct answer gets the points of the item, and a wrong answer
+ * gets the value "wrong" of the item. The mode gives the points when "scores" starts.
+ */
+const quiz = {
+  id: "quiz",
+  title: "Quiz",
+  minPlayers: 2,
+  pack: "quiz-pack",
+  itemCount: (length) => (length === "short" ? 2 : 3),
+  start(ctx) {
+    const data = { index: -1, answers: {}, log: [], first: ctx.random() };
+    if (ctx.items.length === 0) return { data, done: true };
+    return { data, phase: { name: "intro", say: { role: "announcer", lines: ["quiz/intro"] }, silentMs: 4000 } };
+  },
+  step(data, event, ctx) {
+    const name = ctx.phase.name;
+    if (event.type === "intent") {
+      if (name !== "input" || event.kind !== "answer") return { data };
+      const answers = { ...data.answers, [event.seatId]: event.value };
+      const next = { ...data, answers };
+      return allAnswered(ctx.seats, answers) ? { data: next, endPhaseInMs: 1000 } : { data: next };
+    }
+    if (event.type === "seatsChanged") {
+      const next = { ...data, log: [...data.log, "seats"] };
+      return name === "input" && allAnswered(ctx.seats, data.answers) ? { data: next, endPhaseInMs: 1000 } : { data: next };
+    }
+    if (event.type === "removeAnswer") return { data: { ...data, log: [...data.log, "remove:" + event.answerId] } };
+
+    const next = { ...data, log: [...data.log, name + ":" + event.reason] };
+    if (name === "intro") return ask(next, 0, ctx);
+    if (event.reason === "skip" && name !== "scores") return ask(next, data.index + 1, ctx);
+    if (name === "input") {
+      return { data: next, phase: { name: "reveal", say: { role: "narrator", lines: ["quiz/answer"] }, minMs: 3000, silentMs: 5000 } };
+    }
+    if (name === "reveal") {
+      const item = ctx.items[data.index];
+      const points = {};
+      for (const seat of ctx.seats) {
+        if (!(seat.id in data.answers)) continue;
+        points[seat.id] = data.answers[seat.id] === item.a ? item.points : item.wrong || 0;
+      }
+      return { data: next, points, phase: { name: "scores", timerMs: 4000 }, effects: [{ type: "sfx", name: "scores" }] };
+    }
+    return ask(next, data.index + 1, ctx);
+  },
+  currentItem(data, ctx) {
+    return data.index >= 0 ? ctx.items[data.index] || null : null;
+  },
+  hostView(data) {
+    return { index: data.index, answered: Object.keys(data.answers) };
+  },
+  seatView(data, ctx, seat) {
+    return { index: data.index, answer: seat.id in data.answers ? data.answers[seat.id] : null };
+  },
+};
+
+/** The same mode with a different id. It needs 3 players. */
+const trio = { ...quiz, id: "trio", title: "Trio", minPlayers: 3, pack: "trio-pack" };
+
+/** A mode that starts no new phase when its first phase ends. */
+const stuck = {
+  ...quiz,
+  id: "stuck",
+  start: () => ({ data: {}, phase: { name: "wait", timerMs: 1000 } }),
+  step: (data) => ({ data }),
+  currentItem: () => null,
+};
+
+const MODES = [quiz, trio, stuck];
+
+const ITEMS = [
+  { id: "q1", tone: "mild", a: 1, points: 100 },
+  { id: "q2", tone: "mild", a: 2, points: 200 },
+  { id: "q3", tone: "mild", a: 3, points: 300 },
+];
+
+// In these items, a wrong answer for the third item gets -1000.
+const HARSH = [ITEMS[0], ITEMS[1], { id: "q3", tone: "mild", a: 3, points: 300, wrong: -1000 }];
+
+/** Makes a lobby with this many seats. */
+function lobby(count = 3) {
+  const joins = Array.from({ length: count }, (unused, index) => join(index + 1));
+  return run(createGame("ABCD", 1), MODES, ...joins).state;
+}
+
+/** Makes the event that starts a show. */
+function show(modes = ["quiz"], more = {}) {
+  const items = Object.fromEntries(modes.map((id) => [id, ITEMS]));
+  return { type: "startShow", modes, length: "full", lastIsFull: false, items, ...more };
+}
+
+/** Makes the event of an answer in the current phase. */
+function answer(state, seatId, value) {
+  return { type: "intent", seatId, phaseId: currentPhaseId(state), kind: "answer", value };
+}
+
+/** Starts a show with the mode "quiz" and gives the state in the "intro" phase. */
+function inIntro(count = 3, modes = ["quiz"], more = {}) {
+  return run(lobby(count), MODES, show(modes, more)).state;
+}
+
+/** Gives the state in the first "input" phase. */
+function inInput(count = 3, modes = ["quiz"], more = {}) {
+  const state = inIntro(count, modes, more);
+  return run(state, MODES, { type: "narrationDone", phaseId: state.phase.id }).state;
+}
+
+/** Plays one question from the "input" phase to the next "input" phase, or to the end of the mode. */
+function playQuestion(state, answers) {
+  let current = state;
+  for (const [seatId, value] of Object.entries(answers)) {
+    current = run(current, MODES, answer(current, seatId, value)).state;
+  }
+  current = run(current, MODES, { type: "tick", ms: 10000 }).state;
+  assertEqual(current.phase.name, "reveal");
+  current = run(current, MODES, { type: "tick", ms: 3000 }, { type: "narrationDone", phaseId: current.phase.id }).state;
+  assertEqual(current.phase.name, "scores");
+  return run(current, MODES, { type: "tick", ms: 4000 }).state;
+}
+
+/** Plays all questions of the current mode with these answers for each question. */
+function playMode(state, answers) {
+  let current = state;
+  if (current.phase.name === "intro") {
+    current = run(current, MODES, { type: "narrationDone", phaseId: current.phase.id }).state;
+  }
+  while (current.stage === "playing") current = playQuestion(current, answers);
+  return current;
+}
+
+// ---------------------------------------------------------------------------------------------
+
+test("createGame gives a lobby with the cheeky tone", () => {
+  const state = createGame("ABCD", 77);
+  assertEqual(state, {
+    schema: SCHEMA,
+    room: "ABCD",
+    tone: "cheeky",
+    stage: "lobby",
+    seats: [],
+    leadId: null,
+    paused: false,
+    seed: 77,
+    show: null,
+    mode: null,
+    phase: null,
+    phaseCount: 0,
+    queue: {},
+  });
+});
+
+test("reduce does not change its input", () => {
+  // run() freezes each state and each event. A change of the input throws an error.
+  const state = deepFreeze(inInput());
+  const before = saveState(state);
+  reduce(state, answer(state, "s1", 1), MODES);
+  reduce(state, { type: "tick", ms: 10000 }, MODES);
+  reduce(state, { type: "skipQuestion" }, MODES);
+  reduce(state, { type: "seatLeft", seatId: "s1" }, MODES);
+  assertEqual(saveState(state), before);
+  assertThrows(() => {
+    state.seats.push({});
+  });
+});
+
+test("an event that is not possible gives the same state and no effects", () => {
+  const state = inInput();
+  const events = [
+    { type: "unknown" },
+    { type: "nextMode" },
+    { type: "resume" },
+    { type: "setTone", tone: "rated" },
+    { type: "seatStatus", seatId: "nobody", connected: false },
+    { type: "seatStatus", seatId: "s1", connected: true },
+    { type: "seatLeft", seatId: "nobody" },
+    { type: "setLead", seatId: "nobody" },
+    { type: "tick", ms: -5 },
+    { type: "tick", ms: NaN },
+    { type: "narrationDone", phaseId: state.phase.id },
+    show(),
+    null,
+  ];
+  for (const event of events) {
+    const result = reduce(state, event, MODES);
+    assert(result.state === state, "the state changed after " + JSON.stringify(event));
+    assertEqual(result.effects, []);
+  }
+});
+
+// Seats ---------------------------------------------------------------------------------------
+
+test("a seat joins in the lobby with 0 points", () => {
+  const state = lobby(2);
+  assertEqual(state.seats, [
+    { id: "s1", name: "P1", avatar: "av1", score: 0, connected: true },
+    { id: "s2", name: "P2", avatar: "av2", score: 0, connected: true },
+  ]);
+});
+
+test("a game has 10 seats at most", () => {
+  const state = lobby(10);
+  assertEqual(state.seats.length, 10);
+  assert(!canJoin(state));
+  assert(run(state, MODES, join(11)).state === state);
+});
+
+test("no two seats have the same avatar", () => {
+  const state = lobby(1);
+  const same = { type: "seatJoined", seat: { id: "s2", name: "P2", avatar: "av1" } };
+  assert(run(state, MODES, same).state === state);
+});
+
+test("a seat needs an id, a name and an avatar", () => {
+  const state = lobby(1);
+  const seats = [
+    { id: "", name: "A", avatar: "x" },
+    { id: "__proto__", name: "A", avatar: "x" },
+    { id: "constructor", name: "A", avatar: "x" },
+    { id: "toString", name: "A", avatar: "x" },
+    { id: "a".repeat(65), name: "A", avatar: "x" },
+    { id: 5, name: "A", avatar: "x" },
+    { id: "ok", name: "   ", avatar: "x" },
+    { id: "ok", name: "A", avatar: "" },
+    { id: "ok", name: "A" },
+    null,
+  ];
+  for (const seat of seats) {
+    assert(run(state, MODES, { type: "seatJoined", seat }).state === state, JSON.stringify(seat));
+  }
+});
+
+test("a new seat cannot join during a mode", () => {
+  const state = inInput(3);
+  assert(!canJoin(state));
+  assert(run(state, MODES, join(4)).state === state);
+});
+
+test("a seat that the game has can change its name and avatar in the lobby", () => {
+  const state = lobby(2);
+  const changed = run(state, MODES, { type: "seatJoined", seat: { id: "s2", name: "New", avatar: "av9" } }).state;
+  assertEqual(changed.seats[1], { id: "s2", name: "New", avatar: "av9", score: 0, connected: true });
+  const taken = run(state, MODES, { type: "seatJoined", seat: { id: "s2", name: "P2", avatar: "av1" } }).state;
+  assert(taken === state, "the avatar of a different seat must stay");
+});
+
+test("a seat goes away and comes back with its score", () => {
+  let state = playQuestion(inInput(), { s1: 1, s2: 1, s3: 1 });
+  assertEqual(scores(state), { s1: 100, s2: 100, s3: 100 });
+  state = run(state, MODES, { type: "seatStatus", seatId: "s3", connected: false }).state;
+  assertEqual(state.seats[2].connected, false);
+  assertEqual(state.seats[2].score, 100);
+  // During a mode, a seat that joins again keeps its name and its avatar.
+  state = run(state, MODES, { type: "seatJoined", seat: { id: "s3", name: "Other", avatar: "av9" } }).state;
+  assertEqual(state.seats[2], { id: "s3", name: "P3", avatar: "av3", score: 100, connected: true });
+});
+
+test("the engine ignores an intent from an away seat and from an unknown seat", () => {
+  let state = inInput();
+  state = run(state, MODES, { type: "seatStatus", seatId: "s3", connected: false }).state;
+  assert(run(state, MODES, answer(state, "s3", 1)).state === state);
+  assert(run(state, MODES, answer(state, "nobody", 1)).state === state);
+  assert(run(state, MODES, answer(state, "s1", 1)).state !== state);
+});
+
+test("the game does not wait for an away seat", () => {
+  let state = inInput();
+  state = run(state, MODES, { type: "seatStatus", seatId: "s3", connected: false }).state;
+  state = run(state, MODES, answer(state, "s1", 1), answer(state, "s2", 1)).state;
+  assertEqual(state.phase.remainingMs, 1000);
+});
+
+test("the mode hears about a seat that goes away", () => {
+  let state = inInput();
+  state = run(state, MODES, answer(state, "s1", 1), answer(state, "s2", 1)).state;
+  assertEqual(state.phase.remainingMs, 10000);
+  state = run(state, MODES, { type: "seatStatus", seatId: "s3", connected: false }).state;
+  assertEqual(state.mode.data.log, ["intro:narration", "seats"]);
+  assertEqual(state.phase.remainingMs, 1000);
+});
+
+test("a seat that leaves is removed", () => {
+  let state = inInput();
+  state = run(state, MODES, answer(state, "s1", 1), answer(state, "s2", 1)).state;
+  state = run(state, MODES, { type: "seatLeft", seatId: "s3" }).state;
+  assertEqual(state.seats.map((seat) => seat.id), ["s1", "s2"]);
+  assertEqual(state.phase.remainingMs, 1000);
+});
+
+// The lead and the tone -----------------------------------------------------------------------
+
+test("the first seat is the lead until the host assigns a different seat", () => {
+  let state = lobby(3);
+  assertEqual(state.leadId, "s1");
+  state = run(state, MODES, { type: "setLead", seatId: "s3" }).state;
+  assertEqual(state.leadId, "s3");
+  assert(run(state, MODES, { type: "setLead", seatId: "nobody" }).state === state);
+});
+
+test("when the lead leaves, a connected seat becomes the lead", () => {
+  let state = lobby(3);
+  state = run(state, MODES, { type: "seatStatus", seatId: "s2", connected: false }).state;
+  state = run(state, MODES, { type: "seatLeft", seatId: "s1" }).state;
+  assertEqual(state.leadId, "s3");
+  state = run(state, MODES, { type: "seatLeft", seatId: "s3" }, { type: "seatLeft", seatId: "s2" }).state;
+  assertEqual(state.leadId, null);
+});
+
+test("an away lead stays the lead", () => {
+  const state = run(lobby(3), MODES, { type: "seatStatus", seatId: "s1", connected: false }).state;
+  assertEqual(state.leadId, "s1");
+});
+
+test("the host selects the tone before the game", () => {
+  let state = lobby(2);
+  state = run(state, MODES, { type: "setTone", tone: "rated" }).state;
+  assertEqual(state.tone, "rated");
+  assert(run(state, MODES, { type: "setTone", tone: "loud" }).state === state);
+  const playing = run(state, MODES, show()).state;
+  assert(run(playing, MODES, { type: "setTone", tone: "cheeky" }).state === playing);
+});
+
+test("a cheeky game uses only the items with the tone mild", () => {
+  const items = { quiz: [{ id: "a", tone: "spicy" }, { id: "b", tone: "mild" }, { id: "c" }, { id: "d", tone: "mild" }] };
+  const cheeky = run(lobby(2), MODES, show(["quiz"], { items })).state;
+  assertEqual(cheeky.mode.items.map((item) => item.id), ["b", "d"]);
+  const rated = run(lobby(2), MODES, { type: "setTone", tone: "rated" }, show(["quiz"], { items })).state;
+  assertEqual(rated.mode.items.map((item) => item.id), ["a", "b", "c"]);
+});
+
+// The start of a show -------------------------------------------------------------------------
+
+test("startShow starts the first mode and its first phase", () => {
+  const result = run(lobby(3), MODES, show());
+  const state = result.state;
+  assertEqual(state.stage, "playing");
+  assertEqual(state.show, { modes: ["quiz"], index: 0, length: "full", lastIsFull: false });
+  assertEqual(state.mode.id, "quiz");
+  assertEqual(state.mode.length, "full");
+  assertEqual(state.mode.weight, 1);
+  assertEqual(state.mode.items, ITEMS);
+  assertEqual(state.queue, {});
+  assertEqual(state.phaseCount, 1);
+  assertEqual(state.phase, {
+    id: 1,
+    name: "intro",
+    totalMs: NARRATION_CAP_MS,
+    remainingMs: NARRATION_CAP_MS,
+    minMs: 0,
+    elapsedMs: 0,
+    awaitsNarration: true,
+    silentMs: 4000,
+    narration: null,
+    say: { role: "announcer", lines: ["quiz/intro"] },
+  });
+  assertEqual(ofType(result.effects, "say"), [{ type: "say", role: "announcer", lines: ["quiz/intro"], phaseId: 1 }]);
+});
+
+test("the state does not share the items with the event", () => {
+  const event = show();
+  const state = reduce(lobby(3), event, MODES).state;
+  assert(state.mode.items[0] !== event.items.quiz[0]);
+  assertEqual(state.mode.items[0], event.items.quiz[0]);
+});
+
+test("a mode gets the number of items for its length", () => {
+  const short = run(lobby(3), MODES, show(["quiz"], { length: "short" })).state;
+  assertEqual(short.mode.length, "short");
+  assertEqual(short.mode.items.length, 2);
+});
+
+test("startShow needs 2 connected seats, known modes and the minimum of the first mode", () => {
+  assert(run(lobby(1), MODES, show()).state.stage === "lobby");
+  const oneAway = run(lobby(2), MODES, { type: "seatStatus", seatId: "s2", connected: false }).state;
+  assert(run(oneAway, MODES, show()).state === oneAway);
+  const two = lobby(2);
+  assert(run(two, MODES, show(["nothing"])).state === two);
+  assert(run(two, MODES, show([])).state === two);
+  assert(run(two, MODES, show(["quiz", "quiz"])).state === two);
+  assert(run(two, MODES, show(["quiz"], { length: "long" })).state === two);
+  assert(run(two, MODES, show(["trio"])).state === two, "trio needs 3 players");
+  assertEqual(run(two, MODES, show(["quiz"])).state.stage, "playing");
+});
+
+test("playableModes gives the modes that the connected seats can play", () => {
+  assertEqual(playableModes(lobby(1), MODES).map((mode) => mode.id), []);
+  assertEqual(playableModes(lobby(2), MODES).map((mode) => mode.id), ["quiz", "stuck"]);
+  assertEqual(playableModes(lobby(3), MODES).map((mode) => mode.id), ["quiz", "trio", "stuck"]);
+});
+
+test("a mode without items ends immediately", () => {
+  const state = run(lobby(2), MODES, show(["quiz"], { items: {} })).state;
+  assertEqual(state.stage, "final");
+});
+
+test("the seed changes when a mode uses the random source", () => {
+  const state = inIntro();
+  assert(state.seed !== 1);
+  assert(state.mode.data.first >= 0 && state.mode.data.first < 1);
+});
+
+test("the same seed and the same events give the same game", () => {
+  const first = playMode(inIntro(), { s1: 1, s2: 2 });
+  const second = playMode(inIntro(), { s1: 1, s2: 2 });
+  assertEqual(first, second);
+});
+
+// Phases and timers ---------------------------------------------------------------------------
+
+test("a phase that waits for a clip ends when the clip ends", () => {
+  const intro = inIntro();
+  const result = run(intro, MODES, { type: "narrationDone", phaseId: 1 });
+  assertEqual(result.state.phase.name, "input");
+  assertEqual(result.state.phase.id, 2);
+  assertEqual(result.state.phaseCount, 2);
+  assertEqual(result.state.mode.data.log, ["intro:narration"]);
+  assertEqual(ofType(result.effects, "stopVoice"), []);
+});
+
+test("the engine ignores narrationDone with the id of a different phase", () => {
+  const intro = inIntro();
+  assert(run(intro, MODES, { type: "narrationDone", phaseId: 0 }).state === intro);
+  assert(run(intro, MODES, { type: "narrationDone", phaseId: 2 }).state === intro);
+  const input = inInput();
+  assert(run(input, MODES, { type: "narrationDone", phaseId: 1 }).state === input);
+});
+
+test("without a clip, the phase stays for its silent time", () => {
+  let state = run(inIntro(), MODES, { type: "narrationDone", phaseId: 1, played: false }).state;
+  assertEqual(state.phase.name, "intro");
+  assertEqual(state.phase.narration, "silent");
+  state = run(state, MODES, { type: "tick", ms: 3999 }).state;
+  assertEqual(state.phase.name, "intro");
+  state = run(state, MODES, { type: "tick", ms: 1 }).state;
+  assertEqual(state.phase.name, "input");
+  assertEqual(state.mode.data.log, ["intro:silent"]);
+});
+
+test("without a clip, the silent time counts from the start of the phase", () => {
+  let state = run(inIntro(), MODES, { type: "tick", ms: 4500 }).state;
+  state = run(state, MODES, { type: "narrationDone", phaseId: 1, played: false }).state;
+  assertEqual(state.phase.name, "input");
+});
+
+test("a phase waits at most 30 seconds for a clip", () => {
+  let state = run(inIntro(), MODES, { type: "tick", ms: NARRATION_CAP_MS - 1 }).state;
+  assertEqual(state.phase.name, "intro");
+  const result = run(state, MODES, { type: "tick", ms: 1 });
+  assertEqual(result.state.phase.name, "input");
+  assertEqual(result.state.mode.data.log, ["intro:timer"]);
+  assertEqual(ofType(result.effects, "stopVoice").length, 1);
+});
+
+test("the timer of a phase counts down with each tick", () => {
+  let state = inInput();
+  assertEqual([state.phase.totalMs, state.phase.remainingMs, state.phase.elapsedMs], [10000, 10000, 0]);
+  state = run(state, MODES, { type: "tick", ms: 2500 }).state;
+  assertEqual([state.phase.totalMs, state.phase.remainingMs, state.phase.elapsedMs], [10000, 7500, 2500]);
+  state = run(state, MODES, { type: "tick", ms: 7499 }).state;
+  assertEqual(state.phase.name, "input");
+  state = run(state, MODES, { type: "tick", ms: 1 }).state;
+  assertEqual(state.phase.name, "reveal");
+  assertEqual(state.mode.data.log, ["intro:narration", "input:timer"]);
+});
+
+test("one tick ends one phase at most", () => {
+  const state = run(inInput(), MODES, { type: "tick", ms: 999999 }).state;
+  assertEqual(state.phase.name, "reveal");
+  assertEqual(state.phase.elapsedMs, 0);
+});
+
+test("a phase does not end before its least time", () => {
+  let state = run(inInput(), MODES, { type: "tick", ms: 10000 }).state;
+  assertEqual(state.phase.minMs, 3000);
+  state = run(state, MODES, { type: "tick", ms: 1000 }, { type: "narrationDone", phaseId: state.phase.id }).state;
+  assertEqual(state.phase.name, "reveal");
+  assertEqual(state.phase.narration, "played");
+  state = run(state, MODES, { type: "tick", ms: 1999 }).state;
+  assertEqual(state.phase.name, "reveal");
+  state = run(state, MODES, { type: "tick", ms: 1 }).state;
+  assertEqual(state.phase.name, "scores");
+  assertEqual(state.mode.data.log, ["intro:narration", "input:timer", "reveal:narration"]);
+});
+
+test("a phase ends with the clip when its least time has passed", () => {
+  let state = run(inInput(), MODES, { type: "tick", ms: 10000 }, { type: "tick", ms: 3000 }).state;
+  assertEqual(state.phase.name, "reveal");
+  state = run(state, MODES, { type: "narrationDone", phaseId: state.phase.id }).state;
+  assertEqual(state.phase.name, "scores");
+});
+
+test("without a clip, a phase stays for the longer of its least time and its silent time", () => {
+  let state = run(inInput(), MODES, { type: "tick", ms: 10000 }).state;
+  state = run(state, MODES, { type: "narrationDone", phaseId: state.phase.id, played: false }).state;
+  state = run(state, MODES, { type: "tick", ms: 4999 }).state;
+  assertEqual(state.phase.name, "reveal");
+  state = run(state, MODES, { type: "tick", ms: 1 }).state;
+  assertEqual(state.phase.name, "scores");
+  assertEqual(state.mode.data.log, ["intro:narration", "input:timer", "reveal:silent"]);
+});
+
+test("the engine takes narrationDone one time only for a phase", () => {
+  let state = run(inInput(), MODES, { type: "tick", ms: 10000 }).state;
+  state = run(state, MODES, { type: "narrationDone", phaseId: state.phase.id, played: false }).state;
+  assert(run(state, MODES, { type: "narrationDone", phaseId: state.phase.id }).state === state);
+});
+
+test("when all connected seats have answered, the phase ends after 1 more second", () => {
+  let state = inInput();
+  state = run(state, MODES, { type: "tick", ms: 2000 }, answer(state, "s1", 1), answer(state, "s2", 1)).state;
+  assertEqual(state.phase.remainingMs, 8000);
+  state = run(state, MODES, answer(state, "s3", 1)).state;
+  assertEqual(state.phase.remainingMs, 1000);
+  assertEqual(state.phase.totalMs, 10000);
+  state = run(state, MODES, { type: "tick", ms: 999 }).state;
+  assertEqual(state.phase.name, "input");
+  state = run(state, MODES, { type: "tick", ms: 1 }).state;
+  assertEqual(state.phase.name, "reveal");
+});
+
+test("a mode cannot make the timer longer", () => {
+  let state = run(inInput(), MODES, { type: "tick", ms: 9500 }).state;
+  state = run(state, MODES, answer(state, "s1", 1), answer(state, "s2", 1), answer(state, "s3", 1)).state;
+  assertEqual(state.phase.remainingMs, 500);
+});
+
+test("the engine ignores an intent with the id of an earlier phase", () => {
+  const state = inInput();
+  const stale = { type: "intent", seatId: "s1", phaseId: state.phase.id - 1, kind: "answer", value: 1 };
+  assert(run(state, MODES, stale).state === state);
+  const next = { type: "intent", seatId: "s1", phaseId: state.phase.id + 1, kind: "answer", value: 1 };
+  assert(run(state, MODES, next).state === state);
+  const none = { type: "intent", seatId: "s1", kind: "answer", value: 1 };
+  assert(run(state, MODES, none).state === state);
+  assertEqual(run(state, MODES, answer(state, "s1", 1)).state.mode.data.answers, { s1: 1 });
+});
+
+test("an intent that the mode does not use gives the same state", () => {
+  const state = inInput();
+  const other = { type: "intent", seatId: "s1", phaseId: state.phase.id, kind: "dance", value: 1 };
+  assert(run(state, MODES, other).state === state);
+});
+
+test("a mode that starts no phase after the end of a phase ends", () => {
+  let state = run(lobby(2), MODES, show(["stuck", "quiz"])).state;
+  assertEqual(state.phase.name, "wait");
+  state = run(state, MODES, { type: "tick", ms: 1000 }).state;
+  assertEqual(state.stage, "between");
+});
+
+// Pause and resume ----------------------------------------------------------------------------
+
+test("pause stops the timer and the voice", () => {
+  let state = run(inInput(), MODES, { type: "tick", ms: 4000 }).state;
+  const result = run(state, MODES, { type: "pause" });
+  state = result.state;
+  assertEqual(state.paused, true);
+  assertEqual(result.effects, [{ type: "stopVoice" }]);
+  assert(run(state, MODES, { type: "tick", ms: 5000 }).state === state);
+  assert(run(state, MODES, { type: "pause" }).state === state);
+});
+
+test("a paused game ignores intents, skips and the end of a clip", () => {
+  const intro = run(inIntro(), MODES, { type: "pause" }).state;
+  assert(run(intro, MODES, { type: "narrationDone", phaseId: 1 }).state === intro);
+  assert(run(intro, MODES, { type: "skipQuestion" }).state === intro);
+  assert(run(intro, MODES, { type: "skipMode" }).state === intro);
+  const input = run(inInput(), MODES, { type: "pause" }).state;
+  assert(run(input, MODES, answer(input, "s1", 1)).state === input);
+});
+
+test("resume starts the timer again with the time that was left", () => {
+  let state = run(inInput(), MODES, { type: "tick", ms: 4000 }, { type: "pause" }, { type: "tick", ms: 60000 }).state;
+  const result = run(state, MODES, { type: "resume" });
+  state = result.state;
+  assertEqual(state.paused, false);
+  assertEqual(state.phase.remainingMs, 6000);
+  assertEqual(state.phase.elapsedMs, 4000);
+  assertEqual(ofType(result.effects, "say"), []);
+  state = run(state, MODES, { type: "tick", ms: 6000 }).state;
+  assertEqual(state.phase.name, "reveal");
+});
+
+test("resume starts the clip of the phase again", () => {
+  let state = run(inIntro(), MODES, { type: "tick", ms: 20000 }, { type: "pause" }).state;
+  const result = run(state, MODES, { type: "resume" });
+  state = result.state;
+  assertEqual(ofType(result.effects, "say"), [{ type: "say", role: "announcer", lines: ["quiz/intro"], phaseId: 1 }]);
+  assertEqual(state.phase.remainingMs, NARRATION_CAP_MS);
+  assertEqual(state.phase.id, 1);
+  state = run(state, MODES, { type: "narrationDone", phaseId: 1 }).state;
+  assertEqual(state.phase.name, "input");
+});
+
+test("resume does not start a clip again that has ended", () => {
+  let state = run(inInput(), MODES, { type: "tick", ms: 10000 }).state;
+  state = run(state, MODES, { type: "narrationDone", phaseId: state.phase.id }, { type: "pause" }).state;
+  const result = run(state, MODES, { type: "resume" });
+  assertEqual(ofType(result.effects, "say"), []);
+  assertEqual(result.state.phase.name, "reveal");
+});
+
+test("the mode hears after the pause about seats that changed during the pause", () => {
+  let state = inInput();
+  state = run(state, MODES, answer(state, "s1", 1), answer(state, "s2", 1), { type: "pause" }).state;
+  state = run(state, MODES, { type: "seatStatus", seatId: "s3", connected: false }).state;
+  assertEqual(state.seats[2].connected, false);
+  assertEqual(state.phase.remainingMs, 10000);
+  state = run(state, MODES, { type: "resume" }).state;
+  assertEqual(state.phase.remainingMs, 1000);
+});
+
+// Skip and flag -------------------------------------------------------------------------------
+
+test("skipQuestion ends the question with no points", () => {
+  let state = inInput();
+  state = run(state, MODES, answer(state, "s1", 1), answer(state, "s2", 1)).state;
+  const result = run(state, MODES, { type: "skipQuestion" });
+  assertEqual(result.state.phase.name, "input");
+  assertEqual(result.state.mode.data.index, 1);
+  assertEqual(scores(result.state), { s1: 0, s2: 0, s3: 0 });
+  assertEqual(result.effects[0], { type: "stopVoice" });
+});
+
+test("skipQuestion in the reveal gives no points", () => {
+  let state = inInput();
+  state = run(state, MODES, answer(state, "s1", 1), { type: "tick", ms: 10000 }).state;
+  assertEqual(state.phase.name, "reveal");
+  state = run(state, MODES, { type: "skipQuestion" }).state;
+  assertEqual(state.mode.data.index, 1);
+  assertEqual(scores(state), { s1: 0, s2: 0, s3: 0 });
+});
+
+test("skipQuestion records the item as a flagged item", () => {
+  const result = run(inInput(), MODES, { type: "skipQuestion" });
+  assertEqual(ofType(result.effects, "flagItem"), [
+    { type: "flagItem", modeId: "quiz", pack: "quiz-pack", itemId: "q1", reason: "skip" },
+  ]);
+  const second = run(result.state, MODES, { type: "skipQuestion" });
+  assertEqual(ofType(second.effects, "flagItem")[0].itemId, "q2");
+});
+
+test("flagItem records the item and does not change the game", () => {
+  const state = inInput();
+  const result = run(state, MODES, { type: "flagItem" });
+  assert(result.state === state);
+  assertEqual(result.effects, [{ type: "flagItem", modeId: "quiz", pack: "quiz-pack", itemId: "q1", reason: "flag" }]);
+  const paused = run(state, MODES, { type: "pause" }).state;
+  assertEqual(ofType(run(paused, MODES, { type: "flagItem" }).effects, "flagItem").length, 1);
+});
+
+test("there is no flagged item when the mode shows no item", () => {
+  const intro = inIntro();
+  assertEqual(run(intro, MODES, { type: "flagItem" }).effects, []);
+  const skipped = run(intro, MODES, { type: "skipQuestion" });
+  assertEqual(skipped.state.phase.name, "input");
+  assertEqual(ofType(skipped.effects, "flagItem"), []);
+  assertEqual(run(lobby(2), MODES, { type: "flagItem" }).effects, []);
+  const stuckMode = run(lobby(2), MODES, show(["stuck", "quiz"])).state;
+  assertEqual(run(stuckMode, MODES, { type: "flagItem" }).effects, []);
+});
+
+test("skipMode does not record a flagged item", () => {
+  const result = run(inInput(3, ["quiz", "trio"]), MODES, { type: "skipMode" });
+  assertEqual(ofType(result.effects, "flagItem"), []);
+});
+
+test("skipMode ends the mode and keeps the points", () => {
+  let state = playQuestion(inInput(3, ["quiz", "trio"]), { s1: 1, s2: 0 });
+  assertEqual(scores(state), { s1: 100, s2: 0, s3: 0 });
+  state = run(state, MODES, answer(state, "s1", 2), { type: "tick", ms: 10000 }).state;
+  assertEqual(state.phase.name, "reveal");
+  const result = run(state, MODES, { type: "skipMode" });
+  assertEqual(result.state.stage, "between");
+  assertEqual(result.state.mode, null);
+  assertEqual(result.state.phase, null);
+  assertEqual(scores(result.state), { s1: 100, s2: 0, s3: 0 });
+  assertEqual(result.effects[0], { type: "stopVoice" });
+});
+
+test("the host can remove an answer and the mode hears it", () => {
+  const state = inInput();
+  const removed = run(state, MODES, { type: "removeAnswer", answerId: "x7" }).state;
+  assertEqual(removed.mode.data.log, ["intro:narration", "remove:x7"]);
+  assert(run(lobby(2), MODES, { type: "removeAnswer", answerId: "x7" }).state.stage === "lobby");
+});
+
+// Points --------------------------------------------------------------------------------------
+
+test("the players get the points when the mode gives them", () => {
+  const state = playQuestion(inInput(), { s1: 1, s2: 5 });
+  assertEqual(scores(state), { s1: 100, s2: 0, s3: 0 });
+  assertEqual(state.mode.data.index, 1);
+});
+
+test("a score never goes below 0", () => {
+  let state = playQuestion(inInput(3, ["quiz"], { items: { quiz: HARSH } }), { s1: 1, s2: 1 });
+  state = playQuestion(state, { s1: 2, s2: 2 });
+  assertEqual(scores(state), { s1: 300, s2: 300, s3: 0 });
+  // A wrong answer for the third item gets -1000.
+  state = playQuestion(state, { s1: 3, s2: 0, s3: 0 });
+  assertEqual(scores(state), { s1: 600, s2: 0, s3: 0 });
+});
+
+// Between two modes and the end ---------------------------------------------------------------
+
+test("after a mode, the stage is between and the next mode waits", () => {
+  let state = inIntro(3, ["quiz", "trio"]);
+  assertEqual(state.queue, { trio: ITEMS });
+  state = run(state, MODES, { type: "narrationDone", phaseId: 1 }).state;
+  state = playQuestion(state, { s1: 1 });
+  state = playQuestion(state, { s1: 2 });
+  state = run(state, MODES, answer(state, "s1", 3), { type: "tick", ms: 10000 }).state;
+  state = run(state, MODES, { type: "tick", ms: 3000 }, { type: "narrationDone", phaseId: state.phase.id }).state;
+  const result = run(state, MODES, { type: "tick", ms: 4000 });
+  state = result.state;
+  assertEqual(state.stage, "between");
+  assertEqual(state.mode, null);
+  assertEqual(state.phase, null);
+  assertEqual(state.show.index, 0);
+  assertEqual(scores(state), { s1: 600, s2: 0, s3: 0 });
+  assertEqual(ofType(result.effects, "say"), [{ type: "say", role: "announcer", lines: ["show/between"], phaseId: null }]);
+  assert(run(state, MODES, { type: "tick", ms: 1000 }).state === state);
+});
+
+test("a new seat can join between two modes and starts with 0 points", () => {
+  let state = playMode(inIntro(3, ["quiz", "trio"]), { s1: 1 });
+  assertEqual(state.stage, "between");
+  state = run(state, MODES, join(4)).state;
+  assertEqual(state.seats[3], { id: "s4", name: "P4", avatar: "av4", score: 0, connected: true });
+});
+
+test("nextMode starts the next mode with its items", () => {
+  let state = playMode(inIntro(3, ["quiz", "trio"]), { s1: 1 });
+  const before = state.phaseCount;
+  const result = run(state, MODES, { type: "nextMode" });
+  state = result.state;
+  assertEqual(state.stage, "playing");
+  assertEqual(state.show.index, 1);
+  assertEqual(state.mode.id, "trio");
+  assertEqual(state.mode.items, ITEMS);
+  assertEqual(state.queue, {});
+  assertEqual(state.phase.name, "intro");
+  assertEqual(state.phase.id, before + 1);
+  assertEqual(scores(state), { s1: 100, s2: 0, s3: 0 });
+});
+
+test("all points in the last mode of a show count 1.5 times", () => {
+  let state = playMode(inIntro(3, ["quiz", "trio"], { items: { quiz: ITEMS, trio: HARSH } }), { s1: 1 });
+  assertEqual(scores(state), { s1: 100, s2: 0, s3: 0 });
+  const result = run(state, MODES, { type: "nextMode" });
+  state = result.state;
+  assertEqual(state.mode.weight, 1.5);
+  assertEqual(ofType(result.effects, "say")[0], { type: "say", role: "announcer", lines: ["show/last-mode"], phaseId: null });
+  state = run(state, MODES, { type: "narrationDone", phaseId: state.phase.id }).state;
+  state = playQuestion(state, { s2: 1 });
+  assertEqual(scores(state), { s1: 100, s2: 150, s3: 0 });
+  state = playQuestion(state, { s2: 2 });
+  assertEqual(scores(state), { s1: 100, s2: 450, s3: 0 });
+  // A wrong answer for the third item gets -1000, which counts as -1500.
+  state = playQuestion(state, { s1: 3, s2: 0 });
+  assertEqual(scores(state), { s1: 550, s2: 0, s3: 0 });
+  assertEqual(state.stage, "final");
+});
+
+test("a show with one mode has the weight 1", () => {
+  const state = inIntro(3, ["quiz"]);
+  assertEqual(state.mode.weight, 1);
+});
+
+test("only the last mode of a show with three modes has the weight 1.5", () => {
+  let state = inIntro(3, ["quiz", "trio", "stuck"]);
+  assertEqual(state.mode.weight, 1);
+  state = run(playMode(state, {}), MODES, { type: "nextMode" }).state;
+  assertEqual(state.mode.weight, 1);
+  state = run(playMode(state, {}), MODES, { type: "nextMode" }).state;
+  assertEqual(state.mode.id, "stuck");
+  assertEqual(state.mode.weight, 1.5);
+});
+
+test("the last mode of a show can have the full length", () => {
+  let state = inIntro(3, ["quiz", "trio"], { length: "short", lastIsFull: true });
+  assertEqual([state.mode.length, state.mode.items.length], ["short", 2]);
+  state = run(playMode(state, {}), MODES, { type: "nextMode" }).state;
+  assertEqual([state.mode.length, state.mode.items.length], ["full", 3]);
+});
+
+test("the game does not start a mode with fewer players than its minimum", () => {
+  let state = playMode(inIntro(3, ["quiz", "trio"]), { s1: 1 });
+  state = run(state, MODES, { type: "seatStatus", seatId: "s3", connected: false }).state;
+  assert(run(state, MODES, { type: "nextMode" }).state === state);
+  assertEqual(hostView(state, MODES).next, { id: "trio", title: "Trio", minPlayers: 3, ready: false });
+  assertEqual(hostView(state, MODES).actions.nextMode, false);
+  state = run(state, MODES, { type: "seatStatus", seatId: "s3", connected: true }).state;
+  assertEqual(hostView(state, MODES).next.ready, true);
+  assertEqual(run(state, MODES, { type: "nextMode" }).state.stage, "playing");
+});
+
+test("between two modes, skipMode removes the mode that comes next", () => {
+  let state = playMode(inIntro(3, ["quiz", "trio", "stuck"]), { s1: 1 });
+  state = run(state, MODES, { type: "skipMode" }).state;
+  assertEqual(state.stage, "between");
+  assertEqual(state.show.index, 1);
+  assertEqual(Object.keys(state.queue), ["stuck"]);
+  state = run(state, MODES, { type: "skipMode" }).state;
+  assertEqual(state.stage, "final");
+});
+
+test("after the last mode, the stage is final and the announcer gives the winner", () => {
+  let state = inInput(3, ["quiz"]);
+  state = playQuestion(state, { s2: 1 });
+  state = playQuestion(state, {});
+  state = run(state, MODES, { type: "tick", ms: 10000 }).state;
+  state = run(state, MODES, { type: "tick", ms: 3000 }, { type: "narrationDone", phaseId: state.phase.id }).state;
+  const result = run(state, MODES, { type: "tick", ms: 4000 });
+  assertEqual(result.state.stage, "final");
+  assertEqual(result.state.mode, null);
+  assertEqual(result.state.phase, null);
+  assertEqual(ofType(result.effects, "say"), [
+    { type: "say", role: "announcer", lines: ["show/final", "show/winner", "nick/av2"], phaseId: null },
+  ]);
+});
+
+test("the announcer does not give one winner when the first place is shared", () => {
+  const state = playMode(inIntro(3, ["quiz"]), {});
+  assertEqual(state.stage, "final");
+  const result = run(inInput(3, ["quiz"]), MODES, { type: "endShow" });
+  assertEqual(ofType(result.effects, "say")[0].lines, ["show/final", "show/tie"]);
+});
+
+test("endShow ends the show during a mode and between two modes", () => {
+  const result = run(inInput(3, ["quiz", "trio"]), MODES, { type: "pause" }, { type: "endShow" });
+  assertEqual(result.state.stage, "final");
+  assertEqual(result.state.paused, false);
+  assertEqual(result.state.queue, {});
+  const between = playMode(inIntro(3, ["quiz", "trio"]), {});
+  assertEqual(run(between, MODES, { type: "endShow" }).state.stage, "final");
+  const start = lobby(2);
+  assert(run(start, MODES, { type: "endShow" }).state === start);
+});
+
+test("a new show after the last mode starts all scores at 0", () => {
+  let state = playMode(inIntro(3, ["quiz"]), { s1: 1 });
+  assertEqual(state.stage, "final");
+  assertEqual(scores(state), { s1: 100, s2: 0, s3: 0 });
+  state = run(state, MODES, join(4), { type: "setTone", tone: "rated" }, show(["quiz"])).state;
+  assertEqual(state.stage, "playing");
+  assertEqual(scores(state), { s1: 0, s2: 0, s3: 0, s4: 0 });
+  assert(state.phase.id > 1, "the phase ids continue to grow");
+});
+
+// The lead on the phone -----------------------------------------------------------------------
+
+/** Makes the event of a lead intent in the current phase. */
+function lead(state, seatId, kind) {
+  return { type: "intent", seatId, phaseId: currentPhaseId(state), kind };
+}
+
+test("the lead can pause, continue and skip from the phone", () => {
+  let state = inInput();
+  state = run(state, MODES, lead(state, "s1", LEAD.pause)).state;
+  assertEqual(state.paused, true);
+  state = run(state, MODES, lead(state, "s1", LEAD.resume)).state;
+  assertEqual(state.paused, false);
+  const flagged = run(state, MODES, lead(state, "s1", LEAD.flagItem));
+  assertEqual(flagged.effects, [{ type: "flagItem", modeId: "quiz", pack: "quiz-pack", itemId: "q1", reason: "flag" }]);
+  const skipped = run(state, MODES, lead(state, "s1", LEAD.skipQuestion));
+  assertEqual(skipped.state.mode.data.index, 1);
+  assertEqual(ofType(skipped.effects, "flagItem")[0].reason, "skip");
+  assertEqual(run(state, MODES, lead(state, "s1", LEAD.skipMode)).state.stage, "final");
+});
+
+test("a second tap on skip does not skip a second question", () => {
+  const state = inInput();
+  const tap = lead(state, "s1", LEAD.skipQuestion);
+  const result = run(state, MODES, tap, tap);
+  assertEqual(result.state.mode.data.index, 1);
+});
+
+test("the lead can start the next mode from the phone", () => {
+  let state = playMode(inIntro(3, ["quiz", "trio"]), {});
+  assertEqual(state.phase, null);
+  const tap = lead(state, "s1", LEAD.nextMode);
+  assertEqual(tap.phaseId, state.phaseCount);
+  state = run(state, MODES, tap, tap).state;
+  assertEqual(state.stage, "playing");
+  assertEqual(state.mode.id, "trio");
+  assertEqual(state.phase.name, "intro");
+});
+
+test("the lead asks the host page to start the show", () => {
+  const state = lobby(2);
+  const result = run(state, MODES, lead(state, "s1", LEAD.start));
+  assert(result.state === state);
+  assertEqual(result.effects, [{ type: "request", name: "startShow" }]);
+  const playing = inInput();
+  assertEqual(run(playing, MODES, lead(playing, "s1", LEAD.start)).effects, []);
+});
+
+test("the engine ignores a lead intent from a seat that is not the lead", () => {
+  const state = inInput();
+  for (const kind of Object.values(LEAD)) {
+    const result = run(state, MODES, lead(state, "s2", kind));
+    assert(result.state === state, kind);
+    assertEqual(result.effects, []);
+  }
+  const unknown = run(state, MODES, lead(state, "s1", "lead:dance"));
+  assert(unknown.state === state);
+});
+
+test("the engine ignores a lead intent from an away lead", () => {
+  let state = inInput();
+  state = run(state, MODES, { type: "seatStatus", seatId: "s1", connected: false }).state;
+  assert(run(state, MODES, lead(state, "s1", LEAD.pause)).state === state);
+});
+
+// Views ---------------------------------------------------------------------------------------
+
+test("the host view has the common parts and the view of the mode", () => {
+  let state = inInput();
+  state = run(state, MODES, { type: "tick", ms: 1500 }, answer(state, "s2", 1)).state;
+  const view = hostView(state, MODES);
+  assertEqual(view, {
+    stage: "playing",
+    room: "ABCD",
+    tone: "cheeky",
+    paused: false,
+    phaseId: 2,
+    phase: { id: 2, name: "input", totalMs: 10000, remainingMs: 8500 },
+    seats: [
+      { id: "s1", name: "P1", avatar: "av1", score: 0, connected: true, rank: 1 },
+      { id: "s2", name: "P2", avatar: "av2", score: 0, connected: true, rank: 1 },
+      { id: "s3", name: "P3", avatar: "av3", score: 0, connected: true, rank: 1 },
+    ],
+    leadId: "s1",
+    show: { modes: [{ id: "quiz", title: "Quiz" }], index: 0, length: "full", lastIsFull: false },
+    next: null,
+    mode: { id: "quiz", title: "Quiz", length: "full", weight: 1, view: { index: 0, answered: ["s2"] } },
+    actions: { start: false, pause: true, resume: false, skipQuestion: true, skipMode: true, nextMode: false, flagItem: true },
+  });
+});
+
+test("the seat view has the seat, what the seat may do and the view of the mode for that seat", () => {
+  let state = inInput();
+  state = run(state, MODES, answer(state, "s2", 7)).state;
+  const leadView = seatView(state, MODES, "s1");
+  assertEqual(leadView.seat, { id: "s1", name: "P1", avatar: "av1", score: 0, connected: true, rank: 1 });
+  assertEqual(leadView.can, {
+    start: false, pause: true, resume: false, skipQuestion: true, skipMode: true, nextMode: false, flagItem: true, join: false,
+  });
+  assertEqual(leadView.mode.view, { index: 0, answer: null });
+  assertEqual(leadView.phaseId, 2);
+  const otherView = seatView(state, MODES, "s2");
+  assertEqual(otherView.can, {
+    start: false, pause: false, resume: false, skipQuestion: false, skipMode: false, nextMode: false, flagItem: false, join: false,
+  });
+  assertEqual(otherView.mode.view, { index: 0, answer: 7 });
+  assert(!("actions" in otherView));
+});
+
+test("the seat view of a seat that the game does not have says if the seat can join", () => {
+  const playing = seatView(inInput(), MODES, "new");
+  assertEqual(playing.seat, null);
+  assertEqual(playing.mode, null);
+  assertEqual(playing.can.join, false);
+  assertEqual(seatView(lobby(2), MODES, "new").can.join, true);
+  assertEqual(seatView(lobby(10), MODES, "new").can.join, false);
+});
+
+test("the views show the stage, the ranks and the actions in each stage", () => {
+  const start = lobby(2);
+  assertEqual(hostView(start, MODES).stage, "lobby");
+  assertEqual(hostView(start, MODES).phase, null);
+  assertEqual(hostView(start, MODES).phaseId, 0);
+  assertEqual(hostView(start, MODES).mode, null);
+  assertEqual(hostView(start, MODES).actions.start, true);
+  assertEqual(seatView(start, MODES, "s1").can.start, true);
+  assertEqual(seatView(start, MODES, "s2").can.start, false);
+
+  const between = playMode(inIntro(3, ["quiz", "trio"]), { s2: 1, s3: 1 });
+  const view = hostView(between, MODES);
+  assertEqual(view.stage, "between");
+  assertEqual(view.seats.map((seat) => seat.rank), [3, 1, 1]);
+  assertEqual(view.next, { id: "trio", title: "Trio", minPlayers: 3, ready: true });
+  assertEqual(view.phaseId, between.phaseCount);
+  assertEqual(view.actions, {
+    start: false, pause: false, resume: false, skipQuestion: false, skipMode: true, nextMode: true, flagItem: false,
+  });
+
+  const paused = run(inInput(), MODES, { type: "pause" }).state;
+  assertEqual(hostView(paused, MODES).paused, true);
+  assertEqual(hostView(paused, MODES).actions, {
+    start: false, pause: false, resume: true, skipQuestion: false, skipMode: false, nextMode: false, flagItem: true,
+  });
+});
+
+test("a view does not show the timer of a phase that waits for a clip", () => {
+  const view = hostView(inIntro(), MODES);
+  assertEqual(view.phase, { id: 1, name: "intro", totalMs: null, remainingMs: null });
+});
+
+test("a view function cannot use the random source", () => {
+  const greedy = { ...quiz, id: "greedy", hostView: (data, ctx) => ({ value: ctx.random() }) };
+  const state = run(lobby(2), [greedy], show(["greedy"])).state;
+  assertThrows(() => hostView(state, [greedy]));
+});
+
+// Save and load -------------------------------------------------------------------------------
+
+test("a saved state loads as a paused state with all seats away", () => {
+  let state = inInput();
+  state = run(state, MODES, { type: "tick", ms: 2500 }, answer(state, "s1", 1)).state;
+  const text = saveState(state);
+  assertEqual(typeof text, "string");
+  const loaded = loadState(text);
+  assertEqual(loaded, {
+    ...state,
+    paused: true,
+    seats: state.seats.map((seat) => ({ ...seat, connected: false })),
+  });
+});
+
+test("a loaded game continues after resume with the time that was left", () => {
+  let state = inInput();
+  state = run(state, MODES, { type: "tick", ms: 2500 }, answer(state, "s1", 1)).state;
+  let loaded = loadState(saveState(state));
+  assert(run(loaded, MODES, { type: "tick", ms: 5000 }).state === loaded);
+  loaded = run(
+    loaded,
+    MODES,
+    { type: "seatStatus", seatId: "s1", connected: true },
+    { type: "seatStatus", seatId: "s2", connected: true },
+    { type: "seatStatus", seatId: "s3", connected: true },
+    { type: "resume" },
+  ).state;
+  assertEqual(loaded.phase.remainingMs, 7500);
+  assertEqual(loaded.mode.data.answers, { s1: 1 });
+  assertEqual(loaded.seed, state.seed);
+  loaded = run(loaded, MODES, answer(loaded, "s2", 1), answer(loaded, "s3", 1)).state;
+  assertEqual(loaded.phase.remainingMs, 1000);
+});
+
+test("a game that loads in a phase with a clip starts the clip again after resume", () => {
+  const loaded = loadState(saveState(inIntro()));
+  const result = run(loaded, MODES, { type: "resume" });
+  assertEqual(ofType(result.effects, "say"), [{ type: "say", role: "announcer", lines: ["quiz/intro"], phaseId: 1 }]);
+});
+
+test("a loaded lobby is paused until the host continues", () => {
+  let loaded = loadState(saveState(lobby(2)));
+  assertEqual(loaded.paused, true);
+  loaded = run(loaded, MODES, { type: "seatStatus", seatId: "s1", connected: true }, { type: "seatStatus", seatId: "s2", connected: true }).state;
+  assert(run(loaded, MODES, show()).state === loaded);
+  loaded = run(loaded, MODES, { type: "resume" }, show()).state;
+  assertEqual(loaded.stage, "playing");
+});
+
+test("loadState refuses a different schema version and text that is not a state", () => {
+  const state = inInput();
+  assertEqual(loadState(saveState({ ...state, schema: SCHEMA + 1 })), null);
+  assertEqual(loadState(saveState({ ...state, schema: undefined })), null);
+  assertEqual(loadState("not json"), null);
+  assertEqual(loadState("null"), null);
+  assertEqual(loadState("[]"), null);
+  assertEqual(loadState(saveState({ ...state, stage: "party" })), null);
+  assertEqual(loadState(saveState({ ...state, phase: null })), null);
+  assertEqual(loadState(saveState({ ...state, seats: "none" })), null);
+  assert(loadState(saveState(state)) !== null);
+});

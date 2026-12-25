@@ -16,9 +16,11 @@ All mode names are working names.
 - A seat is **connected** or **away**. A seat becomes away when the host hears nothing from the phone
   for 10 seconds. An away seat comes back when its phone connects again. The seat keeps its score.
 - The game never waits for an away seat. An away seat gets 0 points for each input that it misses.
-- A new player can join in the lobby and between two modes. A new player starts with 0 points.
+- A new player can join in the lobby, between two modes and after the last mode. A new player starts
+  with 0 points.
 - The host screen assigns one player as the **lead**. The lead can start, pause and skip from the
-  phone. If the lead seat is away for 30 seconds, the host screen can assign a different lead.
+  phone. The first player who joins is the lead until the host screen assigns a different player.
+  If the lead seat is away for 30 seconds, the host screen can assign a different lead.
 
 ### Tone
 
@@ -32,14 +34,15 @@ Each question goes through these phases. A mode can add phases of its own.
 
 | Phase | What happens | How it ends |
 |---|---|---|
-| `intro` | The announcer starts the mode or the round. | The clip ends, or 4 seconds pass. |
-| `reading` | The screen shows the question and the narrator reads it. Phones show "Listen". | The clip ends, or the read time passes. |
+| `intro` | The announcer starts the mode or the round. | The clip ends. Without a clip, 4 seconds pass. |
+| `reading` | The screen shows the question and the narrator reads it. Phones show "Listen". | The clip ends. Without a clip, the read time passes. |
 | `input` | Phones accept an answer. The timer runs. | The timer ends, or all connected seats have answered. |
-| `reveal` | The screen shows the result. The narrator gives the answer. | The clip ends and the minimum time passes. |
+| `reveal` | The screen shows the result. The narrator gives the answer. | The clip ends and the minimum time passes. Without a clip, the read time also passes. |
 | `scores` | The screen shows the score changes. | 4 seconds pass. |
 
-- The read time of a question is the length of its clip. Without a clip, it is 2 seconds plus
+- The read time of a text is the length of its clip. Without a clip, it is 2 seconds plus
   0.06 seconds for each character of the text.
+- A phase waits at most 30 seconds for a clip.
 - When all connected seats have answered, the `input` phase ends after 1 more second.
 - A player can change an answer until the `input` phase ends, unless the mode says "first answer
   counts".
@@ -50,10 +53,16 @@ Each question goes through these phases. A mode can add phases of its own.
 ### Pause and skip
 
 - Pause stops the timer and the voice. Phones show "Paused". Continue starts the timer again with the
-  time that was left.
+  time that was left. A clip that the pause stopped starts again from its start.
 - "Skip question" ends the question with no points for all players. "Skip mode" ends the mode and
   keeps the points of the questions that are complete.
-- After a reload of the host screen, the game is paused. The host must select "Continue".
+- The players get the points of a question when its `scores` phase starts. A skip before that gives
+  no points. A skip in the `scores` phase or in the `intro` phase only ends that phase.
+- When the host or the lead skips a question, the host page records the item in a list of flagged
+  items. The host or the lead can also flag the current item without a skip. The host screen can
+  save the list as a JSON file for a later review of the packs.
+- After a reload of the host screen, the game is paused, and all seats are away until their phones
+  connect again. The host must select "Continue".
 
 ### Points
 
@@ -65,7 +74,8 @@ Each question goes through these phases. A mode can add phases of its own.
 - Points are whole numbers. A score never goes below 0.
 - **Ties:** players with equal points share the rank. If two players tie for a bonus that only one
   player can get, the game selects one of them at random.
-- **Last mode of a show:** all points in the last mode count 1.5 times. The announcer says so.
+- **Last mode of a show:** in a show with two or more modes, all points in the last mode count
+  1.5 times. The announcer says so.
 
 ### Shows
 
@@ -78,6 +88,8 @@ Each question goes through these phases. A mode can add phases of its own.
 - The host selects the modes, or lets the game select them at random from the modes that fit the
   number of players.
 - A mode of short length has fewer questions. Its budget is smaller in the same ratio.
+- The game does not start a mode while fewer players than its minimum are connected. The host can
+  wait for the players, or skip that mode.
 - The game does not use an item again until all items of that pack have been used on this host.
 
 ### Player text
