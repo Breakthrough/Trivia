@@ -514,14 +514,19 @@ test("a skip before the scores phase gives no points and does not change a strea
   }
 });
 
-test("a skip in the scores phase keeps the points", () => {
+test("a skip in the scores phase keeps the points and records no item", () => {
   let state = toReveal(startGame(2), { s1: { atMs: 3000, right: true } });
   state = send(state, [tick(3000), clipEnded(state)]);
   state = send(state, [intent(state, "s1", "spin", null), tick(WHEEL_MS)]);
   assertEqual(state.phase.name, "scores");
   const before = scores(state);
   assert(before.s1 >= 880);
-  state = send(state, [{ type: "skipQuestion" }]);
+  // The host can flag the question in the "scores" phase.
+  const flagged = reduce(state, { type: "flagItem" }, MODES);
+  assertEqual(flagged.effects, [{ type: "flagItem", modeId: "rapid-fire", pack: "trivia", itemId: "t1", reason: "flag" }]);
+  const result = reduce(state, { type: "skipQuestion" }, MODES);
+  assertEqual(ofType(result.effects, "flagItem"), [], "the question is complete, so the skip is not a flag");
+  state = result.state;
   assertEqual(state.phase.name, "reading");
   assertEqual(state.mode.data.index, 1);
   assertEqual(scores(state), before);

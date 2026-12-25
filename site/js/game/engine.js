@@ -2,6 +2,7 @@
 // of effects, and it never changes its input. It does not read the clock, does not use Math.random
 // and does not touch the page or the network. types.js has the contract. docs/rules.md has the rules.
 
+import { SCORES_PHASE } from "./phases.js";
 import { randomSource } from "./random.js";
 import { addPoints, modeWeight, ranks, weighted } from "./scoring.js";
 
@@ -795,6 +796,8 @@ function resume(state, modes, effects) {
 
 /**
  * Ends the question with no points for all players. The mode decides what comes next.
+ * In the "scores" phase, the players have the points of the question. A skip then only ends the
+ * phase, and the engine does not record the item.
  * @param {GameState} state
  * @param {ModeModule[]} modes
  * @param {Effect[]} effects
@@ -803,7 +806,7 @@ function resume(state, modes, effects) {
 function skipQuestion(state, modes, effects) {
   if (state.stage !== "playing" || state.paused || !state.mode || !state.phase) return null;
   pushStopVoice(effects);
-  const flag = makeFlag(state, modes, "skip");
+  const flag = state.phase.name === SCORES_PHASE ? null : makeFlag(state, modes, "skip");
   if (flag) effects.push(flag);
   return callMode(state, modes, { type: "phaseEnd", reason: "skip" }, effects);
 }

@@ -147,8 +147,10 @@
  * - "narrationDone": the host page sends it when the last clip of a "say" effect ends, with the
  *   phaseId of the effect. "played" is false when no clip of the effect could play. The phase then
  *   stays for its silentMs.
- * - "skipQuestion" ends the question with no points. In the stage "between", "skipMode" removes
- *   the mode that comes next.
+ * - "skipQuestion" ends the question with no points, and the engine gives the effect "flagItem"
+ *   for the item. In a phase with the name "scores", the players have the points of the question:
+ *   the event then only ends the phase, and the engine gives no "flagItem" effect.
+ * - In the stage "between", "skipMode" removes the mode that comes next.
  * - "flagItem" records the current pack item for a later review, without a skip.
  * - "pause", "resume", "skipQuestion", "skipMode", "nextMode" and "flagItem" can carry the
  *   current phase id. The engine then ignores the event when the id is not current, so a second
@@ -181,6 +183,7 @@
  * - "request": the lead asks from the phone for something that only the host page can do.
  * - "flagItem": add this pack item to the list of flagged items. The host page keeps the list and
  *   can save it as a file. The reason is "skip" after "skipQuestion", and "flag" after "flagItem".
+ *   A "skipQuestion" in the "scores" phase gives no such effect.
  */
 
 /**
@@ -243,7 +246,8 @@
  * @property {(data: any, event: ModeEvent, ctx: ModeContext) => ModeStep} step
  * @property {(data: any, ctx: ModeContext) => any} currentItem
  *   The pack item that the players see now, or null when there is none (for example in the intro).
- *   The engine uses its "id" when the host skips or flags a question.
+ *   The engine uses its "id" when the host skips or flags a question. Give the item also in the
+ *   "scores" phase, so the host can flag it there.
  * @property {(data: any, ctx: ModeContext) => any} hostView
  *   The data that the big screen shows. It can hold all that the room can see.
  * @property {(data: any, ctx: ModeContext, seat: Seat) => any} seatView

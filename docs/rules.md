@@ -67,8 +67,9 @@ Each question goes through these phases. A mode can add phases of its own.
 - The players get the points of a question when its `scores` phase starts. A skip before that gives
   no points. A skip in the `scores` phase or in the `intro` phase only ends that phase.
 - When the host or the lead skips a question, the host page records the item in a list of flagged
-  items. The host or the lead can also flag the current item without a skip. The host screen can
-  save the list as a JSON file for a later review of the packs.
+  items. A skip in the `scores` phase records no item, because the question is complete. The host or
+  the lead can also flag the current item without a skip, also in the `scores` phase. The host
+  screen can save the list as a JSON file for a later review of the packs.
 - After a reload of the host screen, the game is paused, and all seats are away until their phones
   connect again. The host must select "Continue".
 

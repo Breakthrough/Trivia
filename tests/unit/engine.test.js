@@ -767,6 +767,26 @@ test("skipQuestion records the item as a flagged item", () => {
   assertEqual(ofType(second.effects, "flagItem")[0].itemId, "q2");
 });
 
+test("skipQuestion in the scores phase only ends the phase and records no item", () => {
+  let state = inInput();
+  state = run(state, MODES, answer(state, "s1", 1), { type: "tick", ms: 10000 }).state;
+  state = run(state, MODES, { type: "tick", ms: 3000 }, { type: "narrationDone", phaseId: state.phase.id }).state;
+  assertEqual(state.phase.name, "scores");
+  assertEqual(scores(state), { s1: 100, s2: 0, s3: 0 });
+  for (const skip of [{ type: "skipQuestion" }, lead(state, "s1", LEAD.skipQuestion)]) {
+    const result = run(state, MODES, skip);
+    assertEqual(ofType(result.effects, "flagItem"), []);
+    assertEqual(result.state.phase.name, "input");
+    assertEqual(result.state.mode.data.index, 1);
+    assertEqual(scores(result.state), { s1: 100, s2: 0, s3: 0 });
+  }
+  // The host and the lead can flag the item of the question in the "scores" phase.
+  const flag = { type: "flagItem", modeId: "quiz", pack: "quiz-pack", itemId: "q1", reason: "flag" };
+  assertEqual(run(state, MODES, { type: "flagItem" }).effects, [flag]);
+  assertEqual(run(state, MODES, lead(state, "s1", LEAD.flagItem)).effects, [flag]);
+  assertEqual(hostView(state, MODES).actions.flagItem, true);
+});
+
 test("flagItem records the item and does not change the game", () => {
   const state = inInput();
   const result = run(state, MODES, { type: "flagItem" });

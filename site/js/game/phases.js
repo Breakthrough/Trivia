@@ -7,6 +7,12 @@
 /** The time of the "intro" phase without a clip. */
 export const INTRO_SILENT_MS = 4000;
 
+/**
+ * The name of the phase that shows the score changes. The players get the points of a question when
+ * this phase starts. A mode must use this name, because a skip in this phase flags no item.
+ */
+export const SCORES_PHASE = "scores";
+
 /** The time of the "scores" phase. */
 export const SCORES_MS = 4000;
 
@@ -57,7 +63,7 @@ export function revealPhase(lines, text, minMs) {
  * @returns {PhaseSpec}
  */
 export function scoresPhase() {
-  return { name: "scores", timerMs: SCORES_MS };
+  return { name: SCORES_PHASE, timerMs: SCORES_MS };
 }
 
 /**
