@@ -32,6 +32,15 @@ export const MAX_SEATS = 10;
 /** The longest id of a seat. */
 export const MAX_SEAT_ID_LENGTH = 64;
 
+/** The longest name of a player, in characters. The messages of the phones have the same limit. */
+export const MAX_NAME_LENGTH = 16;
+
+// The engine reads no more than this many characters of a name that a phone sends.
+const NAME_READ_LENGTH = 256;
+
+/** An avatar id is a part of a clip id, so it has only lower case letters, digits and "-". */
+const AVATAR_ID = /^[a-z0-9-]{1,32}$/;
+
 /** A phase waits no longer than this time for a voice clip. */
 export const NARRATION_CAP_MS = 30000;
 
@@ -186,6 +195,32 @@ function isSeatId(id) {
 }
 
 /**
+ * Cleans the name of a player. It removes control characters and the characters that change the
+ * direction of text, makes each group of spaces one space, and cuts the name to 16 characters.
+ * @param {any} name
+ * @returns {string} The clean name. It is empty when the name is not text or has nothing to show.
+ */
+export function cleanName(name) {
+  if (typeof name !== "string") return "";
+  const text = name
+    .slice(0, NAME_READ_LENGTH)
+    .replace(/[\u0000-\u001f\u007f-\u009f]/g, " ")
+    .replace(/[\u200b\u200e\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  // Array.from counts a character outside the basic plane, such as an emoji, as one character.
+  return Array.from(text).slice(0, MAX_NAME_LENGTH).join("").trim();
+}
+
+/**
+ * @param {any} avatar
+ * @returns {boolean} True when the value can be the id of an avatar.
+ */
+function isAvatarId(avatar) {
+  return typeof avatar === "string" && AVATAR_ID.test(avatar);
+}
+
+/**
  * @param {GameState} state
  * @param {any} id
  * @returns {Seat | null}
@@ -233,20 +268,22 @@ function notifySeats(state, modes, effects) {
 function seatJoined(state, event, modes, effects) {
   const joined = event.seat;
   if (!joined || !isSeatId(joined.id)) return null;
-  const hasName = typeof joined.name === "string" && joined.name.trim() !== "";
-  const hasAvatar = typeof joined.avatar === "string" && joined.avatar !== "";
-  const avatarIsFree = hasAvatar && !state.seats.some((seat) => seat.id !== joined.id && seat.avatar === joined.avatar);
+  // The name and the avatar come from a phone. The big screen shows the name, and the avatar is a
+  // part of a clip id.
+  const cleaned = cleanName(joined.name);
+  const hasName = cleaned !== "";
+  const avatarIsFree = isAvatarId(joined.avatar) && !state.seats.some((seat) => seat.id !== joined.id && seat.avatar === joined.avatar);
   const open = state.stage !== "playing";
   const known = findSeat(state, joined.id);
 
   if (!known) {
     if (!canJoin(state) || !hasName || !avatarIsFree) return null;
-    const seat = { id: joined.id, name: joined.name, avatar: joined.avatar, score: 0, connected: true };
+    const seat = { id: joined.id, name: cleaned, avatar: joined.avatar, score: 0, connected: true };
     return { ...state, seats: [...state.seats, seat], leadId: state.leadId === null ? seat.id : state.leadId };
   }
 
   // A seat that the game has comes back. It can change its name and its avatar when no mode runs.
-  const name = open && hasName ? joined.name : known.name;
+  const name = open && hasName ? cleaned : known.name;
   const avatar = open && avatarIsFree ? joined.avatar : known.avatar;
   if (known.connected && name === known.name && avatar === known.avatar) return null;
   const seats = state.seats.map((seat) => (seat === known ? { ...seat, name, avatar, connected: true } : seat));

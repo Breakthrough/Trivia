@@ -24,8 +24,11 @@
  * @property {string} id         The stable id of the seat. The phone keeps it. It has 1 to 64
  *                               characters, and it is not the name of a property that all objects
  *                               have, such as "constructor". Modes use the id as a key.
- * @property {string} name       The name of the player.
- * @property {string} avatar     The id of the avatar. No two seats have the same avatar.
+ * @property {string} name       The name of the player. The engine cleans the name that a phone
+ *                               sends: no control characters, single spaces, 1 to 16 characters.
+ * @property {string} avatar     The id of the avatar: 1 to 32 characters, only lower case letters,
+ *                               digits and "-", because the id is a part of a clip id. No two
+ *                               seats have the same avatar.
  * @property {number} score      The points of the player in this show. Never below 0.
  * @property {boolean} connected False while the seat is away.
  */
@@ -133,6 +136,8 @@
  * state: it gives back the same state and no effects.
  * - "seatJoined" adds a seat in the lobby, between two modes and after the last mode. For a seat
  *   that the game has, it makes the seat connected. During a mode, the engine ignores a new seat.
+ *   The engine cleans the name and cuts it to 16 characters. It ignores a new seat with an empty
+ *   name or with an avatar id that does not match /^[a-z0-9-]{1,32}$/ (see the type Seat).
  * - "setTone" changes the tone in the lobby and after the last mode, not during a show.
  * - "startShow" carries the pack items of each mode. The host page selects them, so the engine
  *   stays pure. The engine removes the items that the tone of the game cannot show. The event

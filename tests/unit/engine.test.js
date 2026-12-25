@@ -3,9 +3,11 @@ import { assert, assertEqual, assertThrows, test } from "../harness.js";
 import { deepFreeze, join, ofType, run, scores } from "../helpers.js";
 import {
   LEAD,
+  MAX_NAME_LENGTH,
   NARRATION_CAP_MS,
   SCHEMA,
   canJoin,
+  cleanName,
   createGame,
   currentPhaseId,
   hostView,
@@ -258,6 +260,61 @@ test("a seat needs an id, a name and an avatar", () => {
   for (const seat of seats) {
     assert(run(state, MODES, { type: "seatJoined", seat }).state === state, JSON.stringify(seat));
   }
+});
+
+test("the engine cleans the name of a seat and cuts it to 16 characters", () => {
+  assertEqual(MAX_NAME_LENGTH, 16);
+  const cases = [
+    ["Anna", "Anna"],
+    ["  Bob\n\u0007  " + "x".repeat(200000), "Bob xxxxxxxxxxxx"],
+    ["a\tb\r\nc   d\u00a0e", "a b c d e"],
+    ["12345678901234567890", "1234567890123456"],
+    ["123456789012345 7890", "123456789012345"],
+    // A character that changes the direction of text, and a zero width space.
+    ["\u202eevil\u202c \u200bname\ufeff", "evil name"],
+    // An emoji is one character.
+    ["\ud83d\ude00".repeat(20), "\ud83d\ude00".repeat(16)],
+    ["Zo\u00eb", "Zo\u00eb"],
+  ];
+  for (const [given, name] of cases) {
+    assertEqual(cleanName(given), name);
+    const state = run(createGame("ABCD", 1), MODES, { type: "seatJoined", seat: { id: "s1", name: given, avatar: "av1" } }).state;
+    assertEqual(state.seats[0].name, name);
+    assertEqual(hostView(state, MODES).seats[0].name, name);
+  }
+  for (const given of ["", "   ", "\n\t", "\u0000\u0007", "\u200b\u202e", " ".repeat(300) + "late", null, undefined, 5, ["A"], { name: "A" }]) {
+    assertEqual(cleanName(given), "");
+    const state = createGame("ABCD", 1);
+    assert(run(state, MODES, { type: "seatJoined", seat: { id: "s1", name: given, avatar: "av1" } }).state === state, JSON.stringify(given));
+  }
+});
+
+test("the engine accepts only an avatar id with lower case letters, digits and hyphens", () => {
+  const state = lobby(1);
+  for (const avatar of ["a", "7", "av-12", "fox", "a".repeat(32)]) {
+    const joined = run(state, MODES, { type: "seatJoined", seat: { id: "s2", name: "B", avatar } }).state;
+    assertEqual(joined.seats[1].avatar, avatar);
+  }
+  const bad = ["", "Av1", "a b", "a_b", "a.b", "../show/final", "../../other/clip", "nick/av1", "av1\n", "\u00e9", "a".repeat(33), "x".repeat(200000), null, undefined, 5, ["av2"], { id: "av2" }];
+  for (const avatar of bad) {
+    assert(run(state, MODES, { type: "seatJoined", seat: { id: "s2", name: "B", avatar } }).state === state, JSON.stringify(String(avatar).slice(0, 40)));
+  }
+});
+
+test("a seat that comes back with a bad name or a bad avatar keeps its name and its avatar", () => {
+  const state = lobby(2);
+  const back = run(state, MODES, { type: "seatJoined", seat: { id: "s2", name: "\u0007", avatar: "../x" } });
+  assert(back.state === state);
+  const renamed = run(state, MODES, { type: "seatJoined", seat: { id: "s2", name: "  New   name  ", avatar: "BAD" } }).state;
+  assertEqual(renamed.seats[1], { id: "s2", name: "New name", avatar: "av2", score: 0, connected: true });
+});
+
+test("a clip id for the nickname of a player has only the avatar id of a seat", () => {
+  let state = run(createGame("ABCD", 1), MODES, join(1), join(2), { type: "seatJoined", seat: { id: "s3", name: "C", avatar: "../show/final" } }).state;
+  assertEqual(state.seats.length, 2);
+  state = run(state, MODES, show(["quiz"]), { type: "narrationDone", phaseId: 1 }).state;
+  const result = run(playQuestion(playQuestion(state, { s2: 1 }), {}), MODES, { type: "skipMode" });
+  assertEqual(ofType(result.effects, "say")[0].lines, ["show/final", "show/winner", "nick/av2"]);
 });
 
 test("a new seat cannot join during a mode", () => {
