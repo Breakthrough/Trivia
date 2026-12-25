@@ -71,7 +71,8 @@ Each question goes through these phases. A mode can add phases of its own.
   the lead can also flag the current item without a skip, also in the `scores` phase. The host
   screen can save the list as a JSON file for a later review of the packs.
 - After a reload of the host screen, the game is paused, and all seats are away until their phones
-  connect again. The host must select "Continue".
+  connect again. The host must select "Continue". The lead cannot continue the game from the phone
+  then.
 
 ### Points
 

@@ -23,7 +23,7 @@ import { addPoints, modeWeight, ranks, weighted } from "./scoring.js";
 /** @typedef {import("./types.js").Tone} Tone */
 
 /** The version of the structure of the game state. */
-export const SCHEMA = 1;
+export const SCHEMA = 2;
 
 /** A game has 2 to 10 players. */
 export const MIN_SEATS = 2;
@@ -102,6 +102,7 @@ export function createGame(room, seed) {
     seats: [],
     leadId: null,
     paused: false,
+    held: false,
     seed: Number(seed) >>> 0,
     show: null,
     mode: null,
@@ -373,6 +374,14 @@ function isItemForTone(item, tone) {
 }
 
 /**
+ * @param {ModeModule} module
+ * @returns {number} The version of the data of the mode. A mode without a version has the version 0.
+ */
+function modeVersion(module) {
+  return Number.isInteger(module.version) ? module.version : 0;
+}
+
+/**
  * Gives the title of a mode for a game of this tone. A mode can have a second title for an
  * All ages game.
  * @param {ModeModule} module
@@ -461,7 +470,7 @@ function startMode(state, modes, index, effects) {
   if (!module) return finishMode(next, effects);
 
   const items = (state.queue[id] || []).slice(0, module.itemCount(length));
-  next.mode = { id, length, weight, items, data: null };
+  next.mode = { id, version: modeVersion(module), length, weight, items, data: null };
   const source = randomSource(next.seed);
   const step = module.start(makeContext(next, source.random));
   return applyStep(next, source.seed(), weight === 1 ? step : sayLastMode(step, effects), effects, true);
@@ -499,7 +508,7 @@ function finishMode(state, effects) {
   if (!show || show.index >= show.modes.length - 1) return toFinal(state, effects);
   effects.push({ type: "sfx", name: "modeEnd" });
   effects.push({ type: "say", role: "announcer", lines: [SHOW_LINES.between], phaseId: null });
-  return { ...withoutPhase(state), stage: "between", paused: false };
+  return { ...withoutPhase(state), stage: "between", paused: false, held: false };
 }
 
 /**
@@ -527,7 +536,7 @@ function toFinal(state, effects) {
   if (winners.length > 1) lines.push(SHOW_LINES.tie);
   effects.push({ type: "sfx", name: "final" });
   effects.push({ type: "say", role: "announcer", lines, phaseId: null });
-  return { ...withoutPhase(state), stage: "final", paused: false, queue: {} };
+  return { ...withoutPhase(state), stage: "final", paused: false, held: false, queue: {} };
 }
 
 /**
@@ -848,7 +857,8 @@ function pause(state, effects) {
 }
 
 /**
- * Continues the game. The timer starts again with the time that was left.
+ * Continues the game. The timer starts again with the time that was left. This event of the host
+ * also ends the hold of a game that the host page loaded.
  * @param {GameState} state
  * @param {ModeModule[]} modes
  * @param {Effect[]} effects
@@ -857,7 +867,7 @@ function pause(state, effects) {
 function resume(state, modes, effects) {
   if (!state.paused) return null;
   /** @type {GameState} */
-  let next = { ...state, paused: false };
+  let next = { ...state, paused: false, held: false };
   const old = next.phase;
   if (next.stage !== "playing" || !next.mode || !old) return next;
   // The pause stopped the clip. The wait for the clip starts again with its full time.
@@ -954,6 +964,8 @@ function intent(state, event, modes, effects) {
       if (findActions(state, modes).start) effects.push({ type: "request", name: "startShow" });
       return null;
     }
+    // After a load, only the host screen can continue the game.
+    if (event.kind === LEAD.resume && state.held) return null;
     const type = LEAD_EVENTS.get(event.kind);
     return type ? handle(state, /** @type {GameEvent} */ ({ type }), modes, effects) : null;
   }
@@ -1036,6 +1048,7 @@ function makeCommonView(state, modes) {
     room: state.room,
     tone: state.tone,
     paused: state.paused,
+    held: state.held,
     phaseId: currentPhaseId(state),
     phase: phase && {
       id: phase.id,
@@ -1083,11 +1096,13 @@ export function seatView(state, modes, seatId) {
   const actions = findActions(state, modes);
   /** @type {Actions} */
   const none = { start: false, pause: false, resume: false, skipQuestion: false, skipMode: false, nextMode: false, flagItem: false };
+  // After a load, only the host screen can continue the game.
+  const mine = isLead ? { ...actions, resume: actions.resume && !state.held } : none;
   return {
     ...common,
     mode: seat ? makeModeView(state, modes, seat) : null,
     seat: info,
-    can: { ...(isLead ? actions : none), join: seat === null && canJoin(state) },
+    can: { ...mine, join: seat === null && canJoin(state) },
   };
 }
 
@@ -1104,27 +1119,194 @@ export function saveState(state) {
   return JSON.stringify(state);
 }
 
+/** @type {GameState["stage"][]} */
+const STAGES = ["lobby", "playing", "between", "final"];
+
+/** @type {Tone[]} */
+const TONES = ["family", "cheeky", "rated"];
+
 /**
- * Turns saved text back into a state. A loaded state is always paused, and all its seats are away,
- * because the phones must connect again after a reload of the host page.
- * @param {string} text
- * @returns {GameState | null} Null when the text is not a state of this schema version.
+ * @param {any} value
+ * @returns {boolean} True when the value is an object that is not a list.
  */
-export function loadState(text) {
-  let state;
+function isRecord(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+/**
+ * @param {any} value
+ * @returns {boolean} True when the value is a whole number of 0 or more.
+ */
+function isCount(value) {
+  return Number.isSafeInteger(value) && value >= 0;
+}
+
+/**
+ * @param {any} value
+ * @returns {boolean} True when the value is null or a time of 0 or more.
+ */
+function isTimeOrNull(value) {
+  return value === null || timeOrNull(value) !== null;
+}
+
+/**
+ * @param {any} value
+ * @returns {boolean} True when the value is a length of a mode.
+ */
+function isLength(value) {
+  return value === "short" || value === "full";
+}
+
+/**
+ * Reads the seats of a saved state. All seats of a loaded state are away.
+ * @param {any} list
+ * @returns {Seat[] | null} Null when the list is not a list of correct seats.
+ */
+function readSeats(list) {
+  if (!Array.isArray(list) || list.length > MAX_SEATS) return null;
+  /** @type {Seat[]} */
+  const seats = [];
+  for (const seat of list) {
+    if (!isRecord(seat) || !isSeatId(seat.id) || !isAvatarId(seat.avatar) || !isCount(seat.score)) return null;
+    if (seat.name === "" || cleanName(seat.name) !== seat.name) return null;
+    if (seats.some((other) => other.id === seat.id || other.avatar === seat.avatar)) return null;
+    seats.push({ id: seat.id, name: seat.name, avatar: seat.avatar, score: seat.score, connected: false });
+  }
+  return seats;
+}
+
+/**
+ * Reads the show of a saved state.
+ * @param {any} show
+ * @returns {GameState["show"]} Null when the value is not a correct show.
+ */
+function readShow(show) {
+  if (!isRecord(show) || !Array.isArray(show.modes) || show.modes.length === 0) return null;
+  if (!show.modes.every((/** @type {any} */ id) => typeof id === "string")) return null;
+  if (new Set(show.modes).size !== show.modes.length) return null;
+  if (!isCount(show.index) || show.index >= show.modes.length) return null;
+  if (!isLength(show.length) || typeof show.lastIsFull !== "boolean") return null;
+  return { modes: show.modes.slice(), index: show.index, length: show.length, lastIsFull: show.lastIsFull };
+}
+
+/**
+ * Reads the phase of a saved state.
+ * @param {any} phase
+ * @returns {Phase | null} Null when the value is not a correct phase.
+ */
+function readPhase(phase) {
+  if (!isRecord(phase) || !isCount(phase.id) || typeof phase.name !== "string") return null;
+  if (!isTimeOrNull(phase.totalMs) || !isTimeOrNull(phase.remainingMs) || !isTimeOrNull(phase.silentMs)) return null;
+  if (timeOrNull(phase.minMs) === null || timeOrNull(phase.elapsedMs) === null) return null;
+  if (typeof phase.awaitsNarration !== "boolean" || ![null, "played", "silent"].includes(phase.narration)) return null;
+  // A phase that waits for a clip always has a timer.
+  if (phase.awaitsNarration && phase.totalMs === null) return null;
+  const say = phase.say;
+  if (say !== null) {
+    if (!isRecord(say) || (say.role !== "announcer" && say.role !== "narrator") || !Array.isArray(say.lines)) return null;
+    if (!say.lines.every((/** @type {any} */ line) => typeof line === "string")) return null;
+  }
+  return {
+    id: phase.id,
+    name: phase.name,
+    totalMs: phase.totalMs,
+    remainingMs: phase.remainingMs,
+    minMs: phase.minMs,
+    elapsedMs: phase.elapsedMs,
+    awaitsNarration: phase.awaitsNarration,
+    silentMs: phase.silentMs,
+    narration: phase.narration,
+    say: say === null ? null : { role: say.role, lines: say.lines.slice() },
+  };
+}
+
+/**
+ * Reads the current mode of a saved state. The mode must be the mode at the position of the show,
+ * with the data version of its module.
+ * @param {any} mode
+ * @param {NonNullable<GameState["show"]>} show
+ * @param {ModeModule[]} modes
+ * @returns {GameState["mode"]} Null when the value is not a correct mode.
+ */
+function readMode(mode, show, modes) {
+  if (!isRecord(mode) || mode.id !== show.modes[show.index]) return null;
+  const module = findMode(modes, mode.id);
+  // The data of a different version of the mode is not safe to use.
+  if (!module || mode.version !== modeVersion(module)) return null;
+  const isLast = show.index === show.modes.length - 1;
+  if (mode.length !== (show.lastIsFull && isLast ? "full" : show.length)) return null;
+  if (mode.weight !== modeWeight(show.index, show.modes.length)) return null;
+  if (!Array.isArray(mode.items) || !mode.items.every(isRecord) || mode.data === undefined) return null;
+  return { id: mode.id, version: mode.version, length: mode.length, weight: mode.weight, items: mode.items, data: mode.data };
+}
+
+/**
+ * Reads a saved state. It checks the type of each field that the engine reads, and it does not
+ * copy a field that the engine does not know.
+ * @param {any} saved
+ * @param {ModeModule[]} modes
+ * @returns {GameState | null} Null when the value is not a correct state of this schema version.
+ */
+function readState(saved, modes) {
+  if (!isRecord(saved) || saved.schema !== SCHEMA) return null;
+  if (typeof saved.room !== "string" || !STAGES.includes(saved.stage)) return null;
+  if (!Number.isInteger(saved.seed) || saved.seed < 0 || saved.seed > 0xffffffff || !isCount(saved.phaseCount)) return null;
+  const seats = readSeats(saved.seats);
+  if (!seats) return null;
+  if (saved.leadId !== null && !seats.some((seat) => seat.id === saved.leadId)) return null;
+  const queue = saved.queue;
+  if (!isRecord(queue) || !Object.values(queue).every((list) => Array.isArray(list) && list.every(isRecord))) return null;
+
+  const show = saved.show === null ? null : readShow(saved.show);
+  if (saved.show !== null && !show) return null;
+  const playing = saved.stage === "playing";
+  // The state has a mode and a phase during a mode, and only then.
+  if (playing !== (saved.mode !== null) || playing !== (saved.phase !== null)) return null;
+  if ((playing || saved.stage === "between") && !show) return null;
+  if (saved.stage === "between" && show && show.index >= show.modes.length - 1) return null;
+  const mode = playing && show ? readMode(saved.mode, show, modes) : null;
+  const phase = playing ? readPhase(saved.phase) : null;
+  if (playing && (!mode || !phase || phase.id !== saved.phaseCount)) return null;
+
+  return {
+    schema: SCHEMA,
+    room: saved.room,
+    // A tone that the engine does not know becomes the tone for all ages.
+    tone: TONES.includes(saved.tone) ? saved.tone : "family",
+    stage: saved.stage,
+    seats,
+    leadId: saved.leadId,
+    paused: true,
+    held: true,
+    seed: saved.seed,
+    show,
+    mode,
+    phase,
+    phaseCount: saved.phaseCount,
+    queue: { ...queue },
+  };
+}
+
+/**
+ * Turns saved text back into a state. A loaded state is paused and held, and all its seats are away,
+ * because the phones must connect again after a reload of the host page. The game continues with
+ * the host event "resume".
+ * The function gives null for text that is not a correct state: a different schema version, a
+ * field of the wrong type, a mode that the list does not have, or mode data of a different
+ * version. It also makes the host view and one seat view, and gives null when one of them throws.
+ * @param {string} text
+ * @param {ModeModule[]} modes The list of mode modules, from modes/index.js.
+ * @returns {GameState | null}
+ */
+export function loadState(text, modes) {
+  if (!Array.isArray(modes)) throw new TypeError("loadState needs the list of mode modules.");
   try {
-    state = JSON.parse(text);
+    const state = readState(JSON.parse(text), modes);
+    if (!state) return null;
+    hostView(state, modes);
+    seatView(state, modes, state.seats.length > 0 ? state.seats[0].id : "");
+    return state;
   } catch (error) {
     return null;
   }
-  if (!state || typeof state !== "object" || state.schema !== SCHEMA) return null;
-  if (typeof state.room !== "string" || !Array.isArray(state.seats)) return null;
-  if (!["lobby", "playing", "between", "final"].includes(state.stage)) return null;
-  if (state.stage === "playing" && (!state.mode || !state.phase || !state.show)) return null;
-  if (state.stage === "between" && !state.show) return null;
-  return {
-    ...state,
-    paused: true,
-    seats: state.seats.map((/** @type {Seat} */ seat) => ({ ...seat, connected: false })),
-  };
 }

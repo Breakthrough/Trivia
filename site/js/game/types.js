@@ -84,6 +84,7 @@
 /**
  * @typedef {Object} ModeState
  * @property {string} id        The id of the mode.
+ * @property {number} version   The version of the data of the mode, from ModeModule.version.
  * @property {Length} length
  * @property {number} weight    All points of the mode are multiplied by this number.
  * @property {any[]} items      The pack items of this game of the mode, in play order.
@@ -102,6 +103,8 @@
  * @property {Seat[]} seats
  * @property {string | null} leadId  The seat that can start, pause and skip from the phone.
  * @property {boolean} paused
+ * @property {boolean} held      True after a load, until the host event "resume". The game is then
+ *                               paused, and the lead cannot continue it from the phone.
  * @property {number} seed       The state of the random source.
  * @property {ShowState | null} show
  * @property {ModeState | null} mode
@@ -160,6 +163,8 @@
  * - "removeAnswer": the host removes an answer of a player from the screen. The engine also does
  *   it while the game is paused. If the mode then starts a new phase, the engine gives the "say"
  *   effect of that phase when the game continues. If the mode then ends, the pause ends.
+ * - "resume" continues a paused game. After a load, the state is paused and held: only this event
+ *   of the host continues the game then, and the engine ignores the intent "lead:resume".
  * - "pause", "resume", "skipQuestion", "skipMode", "nextMode", "flagItem" and "removeAnswer" can
  *   carry the current phase id. The engine then ignores the event when the id is not current, so a
  *   second click on a button does not skip a second question, and a late click does not remove an
@@ -271,6 +276,11 @@
  * @property {string} [familyTitle]          The name that the players see in a game with the tone
  *                                           "family". Without it, the title is the same in all games.
  *                                           The views of the engine give the correct title.
+ * @property {number} version                The version of the structure of the data of the mode
+ *                                           (ModeStep.data). Make it higher when the structure
+ *                                           changes. The engine keeps it in the state of the mode,
+ *                                           and it does not load a saved game with a different
+ *                                           version.
  * @property {number} minPlayers
  * @property {string} pack                   The name of the content pack.
  * @property {(length: Length) => number} itemCount  The number of pack items for a game of this length.
@@ -319,6 +329,8 @@
  * @property {string} room
  * @property {Tone} tone
  * @property {boolean} paused
+ * @property {boolean} held    True after a load of a saved game, until the host continues the game.
+ *                             The game is then paused, and only the host screen can continue it.
  * @property {number} phaseId  The current phase id. A phone sends it back with each intent.
  * @property {{ id: number, name: string, totalMs: number | null, remainingMs: number | null } | null} phase
  *   The current phase. The times are null when the phase has no timer that the players must see.
@@ -344,6 +356,7 @@
  * @typedef {CommonView & { seat: SeatInfo | null, can: Actions & { join: boolean } }} SeatView
  * The data for one phone. "seat" is null when the game does not have the seat. "can" is all false
  * for a seat that is not the lead, but for "join": it is true when the game accepts a new seat now.
+ * While the game is held after a load, "can.resume" is false also for the lead.
  */
 
 export {};

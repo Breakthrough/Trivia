@@ -37,6 +37,7 @@ function ask(data, index, ctx) {
 const quiz = {
   id: "quiz",
   title: "Quiz",
+  version: 3,
   minPlayers: 2,
   pack: "quiz-pack",
   itemCount: (length) => (length === "short" ? 2 : 3),
@@ -173,6 +174,7 @@ test("createGame gives a lobby with the tone for all ages", () => {
     seats: [],
     leadId: null,
     paused: false,
+    held: false,
     seed: 77,
     show: null,
     mode: null,
@@ -498,6 +500,7 @@ test("startShow starts the first mode and its first phase", () => {
   assertEqual(state.stage, "playing");
   assertEqual(state.show, { modes: ["quiz"], index: 0, length: "full", lastIsFull: false });
   assertEqual(state.mode.id, "quiz");
+  assertEqual(state.mode.version, 3, "the state keeps the data version of the mode");
   assertEqual(state.mode.length, "full");
   assertEqual(state.mode.weight, 1);
   assertEqual(state.mode.items, ITEMS);
@@ -1453,6 +1456,7 @@ test("the host view has the common parts and the view of the mode", () => {
     room: "ABCD",
     tone: "family",
     paused: false,
+    held: false,
     phaseId: 2,
     phase: { id: 2, name: "input", totalMs: 10000, remainingMs: 8500 },
     seats: [
@@ -1535,63 +1539,350 @@ test("a view function cannot use the random source", () => {
 
 // Save and load -------------------------------------------------------------------------------
 
-test("a saved state loads as a paused state with all seats away", () => {
+/** Connects all seats of a loaded game again. */
+function reconnect(state, modes = MODES) {
+  return run(state, modes, ...state.seats.map((seat) => ({ type: "seatStatus", seatId: seat.id, connected: true }))).state;
+}
+
+test("a saved state loads as a paused and held state with all seats away", () => {
   let state = inInput();
   state = run(state, MODES, { type: "tick", ms: 2500 }, answer(state, "s1", 1)).state;
   const text = saveState(state);
   assertEqual(typeof text, "string");
-  const loaded = loadState(text);
+  const loaded = loadState(text, MODES);
   assertEqual(loaded, {
     ...state,
     paused: true,
+    held: true,
     seats: state.seats.map((seat) => ({ ...seat, connected: false })),
   });
+});
+
+test("a state of each stage loads again", () => {
+  const between = playMode(inIntro(3, ["quiz", "trio"]), { s1: 1 });
+  const states = [
+    createGame("ABCD", 4294967295),
+    lobby(3),
+    inIntro(),
+    inInput(),
+    run(inInput(), MODES, { type: "pause" }).state,
+    run(inInput(), MODES, { type: "tick", ms: 10000 }).state,
+    between,
+    run(between, MODES, { type: "nextMode" }).state,
+    playMode(inIntro(3, ["quiz"]), { s2: 2 }),
+    inTiming(),
+    run(inVote(), WIPE, { type: "removeAnswer", answerId: "next" }).state,
+  ];
+  for (const state of states) {
+    const loaded = loadState(saveState(state), [...MODES, timing, wipe]);
+    assert(loaded !== null, "the stage " + state.stage + " with the phase " + (state.phase && state.phase.name));
+    assertEqual(loaded, { ...state, paused: true, held: true, seats: state.seats.map((seat) => ({ ...seat, connected: false })) });
+  }
 });
 
 test("a loaded game continues after resume with the time that was left", () => {
   let state = inInput();
   state = run(state, MODES, { type: "tick", ms: 2500 }, answer(state, "s1", 1)).state;
-  let loaded = loadState(saveState(state));
+  let loaded = loadState(saveState(state), MODES);
   assert(run(loaded, MODES, { type: "tick", ms: 5000 }).state === loaded);
-  loaded = run(
-    loaded,
-    MODES,
-    { type: "seatStatus", seatId: "s1", connected: true },
-    { type: "seatStatus", seatId: "s2", connected: true },
-    { type: "seatStatus", seatId: "s3", connected: true },
-    { type: "resume" },
-  ).state;
+  loaded = run(reconnect(loaded), MODES, { type: "resume" }).state;
+  assertEqual(loaded.mode.data.log, ["intro:narration", "seats"], "the mode hears about the seats after the pause");
+  const withoutLog = (value) => ({ ...value, mode: { ...value.mode, data: { ...value.mode.data, log: [] } } });
+  assertEqual(withoutLog(loaded), withoutLog(state), "the game is the same as before the reload");
   assertEqual(loaded.phase.remainingMs, 7500);
-  assertEqual(loaded.mode.data.answers, { s1: 1 });
-  assertEqual(loaded.seed, state.seed);
   loaded = run(loaded, MODES, answer(loaded, "s2", 1), answer(loaded, "s3", 1)).state;
   assertEqual(loaded.phase.remainingMs, 1000);
 });
 
 test("a game that loads in a phase with a clip starts the clip again after resume", () => {
-  const loaded = loadState(saveState(inIntro()));
+  const loaded = loadState(saveState(inIntro()), MODES);
   const result = run(loaded, MODES, { type: "resume" });
   assertEqual(ofType(result.effects, "say"), [{ type: "say", role: "announcer", lines: ["quiz/intro"], phaseId: 1 }]);
 });
 
 test("a loaded lobby is paused until the host continues", () => {
-  let loaded = loadState(saveState(lobby(2)));
+  let loaded = loadState(saveState(lobby(2)), MODES);
   assertEqual(loaded.paused, true);
-  loaded = run(loaded, MODES, { type: "seatStatus", seatId: "s1", connected: true }, { type: "seatStatus", seatId: "s2", connected: true }).state;
+  loaded = reconnect(loaded);
+  assertEqual(hostView(loaded, MODES).actions.start, false);
   assert(run(loaded, MODES, show()).state === loaded);
   loaded = run(loaded, MODES, { type: "resume" }, show()).state;
   assertEqual(loaded.stage, "playing");
 });
 
+test("after a load, only the host can continue the game", () => {
+  const loaded = reconnect(loadState(saveState(inInput()), MODES));
+  assertEqual([loaded.paused, loaded.held], [true, true]);
+  // The views say that the game is held. The host can continue, and the lead cannot.
+  const host = hostView(loaded, MODES);
+  assertEqual([host.paused, host.held, host.actions.resume], [true, true, true]);
+  const leadView = seatView(loaded, MODES, "s1");
+  assertEqual([leadView.paused, leadView.held, leadView.can.resume], [true, true, false]);
+  assertEqual(seatView(loaded, MODES, "s2").can.resume, false);
+  const tap = run(loaded, MODES, lead(loaded, "s1", LEAD.resume));
+  assert(tap.state === loaded, "the engine ignores the resume of the lead in a held game");
+  assertEqual(tap.effects, []);
+  // The lead can flag the item, as in each paused game.
+  assertEqual(run(loaded, MODES, lead(loaded, "s1", LEAD.flagItem)).effects.length, 1);
+
+  const resumed = run(loaded, MODES, { type: "resume", phaseId: currentPhaseId(loaded) }).state;
+  assertEqual([resumed.paused, resumed.held], [false, false]);
+  assertEqual(hostView(resumed, MODES).held, false);
+  // After that, the lead can pause and continue the game as before.
+  const paused = run(resumed, MODES, lead(resumed, "s1", LEAD.pause)).state;
+  assertEqual([paused.paused, paused.held], [true, false]);
+  assertEqual(seatView(paused, MODES, "s1").can.resume, true);
+  assertEqual(run(paused, MODES, lead(paused, "s1", LEAD.resume)).state.paused, false);
+});
+
+test("the hold ends when the show ends or the mode ends", () => {
+  const loaded = reconnect(loadState(saveState(inInput(3, ["quiz", "trio"])), MODES));
+  const final = run(loaded, MODES, { type: "endShow" }).state;
+  assertEqual([final.stage, final.paused, final.held], ["final", false, false]);
+  const held = reconnect(loadState(saveState(inVote()), WIPE), WIPE);
+  const between = run(held, WIPE, { type: "removeAnswer", answerId: "last" }).state;
+  assertEqual([between.stage, between.paused, between.held], ["between", false, false]);
+});
+
+test("a state that is not held shows that in the views", () => {
+  for (const state of [lobby(2), inInput(), run(inInput(), MODES, { type: "pause" }).state]) {
+    assertEqual(state.held, false);
+    assertEqual(hostView(state, MODES).held, false);
+    assertEqual(seatView(state, MODES, "s1").held, false);
+  }
+});
+
 test("loadState refuses a different schema version and text that is not a state", () => {
   const state = inInput();
-  assertEqual(loadState(saveState({ ...state, schema: SCHEMA + 1 })), null);
-  assertEqual(loadState(saveState({ ...state, schema: undefined })), null);
-  assertEqual(loadState("not json"), null);
-  assertEqual(loadState("null"), null);
-  assertEqual(loadState("[]"), null);
-  assertEqual(loadState(saveState({ ...state, stage: "party" })), null);
-  assertEqual(loadState(saveState({ ...state, phase: null })), null);
-  assertEqual(loadState(saveState({ ...state, seats: "none" })), null);
-  assert(loadState(saveState(state)) !== null);
+  assertEqual(SCHEMA, 2);
+  assertEqual(loadState(saveState({ ...state, schema: SCHEMA + 1 }), MODES), null);
+  assertEqual(loadState(saveState({ ...state, schema: SCHEMA - 1 }), MODES), null);
+  assertEqual(loadState(saveState({ ...state, schema: undefined }), MODES), null);
+  for (const text of ["not json", "", "null", "[]", "5", "\"text\"", "{}", "{\"schema\":2}", undefined, null]) {
+    assertEqual(loadState(text, MODES), null, String(text));
+  }
+  assert(loadState(saveState(state), MODES) !== null);
+});
+
+test("loadState needs the list of modes", () => {
+  const text = saveState(lobby(2));
+  assertThrows(() => loadState(text));
+  assertThrows(() => loadState(text, null));
+  assert(loadState(text, []) !== null, "a lobby needs no mode");
+});
+
+test("loadState refuses the states that the reviews found", () => {
+  // A state with the schema version only, and a state with values of the wrong type.
+  assertEqual(loadState("{\"schema\":2,\"room\":\"ABCD\",\"stage\":\"lobby\",\"seats\":[]}", MODES), null);
+  assertEqual(loadState("{\"schema\":2,\"room\":\"ABCD\",\"stage\":\"playing\",\"seats\":[null],\"mode\":1,\"phase\":1,\"show\":1}", MODES), null);
+  const start = saveState(lobby(2));
+  for (const id of ["__proto__", "constructor", "toString", ""]) {
+    assertEqual(loadState(start.replace("\"id\":\"s2\"", "\"id\":\"" + id + "\""), MODES), null, id);
+  }
+});
+
+/** Gives a copy of the state with a different value at the path, for example "phase.minMs". */
+function withValue(state, path, value) {
+  const copy = JSON.parse(JSON.stringify(state));
+  const keys = path.split(".");
+  let target = copy;
+  for (const key of keys.slice(0, -1)) target = target[key];
+  const last = keys[keys.length - 1];
+  if (value === undefined) delete target[last];
+  else target[last] = value;
+  return copy;
+}
+
+test("loadState checks the type of each field of the state", () => {
+  const playing = run(inInput(3, ["quiz", "trio"]), MODES, { type: "tick", ms: 1000 }).state;
+  const between = playMode(inIntro(3, ["quiz", "trio", "stuck"]), { s1: 1 });
+  assert(loadState(saveState(playing), MODES) !== null);
+  assert(loadState(saveState(between), MODES) !== null);
+  const seat = { id: "s9", name: "P9", avatar: "av9", score: 0, connected: true };
+  /** @type {[any, string, any][]} */
+  const cases = [
+    [playing, "room", 5],
+    [playing, "room", undefined],
+    [playing, "stage", "party"],
+    [playing, "stage", "lobby"],
+    [playing, "stage", "between"],
+    [playing, "stage", "final"],
+    [playing, "seed", -1],
+    [playing, "seed", 1.5],
+    [playing, "seed", 4294967296],
+    [playing, "seed", "1"],
+    [playing, "seed", undefined],
+    [playing, "phaseCount", undefined],
+    [playing, "phaseCount", -1],
+    [playing, "phaseCount", 0.5],
+    [playing, "phaseCount", "2"],
+    [playing, "phaseCount", playing.phaseCount + 1],
+    [playing, "leadId", "nobody"],
+    [playing, "leadId", 5],
+    [playing, "leadId", undefined],
+    [playing, "queue", undefined],
+    [playing, "queue", null],
+    [playing, "queue", []],
+    [playing, "queue", { trio: "items" }],
+    [playing, "queue", { trio: [null] }],
+    [playing, "queue", { trio: ["text"] }],
+    [playing, "seats", "none"],
+    [playing, "seats", undefined],
+    [playing, "seats", [null]],
+    [playing, "seats", ["s1"]],
+    [playing, "seats", Array.from({ length: 11 }, (unused, index) => ({ ...seat, id: "x" + index, avatar: "a" + index }))],
+    [playing, "seats.0.id", 5],
+    [playing, "seats.0.id", "a".repeat(65)],
+    [playing, "seats.0.id", "s2"],
+    [playing, "seats.0.name", undefined],
+    [playing, "seats.0.name", ""],
+    [playing, "seats.0.name", 5],
+    [playing, "seats.0.name", " P1"],
+    [playing, "seats.0.name", "P1\n"],
+    [playing, "seats.0.name", "a".repeat(17)],
+    [playing, "seats.0.avatar", "../show/final"],
+    [playing, "seats.0.avatar", "av2"],
+    [playing, "seats.0.avatar", undefined],
+    [playing, "seats.0.score", -1],
+    [playing, "seats.0.score", 1.5],
+    [playing, "seats.0.score", "100"],
+    [playing, "seats.0.score", null],
+    [playing, "show", null],
+    [playing, "show", {}],
+    [playing, "show", 1],
+    [playing, "show", []],
+    [playing, "show.modes", "quiz"],
+    [playing, "show.modes", []],
+    [playing, "show.modes", ["quiz", 5]],
+    [playing, "show.modes", ["quiz", "quiz"]],
+    [playing, "show.modes", ["trio", "quiz"]],
+    [playing, "show.index", 1],
+    [playing, "show.index", 2],
+    [playing, "show.index", -1],
+    [playing, "show.index", "0"],
+    [playing, "show.length", "long"],
+    [playing, "show.length", "short"],
+    [playing, "show.lastIsFull", "no"],
+    [playing, "show.lastIsFull", undefined],
+    [playing, "mode", null],
+    [playing, "mode", undefined],
+    [playing, "mode", "quiz"],
+    [playing, "mode", 1],
+    [playing, "mode", []],
+    [playing, "mode.id", "trio"],
+    [playing, "mode.id", "nothing"],
+    [playing, "mode.id", 5],
+    [playing, "mode.version", 2],
+    [playing, "mode.version", undefined],
+    [playing, "mode.version", "3"],
+    [playing, "mode.length", "short"],
+    [playing, "mode.length", undefined],
+    [playing, "mode.weight", 1.5],
+    [playing, "mode.weight", 1000],
+    [playing, "mode.weight", "1"],
+    [playing, "mode.items", undefined],
+    [playing, "mode.items", "none"],
+    [playing, "mode.items", [null]],
+    [playing, "mode.data", undefined],
+    [playing, "mode.data", {}],
+    [playing, "mode.data", null],
+    [playing, "mode.data.answers", null],
+    [playing, "phase", null],
+    [playing, "phase", undefined],
+    [playing, "phase", 5],
+    [playing, "phase", []],
+    [playing, "phase.id", playing.phase.id - 1],
+    [playing, "phase.id", "2"],
+    [playing, "phase.name", 5],
+    [playing, "phase.name", undefined],
+    [playing, "phase.totalMs", "10000"],
+    [playing, "phase.totalMs", -1],
+    [playing, "phase.remainingMs", -1],
+    [playing, "phase.remainingMs", "9000"],
+    [playing, "phase.remainingMs", undefined],
+    [playing, "phase.minMs", null],
+    [playing, "phase.minMs", -1],
+    [playing, "phase.elapsedMs", null],
+    [playing, "phase.elapsedMs", "1000"],
+    [playing, "phase.awaitsNarration", 1],
+    [playing, "phase.awaitsNarration", undefined],
+    [playing, "phase.silentMs", "none"],
+    [playing, "phase.silentMs", undefined],
+    [playing, "phase.narration", "loud"],
+    [playing, "phase.narration", undefined],
+    [playing, "phase.say", undefined],
+    [playing, "phase.say", "quiz/intro"],
+    [playing, "phase.say", { role: "singer", lines: [] }],
+    [playing, "phase.say", { role: "narrator", lines: "quiz/intro" }],
+    [playing, "phase.say", { role: "narrator", lines: [5] }],
+    [between, "show", null],
+    [between, "show.index", 2],
+    [between, "mode", {}],
+    [between, "phase", {}],
+    [between, "mode", undefined],
+    [between, "stage", "playing"],
+  ];
+  for (const [state, path, value] of cases) {
+    const text = JSON.stringify(withValue(state, path, value));
+    assertEqual(loadState(text, MODES), null, path + " = " + JSON.stringify(value));
+  }
+  // A phase that waits for a clip always has a timer.
+  const endless = withValue(withValue(inIntro(), "phase.totalMs", null), "phase.remainingMs", null);
+  assertEqual(loadState(JSON.stringify(endless), MODES), null);
+});
+
+test("loadState gives null when a view of the mode throws", () => {
+  // The engine cannot check the data of a mode. The views of the mode read the data.
+  const fragile = { ...quiz, id: "fragile", hostView: (data) => ({ count: data.answers.length }) };
+  const state = run(lobby(2), [fragile], show(["fragile"])).state;
+  assert(loadState(saveState(state), [fragile]) !== null);
+  assertEqual(loadState(JSON.stringify(withValue(state, "mode.data", { index: 0 })), [fragile]), null);
+  const shy = { ...quiz, id: "shy", seatView: (data, ctx, seat) => ({ mine: data.answers[seat.id].length }) };
+  const other = run(lobby(2), [shy], show(["shy"])).state;
+  assertEqual(loadState(saveState(other), [shy]), null, "the seat view of the first seat throws");
+});
+
+test("loadState refuses mode data of a different version and a mode that the list does not have", () => {
+  const text = saveState(inInput());
+  assert(loadState(text, MODES) !== null);
+  assertEqual(loadState(text, [{ ...quiz, version: 4 }, trio, stuck]), null);
+  assertEqual(loadState(text, [{ ...quiz, version: undefined }, trio, stuck]), null);
+  assertEqual(loadState(text, [trio, stuck]), null);
+  assertEqual(loadState(text, []), null);
+  // A mode without a version has the version 0.
+  const plain = { ...quiz, id: "plain", version: undefined };
+  const state = run(lobby(2), [plain], show(["plain"])).state;
+  assertEqual(state.mode.version, 0);
+  assert(loadState(saveState(state), [plain]) !== null);
+  // Between two modes, the state has no mode data. The version of the next mode can be different.
+  const between = saveState(playMode(inIntro(3, ["quiz", "trio"]), {}));
+  assert(loadState(between, [{ ...quiz, version: 9 }, { ...trio, version: 9 }]) !== null);
+});
+
+test("loadState makes a tone that the engine does not know the tone for all ages", () => {
+  for (const tone of ["adult", "", 5, null, undefined, "FAMILY"]) {
+    const loaded = loadState(JSON.stringify(withValue(inInput(), "tone", tone)), MODES);
+    assertEqual(loaded.tone, "family", String(tone));
+  }
+  for (const tone of ["family", "cheeky", "rated"]) {
+    assertEqual(loadState(JSON.stringify(withValue(lobby(2), "tone", tone)), MODES).tone, tone);
+  }
+  // The views then show the title of a mode for all ages.
+  const all = [quiz, crude];
+  const state = run(lobby(2), all, { type: "setTone", tone: "rated" }, show(["crude"])).state;
+  const loaded = loadState(JSON.stringify(withValue(state, "tone", "adult")), all);
+  assertEqual(hostView(loaded, all).mode.title, "Polite Name");
+});
+
+test("loadState does not copy a field that the engine does not know", () => {
+  const state = inInput();
+  const extra = JSON.parse(saveState(state));
+  extra.other = "x";
+  extra.seats[0].other = "x";
+  extra.show.other = "x";
+  extra.phase.other = "x";
+  extra.mode.other = "x";
+  extra.connected = true;
+  const loaded = loadState(JSON.stringify(extra), MODES);
+  assertEqual(loaded, loadState(saveState(state), MODES));
 });

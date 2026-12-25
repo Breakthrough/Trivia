@@ -470,6 +470,7 @@ function seatView(data, ctx, seat) {
 export const mode = {
   id: "rapid-fire",
   title: "Rapid Fire",
+  version: 1,
   minPlayers: 2,
   pack: "trivia",
   itemCount: (length) => QUESTIONS[length],
