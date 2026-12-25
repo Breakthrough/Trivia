@@ -1,0 +1,291 @@
+# Rules of the games
+
+This sheet is the source of truth for the game code. The code in `site/js/game/` and its tests must
+agree with it. Change this sheet first, then the code.
+
+All mode names are working names.
+
+## 1. Rules for all modes
+
+### Players and seats
+
+- A game has 2 to 10 players. Each mode has a minimum number of players (see the table in section 3).
+  The host screen offers only the modes that the connected players can play.
+- Each player has a seat. A seat has a name, one of 12 avatars and a score. Each avatar can be used by
+  one player only, because the announcer calls a player by the nickname of the avatar.
+- A seat is **connected** or **away**. A seat becomes away when the host hears nothing from the phone
+  for 10 seconds. An away seat comes back when its phone connects again. The seat keeps its score.
+- The game never waits for an away seat. An away seat gets 0 points for each input that it misses.
+- A new player can join in the lobby and between two modes. A new player starts with 0 points.
+- The host screen assigns one player as the **lead**. The lead can start, pause and skip from the
+  phone. If the lead seat is away for 30 seconds, the host screen can assign a different lead.
+
+### Tone
+
+- The host selects the tone before the game: **Cheeky** or **R-rated**.
+- A Cheeky game uses only the items with the tone `mild`. An R-rated game uses all items.
+- Announcer lines have one wording for each tone when the wording is different.
+
+### Phases
+
+Each question goes through these phases. A mode can add phases of its own.
+
+| Phase | What happens | How it ends |
+|---|---|---|
+| `intro` | The announcer starts the mode or the round. | The clip ends, or 4 seconds pass. |
+| `reading` | The screen shows the question and the narrator reads it. Phones show "Listen". | The clip ends, or the read time passes. |
+| `input` | Phones accept an answer. The timer runs. | The timer ends, or all connected seats have answered. |
+| `reveal` | The screen shows the result. The narrator gives the answer. | The clip ends and the minimum time passes. |
+| `scores` | The screen shows the score changes. | 4 seconds pass. |
+
+- The read time of a question is the length of its clip. Without a clip, it is 2 seconds plus
+  0.06 seconds for each character of the text.
+- When all connected seats have answered, the `input` phase ends after 1 more second.
+- A player can change an answer until the `input` phase ends, unless the mode says "first answer
+  counts".
+- For text answers, the phone sends the draft to the host while the player types. At the end of the
+  timer, the host uses the last draft if the draft is not empty.
+- Each phase has an id. The host ignores a message from a phone that has the id of an earlier phase.
+
+### Pause and skip
+
+- Pause stops the timer and the voice. Phones show "Paused". Continue starts the timer again with the
+  time that was left.
+- "Skip question" ends the question with no points for all players. "Skip mode" ends the mode and
+  keeps the points of the questions that are complete.
+- After a reload of the host screen, the game is paused. The host must select "Continue".
+
+### Points
+
+- **Budget:** a perfect player gets about 10,000 points in a mode of full length. The points of a
+  player do not grow with the number of players. Where points come from other players (votes, fooled
+  players), the rules divide by the number of other players.
+- **Speed points:** in modes with a speed bonus, a correct answer gets
+  `base x (0.5 + 0.5 x time left / total time)`, rounded to the nearest 10.
+- Points are whole numbers. A score never goes below 0.
+- **Ties:** players with equal points share the rank. If two players tie for a bonus that only one
+  player can get, the game selects one of them at random.
+- **Last mode of a show:** all points in the last mode count 1.5 times. The announcer says so.
+
+### Shows
+
+| Show | Modes | Length of each mode |
+|---|---|---|
+| One mode | 1, selected by the host | full |
+| Short show | 3 | short |
+| Full show | 5 | short, and the last mode is full |
+
+- The host selects the modes, or lets the game select them at random from the modes that fit the
+  number of players.
+- A mode of short length has fewer questions. Its budget is smaller in the same ratio.
+- The game does not use an item again until all items of that pack have been used on this host.
+
+### Player text
+
+- Player text is at most 40 characters for a lie and 60 characters for a joke answer. The phone
+  removes line breaks and extra spaces.
+- The host screen shows player text as plain text.
+- The host can remove an answer from the screen before the vote. A removed answer gets no points.
+
+## 2. The modes
+
+### Rapid Fire
+
+Multiple choice, speed, and a bonus wheel. Pack: `trivia`.
+
+- Length: 10 questions (short: 6). Timer: 12 seconds. Four options.
+- A correct answer gets speed points with a base of 1,000 (so 500 to 1,000). A wrong answer or no
+  answer gets 0.
+- First answer counts.
+- **Streak:** from the third correct answer in a row, each correct answer gets 100 more.
+- **Wheel:** after the reveal, the fastest correct player spins the wheel. If no player is correct,
+  there is no spin. The wheel has 12 wedges:
+
+| Wedge | Count | Effect |
+|---|---|---|
+| +100, +200, +300, +400, +500 | 1 each | The spinner gets these points. |
+| +200 | 1 more | The spinner gets these points. |
+| Double | 1 | The spinner gets the points of this question a second time. |
+| Steal 200 | 1 | The spinner takes 200 from the leader. A spinner who is the leader takes from second place. |
+| Share | 2 | Each other connected player gets 100. |
+| Whiff | 2 | Nothing. |
+
+### Bulls**t
+
+Write a lie, then find the truth. Pack: `bluff`. Minimum 3 players.
+
+- Length: 4 prompts (short: 2).
+- **Write** (40 seconds): each player writes a lie that fills the blank.
+- **Pick** (25 seconds): the screen and the phones show the truth, the lies of the players and house
+  lies, in random order. Each player picks the answer that they think is true. With the pick, a
+  player can select **Double down**.
+- The list has at least 5 answers. House lies fill the list. A player does not see their own lie in
+  the list on the phone.
+- **Match rules:** the game compares answers without case, accents, punctuation, a leading "a",
+  "an" or "the", and plural "s". It also accepts number words for numbers and one wrong letter in a
+  word of 5 letters or more.
+  - A lie that matches the truth or one of its aliases: the player gets 500 immediately and does not
+    pick in this prompt. The phone says "That is the truth. You get 500."
+  - Lies that match each other become one answer. The players who wrote it share its points equally.
+  - A lie that matches a house lie belongs to the player, and the house lie is not added.
+- **Points for each prompt (budget 2,500):**
+  - You pick the truth: 1,000. With Double down: 1,500.
+  - You pick a wrong answer with Double down: you lose 500.
+  - For each other player who picks your lie: `1,000 / (players who can pick, not counting you)`.
+  - A pick of a house lie gives points to no one.
+- **Reveal:** the screen shows each lie with its pickers and its writer, from the least picked to the
+  most picked, then the truth.
+
+### Time Stamp
+
+Put a pin on the year. Pack: `years`.
+
+- Length: 8 events (short: 5). Timer: 15 seconds.
+- The phone has a slider for the years of the pack range, with buttons for one year less and more.
+- Points: the exact year gets 1,250. Other answers get `1,000 x (1 - years off / 15)`, and 0 when the
+  answer is 15 or more years off. No answer gets 0.
+- Reveal: the screen shows the pins of all players on the timeline, then moves a marker to the year.
+
+### The Grid
+
+A grid of categories. Pack: `trivia`.
+
+- Length: 4 categories with 3 tiles each (short: 3 categories). Tile values: 300, 600, 900. A tile of
+  a higher value has a more difficult question.
+- The player with the lowest score picks the next tile (10 seconds, then the game picks). The game
+  picks the first tile at random.
+- All players answer each tile. Four options. Timer: 15 seconds. A correct answer gets the tile value.
+  A wrong answer gets 0.
+- **Hot tiles:** 2 tiles are hot (short: 1). The players learn this after the pick. Before the
+  question, each player selects a stake: 1, 2 or 3 times the tile value (10 seconds, default 1).
+  A correct answer gets the stake. A wrong answer loses half of the stake.
+- **Last Stand:** after the grid, the screen shows the category of one last question. Each player
+  selects a stake from 0 to 1,000 in steps of 100 (15 seconds, default 0). A correct answer gets the
+  stake. A wrong answer loses the stake.
+
+### The Climb
+
+Logic puzzles that get more difficult. Pack: `puzzles`.
+
+- Length: 7 rungs (short: 5, without rungs 2 and 4). Rung values: 400, 600, 900, 1,300, 1,800, 2,300,
+  2,700. Timer: 40 seconds. Four options, or a number.
+- A correct answer gets the rung value.
+- Each player has one **rope**. The first wrong answer or missing answer uses the rope: the player
+  gets 0 for this rung and continues.
+- The second wrong answer ends the climb of the player. The player keeps all points. On the next
+  rungs, this player gets 100 for each correct answer.
+
+### Hedge
+
+Divide your chips between the answers. Pack: `trivia`.
+
+- Length: 6 questions (short: 4). Question values: 1,000, 1,000, 1,500, 1,500, 2,000, 2,000 (short:
+  the first four). Timer: 20 seconds. Four options.
+- Each player has 4 chips for each question and puts each chip on an option. All 4 chips must be
+  placed. If the timer ends first, the chips that are not placed are lost.
+- Points: `question value x chips on the correct option / 4`. With all 4 chips on the correct option,
+  the player gets 1.25 times the question value.
+
+### Ballpark
+
+Give a range for a number. Pack: `numbers`.
+
+- Length: 6 questions (short: 4). Timer: 25 seconds.
+- Each player enters a low number and a high number. The answer is a **hit** when the true number is
+  in the range, the ends included.
+- Each question has a `span` in its pack entry. The span is the width of a range that is only just
+  useful.
+- Points for a hit: `1,300 x max(0.1, 1 - width of the range / span)`. A hit with a width of 0 gets
+  1,500. A miss gets 0.
+- **Back a range** (3 or more players, 15 seconds): the screen shows all ranges without the result.
+  Each player backs the range of one other player. If that range is a hit, the backer gets half of the
+  points that the range gets.
+
+### Punchline
+
+Write the funniest answer. Pack: `prompts`. Minimum 3 players.
+
+- Length: 3 prompts (short: 2).
+- **Write** (45 seconds): all players answer the same prompt.
+- **Vote** (30 seconds): the screen shows all answers without names, in random order. Equal answers
+  become one answer, and their writers share the points. Each player gives a gold medal (3 medal
+  points) and a silver medal (1 medal point) to two answers of other players. With 3 players, each
+  player gives only a gold medal.
+- Points for each prompt: `3,333 x medal points of the answer / (3 x number of voters who can vote
+  for it)`.
+- A player without an answer can vote but gets no points.
+
+### Saboteur
+
+The group answers together. One secret player wants the group to fail. Pack: `trivia`.
+Minimum 4 players.
+
+- Length: 6 questions (short: 4). Timer: 20 seconds. Four options.
+- At the start, the game selects one player as the saboteur. Only the phone of the saboteur shows the
+  role, and it shows the correct option of each question.
+- Each player votes for an option. During the timer, the screen shows the number of votes for each
+  option, without names. The option with the most votes is the group answer. In a tie, the option
+  that reached that number first is the group answer.
+- A correct group answer adds 1,000 to the pot.
+- **Accuse** (after the last question, 30 seconds of talk, then a 20 second vote): each player votes
+  for one other player. The saboteur is caught when the saboteur has more votes than each other
+  player.
+- Points, full length:
+  - Each loyal player: the pot, plus 2,000 if the saboteur is caught, plus 2,000 for a vote for the
+    saboteur.
+  - The saboteur: 1,000 for each wrong group answer, plus 4,000 if not caught.
+- Short length: the bonus values are 1,300 and 1,300 for loyal players, and 2,700 for the saboteur.
+
+### Odd One Out
+
+One player does not get the prompt. Pack: `oddone`. Minimum 3 players.
+
+- Length: 3 rounds (short: 2). In each round, the game selects one player as the odd one. A player is
+  not the odd one twice in a mode, unless there are fewer players than rounds.
+- Each round uses one of these prompt types:
+  - **Word:** all players answer a question with one word. The odd one sees only a hint, such as
+    "an object".
+  - **Scale:** all players select a number from 1 to 10 for a statement. The odd one sees only
+    "Select a number from 1 to 10".
+  - **Pick:** all players pick a player for a question. The odd one sees only "Pick a player".
+- **Answer** (20 seconds). Then the screen shows the prompt and all answers with names.
+- **Talk** (45 seconds, the lead can end it). Then **vote** (20 seconds): each player votes for one
+  other player. The odd one is caught when the odd one has more votes than each other player.
+- Points for each round (budget 3,333):
+  - Each other player: 2,333 for a vote for the odd one, plus 1,000 if the odd one is caught.
+  - The odd one: `3,333 x other players who did not vote for the odd one / other players`.
+
+### Music Round
+
+Watch a clip, then answer. Pack: `music`. The host must turn YouTube on.
+
+- Length: 5 clips (short: 3). The clip plays for at most 20 seconds in a player that all can see.
+- Then a question with four options. Timer: 15 seconds. First answer counts.
+- A correct answer gets speed points with a base of 2,000 (so 1,000 to 2,000).
+- If a video cannot play, the game takes the next clip. If no clip can play, the mode ends.
+
+## 3. Summary
+
+| Mode | Minimum players | Full length | Short length | Pack |
+|---|---|---|---|---|
+| Rapid Fire | 2 | 10 questions | 6 | `trivia` |
+| Bulls**t | 3 | 4 prompts | 2 | `bluff` |
+| Time Stamp | 2 | 8 events | 5 | `years` |
+| The Grid | 2 | 12 tiles and Last Stand | 9 tiles and Last Stand | `trivia` |
+| The Climb | 2 | 7 rungs | 5 | `puzzles` |
+| Hedge | 2 | 6 questions | 4 | `trivia` |
+| Ballpark | 2 | 6 questions | 4 | `numbers` |
+| Punchline | 3 | 3 prompts | 2 | `prompts` |
+| Saboteur | 4 | 6 questions | 4 | `trivia` |
+| Odd One Out | 3 | 3 rounds | 2 | `oddone` |
+| Music Round | 2 | 5 clips | 3 | `music` |
+
+## 4. Checks on these rules
+
+A score simulation in the tests plays each mode with 3, 6 and 10 players of different skill. In the
+simulation, a perfect player is always correct and answers after one quarter of the timer. For a
+number, a perfect player is 1 year off or gives a range of one tenth of the span. It must show that:
+
+- a perfect player gets between 8,000 and 12,000 points on average in each mode of full length;
+- the points of a player with the same skill change by less than 15 percent between 3 and 10 players;
+- a player who answers at random gets less than 35 percent of the points of a perfect player.
