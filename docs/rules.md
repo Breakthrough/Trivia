@@ -122,8 +122,9 @@ Write a lie, then find the truth. Pack: `bluff`. Minimum 3 players.
 - The list has at least 5 answers. House lies fill the list. A player does not see their own lie in
   the list on the phone.
 - **Match rules:** the game compares answers without case, accents, punctuation, a leading "a",
-  "an" or "the", and plural "s". It also accepts number words for numbers and one wrong letter in a
-  word of 5 letters or more.
+  "an" or "the", and plural "s". It also accepts number words for numbers and one wrong, missing or
+  extra letter in a word of 5 letters or more. An answer can have one such letter in total. Numbers
+  must be exact.
   - A lie that matches the truth or one of its aliases: the player gets 500 immediately and does not
     pick in this prompt. The phone says "That is the truth. You get 500."
   - Lies that match each other become one answer. The players who wrote it share its points equally.
