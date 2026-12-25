@@ -7,6 +7,7 @@
 Examples:
   uv run scripts/e2e/quick_play.py
   uv run scripts/e2e/quick_play.py --shots C:/path/to/folder
+  uv run scripts/e2e/quick_play.py --site https://breakthrough.github.io/Trivia/ --smoke
 
 The test builds the site, serves _site/ on 127.0.0.1 and opens the pages in Chromium without a
 window. The messages go through the public MQTT brokers, so the test needs the internet.
@@ -180,6 +181,26 @@ class Game:
         self.shot(self.phones[0], "phone-lobby-lead")
         self.shot(self.phones[1], "phone-lobby")
 
+    def smoke(self):
+        """Check the first question, then reload the host and recover all seats."""
+        url = self.host.page.url
+        self.host.page.locator("#start-game").click()
+        self.host.wait_screen("input")
+        for phone in self.phones:
+            phone.wait_screen("input")
+        self.answer(self.phones[0], 1, True)
+        self.host.page.locator("li.in").wait_for()
+        self.host.page.reload()
+        self.host.page.locator("#continue").wait_for()
+        if self.host.page.url != url:
+            raise Failure("The host lost its room on reload.")
+        self.host.page.wait_for_function("() => document.querySelectorAll('.chips li:not(.away)').length === 3")
+        for phone in self.phones:
+            phone.page.locator("p.paused").wait_for()
+        self.host.page.locator("#continue").click()
+        self.phones[0].page.locator(".chosen").wait_for()
+        self.note("host reload: same room, three players and the first answer")
+
     def play(self):
         self.host.page.locator("#start-game").click()
         done = set()
@@ -316,6 +337,8 @@ class Game:
 def main():
     parser = argparse.ArgumentParser(description="Play a full game of the quick test build.")
     parser.add_argument("--shots", help="save screenshots of the host and one phone into this folder")
+    parser.add_argument("--site", help="test a deployed site instead of the local build")
+    parser.add_argument("--smoke", action="store_true", help="test joining, answering and host reload only")
     args = parser.parse_args()
     shots = None
     if args.shots:
@@ -323,7 +346,7 @@ def main():
         shots.mkdir(parents=True, exist_ok=True)
     items = json.loads((ROOT / "site" / "content" / "packs" / "trivia.json").read_text(encoding="utf-8"))
 
-    server, site = start_server()
+    server, site = (None, args.site.rstrip("/")) if args.site else start_server()
     print("Site: %s" % site, flush=True)
     passed = False
     try:
@@ -332,8 +355,11 @@ def main():
             game = Game(browser, site, shots, items)
             try:
                 game.open()
-                game.play()
-                game.new_game()
+                if args.smoke:
+                    game.smoke()
+                else:
+                    game.play()
+                    game.new_game()
                 if game.problems:
                     raise Failure("The browser reported a problem.")
                 passed = True
@@ -347,8 +373,9 @@ def main():
                 game.close()
                 browser.close()
     finally:
-        server.kill()
-        server.wait()
+        if server:
+            server.kill()
+            server.wait()
     return 0 if passed else 1
 
 

@@ -87,7 +87,7 @@ function shuffled(list) {
 export function readSavedRoom(code) {
   const saved = readJson(SAVE_KEY);
   if (!saved || saved.code !== code || typeof saved.state !== "string") return null;
-  const state = loadState(saved.state);
+  const state = loadState(saved.state, modes);
   if (!state || state.room !== code) return null;
   return { state, seats: Array.isArray(saved.seats) ? saved.seats : [], settings: saved.settings };
 }
@@ -117,6 +117,7 @@ export class HostRoom {
     this.owners = new Map();
     this.relayOpen = false;
     this.lastTick = performance.now();
+    if (!saved) this.apply({ type: "setTone", tone: settings.tone });
 
     // A loaded game is paused. Only a game in play waits for the button "Continue".
     if (this.state.paused && this.state.stage !== "playing") this.apply({ type: "resume" });

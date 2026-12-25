@@ -7,7 +7,7 @@ import { showBuild } from "../shared/build.js";
 import { cleanRoomCode, isRoomCode } from "../shared/codes.js";
 import { deriveRoomKeys } from "../shared/crypto.js";
 import { el, keepAwake, paint, playerTag } from "./dom.js";
-import { LETTERS, ordinal, signed, wedgeHelp, wedgeText } from "./labels.js";
+import { LETTERS, ordinal, signed, TONE_NAMES, wedgeHelp, wedgeText } from "./labels.js";
 import { cleanName, isSecret, makeSecret, NAME_MAX } from "./protocol.js";
 
 const app = /** @type {HTMLElement} */ (document.getElementById("app"));
@@ -109,7 +109,7 @@ function receive(message) {
     viewAt = performance.now();
     if (view.seat) refused = "";
     // The host does not know this seat, for example after a reload of the host page.
-    else if (wantsJoin && view.can.join && performance.now() - joinSentAt > RESEND_MS) sendJoin();
+    else if (wantsJoin && (view.can.join || view.stage === "playing") && performance.now() - joinSentAt > RESEND_MS) sendJoin();
     render();
   } else if (message.t === "refused") {
     refused = String(message.reason);
@@ -342,7 +342,7 @@ function gameScreen(screen) {
   if (screen === "lobby") {
     return el("div.center", null,
       el("h1", { textContent: "You are in!" }),
-      el("p", { textContent: "Look at the big screen." }),
+      el("p", { textContent: TONE_NAMES[view.tone] + " - Look at the big screen." }),
       startButton("Start the game"),
       changeButton("Change name or picture"));
   }
@@ -383,11 +383,12 @@ function render() {
   if (key !== shownKey) {
     shownKey = key;
     const seat = view && view.seat;
-    app.replaceChildren(
+    app.replaceChildren(...[
       seat ? el("header.me", null, playerTag(seat), el("span.score", { textContent: String(seat.score) })) : null,
       online ? null : el("p.warning", { textContent: "Reconnecting..." }),
       view && view.paused ? el("p.paused", { textContent: "Paused" }) : null,
-      gameScreen(screen));
+      gameScreen(screen),
+    ].filter(Boolean));
   }
   updateCountdown();
 }
