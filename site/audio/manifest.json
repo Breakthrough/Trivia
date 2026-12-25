@@ -1,0 +1,1446 @@
+{
+  "version": 1,
+  "model": "gemini-3.8-flash-tts",
+  "clips": [
+    {
+      "id": "trivia.tr-0001.q.family.1",
+      "file": "trivia.tr-0001.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4346,
+      "text": "On the sitcom Seinfeld, what is Kramer's first name?",
+      "hash": "70a09d6d545a9c9b"
+    },
+    {
+      "id": "trivia.tr-0001.a.family.1",
+      "file": "trivia.tr-0001.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2083,
+      "text": "The answer is: Cosmo.",
+      "hash": "79a56e47dccfde12"
+    },
+    {
+      "id": "trivia.tr-0001.fact.family.1",
+      "file": "trivia.tr-0001.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6417,
+      "text": "George learns the name from Kramer's mother, Babs, in the episode The Switch.",
+      "hash": "cde87525943aa84f"
+    },
+    {
+      "id": "trivia.tr-0002.q.family.1",
+      "file": "trivia.tr-0002.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6180,
+      "text": "In the original Wizard of Oz novel, what colour are Dorothy's magic shoes?",
+      "hash": "dc324767f52bb633"
+    },
+    {
+      "id": "trivia.tr-0002.a.family.1",
+      "file": "trivia.tr-0002.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2029,
+      "text": "The answer is: Silver.",
+      "hash": "e7881a0151fff4fe"
+    },
+    {
+      "id": "trivia.tr-0002.fact.family.1",
+      "file": "trivia.tr-0002.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7000,
+      "text": "The 1939 film changed the shoes to ruby red to show off Technicolor.",
+      "hash": "9228df3a90974c28"
+    },
+    {
+      "id": "trivia.tr-0003.q.family.1",
+      "file": "trivia.tr-0003.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7750,
+      "text": "In early drafts of Back to the Future, what was the time machine before it became a DeLorean?",
+      "hash": "6be7edaf9e938d13"
+    },
+    {
+      "id": "trivia.tr-0003.a.family.1",
+      "file": "trivia.tr-0003.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2514,
+      "text": "The answer is: A refrigerator.",
+      "hash": "ed74a5178bec3c8b"
+    },
+    {
+      "id": "trivia.tr-0003.fact.family.1",
+      "file": "trivia.tr-0003.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 8500,
+      "text": "Steven Spielberg said no to the fridge. He feared that children would climb into one to copy the film.",
+      "hash": "4bc9a87db52d7957"
+    },
+    {
+      "id": "trivia.tr-0004.q.family.1",
+      "file": "trivia.tr-0004.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 9333,
+      "text": "The mask of Michael Myers in the 1978 film Halloween was a mask of which actor, painted white?",
+      "hash": "dc423c0c1ac753b6"
+    },
+    {
+      "id": "trivia.tr-0004.a.family.1",
+      "file": "trivia.tr-0004.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2585,
+      "text": "The answer is: William Shatner.",
+      "hash": "06f65982cbf5b62f"
+    },
+    {
+      "id": "trivia.tr-0004.fact.family.1",
+      "file": "trivia.tr-0004.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7596,
+      "text": "The crew took a Captain Kirk mask, painted it white, widened the eyes and changed the hair.",
+      "hash": "f0985bfaf73e5381"
+    },
+    {
+      "id": "trivia.tr-0005.q.family.1",
+      "file": "trivia.tr-0005.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7596,
+      "text": "An old contract forced the studio to offer the lead role in Die Hard first to which singer?",
+      "hash": "fb34d5d301d230c9"
+    },
+    {
+      "id": "trivia.tr-0005.a.family.1",
+      "file": "trivia.tr-0005.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2417,
+      "text": "The answer is: Frank Sinatra.",
+      "hash": "3db32f00f9c7cdd1"
+    },
+    {
+      "id": "trivia.tr-0005.fact.family.1",
+      "file": "trivia.tr-0005.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 10000,
+      "text": "Die Hard follows the book sequel to The Detective, a 1968 Sinatra film. Sinatra was 70 and said no.",
+      "hash": "795d8732385066b4"
+    },
+    {
+      "id": "trivia.tr-0006.q.family.1",
+      "file": "trivia.tr-0006.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7250,
+      "text": "Van Halen's tour contract said the band's bowl of M&M's must have none of which colour?",
+      "hash": "093ecf68dffc65bd"
+    },
+    {
+      "id": "trivia.tr-0006.a.family.1",
+      "file": "trivia.tr-0006.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1846,
+      "text": "The answer is: Brown.",
+      "hash": "76a7b31d0804f967"
+    },
+    {
+      "id": "trivia.tr-0006.fact.family.1",
+      "file": "trivia.tr-0006.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 8090,
+      "text": "It was a test. Brown M&M's in the bowl meant that the crew had to check all the stage work again.",
+      "hash": "1dff956bb3419b45"
+    },
+    {
+      "id": "trivia.tr-0007.q.rated.1",
+      "file": "trivia.tr-0007.q.rated.1.mp3",
+      "role": "narrator",
+      "ms": 7583,
+      "text": "In 1982, Ozzy Osbourne bit the head off which animal on stage in Des Moines?",
+      "hash": "7b25d8b18c3fcbcd"
+    },
+    {
+      "id": "trivia.tr-0007.a.rated.1",
+      "file": "trivia.tr-0007.a.rated.1.mp3",
+      "role": "narrator",
+      "ms": 1762,
+      "text": "The answer is: A bat.",
+      "hash": "14ed9b9309201a57"
+    },
+    {
+      "id": "trivia.tr-0007.fact.rated.1",
+      "file": "trivia.tr-0007.fact.rated.1.mp3",
+      "role": "narrator",
+      "ms": 6568,
+      "text": "He said he thought it was rubber. Then came the rabies shots. Metal as fuck.",
+      "hash": "dc2d5fb12ba56064"
+    },
+    {
+      "id": "trivia.tr-0008.q.family.1",
+      "file": "trivia.tr-0008.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7167,
+      "text": "Queen guitarist Brian May went back to university and finished a PhD in which subject?",
+      "hash": "3a245a3730ce6fab"
+    },
+    {
+      "id": "trivia.tr-0008.a.family.1",
+      "file": "trivia.tr-0008.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2347,
+      "text": "The answer is: Astrophysics.",
+      "hash": "6d93ee99cb80361e"
+    },
+    {
+      "id": "trivia.tr-0008.fact.family.1",
+      "file": "trivia.tr-0008.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 13333,
+      "text": "He dropped his studies in 1974 when Queen took off. He earned the degree in 2007, for work that he began in 1971.",
+      "hash": "4ba78429e3fb8609"
+    },
+    {
+      "id": "trivia.tr-0009.q.family.1",
+      "file": "trivia.tr-0009.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 8337,
+      "text": "ABBA's wild stage outfits had a money reason. What did the odd clothes let the band claim in Sweden?",
+      "hash": "74287e0b1ed4af88"
+    },
+    {
+      "id": "trivia.tr-0009.a.family.1",
+      "file": "trivia.tr-0009.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2646,
+      "text": "The answer is: A tax deduction.",
+      "hash": "bc3fd60e15f54ef7"
+    },
+    {
+      "id": "trivia.tr-0009.fact.family.1",
+      "file": "trivia.tr-0009.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7833,
+      "text": "Swedish tax law let the band deduct the cost of outfits that were not suitable for daily wear.",
+      "hash": "eb0e2434325c4080"
+    },
+    {
+      "id": "trivia.tr-0010.q.cheeky.1",
+      "file": "trivia.tr-0010.q.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 7842,
+      "text": "The FBI spent over two years on a hunt for dirty words in which 1963 rock hit?",
+      "hash": "7f42a11596fe14de"
+    },
+    {
+      "id": "trivia.tr-0010.a.cheeky.1",
+      "file": "trivia.tr-0010.a.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 2274,
+      "text": "The answer is: Louie Louie.",
+      "hash": "694a008a09c1a432"
+    },
+    {
+      "id": "trivia.tr-0010.fact.cheeky.1",
+      "file": "trivia.tr-0010.fact.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 7940,
+      "text": "After 31 months the FBI gave up. It said it was unable to interpret any of the wording.",
+      "hash": "9d75f3a4ea3c48d9"
+    },
+    {
+      "id": "trivia.tr-0011.q.family.1",
+      "file": "trivia.tr-0011.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 8262,
+      "text": "In 1932, Australia sent soldiers with machine guns to cut the numbers of which bird?",
+      "hash": "1683e38faccc0683"
+    },
+    {
+      "id": "trivia.tr-0011.a.family.1",
+      "file": "trivia.tr-0011.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2230,
+      "text": "The answer is: Emus.",
+      "hash": "0d8fd3fc49d575b7"
+    },
+    {
+      "id": "trivia.tr-0011.fact.family.1",
+      "file": "trivia.tr-0011.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 8083,
+      "text": "People call it the Emu War. The soldiers left after about a month, and the emus were still there.",
+      "hash": "86f428b528fad454"
+    },
+    {
+      "id": "trivia.tr-0012.q.family.1",
+      "file": "trivia.tr-0012.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 9667,
+      "text": "In 1867, the United States bought Alaska for 7.2 million dollars. Which country sold it?",
+      "hash": "fa9d94ee9876eb8d"
+    },
+    {
+      "id": "trivia.tr-0012.a.family.1",
+      "file": "trivia.tr-0012.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1980,
+      "text": "The answer is: Russia.",
+      "hash": "b086a63802e368a7"
+    },
+    {
+      "id": "trivia.tr-0012.fact.family.1",
+      "file": "trivia.tr-0012.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 3680,
+      "text": "The price was about two cents for each acre.",
+      "hash": "de2e21b13ff81cdb"
+    },
+    {
+      "id": "trivia.tr-0013.q.family.1",
+      "file": "trivia.tr-0013.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7762,
+      "text": "Which American founding father wrote an essay that asked scientists to make farts smell nice?",
+      "hash": "e93728cc022b3e81"
+    },
+    {
+      "id": "trivia.tr-0013.a.family.1",
+      "file": "trivia.tr-0013.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2760,
+      "text": "The answer is: Benjamin Franklin.",
+      "hash": "e7cc0c30f29d6df7"
+    },
+    {
+      "id": "trivia.tr-0013.fact.family.1",
+      "file": "trivia.tr-0013.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6681,
+      "text": "He wrote it around 1781. People now call the essay Fart Proudly.",
+      "hash": "4116b89f7c39cb6a"
+    },
+    {
+      "id": "trivia.tr-0014.q.family.1",
+      "file": "trivia.tr-0014.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6599,
+      "text": "Cleopatra lived closer in time to today than to the building of which monument?",
+      "hash": "bea43303cff8bb09"
+    },
+    {
+      "id": "trivia.tr-0014.a.family.1",
+      "file": "trivia.tr-0014.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 3430,
+      "text": "The answer is: The Great Pyramid of Giza.",
+      "hash": "2d52abacce1defec"
+    },
+    {
+      "id": "trivia.tr-0014.fact.family.1",
+      "file": "trivia.tr-0014.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 9182,
+      "text": "Her rule came about 26 centuries after the Great Pyramid. That is longer than the time from her to us.",
+      "hash": "4a64255bd16fe387"
+    },
+    {
+      "id": "trivia.tr-0015.q.family.1",
+      "file": "trivia.tr-0015.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 10336,
+      "text": "In 1859, the United States and Britain almost went to war over the San Juan Islands after a farmer shot what?",
+      "hash": "3e5cfaf59e0772bf"
+    },
+    {
+      "id": "trivia.tr-0015.a.family.1",
+      "file": "trivia.tr-0015.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1767,
+      "text": "The answer is: A pig.",
+      "hash": "6d47e97c3c9b823e"
+    },
+    {
+      "id": "trivia.tr-0015.fact.family.1",
+      "file": "trivia.tr-0015.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6333,
+      "text": "No person died on either side. The only casualty of the Pig War was the pig.",
+      "hash": "9b9fab327563c6ad"
+    },
+    {
+      "id": "trivia.tr-0016.q.family.1",
+      "file": "trivia.tr-0016.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5251,
+      "text": "Which city is the most northern capital of a sovereign country?",
+      "hash": "c132a8b82d70c8b0"
+    },
+    {
+      "id": "trivia.tr-0016.a.family.1",
+      "file": "trivia.tr-0016.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2108,
+      "text": "The answer is: Reykjavik.",
+      "hash": "63fb6261c185934d"
+    },
+    {
+      "id": "trivia.tr-0016.fact.family.1",
+      "file": "trivia.tr-0016.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5167,
+      "text": "The capital of Iceland sits at about 64 degrees north.",
+      "hash": "6e07afc8bc2a9b59"
+    },
+    {
+      "id": "trivia.tr-0017.q.family.1",
+      "file": "trivia.tr-0017.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7350,
+      "text": "Which large city has a European side and an Asian side, with the Bosphorus between them?",
+      "hash": "19f24654b6deb472"
+    },
+    {
+      "id": "trivia.tr-0017.a.family.1",
+      "file": "trivia.tr-0017.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2011,
+      "text": "The answer is: Istanbul.",
+      "hash": "1ac0d7394d151a5e"
+    },
+    {
+      "id": "trivia.tr-0017.fact.family.1",
+      "file": "trivia.tr-0017.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 9417,
+      "text": "The city used to have the names Byzantium and Constantinople. About a third of its people live on the Asian side.",
+      "hash": "7065bbf9f440c5a5"
+    },
+    {
+      "id": "trivia.tr-0018.q.rated.1",
+      "file": "trivia.tr-0018.q.rated.1.mp3",
+      "role": "narrator",
+      "ms": 9428,
+      "text": "In 2021, an Austrian village became Fugging after years of stolen road signs. What was its old name?",
+      "hash": "6a487e952834b817"
+    },
+    {
+      "id": "trivia.tr-0018.a.rated.1",
+      "file": "trivia.tr-0018.a.rated.1.mp3",
+      "role": "narrator",
+      "ms": 1917,
+      "text": "The answer is: Fucking.",
+      "hash": "cd06e57dab31c89d"
+    },
+    {
+      "id": "trivia.tr-0018.fact.rated.1",
+      "file": "trivia.tr-0018.fact.rated.1.mp3",
+      "role": "narrator",
+      "ms": 7833,
+      "text": "Tourists stole the signs so often that the village made them theft-proof in 2005.",
+      "hash": "b8fa2880955ba9f4"
+    },
+    {
+      "id": "trivia.tr-0019.q.family.1",
+      "file": "trivia.tr-0019.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 8770,
+      "text": "A ship goes through the Panama Canal from the Atlantic to the Pacific. In which direction does it travel?",
+      "hash": "e8fad0bff5eed230"
+    },
+    {
+      "id": "trivia.tr-0019.a.family.1",
+      "file": "trivia.tr-0019.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2205,
+      "text": "The answer is: Southeast.",
+      "hash": "63926baff5eba96e"
+    },
+    {
+      "id": "trivia.tr-0019.fact.family.1",
+      "file": "trivia.tr-0019.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 10930,
+      "text": "The land bends at that point, so the canal runs from northwest to southeast. Its Pacific end is farther east than its Atlantic end.",
+      "hash": "f5ed2706024d4c45"
+    },
+    {
+      "id": "trivia.tr-0020.q.family.1",
+      "file": "trivia.tr-0020.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6010,
+      "text": "Which mountain's top is the farthest point from the centre of the Earth?",
+      "hash": "a0e31111a429c8f1"
+    },
+    {
+      "id": "trivia.tr-0020.a.family.1",
+      "file": "trivia.tr-0020.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2183,
+      "text": "The answer is: Chimborazo.",
+      "hash": "dd8cec9b1540cc3a"
+    },
+    {
+      "id": "trivia.tr-0020.fact.family.1",
+      "file": "trivia.tr-0020.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 12000,
+      "text": "Earth bulges at the equator, and Chimborazo in Ecuador stands one degree south of it. Its top is over 2 kilometres farther out than Everest's.",
+      "hash": "0c8f23edb6874dc0"
+    },
+    {
+      "id": "trivia.tr-0021.q.family.1",
+      "file": "trivia.tr-0021.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7757,
+      "text": "Which kitchen appliance came from radar work that melted a candy bar in an engineer's pocket?",
+      "hash": "fe5eef31b2ab203a"
+    },
+    {
+      "id": "trivia.tr-0021.a.family.1",
+      "file": "trivia.tr-0021.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2840,
+      "text": "The answer is: The microwave oven.",
+      "hash": "7f971722f9429e91"
+    },
+    {
+      "id": "trivia.tr-0021.fact.family.1",
+      "file": "trivia.tr-0021.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7928,
+      "text": "Percy Spencer then tried popcorn. After that came an egg, which exploded in a colleague's face.",
+      "hash": "cf8369b9afacb8f3"
+    },
+    {
+      "id": "trivia.tr-0022.q.family.1",
+      "file": "trivia.tr-0022.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7167,
+      "text": "Which planet takes longer to turn once on its axis than to travel once around the Sun?",
+      "hash": "84a4fe5ba37cdc69"
+    },
+    {
+      "id": "trivia.tr-0022.a.family.1",
+      "file": "trivia.tr-0022.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2279,
+      "text": "The answer is: Venus.",
+      "hash": "ff1b21829e3070c5"
+    },
+    {
+      "id": "trivia.tr-0022.fact.family.1",
+      "file": "trivia.tr-0022.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 9925,
+      "text": "Venus turns once in 243 Earth days. It goes around the Sun in only 225.",
+      "hash": "daec7e3b60a9c264"
+    },
+    {
+      "id": "trivia.tr-0023.q.cheeky.1",
+      "file": "trivia.tr-0023.q.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 5835,
+      "text": "The drug in Viagra was first studied as a treatment for which problem?",
+      "hash": "d31e688c816c96c1"
+    },
+    {
+      "id": "trivia.tr-0023.a.cheeky.1",
+      "file": "trivia.tr-0023.a.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 3334,
+      "text": "The answer is: Heart-related chest pain.",
+      "hash": "2829a0f4ca428f58"
+    },
+    {
+      "id": "trivia.tr-0023.fact.cheeky.1",
+      "file": "trivia.tr-0023.fact.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 11417,
+      "text": "Early trials showed little effect on angina. The men in the trials reported a different, very marked effect, and Pfizer changed its plan.",
+      "hash": "a1e6ba2de12edae2"
+    },
+    {
+      "id": "trivia.tr-0024.q.family.1",
+      "file": "trivia.tr-0024.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7428,
+      "text": "NASA lost the Mars Climate Orbiter in 1999. What mistake caused the loss?",
+      "hash": "045e53309962327c"
+    },
+    {
+      "id": "trivia.tr-0024.a.family.1",
+      "file": "trivia.tr-0024.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 3986,
+      "text": "The answer is: A mix-up of metric and US units.",
+      "hash": "058230dc34005322"
+    },
+    {
+      "id": "trivia.tr-0024.fact.family.1",
+      "file": "trivia.tr-0024.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 8514,
+      "text": "Software from Lockheed Martin gave numbers in US customary units. NASA software expected metric units.",
+      "hash": "b787a85e69ad32b4"
+    },
+    {
+      "id": "trivia.tr-0025.q.family.1",
+      "file": "trivia.tr-0025.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7667,
+      "text": "The name of the metal cobalt probably goes back to a German miners' word for which creature?",
+      "hash": "b6a9aa6b3b081fac"
+    },
+    {
+      "id": "trivia.tr-0025.a.family.1",
+      "file": "trivia.tr-0025.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2176,
+      "text": "The answer is: A goblin.",
+      "hash": "1b2d4b45b0ed5dba"
+    },
+    {
+      "id": "trivia.tr-0025.fact.family.1",
+      "file": "trivia.tr-0025.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 9583,
+      "text": "German silver miners of the 1500s thought the ore was a nuisance. They blamed a spirit or goblin for it.",
+      "hash": "7884ddb2792f88cc"
+    },
+    {
+      "id": "trivia.tr-0026.q.family.1",
+      "file": "trivia.tr-0026.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 3098,
+      "text": "How many hearts does an octopus have?",
+      "hash": "2fdc2ed8c2399d19"
+    },
+    {
+      "id": "trivia.tr-0026.a.family.1",
+      "file": "trivia.tr-0026.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1999,
+      "text": "The answer is: Three.",
+      "hash": "e6703a2ca466416a"
+    },
+    {
+      "id": "trivia.tr-0026.fact.family.1",
+      "file": "trivia.tr-0026.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6333,
+      "text": "Two hearts pump blood through the gills. The third pumps it around the body.",
+      "hash": "a3f8bf37e73cba3c"
+    },
+    {
+      "id": "trivia.tr-0027.q.family.1",
+      "file": "trivia.tr-0027.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4400,
+      "text": "Wombats are famous for droppings in which odd shape?",
+      "hash": "fefea038b2f2b357"
+    },
+    {
+      "id": "trivia.tr-0027.a.family.1",
+      "file": "trivia.tr-0027.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1962,
+      "text": "The answer is: Cubes.",
+      "hash": "ddcf99c1f05a0ab6"
+    },
+    {
+      "id": "trivia.tr-0027.fact.family.1",
+      "file": "trivia.tr-0027.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 9917,
+      "text": "Wombats use the droppings to mark their territory. Scientists think the shape helps, because a cube does not roll away.",
+      "hash": "5e5de29b864b72cf"
+    },
+    {
+      "id": "trivia.tr-0028.q.rated.1",
+      "file": "trivia.tr-0028.q.rated.1.mp3",
+      "role": "narrator",
+      "ms": 6917,
+      "text": "Before a baby koala can digest eucalyptus leaves, what must it eat from its mother?",
+      "hash": "8046989ac9254bc0"
+    },
+    {
+      "id": "trivia.tr-0028.a.rated.1",
+      "file": "trivia.tr-0028.a.rated.1.mp3",
+      "role": "narrator",
+      "ms": 3500,
+      "text": "The answer is: A special kind of her poop.",
+      "hash": "82957ae496d5cf1b"
+    },
+    {
+      "id": "trivia.tr-0028.fact.rated.1",
+      "file": "trivia.tr-0028.fact.rated.1.mp3",
+      "role": "narrator",
+      "ms": 9917,
+      "text": "Scientists call it pap. It is runnier than normal poop and full of bacteria. Yes, the joey's first buffet is mum's ass.",
+      "hash": "9ebf13a954da1691"
+    },
+    {
+      "id": "trivia.tr-0029.q.family.1",
+      "file": "trivia.tr-0029.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6434,
+      "text": "Scientists found that some dung beetles steer at night with the help of what?",
+      "hash": "f54f5aae95a2017c"
+    },
+    {
+      "id": "trivia.tr-0029.a.family.1",
+      "file": "trivia.tr-0029.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2419,
+      "text": "The answer is: The Milky Way.",
+      "hash": "7aeb2ab9f5c560c0"
+    },
+    {
+      "id": "trivia.tr-0029.fact.family.1",
+      "file": "trivia.tr-0029.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 10091,
+      "text": "The African beetle Scarabaeus satyrus works at night. It is one of the few invertebrates known to steer by the Milky Way.",
+      "hash": "b0b3900eaa5521a6"
+    },
+    {
+      "id": "trivia.tr-0030.q.rated.1",
+      "file": "trivia.tr-0030.q.rated.1.mp3",
+      "role": "narrator",
+      "ms": 7333,
+      "text": "Which sea animal has the longest penis of any known animal, compared with its body size?",
+      "hash": "f3e91b14d7679ecd"
+    },
+    {
+      "id": "trivia.tr-0030.a.rated.1",
+      "file": "trivia.tr-0030.a.rated.1.mp3",
+      "role": "narrator",
+      "ms": 2344,
+      "text": "The answer is: The barnacle.",
+      "hash": "22a484d50cb4582b"
+    },
+    {
+      "id": "trivia.tr-0030.fact.rated.1",
+      "file": "trivia.tr-0030.fact.rated.1.mp3",
+      "role": "narrator",
+      "ms": 10418,
+      "text": "It can reach up to eight times the length of the body. A barnacle is glued to its rock, so the dick has to do the travelling.",
+      "hash": "1835f57fb03f87e0"
+    },
+    {
+      "id": "trivia.tr-0031.q.family.1",
+      "file": "trivia.tr-0031.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 9258,
+      "text": "A sealed jar of which food can stay good to eat almost forever, because it is acidic and has very little water?",
+      "hash": "530fc4be4bdf66c8"
+    },
+    {
+      "id": "trivia.tr-0031.a.family.1",
+      "file": "trivia.tr-0031.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1765,
+      "text": "The answer is: Honey.",
+      "hash": "0dd9998539baf425"
+    },
+    {
+      "id": "trivia.tr-0031.fact.family.1",
+      "file": "trivia.tr-0031.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 9925,
+      "text": "Bees also add an enzyme that makes a little hydrogen peroxide. Keep the lid on: if honey takes in water, it can go bad.",
+      "hash": "adda8d926569f703"
+    },
+    {
+      "id": "trivia.tr-0032.q.rated.1",
+      "file": "trivia.tr-0032.q.rated.1.mp3",
+      "role": "narrator",
+      "ms": 7418,
+      "text": "Rocky Mountain oysters, called prairie oysters in Canada, are not seafood. What are they?",
+      "hash": "aeaa0d427f11157c"
+    },
+    {
+      "id": "trivia.tr-0032.a.rated.1",
+      "file": "trivia.tr-0032.a.rated.1.mp3",
+      "role": "narrator",
+      "ms": 2500,
+      "text": "The answer is: Bull testicles.",
+      "hash": "1f707efbb5d8e144"
+    },
+    {
+      "id": "trivia.tr-0032.fact.rated.1",
+      "file": "trivia.tr-0032.fact.rated.1.mp3",
+      "role": "narrator",
+      "ms": 8083,
+      "text": "Cooks often coat them in flour and deep-fry them. Nothing says welcome like a hot plate of balls.",
+      "hash": "ab6bd6ca24f951bb"
+    },
+    {
+      "id": "trivia.tr-0033.q.family.1",
+      "file": "trivia.tr-0033.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 8349,
+      "text": "A chipotle is not its own kind of pepper. It is which common chili, ripened and then dried in smoke?",
+      "hash": "77f7d922f84c0045"
+    },
+    {
+      "id": "trivia.tr-0033.a.family.1",
+      "file": "trivia.tr-0033.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2008,
+      "text": "The answer is: Jalape\u00f1o.",
+      "hash": "c3413e9c91f2adda"
+    },
+    {
+      "id": "trivia.tr-0033.fact.family.1",
+      "file": "trivia.tr-0033.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 10000,
+      "text": "The name comes from a Nahuatl word that means smoked chili. People in Mesoamerica smoked chilies even before the Aztecs.",
+      "hash": "b0649c1937f25de0"
+    },
+    {
+      "id": "trivia.tr-0034.q.family.1",
+      "file": "trivia.tr-0034.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6670,
+      "text": "German chocolate cake does not come from Germany. Where does its name come from?",
+      "hash": "ad6a8b231eb93378"
+    },
+    {
+      "id": "trivia.tr-0034.a.family.1",
+      "file": "trivia.tr-0034.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 3449,
+      "text": "The answer is: A man named Samuel German.",
+      "hash": "4853b33b039fccf9"
+    },
+    {
+      "id": "trivia.tr-0034.fact.family.1",
+      "file": "trivia.tr-0034.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 14333,
+      "text": "Samuel German made a dark baking chocolate for the Baker's Chocolate Company in the 1850s. The cake recipe became famous a century later, in 1957.",
+      "hash": "64e964e4d8d30234"
+    },
+    {
+      "id": "trivia.tr-0035.q.family.1",
+      "file": "trivia.tr-0035.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 9333,
+      "text": "Which soft drink began in Germany in 1940, when a trade embargo stopped the supply of Coca-Cola syrup?",
+      "hash": "92634716e9e08cf2"
+    },
+    {
+      "id": "trivia.tr-0035.a.family.1",
+      "file": "trivia.tr-0035.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1928,
+      "text": "The answer is: Fanta.",
+      "hash": "3511f851c3df968b"
+    },
+    {
+      "id": "trivia.tr-0035.fact.family.1",
+      "file": "trivia.tr-0035.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 9167,
+      "text": "The head of Coca-Cola in Germany made it from what the country had, such as sugar beet, whey and apple pomace.",
+      "hash": "5bb9154417ca253b"
+    },
+    {
+      "id": "trivia.tr-0036.q.family.1",
+      "file": "trivia.tr-0036.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6016,
+      "text": "Nintendo began in 1889. What did the company make first?",
+      "hash": "becb30dcb5dcd6c6"
+    },
+    {
+      "id": "trivia.tr-0036.a.family.1",
+      "file": "trivia.tr-0036.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2430,
+      "text": "The answer is: Playing cards.",
+      "hash": "4012ed0ee2f3da7b"
+    },
+    {
+      "id": "trivia.tr-0036.fact.family.1",
+      "file": "trivia.tr-0036.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6417,
+      "text": "Fusajiro Yamauchi founded the company to make hanafuda playing cards by hand.",
+      "hash": "7dcfd2d9ecc15be5"
+    },
+    {
+      "id": "trivia.tr-0037.q.rated.1",
+      "file": "trivia.tr-0037.q.rated.1.mp3",
+      "role": "narrator",
+      "ms": 8700,
+      "text": "The gory finishing moves of which 1992 fighting game helped lead to the ESRB age ratings?",
+      "hash": "d6bcd268d0253996"
+    },
+    {
+      "id": "trivia.tr-0037.a.rated.1",
+      "file": "trivia.tr-0037.a.rated.1.mp3",
+      "role": "narrator",
+      "ms": 2476,
+      "text": "The answer is: Mortal Kombat.",
+      "hash": "66ba539fc1225aab"
+    },
+    {
+      "id": "trivia.tr-0037.fact.rated.1",
+      "file": "trivia.tr-0037.fact.rated.1.mp3",
+      "role": "narrator",
+      "ms": 8836,
+      "text": "Politicians lost their shit over the Fatalities. Nintendo's Super NES version swapped the blood for sweat.",
+      "hash": "7c472b561bf249e7"
+    },
+    {
+      "id": "trivia.tr-0038.q.family.1",
+      "file": "trivia.tr-0038.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7928,
+      "text": "The Creeper in Minecraft began as a coding mistake. Which animal was its maker trying to build?",
+      "hash": "39f3646ecae7cb37"
+    },
+    {
+      "id": "trivia.tr-0038.a.family.1",
+      "file": "trivia.tr-0038.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1767,
+      "text": "The answer is: A pig.",
+      "hash": "6d47e97c3c9b823e"
+    },
+    {
+      "id": "trivia.tr-0038.fact.family.1",
+      "file": "trivia.tr-0038.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 8920,
+      "text": "The height and the length got swapped by accident. The maker kept the tall, odd shape as a creepy creature.",
+      "hash": "6a882df714ad514e"
+    },
+    {
+      "id": "trivia.tr-0039.q.family.1",
+      "file": "trivia.tr-0039.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 9925,
+      "text": "In 2005, a virtual plague spread out of control in which online game, and real disease experts studied it?",
+      "hash": "d664c8bd38d9773a"
+    },
+    {
+      "id": "trivia.tr-0039.a.family.1",
+      "file": "trivia.tr-0039.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 3091,
+      "text": "The answer is: World of Warcraft.",
+      "hash": "c981edf8a85e6466"
+    },
+    {
+      "id": "trivia.tr-0039.fact.family.1",
+      "file": "trivia.tr-0039.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 8814,
+      "text": "People call it the Corrupted Blood incident. It ran from 13 September to 8 October 2005.",
+      "hash": "5d13e8a8f259053d"
+    },
+    {
+      "id": "trivia.tr-0040.q.family.1",
+      "file": "trivia.tr-0040.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 8765,
+      "text": "Up, Up, Down, Down, Left, Right, Left, Right, B, A is the Konami Code. In which game did it first appear?",
+      "hash": "b6f468762ba9b3d1"
+    },
+    {
+      "id": "trivia.tr-0040.a.family.1",
+      "file": "trivia.tr-0040.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1930,
+      "text": "The answer is: Gradius.",
+      "hash": "4d46a973755680ef"
+    },
+    {
+      "id": "trivia.tr-0040.fact.family.1",
+      "file": "trivia.tr-0040.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 10250,
+      "text": "Kazuhisa Hashimoto added the code while he worked on the 1986 NES version of Gradius. Contra made it famous.",
+      "hash": "843f0aa1c3084f2a"
+    },
+    {
+      "id": "trivia.tr-0041.q.cheeky.1",
+      "file": "trivia.tr-0041.q.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 9502,
+      "text": "Around 1900, the Bayer company sold which drug as a cough medicine and said that it was not addictive?",
+      "hash": "774c754c65f0cf9d"
+    },
+    {
+      "id": "trivia.tr-0041.a.cheeky.1",
+      "file": "trivia.tr-0041.a.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 1851,
+      "text": "The answer is: Heroin.",
+      "hash": "53fd1cba9e13dbdf"
+    },
+    {
+      "id": "trivia.tr-0041.fact.cheeky.1",
+      "file": "trivia.tr-0041.fact.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 8519,
+      "text": "Bayer sold it from 1898 to 1910 as a safe swap for morphine. It was not safe.",
+      "hash": "813be71c3b25da44"
+    },
+    {
+      "id": "trivia.tr-0042.q.rated.1",
+      "file": "trivia.tr-0042.q.rated.1.mp3",
+      "role": "narrator",
+      "ms": 9184,
+      "text": "In 1974, Jerry Springer left the Cincinnati city council. He had paid a prostitute with what?",
+      "hash": "35b5f5637f60159a"
+    },
+    {
+      "id": "trivia.tr-0042.a.rated.1",
+      "file": "trivia.tr-0042.a.rated.1.mp3",
+      "role": "narrator",
+      "ms": 2016,
+      "text": "The answer is: A cheque.",
+      "hash": "c663fc8c16be9579"
+    },
+    {
+      "id": "trivia.tr-0042.fact.rated.1",
+      "file": "trivia.tr-0042.fact.rated.1.mp3",
+      "role": "narrator",
+      "ms": 10264,
+      "text": "Rule one of shady shit: leave no paper trail. Voters forgave him, and he won again in 1975 by a landslide.",
+      "hash": "e652e769baf4043a"
+    },
+    {
+      "id": "trivia.tr-0043.q.cheeky.1",
+      "file": "trivia.tr-0043.q.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 8000,
+      "text": "In the old test for proof spirits, a tester soaked what in the liquor and then tried to burn it?",
+      "hash": "160a0e4cbadc83be"
+    },
+    {
+      "id": "trivia.tr-0043.a.cheeky.1",
+      "file": "trivia.tr-0043.a.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 2398,
+      "text": "The answer is: Gunpowder.",
+      "hash": "90090f48f1ffb398"
+    },
+    {
+      "id": "trivia.tr-0043.fact.cheeky.1",
+      "file": "trivia.tr-0043.fact.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 5686,
+      "text": "If the wet gunpowder still burned, the spirit was rated above proof.",
+      "hash": "b870eb740d3894ef"
+    },
+    {
+      "id": "trivia.tr-0044.q.cheeky.1",
+      "file": "trivia.tr-0044.q.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 7668,
+      "text": "In 1920, Charles Ponzi said his profits came from the trade in which humble item?",
+      "hash": "7d5655e590fac220"
+    },
+    {
+      "id": "trivia.tr-0044.a.cheeky.1",
+      "file": "trivia.tr-0044.a.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 3064,
+      "text": "The answer is: Postal reply coupons.",
+      "hash": "a2dfb2854ab63c62"
+    },
+    {
+      "id": "trivia.tr-0044.fact.cheeky.1",
+      "file": "trivia.tr-0044.fact.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 8333,
+      "text": "He promised a 50% profit within 45 days. His name is now the word for this kind of fraud.",
+      "hash": "137eda4c5f688b1b"
+    },
+    {
+      "id": "trivia.tr-0045.q.cheeky.1",
+      "file": "trivia.tr-0045.q.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 9333,
+      "text": "In 1932, during Prohibition in America, Winston Churchill got a doctor's note. What did it allow?",
+      "hash": "a736bb0ded509795"
+    },
+    {
+      "id": "trivia.tr-0045.a.cheeky.1",
+      "file": "trivia.tr-0045.a.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 3255,
+      "text": "The answer is: Alcohol, for his health.",
+      "hash": "a13d3ed62f666715"
+    },
+    {
+      "id": "trivia.tr-0045.fact.cheeky.1",
+      "file": "trivia.tr-0045.fact.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 9584,
+      "text": "A car hit him in New York in December 1931. Dr. Otto Pickhardt wrote the famous note the next month.",
+      "hash": "e6e925fb56d05178"
+    },
+    {
+      "id": "trivia.tr-0046.q.family.1",
+      "file": "trivia.tr-0046.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7000,
+      "text": "Bubble Wrap began in 1957 as a failed version of which home product?",
+      "hash": "8190eff17a65d3c8"
+    },
+    {
+      "id": "trivia.tr-0046.a.family.1",
+      "file": "trivia.tr-0046.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2093,
+      "text": "The answer is: Wallpaper.",
+      "hash": "b45b3089775c1dc7"
+    },
+    {
+      "id": "trivia.tr-0046.fact.family.1",
+      "file": "trivia.tr-0046.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 10176,
+      "text": "Alfred Fielding and Marc Chavannes wanted a 3D plastic wallpaper. The idea failed, but the sheet was good for packing.",
+      "hash": "97238bfe50eb8971"
+    },
+    {
+      "id": "trivia.tr-0047.q.family.1",
+      "file": "trivia.tr-0047.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6766,
+      "text": "The tire company Michelin began its famous travel guide in 1900. Why?",
+      "hash": "6fb0801e410dba7a"
+    },
+    {
+      "id": "trivia.tr-0047.a.family.1",
+      "file": "trivia.tr-0047.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 3583,
+      "text": "The answer is: To sell more cars and tires.",
+      "hash": "3c5845b225bf8bac"
+    },
+    {
+      "id": "trivia.tr-0047.fact.family.1",
+      "file": "trivia.tr-0047.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 12333,
+      "text": "France had fewer than 3,000 cars in 1900. The first edition was free, and Michelin gave out nearly 35,000 copies.",
+      "hash": "85c79316070f69d4"
+    },
+    {
+      "id": "trivia.tr-0048.q.cheeky.1",
+      "file": "trivia.tr-0048.q.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 10093,
+      "text": "A Colorado chicken named Mike became famous in 1945. How long did he live after a farmer cut off his head?",
+      "hash": "011f305ed805eede"
+    },
+    {
+      "id": "trivia.tr-0048.a.cheeky.1",
+      "file": "trivia.tr-0048.a.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 2594,
+      "text": "The answer is: 18 months.",
+      "hash": "8583c42d48905e5f"
+    },
+    {
+      "id": "trivia.tr-0048.fact.cheeky.1",
+      "file": "trivia.tr-0048.fact.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 8923,
+      "text": "The axe left most of the brain stem. His owner fed him with an eyedropper, and Mike became a sideshow star.",
+      "hash": "1d9c9af98e642d8b"
+    },
+    {
+      "id": "trivia.tr-0049.q.cheeky.1",
+      "file": "trivia.tr-0049.q.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 8667,
+      "text": "In 1970, officials in Oregon had a dead whale on a beach. How did they try to get rid of it?",
+      "hash": "5d4c3747c36f0049"
+    },
+    {
+      "id": "trivia.tr-0049.a.cheeky.1",
+      "file": "trivia.tr-0049.a.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 3755,
+      "text": "The answer is: They blew it up with dynamite.",
+      "hash": "8edcb1ef918205f3"
+    },
+    {
+      "id": "trivia.tr-0049.fact.cheeky.1",
+      "file": "trivia.tr-0049.fact.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 8348,
+      "text": "Bad plan. Rotten whale flew up to 800 feet, and a lump of blubber damaged a brand-new car.",
+      "hash": "c8e2e699d4d39f66"
+    },
+    {
+      "id": "trivia.tr-0050.q.family.1",
+      "file": "trivia.tr-0050.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 9091,
+      "text": "Fred Lorz crossed the line first in the 1904 Olympic marathon but lost the win. What had he done?",
+      "hash": "50d6226f51eb1586"
+    },
+    {
+      "id": "trivia.tr-0050.a.family.1",
+      "file": "trivia.tr-0050.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 4000,
+      "text": "The answer is: He rode part of the way in a car.",
+      "hash": "953b41774cc7d754"
+    },
+    {
+      "id": "trivia.tr-0050.fact.family.1",
+      "file": "trivia.tr-0050.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 4514,
+      "text": "Officials found out, and the win went to Thomas Hicks.",
+      "hash": "3182e85971db558b"
+    },
+    {
+      "id": "trivia.tr-0051.q.family.1",
+      "file": "trivia.tr-0051.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 9510,
+      "text": "The first video on YouTube, from 2005, shows a co-founder at the zoo. Which animals stand behind him?",
+      "hash": "65962603b305bea5"
+    },
+    {
+      "id": "trivia.tr-0051.a.family.1",
+      "file": "trivia.tr-0051.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2088,
+      "text": "The answer is: Elephants.",
+      "hash": "8e7888148e630e25"
+    },
+    {
+      "id": "trivia.tr-0051.fact.family.1",
+      "file": "trivia.tr-0051.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6833,
+      "text": "The clip is called Me at the zoo. Jawed Karim talks about how long the trunks are.",
+      "hash": "8ca0bf5ac661e956"
+    },
+    {
+      "id": "trivia.tr-0052.q.family.1",
+      "file": "trivia.tr-0052.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 8583,
+      "text": "Which 1990s toy did a NASA engineer invent after he shot a jet of water across his bathroom?",
+      "hash": "3ea770308da09053"
+    },
+    {
+      "id": "trivia.tr-0052.a.family.1",
+      "file": "trivia.tr-0052.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2667,
+      "text": "The answer is: The Super Soaker.",
+      "hash": "440b9d840b2548bd"
+    },
+    {
+      "id": "trivia.tr-0052.fact.family.1",
+      "file": "trivia.tr-0052.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 9098,
+      "text": "Lonnie Johnson was at work on a new kind of cooling system. The toy first went on sale as the Power Drencher.",
+      "hash": "5cdec1dbdcfae4de"
+    },
+    {
+      "id": "trivia.tr-0053.q.cheeky.1",
+      "file": "trivia.tr-0053.q.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 6750,
+      "text": "In Japan, Pac-Man was first called Puck Man. Why did the name change for America?",
+      "hash": "1885f8bcfcb3b04a"
+    },
+    {
+      "id": "trivia.tr-0053.a.cheeky.1",
+      "file": "trivia.tr-0053.a.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 4183,
+      "text": "The answer is: Vandals could turn the P into an F.",
+      "hash": "6b6429b60aa7d509"
+    },
+    {
+      "id": "trivia.tr-0053.fact.cheeky.1",
+      "file": "trivia.tr-0053.fact.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 6250,
+      "text": "The name comes from paku paku, a Japanese phrase for gobbling something up.",
+      "hash": "265cc9c0bb70b484"
+    },
+    {
+      "id": "trivia.tr-0054.q.family.1",
+      "file": "trivia.tr-0054.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6930,
+      "text": "In 1999, which US spy agency banned the Furby toy from its offices?",
+      "hash": "0005302fdab19110"
+    },
+    {
+      "id": "trivia.tr-0054.a.family.1",
+      "file": "trivia.tr-0054.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2374,
+      "text": "The answer is: The NSA.",
+      "hash": "616bcc8e8ad589f3"
+    },
+    {
+      "id": "trivia.tr-0054.fact.family.1",
+      "file": "trivia.tr-0054.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5583,
+      "text": "The agency feared that the toy could record and repeat secret talk.",
+      "hash": "924be66fba9b708b"
+    },
+    {
+      "id": "trivia.tr-0055.q.family.1",
+      "file": "trivia.tr-0055.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5087,
+      "text": "What was the first item sold on the website that became eBay?",
+      "hash": "437a58756bc4a65c"
+    },
+    {
+      "id": "trivia.tr-0055.a.family.1",
+      "file": "trivia.tr-0055.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 3173,
+      "text": "The answer is: A broken laser pointer.",
+      "hash": "e048294172179ffd"
+    },
+    {
+      "id": "trivia.tr-0055.fact.family.1",
+      "file": "trivia.tr-0055.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 12083,
+      "text": "It sold for $14.83. The founder asked the buyer if he knew it was broken. The buyer said he collected broken laser pointers.",
+      "hash": "bb81d2f37e1d5d32"
+    },
+    {
+      "id": "trivia.tr-0056.q.family.1",
+      "file": "trivia.tr-0056.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 9667,
+      "text": "In 2011 and 2012, thieves took almost 3,000 tonnes of what from a storage site in Quebec?",
+      "hash": "925b30fb39d6487d"
+    },
+    {
+      "id": "trivia.tr-0056.a.family.1",
+      "file": "trivia.tr-0056.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2772,
+      "text": "The answer is: Maple syrup.",
+      "hash": "f083a68563eda040"
+    },
+    {
+      "id": "trivia.tr-0056.fact.family.1",
+      "file": "trivia.tr-0056.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 9917,
+      "text": "The syrup was worth 18.7 million Canadian dollars. People call it the Great Canadian Maple Syrup Heist.",
+      "hash": "330a318a2bbc4776"
+    },
+    {
+      "id": "trivia.tr-0057.q.family.1",
+      "file": "trivia.tr-0057.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 9583,
+      "text": "A 1999 Canadian TV spot showed a tiny hippo that lives in houses. What did the spot teach children?",
+      "hash": "5ba8e7896c4ceedf"
+    },
+    {
+      "id": "trivia.tr-0057.a.family.1",
+      "file": "trivia.tr-0057.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 4095,
+      "text": "The answer is: Not to believe all they see on TV.",
+      "hash": "871fd076d8b0fbd6"
+    },
+    {
+      "id": "trivia.tr-0057.fact.family.1",
+      "file": "trivia.tr-0057.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6833,
+      "text": "The North American house hippo is not real. The spot came back in 2019.",
+      "hash": "6a315551e10d0cf3"
+    },
+    {
+      "id": "trivia.tr-0058.q.cheeky.1",
+      "file": "trivia.tr-0058.q.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 8922,
+      "text": "Canada and Denmark both claimed tiny Hans Island for decades. What did each side leave there for the other?",
+      "hash": "3b3be85e47cdb969"
+    },
+    {
+      "id": "trivia.tr-0058.a.cheeky.1",
+      "file": "trivia.tr-0058.a.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 2849,
+      "text": "The answer is: A bottle of liquor.",
+      "hash": "65dfe32a014d7999"
+    },
+    {
+      "id": "trivia.tr-0058.fact.cheeky.1",
+      "file": "trivia.tr-0058.fact.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 9682,
+      "text": "People call it the Whisky War. Canada left Canadian whisky and Denmark left schnapps. It ended in 2022.",
+      "hash": "2c9127edcadb5e6b"
+    },
+    {
+      "id": "trivia.tr-0059.q.family.1",
+      "file": "trivia.tr-0059.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 9540,
+      "text": "In 1943, Canada declared a hospital ward in Ottawa to be outside Canada for a short time. Why?",
+      "hash": "49cd684edf0b938d"
+    },
+    {
+      "id": "trivia.tr-0059.a.family.1",
+      "file": "trivia.tr-0059.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 4088,
+      "text": "The answer is: For the birth of a Dutch princess.",
+      "hash": "3d4b5cebe065e6f8"
+    },
+    {
+      "id": "trivia.tr-0059.fact.family.1",
+      "file": "trivia.tr-0059.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 12417,
+      "text": "Princess Margriet could then be only Dutch. In 1945, the Dutch royal family sent 100,000 tulip bulbs to Ottawa as thanks.",
+      "hash": "d2df7527c577a803"
+    },
+    {
+      "id": "trivia.tr-0060.q.cheeky.1",
+      "file": "trivia.tr-0060.q.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 8250,
+      "text": "In 2019, which American talk show host became the honorary mayor of Dildo, Newfoundland?",
+      "hash": "ce432c8de2d9101e"
+    },
+    {
+      "id": "trivia.tr-0060.a.cheeky.1",
+      "file": "trivia.tr-0060.a.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 2347,
+      "text": "The answer is: Jimmy Kimmel.",
+      "hash": "ecf06850851928d4"
+    },
+    {
+      "id": "trivia.tr-0060.fact.cheeky.1",
+      "file": "trivia.tr-0060.fact.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 7667,
+      "text": "The area has had the name since at least 1711. Nobody knows how that came to be.",
+      "hash": "d5bcb9bdf7af99db"
+    }
+  ]
+}
