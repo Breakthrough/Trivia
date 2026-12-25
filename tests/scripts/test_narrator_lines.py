@@ -30,6 +30,21 @@ class TestNarrator(unittest.TestCase):
             self.assertEqual(len(lines), 3)
             self.assertTrue(all(line["id"].endswith(f".{rating}.1") for line in lines))
 
+    def test_bluff_reads_the_blank_and_only_reveals_the_truth_later(self):
+        item = {
+            "id": "bl-0030", "tone": "family", "prompt": "The last part of the name is ____.",
+            "truth": "Ha! Ha!", "lies": ["Oops!"], "fact": "The name has two exclamation marks.",
+        }
+        question, answer, fact = narrator_lines([item], "bluff")
+        self.assertEqual(question["id"], "bluff.bl-0030.q.family.1")
+        self.assertEqual(question["text"], item["prompt"])
+        self.assertEqual(question["say"], "The last part of the name is blank.")
+        self.assertEqual(answer["text"], "The truth is: Ha! Ha!")
+        self.assertEqual(fact["text"], item["fact"])
+        for prompt in ("No blank.", "____ or ____.", "_____"):
+            with self.subTest(prompt=prompt), self.assertRaises(ValueError):
+                narrator_lines([dict(item, prompt=prompt)], "bluff")
+
     def test_bad_packs(self):
         for items in ([], [ITEM, ITEM], [dict(ITEM, id="bad")], [dict(ITEM, tone="all")], [dict(ITEM, fact=" ")]):
             with self.subTest(items=items), self.assertRaises(ValueError):

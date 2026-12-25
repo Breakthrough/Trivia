@@ -133,7 +133,8 @@ Text with accents or symbols must use escapes, for example `\u00e9` in JSON and 
 
 ## Voices
 
-The Rapid Fire narrator reads each question, then the answer and a short fact at the reveal.
+The narrator reads each question, then the answer and a short fact at the reveal.
+In Hogwash, the narrator says "blank" where a player can fill in a word or phrase.
 Only the host plays audio. The files in `site/audio/` use the Schedar voice from Gemini TTS
 (`gemini-3.8-flash-tts`). The narrator targets 12 characters per second. The announcer voice
 for game events is Algenib.
@@ -143,6 +144,7 @@ rating and file name with the current trivia pack and checks that the files exis
 
 ```
 python scripts/narrator_lines.py --check site/audio/manifest.json
+python scripts/narrator_lines.py --mode bluff --check site/audio/bluff/manifest.json
 ```
 
 To update the clips, install [uv](https://docs.astral.sh/uv/). Set `GEMINI_API_KEY` in the
@@ -153,6 +155,16 @@ python scripts/narrator_lines.py --out .tts-cache/narrator.json
 uv run scripts/tts_generate.py .tts-cache/narrator.json --name-by-id --dry-run
 uv run scripts/tts_generate.py .tts-cache/narrator.json --name-by-id
 uv run scripts/tts_generate.py .tts-cache/narrator.json --name-by-id --check
+```
+
+Hogwash uses its own folder and manifest. After adding items, extract the entire pack again.
+The generator reuses all unchanged clips.
+
+```
+python scripts/narrator_lines.py --mode bluff --out .tts-cache/bluff.json
+uv run scripts/tts_generate.py .tts-cache/bluff.json --out site/audio/bluff --name-by-id --dry-run
+uv run scripts/tts_generate.py .tts-cache/bluff.json --out site/audio/bluff --name-by-id
+uv run scripts/tts_generate.py .tts-cache/bluff.json --out site/audio/bluff --name-by-id --check
 ```
 
 - The cost ledger is `~/.studio-live/tts-ledger.json`. All checkouts share its 30 USD budget.
@@ -166,7 +178,7 @@ uv run scripts/tts_generate.py .tts-cache/narrator.json --name-by-id --check
   `trivia.tr-0001.q.family.1.mp3` holds the question for item `tr-0001`. The rating in its name
   is the lowest one that can play the item. The other parts are `a` and `fact`.
 - The manifest gives each clip's file name, role, duration in milliseconds, caption and hash.
-  If the API blocks a line or a clip fails a check, see `.tts-cache/narrator.report.json`.
+  If the API blocks a line or a clip fails a check, see the `.report.json` file beside the lines file.
   Use a separate output folder (`--out`) for each other lines file, including
   `assets/voices/audition.json`.
 - Run `python tests/scripts/test_narrator_lines.py` and `uv run tests/scripts/test_tts_generate.py`

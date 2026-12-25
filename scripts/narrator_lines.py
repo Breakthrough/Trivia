@@ -1,4 +1,4 @@
-"""Extract the three narrator lines for each Rapid Fire question or check the published clips."""
+"""Extract the three narrator lines for each trivia or bluff item or check the published clips."""
 
 import argparse
 import json
@@ -7,35 +7,45 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parent.parent
-TRIVIA = ROOT / "site" / "content" / "packs" / "trivia.json"
+PACKS = ROOT / "site" / "content" / "packs"
 RATINGS = {"family": "family", "mild": "cheeky", "spicy": "rated"}
+MODES = {
+    "trivia": ("tr", "q", "a", "The answer is: "),
+    "bluff": ("bl", "prompt", "truth", "The truth is: "),
+}
 
 
-def narrator_lines(items):
+def narrator_lines(items, mode="trivia"):
     """Use the minimum rating for each item so all games can share its audio."""
+    prefix, question, answer, intro = MODES[mode]
     if not isinstance(items, list) or not items:
-        raise ValueError("Expected a nonempty list of trivia items.")
+        raise ValueError(f"Expected a nonempty list of {mode} items.")
     lines = []
     seen = set()
     for index, item in enumerate(items, start=1):
         if not isinstance(item, dict) or not all(
             isinstance(item.get(field), str) and item[field].strip()
-            for field in ("id", "tone", "q", "a", "fact")
+            for field in ("id", "tone", question, answer, "fact")
         ):
             raise ValueError(f"Missing or empty fields in item {index}.")
         key = item["id"]
-        if not re.fullmatch(r"tr-[0-9]{4}", key) or key in seen:
+        if not re.fullmatch(prefix + r"-[0-9]{4}", key) or key in seen:
             raise ValueError(f"Invalid or duplicate item id {key!r}.")
         seen.add(key)
         if item["tone"] not in RATINGS:
             raise ValueError(f"Unknown tone for {key}.")
         rating = RATINGS[item["tone"]]
         # The host shuffles the choices. Only read the question before the reveal.
-        for part in ("q", "a", "fact"):
-            text = item[part]
-            if part == "a":
-                text = "The answer is: " + text.rstrip(".") + "."
-            lines.append({"id": f"trivia.{key}.{part}.{rating}.1", "role": "narrator", "text": text})
+        reveal = intro + item[answer]
+        if not reveal.endswith((".", "!", "?")):
+            reveal += "."
+        for part, text in (("q", item[question]), ("a", reveal), ("fact", item["fact"])):
+            line = {"id": f"{mode}.{key}.{part}.{rating}.1", "role": "narrator", "text": text}
+            if mode == "bluff" and part == "q":
+                if text.count("____") != 1 or text.count("_") != 4:
+                    raise ValueError(f"Expected one blank in {key}.")
+                line["say"] = text.replace("____", "blank")
+            lines.append(line)
     return lines
 
 
@@ -64,15 +74,17 @@ def check_manifest(lines, path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--pack", type=Path, default=TRIVIA, help="the Rapid Fire JSON pack")
+    parser.add_argument("--mode", choices=MODES, default="trivia", help="the pack type, default trivia")
+    parser.add_argument("--pack", type=Path, help="override the path to the JSON pack")
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--out", type=Path, help="the lines file for tts_generate.py")
     action.add_argument("--check", type=Path, help="check this manifest and its files against the pack")
     args = parser.parse_args()
-    if args.out and args.pack.resolve() == args.out.resolve():
+    pack = args.pack or PACKS / (args.mode + ".json")
+    if args.out and pack.resolve() == args.out.resolve():
         parser.error("Use a separate output file for the voice lines.")
     try:
-        lines = narrator_lines(json.loads(args.pack.read_text(encoding="utf-8")))
+        lines = narrator_lines(json.loads(pack.read_text(encoding="utf-8")), args.mode)
         if args.check:
             check_manifest(lines, args.check)
             print(f"Checked {len(lines)} narrator lines against {args.check}.")
