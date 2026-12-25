@@ -74,6 +74,17 @@ python scripts/serve.py
 Then open http://127.0.0.1:8000/ in a browser. Add `--lan` to let phones on the same network open
 the site.
 
+### Local rooms
+
+Run `python scripts/serve.py --hub` and add `?hub=1` to the host and phone addresses to keep
+the session on this computer. For phones on a trusted Wi-Fi network, add `--lan` and use the
+computer's LAN address on all devices. The hub passes messages in plain text. Anyone on the
+network with the room code can connect. The hub keeps no game history.
+
+On the public site, the game uses the relay. Add `rtc=1` to both addresses to try WebRTC as well.
+Use `uv run scripts/e2e/session_e2e.py --built` to play a six-question game with three phones
+through the local hub in headless Chromium. Add `--relay` to test the public relay instead.
+
 ## Checks and build
 
 ```

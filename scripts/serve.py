@@ -5,6 +5,7 @@ Examples:
   python scripts/serve.py --built         Serve _site/, the output of scripts/build.py.
   python scripts/serve.py --lan           Let phones on the same network open the site.
   python scripts/serve.py --port 9000     Use a different port.
+  python scripts/serve.py --hub           Also serve local rooms at /hub. Use ?hub=1 on each page.
 
 The server tells the browser not to keep files, so each reload shows the current files.
 The script needs no packages.
@@ -14,6 +15,9 @@ import argparse
 import functools
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlsplit
+
+from hub import Hub
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -34,6 +38,22 @@ TYPES = {
 class Handler(SimpleHTTPRequestHandler):
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map, **TYPES}
 
+    def translate_path(self, path):
+        if self.server.session_test and urlsplit(path).path == "/test/":
+            return str(ROOT / "tests" / "session" / "index.html")
+        return super().translate_path(path)
+
+    def do_GET(self):
+        if urlsplit(self.path).path == "/hub" and self.server.hub:
+            self.server.hub.handle(self)
+        else:
+            super().do_GET()
+
+    def log_request(self, *args, **kwargs):
+        # The hub request carries an id. Keep it out of the access log.
+        if not self.path.startswith("/hub?"):
+            super().log_request(*args, **kwargs)
+
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
@@ -43,6 +63,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Serve the site on this computer for development.")
     parser.add_argument("--built", action="store_true", help="serve _site/ and not site/")
     parser.add_argument("--lan", action="store_true", help="accept connections from other devices on the network")
+    parser.add_argument("--hub", action="store_true", help="enable the local WebSocket relay for ?hub=1")
+    parser.add_argument("--session-test", action="store_true", help="serve the empty session test page at /test/")
     parser.add_argument("--port", type=int, default=8000)
     args = parser.parse_args()
 
@@ -51,7 +73,9 @@ if __name__ == "__main__":
         parser.error(f"{folder} does not exist. Run scripts/build.py first.")
     address = ("0.0.0.0" if args.lan else "127.0.0.1", args.port)
     server = ThreadingHTTPServer(address, functools.partial(Handler, directory=str(folder)))
-    print(f"Serving {folder} on http://{address[0]}:{args.port}/ (Ctrl+C stops the server)")
+    server.hub = Hub() if args.hub else None
+    server.session_test = args.session_test
+    print(f"Serving {folder} on http://{address[0]}:{server.server_port}/ (Ctrl+C stops the server)", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

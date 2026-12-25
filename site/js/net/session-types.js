@@ -1,8 +1,10 @@
 // The contract between the pages and the session layer.
 //
 // The session layer connects the links to the game engine. The host page uses only
-// openHostRoom() of host-room.js. The phone page uses only joinRoom() of player-room.js.
+// savedHostRoom() and openHostRoom() of host-room.js. The phone page uses joinRoom() of player-room.js.
 // A page never uses a link or the state of the engine directly.
+// Both pages use the relay by default. Add rtc=1 to both for WebRTC too, or hub=1 to
+// both for the local hub of scripts/serve.py --hub.
 
 /**
  * @typedef {import("../game/types.js").GameEvent} GameEvent
@@ -13,6 +15,13 @@
  */
 
 // The host ---------------------------------------------------------------------------------------
+
+/**
+ * @callback SavedHostRoom
+ * Checks for a room to offer on the start screen without opening links or taking the host lock.
+ * @param {Storage} [storage]
+ * @returns {{ room: string } | null}
+ */
 
 /**
  * @typedef {Object} HostRoomOptions
@@ -77,8 +86,9 @@
  * - "ready": there is a link, and the phone has no seat. Show the form to join.
  * - "joined": the phone has a seat.
  * - "away": the phone had a link and lost it. The session tries again.
- * - "refused": the host refused the phone. `reason` is one of REFUSAL_REASONS of protocol.js.
- * - "closed": the host closed the room or removed the seat.
+ * - "refused": version, full, locked, playing, name or avatar. The player can call join
+ *   again on this session except for version, which needs a reload.
+ * - "closed": kicked, closed, moved, left or failed. See REFUSAL_REASONS in protocol.js.
  */
 
 /**
@@ -100,7 +110,8 @@
  * @property {(player: { name: string, avatar: string }) => void} join Asks the host for a seat.
  *   A phone that has a saved seat for this room gets that seat again without a call.
  * @property {(kind: string, value: unknown) => boolean} intent Sends an input of the player. The
- *   session adds the phase id of the current view. Returns false when it could not send.
+ *   session adds the phase id of the current view and retries until the host confirms
+ *   or the phase ends. Returns false when it could not send.
  * @property {() => void} leave Gives up the seat and stops the links.
  */
 
