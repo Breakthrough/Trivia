@@ -1,0 +1,84 @@
+/* Base styles for all pages. The tokens come from tokens.css. */
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: var(--stage);
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  padding: max(var(--space-3), env(safe-area-inset-top)) max(var(--space-3), env(safe-area-inset-right))
+    max(var(--space-3), env(safe-area-inset-bottom)) max(var(--space-3), env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  background: radial-gradient(90rem 50rem at 50% -10%, #1d2a44, var(--stage) 60%);
+  color: var(--text);
+  font: 400 var(--step-0)/1.5 var(--font-text);
+  overflow-wrap: break-word;
+}
+
+h1, h2, p { margin: 0; }
+h1, h2 { line-height: 1.1; text-wrap: balance; }
+h1 { font-size: var(--step-3); font-weight: 800; letter-spacing: 0.02em; }
+h2 { font-size: var(--step-1); font-weight: 700; }
+p { max-width: 60ch; text-wrap: pretty; }
+
+a { color: var(--accent); text-underline-offset: 0.2em; }
+
+:focus-visible {
+  outline: 0.2rem solid var(--focus);
+  outline-offset: 0.2rem;
+  border-radius: 0.25rem;
+}
+
+.card {
+  width: min(100%, 44rem);
+  padding: var(--space-4);
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.eyebrow {
+  color: var(--accent);
+  font-size: 0.8em;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.muted { color: var(--muted); }
+
+.button {
+  min-height: var(--touch);
+  padding: 0.6em 1.2em;
+  display: inline-flex;
+  align-items: center;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: var(--radius);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+footer {
+  color: var(--muted);
+  font: 400 0.8em/1.4 var(--font-mono);
+}

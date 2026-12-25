@@ -1,0 +1,58 @@
+"""Serve the site on this computer for development.
+
+Examples:
+  python scripts/serve.py                 Serve site/ on http://127.0.0.1:8000/
+  python scripts/serve.py --built         Serve _site/, the output of scripts/build.py.
+  python scripts/serve.py --lan           Let phones on the same network open the site.
+  python scripts/serve.py --port 9000     Use a different port.
+
+The server tells the browser not to keep files, so each reload shows the current files.
+The script needs no packages.
+"""
+
+import argparse
+import functools
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+# The types that the system gives for these files are not always correct on Windows.
+TYPES = {
+    ".html": "text/html; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".mp3": "audio/mpeg",
+    ".woff2": "font/woff2",
+    ".avif": "image/avif",
+    ".webp": "image/webp",
+}
+
+
+class Handler(SimpleHTTPRequestHandler):
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, **TYPES}
+
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Serve the site on this computer for development.")
+    parser.add_argument("--built", action="store_true", help="serve _site/ and not site/")
+    parser.add_argument("--lan", action="store_true", help="accept connections from other devices on the network")
+    parser.add_argument("--port", type=int, default=8000)
+    args = parser.parse_args()
+
+    folder = ROOT / ("_site" if args.built else "site")
+    if not folder.is_dir():
+        parser.error(f"{folder} does not exist. Run scripts/build.py first.")
+    address = ("0.0.0.0" if args.lan else "127.0.0.1", args.port)
+    server = ThreadingHTTPServer(address, functools.partial(Handler, directory=str(folder)))
+    print(f"Serving {folder} on http://{address[0]}:{args.port}/ (Ctrl+C stops the server)")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("Stopped.")

@@ -1,0 +1,28 @@
+/* Design tokens: the colors, sizes and fonts that all pages share. */
+:root {
+  color-scheme: dark;
+
+  --stage: #0b0f17;
+  --panel: #151c28;
+  --line: #2b3648;
+  --text: #f2f5fa;
+  --muted: #a9b4c6;
+  --accent: #ffc145;
+  --accent-ink: #1a1200;
+  --focus: #7cc4ff;
+
+  --font-text: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+
+  /* The text grows with the screen, so that a group can read it from a sofa. */
+  --step-0: clamp(1rem, 0.9rem + 0.5vw, 1.5rem);
+  --step-1: clamp(1.25rem, 1.05rem + 1vw, 2.25rem);
+  --step-3: clamp(2.25rem, 1.5rem + 4vw, 6rem);
+
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-4: 2.5rem;
+  --radius: 0.75rem;
+  --touch: 2.75rem;
+}
