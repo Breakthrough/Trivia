@@ -1,12 +1,12 @@
 // The screens of the host page. Each function makes the elements of one screen from the host
 // view of the engine. The host page builds a screen again only when the view changes.
 
+import { createWheel } from "../host/bonus-wheel.js";
 import { makeQrCode, qrPath } from "../host/qr.js";
 import { el, playerTag } from "./dom.js";
 import { LETTERS, ordinal, signed, TONE_NAMES, wedgeHelp, wedgeText } from "./labels.js";
 
-/** The time for which the wheel shows changing wedges before the result. */
-const SPIN_SHOW_MS = 3800;
+const animations = new WeakMap();
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -85,21 +85,11 @@ export function updateTimer(root, view) {
   element.querySelector(".seconds").textContent = String(Math.ceil(phase.remainingMs / 1000));
 }
 
-/** Shows changing wedges, and then the result. Call it often. */
+/** Correct the animation clock after a host tick or a reload. */
 export function animateWheel(root, elapsed) {
-  const element = root.querySelector(".wedge[data-result]");
-  if (!element) return;
-  if (elapsed >= SPIN_SHOW_MS) {
-    element.textContent = element.getAttribute("data-result");
-    element.classList.add("done");
-    element.removeAttribute("data-result");
-    root.querySelector(".wedge-help")?.removeAttribute("hidden");
-    return;
-  }
-  const names = JSON.parse(element.getAttribute("data-names"));
-  // The wedges change quickly first and slowly at the end.
-  const steps = Math.floor(40 * Math.sin((Math.PI / 2) * (elapsed / SPIN_SHOW_MS)));
-  element.textContent = names[steps % names.length];
+  const box = root.querySelector(".quick-wheel-box");
+  const animation = animations.get(box);
+  if (animation) animation.sync(elapsed, box.dataset.paused === "true");
 }
 
 function optionList(data, extra) {
@@ -128,17 +118,27 @@ function scoreTable(view, changes) {
 function wheelScreen(view) {
   const data = view.mode.view;
   const wheel = data.wheel;
-  const spinner = seatOf(view, wheel.spinnerId);
-  const names = data.wedges.map((wedge) => wedgeText(wedge.kind, wedge.value));
-  const result = wedgeText(wheel.kind, wheel.value);
-  let help = wedgeHelp(wheel.kind, wheel.value);
-  if (wheel.kind === "steal") {
-    help = wheel.victimId ? spinner.name + " takes " + Math.abs(wheel.points[wheel.victimId] || 0) + " points from " + seatOf(view, wheel.victimId).name + "." : "There is nothing to take.";
-  }
-  return el("div.center", null,
-    el("h2", null, playerTag(spinner), el("span", { textContent: " spins the wheel" })),
-    el("p.wedge", { textContent: names[0], "data-names": JSON.stringify(names), "data-result": result }),
-    el("p.big.wedge-help", { textContent: help, hidden: true }));
+  const spinner = seatOf(view, wheel ? wheel.spinnerId : data.spinnerId);
+  const box = el("div.quick-wheel-box", { "data-paused": view.paused });
+  const result = el("p.wedge", { textContent: wheel ? "Spinning..." : "Fastest answer!" });
+  const info = el("p.big.wedge-help", { textContent: wheel ? "" : "Tap SPIN on your phone." });
+  const animation = createWheel(box, data.wedges, wheel ? wheel.wedge : null, () => {
+    result.textContent = wedgeText(wheel.kind, wheel.value);
+    result.classList.add("done");
+    const gain = wheel.points[spinner.id] || 0;
+    if (wheel.kind === "steal") {
+      info.textContent = wheel.victimId ? signed(gain) + " from " + seatOf(view, wheel.victimId).name : "Nothing to take.";
+    } else if (wheel.kind === "double") {
+      info.textContent = signed(gain) + " bonus points!";
+    } else {
+      info.textContent = wedgeHelp(wheel.kind, wheel.value);
+    }
+  });
+  if (wheel) animations.set(box, animation);
+  animation.sync(view.phase.totalMs - view.phase.remainingMs, view.paused);
+  return el("section.quick-wheel", null, box,
+    el("div.quick-wheel-info", { "aria-live": "polite" },
+      el("p.eyebrow", { textContent: "Bonus wheel" }), el("h2", null, playerTag(spinner)), result, info, wheel ? null : timer()));
 }
 
 /**
@@ -166,13 +166,7 @@ export function phaseScreen(view) {
         playerTag(seat, data.points[seat.id] ? el("b", { textContent: " " + signed(data.points[seat.id]) }) : null)));
     body = el("div.stack", null, question(), optionList(data, pickers),
       data.fact ? el("p.fact", { textContent: data.fact }) : null);
-  } else if (name === "spin") {
-    const spinner = seatOf(view, data.spinnerId);
-    body = el("div.center", null,
-      el("h2", null, playerTag(spinner), el("span", { textContent: " was the fastest!" })),
-      el("p.big", { textContent: spinner.name + ", tap SPIN on your phone." }),
-      timer());
-  } else if (name === "wheel") {
+  } else if (name === "spin" || name === "wheel") {
     body = wheelScreen(view);
   } else {
     const wheel = data.wheel;

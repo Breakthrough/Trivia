@@ -4,18 +4,13 @@
 import { AvatarArt } from "../ui/avatar-art.js";
 import { formatChange, formatPoints, optionLetter, plural, wedgeEffect, wedgeLabel } from "../ui/format.js";
 import { Icon } from "../ui/icons.js";
-import { html, useEffect, useState } from "../ui/lib.js";
-import { FitText, TimerBar, useClock, wantsLessMotion } from "../ui/parts.js";
+import { html, useLayoutEffect, useRef, useState } from "../ui/lib.js";
+import { FitText, TimerBar } from "../ui/parts.js";
+import { createWheel } from "./bonus-wheel.js";
 
 /** @typedef {import("../game/types.js").HostView} HostView */
 /** @typedef {import("../game/types.js").SeatInfo} SeatInfo */
 /** @typedef {import("./board.js").SeatMark} SeatMark */
-
-/** The wheel shows its result this long before the end of the "wheel" phase. */
-const RESULT_LEAD_MS = 1100;
-
-/** The number of full turns of the wheel before it stops. */
-const WHEEL_TURNS = 5;
 
 /**
  * @param {HostView} game
@@ -172,55 +167,6 @@ function Question(props) {
   `;
 }
 
-/** The fill and the text color of each kind of wedge. @type {Object<string, [string, string]>} */
-const WEDGE_COLORS = {
-  plus: ["#24406e", "#f2f5fa"],
-  share: ["#1d6b53", "#f2f5fa"],
-  whiff: ["#3b4354", "#f2f5fa"],
-  double: ["#ffc145", "#1a1200"],
-  steal: ["#a3304a", "#f2f5fa"],
-};
-
-/**
- * @param {number} degrees An angle, clockwise from the top.
- * @param {number} radius
- * @returns {string} The point on the circle, as "x y".
- */
-function onCircle(degrees, radius) {
-  const angle = (degrees * Math.PI) / 180;
-  return (radius * Math.sin(angle)).toFixed(2) + " " + (-radius * Math.cos(angle)).toFixed(2);
-}
-
-/**
- * The picture of the wheel. The pointer is on the right side, where the text of a wedge is level.
- * @param {{ wedges: { kind: string, value: number }[], angle: number, still: boolean }} props
- */
-function Wheel(props) {
-  const step = 360 / props.wedges.length;
-  return html`
-    <svg class="wheel" viewBox="-112 -112 224 224" role="img" aria-label="The bonus wheel">
-      <g class=${"wheel-disc" + (props.still ? " is-still" : "")} style=${{ "--angle": props.angle + "deg" }}>
-        <circle r="106" fill="#0b0f17" />
-        ${props.wedges.map((wedge, index) => {
-          const [fill, ink] = WEDGE_COLORS[wedge.kind] || WEDGE_COLORS.whiff;
-          const middle = index * step;
-          const shade = wedge.kind === "plus" && index % 4 === 0 ? "#2f5088" : fill;
-          return html`
-            <g key=${index}>
-              <path d=${"M0 0L" + onCircle(middle - step / 2, 100) + "A100 100 0 0 1 " + onCircle(middle + step / 2, 100) + "Z"}
-                fill=${shade} stroke="#0b0f17" stroke-width="1.5" />
-              <text x="64" y="0" transform=${"rotate(" + (middle - 90) + ")"} fill=${ink} text-anchor="middle"
-                dominant-baseline="central" class="wheel-label">${wedgeLabel(wedge)}</text>
-            </g>`;
-        })}
-        <circle r="100" fill="none" stroke="#f2f5fa" stroke-opacity="0.9" stroke-width="3" />
-      </g>
-      <circle r="13" fill="#151c28" stroke="#f2f5fa" stroke-width="3" />
-      <path d="M111 -11 88 0 111 11Z" fill="#f2f5fa" stroke="#0b0f17" stroke-width="2" stroke-linejoin="round" />
-    </svg>
-  `;
-}
-
 /**
  * The phases "spin" and "wheel": who spins, the wheel that turns, and the result.
  * @param {{ game: HostView }} props
@@ -231,44 +177,26 @@ function WheelStage(props) {
   const phase = game.phase;
   const turning = Boolean(phase && phase.name === "wheel" && view.wheel);
   const spinner = findSeat(game, view.wheel ? view.wheel.spinnerId : view.spinnerId);
-  const left = useClock(phase, game.paused);
+  const box = useRef(null);
+  const animation = useRef(null);
   const [shown, setShown] = useState(false);
-  const [started, setStarted] = useState(false);
-  // A view that comes late in the phase shows the wheel at its end, without the turn.
-  const [late] = useState(() => turning && left() < 2500);
+  useLayoutEffect(() => {
+    setShown(false);
+    const current = createWheel(box.current, view.wedges, view.wheel?.wedge ?? null, () => setShown(true));
+    animation.current = current;
+    return () => current.dispose();
+  }, [phase.id]);
+  useLayoutEffect(() => {
+    animation.current.sync(phase.totalMs - phase.remainingMs, game.paused);
+  }, [phase, game.paused]);
 
-  useEffect(() => {
-    if (!turning) {
-      setShown(false);
-      setStarted(false);
-      return undefined;
-    }
-    // The wheel is drawn at its start angle first. Then the new angle starts the turn.
-    let second = 0;
-    const first = requestAnimationFrame(() => {
-      second = requestAnimationFrame(() => setStarted(true));
-    });
-    const check = () => setShown(left() <= RESULT_LEAD_MS);
-    check();
-    const timer = setInterval(check, 100);
-    return () => {
-      cancelAnimationFrame(first);
-      cancelAnimationFrame(second);
-      clearInterval(timer);
-    };
-  }, [turning, phase && phase.id]);
-
-  const step = 360 / view.wedges.length;
-  // The wedge stops at the pointer on the right side. The phase id moves the stop inside the wedge.
-  const shift = phase ? ((phase.id * 7) % 17) - 8 : 0;
-  const angle = turning && (started || late) ? WHEEL_TURNS * 360 + 90 - view.wheel.wedge * step + shift : 90;
   const wedge = view.wheel ? view.wedges[view.wheel.wedge] : null;
   const victim = view.wheel ? findSeat(game, view.wheel.victimId) : null;
   const gain = view.wheel && spinner ? view.wheel.points[spinner.id] || 0 : 0;
 
   return html`
     <section class="wheel-stage" data-shown=${shown ? "true" : "false"}>
-      <div class="wheel-box"><${Wheel} wedges=${view.wedges} angle=${angle} still=${late || wantsLessMotion()} /></div>
+      <div class="wheel-box" ref=${box}></div>
       <div class="wheel-side">
         <p class="eyebrow">Bonus wheel</p>
         <div class="wheel-who">
@@ -276,7 +204,7 @@ function WheelStage(props) {
           <p class="wheel-name"><${FitText} text=${spinner ? spinner.name : "Nobody"} /></p>
         </div>
         <p class="wheel-line">
-          ${turning ? (shown ? "The wheel stops on:" : "The wheel turns.") : "was the fastest. Tap Spin on your phone!"}
+          ${turning ? (shown ? "The result" : "Spinning...") : "Fastest answer! Tap Spin on your phone."}
         </p>
         <div class="wheel-slot">
           ${turning
@@ -285,8 +213,8 @@ function WheelStage(props) {
                 ${shown && wedge
                   ? html`
                     <p class="wheel-result-title">${wedgeLabel(wedge)}</p>
-                    <p class="wheel-result-text">${wedgeEffect(wedge, victim ? victim.name : null)}</p>
-                    ${gain !== 0 ? html`<p class="wheel-result-gain">${formatChange(gain)} for ${spinner ? spinner.name : ""}</p>` : null}`
+                    <p class="wheel-result-text">${wedge.kind === "steal" && victim ? formatChange(gain) + " from " + victim.name
+                      : wedge.kind === "double" ? formatChange(gain) + " bonus points!" : wedgeEffect(wedge)}</p>`
                   : null}
               </div>`
             : html`<${TimerBar} phase=${phase} paused=${game.paused} label="Time to spin" />`}
