@@ -1,76 +1,247 @@
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["pillow>=11"]
+# dependencies = ["pillow>=11,<13"]
 # ///
 """Make the site images from the art originals that assets/art-brief.json lists.
 
 Examples:
-  uv run scripts/art_optimize.py            Write each output that is missing or older than its original.
+  uv run scripts/art_optimize.py            Write each output that is missing or not current.
   uv run scripts/art_optimize.py --all      Write all outputs again.
-  uv run scripts/art_optimize.py --check    Write nothing. Report the problems and exit with code 1.
+  python scripts/art_optimize.py --check    Write nothing. Report the problems and exit with code 1.
 
 A background is a PNG original. The script writes it as a WebP file for the site.
-An emblem is SVG code. The script only checks it: ASCII text, a viewBox, no script and no link.
+An emblem is SVG code from a language model. The script only checks it. An emblem can have only
+the plain shapes and attributes of the lists below, so it cannot run code or load a file.
+
+The file assets/art-lock.json records the SHA-256 of each original and of its output. Git does not
+keep the times of files, so the script compares these values and not the times.
+
+The --check mode needs no packages. The other modes need Pillow, which uv installs.
 """
 
 import argparse
+import hashlib
 import json
+import os
 import re
 import sys
+import tempfile
+import xml.etree.ElementTree as ElementTree
 from pathlib import Path
-
-from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 BRIEF = ROOT / "assets" / "art-brief.json"
+LOCK = ROOT / "assets" / "art-lock.json"
 
-KEYS = {
-    "background": {"id", "kind", "use", "tool", "made", "original", "output", "prompt"},
-    "emblem": {"id", "kind", "use", "tool", "made", "output", "prompt"},
+# For each kind: the keys of an entry, then for each path key its folder and its file extension.
+KINDS = {
+    "background": (
+        ("id", "kind", "use", "tool", "made", "original", "output", "prompt"),
+        {"original": ("assets/originals/", ".png"), "output": ("site/img/", ".webp")},
+    ),
+    "emblem": (
+        ("id", "kind", "use", "tool", "made", "output", "prompt"),
+        {"output": ("site/img/", ".svg")},
+    ),
 }
+ID = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
+DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+# The folders that hold only art files. Each file in them must have an entry in the brief.
+ART_FOLDERS = ("assets/originals", "site/img/bg", "site/img/emblems")
+# A path of the brief is relative to the repository and uses "/". It has no ".." and no drive.
+PATH = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*")
+
 WEBP_QUALITY = 82
-# An emblem must not run code or load a file from a different site.
-SVG_FORBIDDEN = re.compile(r"<script|\bon[a-z]+\s*=|href\s*=\s*[\"'](?!#)", re.IGNORECASE)
+WEBP_METHOD = 6
+# A change of the settings makes all outputs not current.
+SETTINGS = f"webp quality={WEBP_QUALITY} method={WEBP_METHOD}"
+IMAGE_MODES = ("RGB", "RGBA", "L", "LA", "P")
+
+SVG_NAMESPACE = "{http://www.w3.org/2000/svg}"
+SVG_ELEMENTS = frozenset((
+    "svg", "g", "path", "circle", "ellipse", "rect", "line", "polyline", "polygon", "title", "desc",
+    "defs", "linearGradient", "radialGradient", "stop", "clipPath",
+))
+SVG_TEXT_ELEMENTS = frozenset(("title", "desc"))
+SVG_ATTRIBUTES = frozenset((
+    "id", "viewBox", "width", "height", "preserveAspectRatio", "role", "aria-hidden", "aria-label",
+    "x", "y", "x1", "y1", "x2", "y2", "cx", "cy", "r", "rx", "ry", "fx", "fy", "d", "points",
+    "transform", "opacity", "fill", "fill-opacity", "fill-rule", "stroke", "stroke-width",
+    "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-dasharray",
+    "stroke-dashoffset", "stroke-opacity", "clip-path", "clip-rule", "clipPathUnits", "offset",
+    "stop-color", "stop-opacity", "gradientUnits", "gradientTransform", "spreadMethod",
+))
+# A document type, an entity, a CDATA section or a processing instruction can hide code.
+SVG_MARKUP = re.compile(r"<[!?](?!--)")
+SVG_DECLARATION = re.compile(r"\A<\?xml\s[^?>]*\?>")
+# A value can have a link to a part of the same file, and a colour function. Only a transform can
+# have other functions. Thus no value can load a file.
+SVG_SAFE_FUNCTION = re.compile(r"url\(#[A-Za-z0-9_-]+\)|\b(?:rgb|rgba|hsl|hsla)\(")
+SVG_URL = re.compile(r"url\s*\(", re.IGNORECASE)
+SVG_TRANSFORMS = frozenset(("transform", "gradientTransform"))
+SVG_TEXT_ATTRIBUTES = frozenset(("aria-label",))
+SVG_VIEW_BOX = re.compile(r"\s*-?\d+(\.\d+)?([\s,]+-?\d+(\.\d+)?){3}\s*")
 
 
-def check_entry(entry):
-    """Returns the problems of one entry of the brief."""
-    kind = entry.get("kind")
-    if kind not in KEYS:
-        return [f"{entry.get('id')}: the kind must be one of {', '.join(sorted(KEYS))}"]
-    if set(entry) != KEYS[kind]:
-        return [f"{entry['id']}: the keys must be exactly {', '.join(sorted(KEYS[kind]))}"]
+def sha256(path):
+    """Returns the SHA-256 of a file as hexadecimal text."""
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def find_exact(relative):
+    """Returns True when the file exists with exactly these upper and lower case letters.
+
+    Windows finds a file with different case letters, but the Linux computer of the workflow does not.
+    """
+    folder = ROOT
+    for name in relative.split("/"):
+        if not folder.is_dir() or name not in os.listdir(folder):
+            return False
+        folder = folder / name
+    return folder.is_file()
+
+
+def check_svg(data):
+    """Returns the problems of the bytes of one SVG emblem."""
+    if not data.isascii() or any(byte < 32 and byte not in (9, 10, 13) for byte in data) or 127 in data:
+        return ["the emblem is not plain ASCII text"]
+    text = SVG_DECLARATION.sub("", data.decode("ascii"), count=1)
+    if SVG_MARKUP.search(text):
+        return ["the emblem has a document type, an entity, a CDATA section or a processing instruction"]
+    try:
+        root = ElementTree.fromstring(text)
+    except ElementTree.ParseError as error:
+        return [f"the emblem is not correct XML: {error}"]
     problems = []
-    if kind == "background" and not (ROOT / entry["original"]).is_file():
-        problems.append(f"{entry['id']}: the original {entry['original']} does not exist")
-    if kind == "emblem":
-        path = ROOT / entry["output"]
-        if not path.is_file():
-            problems.append(f"{entry['id']}: the emblem {entry['output']} does not exist")
-        else:
-            data = path.read_bytes()
-            if not data.isascii():
-                problems.append(f"{entry['id']}: the emblem is not ASCII text")
-            text = data.decode("ascii", "replace")
-            if "viewBox" not in text:
-                problems.append(f"{entry['id']}: the emblem has no viewBox")
-            if SVG_FORBIDDEN.search(text):
-                problems.append(f"{entry['id']}: the emblem has a script, an event attribute or a link")
+    if root.tag != SVG_NAMESPACE + "svg":
+        problems.append("the first element of the emblem is not an svg element in the SVG namespace")
+    if not SVG_VIEW_BOX.fullmatch(root.get("viewBox", "")):
+        problems.append("the svg element has no viewBox of four numbers")
+    for element in root.iter():
+        name = element.tag[len(SVG_NAMESPACE):] if str(element.tag).startswith(SVG_NAMESPACE) else None
+        if name not in SVG_ELEMENTS:
+            problems.append(f"the element {element.tag} is not permitted")
+            continue
+        if name not in SVG_TEXT_ELEMENTS and (element.text or "").strip():
+            problems.append(f"the element {name} has text")
+        if element is not root and (element.tail or "").strip():
+            problems.append(f"there is text after the element {name}")
+        for key, value in element.attrib.items():
+            rest = SVG_SAFE_FUNCTION.sub("", value)
+            if key not in SVG_ATTRIBUTES:
+                problems.append(f"the attribute {key} of the element {name} is not permitted")
+            elif key in SVG_TEXT_ATTRIBUTES:
+                continue
+            elif "\\" in value or SVG_URL.search(rest) or ("(" in rest and key not in SVG_TRANSFORMS):
+                problems.append(f"the attribute {key} of the element {name} has a link or a function that is not permitted")
     return problems
 
 
-def is_stale(original, output):
-    """Returns True when the output is missing or older than the original."""
-    return not output.is_file() or output.stat().st_mtime < original.stat().st_mtime
+def check_entry(entry):
+    """Returns the problems of one entry of the brief. It does not look at the lock file."""
+    if not isinstance(entry, dict):
+        return ["an entry of the brief is not an object"]
+    name = entry.get("id")
+    if not isinstance(name, str) or not ID.fullmatch(name):
+        return [f"{name!r}: the id must have only the lower case letters a to z, digits and '-'"]
+    kind = entry.get("kind")
+    if not isinstance(kind, str) or kind not in KINDS:
+        return [f"{name}: the kind must be one of {', '.join(sorted(KINDS))}"]
+    keys, paths = KINDS[kind]
+    if set(entry) != set(keys):
+        return [f"{name}: the keys must be exactly {', '.join(keys)}"]
+    if not all(isinstance(entry[key], str) and entry[key].strip() for key in keys):
+        return [f"{name}: each value must be a text that is not empty"]
+    if not DATE.fullmatch(entry["made"]):
+        return [f"{name}: the value of made must be a date such as 2026-12-25"]
+    problems = []
+    for key, (folder, extension) in paths.items():
+        path = entry[key]
+        if not PATH.fullmatch(path) or not path.startswith(folder) or not path.endswith(extension):
+            problems.append(f"{name}: the {key} must be a path in {folder} that ends with {extension}")
+        elif (key == "original" or kind == "emblem") and not find_exact(path):
+            problems.append(f"{name}: the file {path} does not exist with exactly this name")
+    if kind == "emblem" and not problems:
+        problems += [f"{name}: {problem}" for problem in check_svg((ROOT / entry["output"]).read_bytes())]
+    return problems
 
 
-def write_background(original, output):
-    """Writes the PNG original as a WebP file and returns a line for the report."""
-    output.parent.mkdir(parents=True, exist_ok=True)
+def check_brief(entries):
+    """Returns the problems of the brief as a whole."""
+    if not isinstance(entries, list):
+        return ["the brief must be a list of entries"]
+    problems = [problem for entry in entries for problem in check_entry(entry)]
+    for key in ("id", "output", "original"):
+        values = [entry[key].lower() for entry in entries if isinstance(entry, dict) and isinstance(entry.get(key), str)]
+        problems += [f"{value}: more than one entry has this {key}" for value in sorted(set(values)) if values.count(value) > 1]
+    return problems
+
+
+def check_files(entries):
+    """Returns the problems of the files that the brief does not list. The entries must be correct."""
+    listed = {entry[key] for entry in entries for key in ("original", "output") if key in entry}
+    problems = []
+    # An SVG file of the site that is not an emblem, such as the icon, gets the same check.
+    for path in sorted(ROOT.glob("site/**/*.svg")):
+        relative = path.relative_to(ROOT).as_posix()
+        if relative not in listed:
+            problems += [f"{relative}: {problem}" for problem in check_svg(path.read_bytes())]
+    for folder in ART_FOLDERS:
+        for path in sorted((ROOT / folder).glob("*")):
+            relative = path.relative_to(ROOT).as_posix()
+            if relative not in listed:
+                problems.append(f"{relative}: the brief has no entry for this file")
+    return problems
+
+
+def is_current(entry, lock):
+    """Returns True when the output of a background agrees with its original and with the lock."""
+    record = lock.get(entry["output"])
+    return (isinstance(record, dict) and record.get("settings") == SETTINGS
+            and find_exact(entry["output"])
+            and record.get("original") == sha256(ROOT / entry["original"])
+            and record.get("output") == sha256(ROOT / entry["output"]))
+
+
+def write_atomic(path, write):
+    """Calls write(file) on a temporary file, then moves that file to the path.
+
+    A failure leaves the file at the path as it was.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle = tempfile.NamedTemporaryFile(dir=path.parent, prefix=path.name + ".", suffix=".tmp", delete=False)
+    try:
+        with handle:
+            write(handle)
+        os.replace(handle.name, path)
+    finally:
+        if os.path.exists(handle.name):
+            os.remove(handle.name)
+
+
+def write_background(entry):
+    """Writes the PNG original of a background as a WebP file. Returns the record for the lock."""
+    from PIL import Image  # The --check mode must work without this package.
+
+    original, output = ROOT / entry["original"], ROOT / entry["output"]
     with Image.open(original) as image:
-        image.convert("RGB").save(output, "WEBP", quality=WEBP_QUALITY, method=6)
+        if image.format != "PNG" or image.mode not in IMAGE_MODES:
+            raise ValueError(f"{entry['id']}: the original must be a PNG file with 8 bits for each channel")
+        # A picture with transparent parts keeps them.
+        has_alpha = image.mode in ("RGBA", "LA") or "transparency" in image.info
+        picture = image.convert("RGBA" if has_alpha else "RGB")
+        options = {"icc_profile": image.info["icc_profile"]} if image.info.get("icc_profile") else {}
+        write_atomic(output, lambda file: picture.save(file, "WEBP", quality=WEBP_QUALITY, method=WEBP_METHOD, **options))
         size = f"{image.width}x{image.height}"
-    return f"{output.relative_to(ROOT).as_posix()}: {size}, {output.stat().st_size} bytes (original {original.stat().st_size})"
+    print(f"{entry['output']}: {size}, {output.stat().st_size} bytes (original {original.stat().st_size})")
+    return {"original": sha256(original), "output": sha256(output), "settings": SETTINGS}
+
+
+def read_json(path, default):
+    """Returns the JSON value of a file, or the default when the file does not exist."""
+    if not path.is_file():
+        return default
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":
@@ -79,22 +250,36 @@ if __name__ == "__main__":
     parser.add_argument("--check", action="store_true", help="write nothing and report the problems")
     args = parser.parse_args()
 
-    entries = json.loads(BRIEF.read_text(encoding="utf-8"))
-    problems = [problem for entry in entries for problem in check_entry(entry)]
-    ids = [entry.get("id") for entry in entries]
-    problems += [f"{name}: this id is in the brief more than one time" for name in set(ids) if ids.count(name) > 1]
-
+    try:
+        entries = read_json(BRIEF, None)
+        lock = read_json(LOCK, {})
+    except (OSError, ValueError) as error:
+        sys.exit(f"The brief or the lock file is not correct JSON: {error}")
+    problems = check_brief(entries)
     if not problems:
-        for entry in entries:
-            if entry["kind"] != "background":
-                continue
-            original, output = ROOT / entry["original"], ROOT / entry["output"]
-            if args.check:
-                if is_stale(original, output):
-                    problems.append(f"{entry['id']}: the output {entry['output']} is missing or older than its original")
-            elif args.all or is_stale(original, output):
-                print(write_background(original, output))
-
+        problems = check_files(entries)
+    if not isinstance(lock, dict):
+        problems.append("the lock file must be an object")
     if problems:
         sys.exit("\n".join(problems))
+
+    backgrounds = [entry for entry in entries if entry["kind"] == "background"]
+    if args.check:
+        problems = [f"{entry['id']}: the output {entry['output']} is missing or not current. Run the script."
+                    for entry in backgrounds if not is_current(entry, lock)]
+        extra = sorted(set(lock) - {entry["output"] for entry in backgrounds})
+        problems += [f"{path}: the lock file has a record that the brief does not use. Run the script." for path in extra]
+        if problems:
+            sys.exit("\n".join(problems))
+    else:
+        records = {}
+        try:
+            for entry in backgrounds:
+                current = not args.all and is_current(entry, lock)
+                records[entry["output"]] = lock[entry["output"]] if current else write_background(entry)
+        except (OSError, ValueError) as error:
+            sys.exit(str(error))
+        if records != lock:
+            text = json.dumps(records, indent=2, sort_keys=True) + "\n"
+            write_atomic(LOCK, lambda file: file.write(text.encode("ascii")))
     print(f"Checked {len(entries)} entries of the art brief.")
