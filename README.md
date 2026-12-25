@@ -1,21 +1,26 @@
 # STUDIO LIVE
 
-A party game suite for adults (18+). One big screen shows the game, and each player uses a phone as
+A party game suite for 2 to 10 players. One big screen shows the game, and each player uses a phone as
 the controller. The site is static. It runs on GitHub Pages and needs no server of its own.
 
 **Site:** https://breakthrough.github.io/Trivia/
 
-**Status:** in development. The site shows a placeholder, and you cannot play a game yet.
+## Play Rapid Fire
 
-## How it will work
+1. Open the [host screen](https://breakthrough.github.io/Trivia/quick/host/) on a computer or TV.
+2. Choose 6 or 10 questions and start a room. The default is All ages (12+).
+   For adults only, turn on 18+ mode and choose Cheeky or R-rated.
+3. Each player scans the QR code or opens the [phone page](https://breakthrough.github.io/Trivia/quick/)
+   and enters the four letters. Choose a name and a free avatar.
+4. Start the game when everyone has joined. Tap one answer per question.
+   The fastest player with a correct answer spins the wheel.
+5. Use New game to return to the lobby with the same players. Save flagged questions
+   downloads a JSON file that includes skipped questions.
 
-1. The host opens the host screen on a computer that is connected to a TV.
-2. The host screen shows a room code and a QR code.
-3. Each player opens the site on a phone and enters the room code.
-4. The phones connect directly to the host screen with WebRTC. A public relay is the second path
-   when a phone cannot connect directly.
-5. The host selects the tone (Cheeky or R-rated) and the games. An announcer voice and a narrator
-   voice speak on the host screen.
+Keep the host tab open. The game uses a public relay and needs an internet connection.
+Use a nickname. The browser saves the room, your seat and the host's flags on the device.
+Phones need HTTPS. For a headless test on one PC, run `uv run scripts/e2e/quick_play.py`.
+It builds the site and plays six questions with three phones over the relay.
 
 ## Connection test
 
