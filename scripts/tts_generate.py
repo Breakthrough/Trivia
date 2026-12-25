@@ -73,14 +73,15 @@ USD_PER_MILLION_AUDIO_OUTPUT = 18.00
 AUDIO_TOKENS_PER_SECOND = 25
 
 # For each role: the voice, the default style, and the loudness target in LUFS.
+# The owner selected the two voices in the audition of 2026-12-25.
 ROLES = {
     "announcer": {
-        "voice": "Fenrir",
+        "voice": "Algenib",
         "style": "energetic live sports announcer, fast, punchy and excited",
         "lufs": -17.0,
     },
     "narrator": {
-        "voice": "Charon",
+        "voice": "Schedar",
         "style": "calm, clear storyteller with dry wit, unhurried",
         "lufs": -19.0,
     },
