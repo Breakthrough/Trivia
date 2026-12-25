@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>STUDIO LIVE: unit tests</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="data:,">
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem; background: #0b0f17; color: #e8ecf4; }
+    h1 { font-size: 1.4rem; }
+    ul { list-style: none; padding: 0; }
+    li { padding: 0.15rem 0; }
+    .pass::before { content: "PASS  "; color: #5fd38d; font-weight: 700; }
+    .fail::before { content: "FAIL  "; color: #ff6b6b; font-weight: 700; }
+    .fail { color: #ffb3b3; }
+    pre { margin: 0.2rem 0 0.6rem 3.5rem; white-space: pre-wrap; color: #aab3c5; }
+    #summary { font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>Unit tests</h1>
+  <p id="summary" role="status">The tests run.</p>
+  <ul id="list"></ul>
+  <script type="module">
+    // This page runs all files in tests/unit/ whose names end with ".test.js".
+    // It gets the names from the folder list of the server. scripts/run_tests.py has such a server.
+    // The results go into window.__results for scripts/run_tests.py.
+    import { runTests, setFile } from "./harness.js";
+
+    const list = document.getElementById("list");
+    const summary = document.getElementById("summary");
+
+    /** Gets the names of the test files from the folder list of the server. */
+    async function findFiles() {
+      const response = await fetch("unit/");
+      if (!response.ok) throw new Error("The server gave no list of tests/unit/.");
+      const page = new DOMParser().parseFromString(await response.text(), "text/html");
+      const names = [...page.querySelectorAll("a")]
+        .map((link) => link.getAttribute("href") || "")
+        .filter((name) => /^[A-Za-z0-9._-]+\.test\.js$/.test(name));
+      return [...new Set(names)].sort();
+    }
+
+    /** Adds one line to the list on the page. */
+    function showLine(ok, title, details) {
+      const line = document.createElement("li");
+      line.className = ok ? "pass" : "fail";
+      line.append(title);
+      if (details) {
+        const block = document.createElement("pre");
+        block.textContent = details;
+        line.append(block);
+      }
+      list.append(line);
+    }
+
+    async function main() {
+      const results = [];
+      let files = [];
+      try {
+        files = await findFiles();
+        if (files.length === 0) throw new Error("There are no test files in tests/unit/.");
+        for (const file of files) {
+          setFile(file);
+          try {
+            await import("./unit/" + file);
+          } catch (error) {
+            results.push({ file, name: "load the file", ok: false, error: String(error), notes: [], ms: 0 });
+          }
+        }
+        results.forEach((result) => showLine(false, result.file + ": " + result.name, result.error));
+        const ran = await runTests((result) => {
+          const details = [result.error, ...result.notes].filter(Boolean).join("\n");
+          showLine(result.ok, result.file + ": " + result.name + " (" + result.ms + " ms)", details);
+        });
+        results.push(...ran);
+      } catch (error) {
+        results.push({ file: "", name: "start the tests", ok: false, error: String(error), notes: [], ms: 0 });
+        showLine(false, "start the tests", String(error));
+      }
+      const failed = results.filter((result) => !result.ok).length;
+      summary.textContent = results.length + " tests in " + files.length + " files: "
+        + (results.length - failed) + " passed, " + failed + " failed.";
+      window.__results = { done: true, total: results.length, passed: results.length - failed, failed, files, results };
+    }
+
+    main();
+  </script>
+</body>
+</html>
