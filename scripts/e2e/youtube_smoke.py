@@ -207,10 +207,27 @@ def host_round(browser, base):
     dj.click("#skip")
     page.wait_for_selector(".room[data-phase=reading]")
     assert page.evaluate("window.__demo.state().mode.data.index") == 1
-    watch.check()
+    expect(dj.locator("#mode")).to_have_text("Question clip")
     dj_watch.check()
+    dj.click("#disconnect")
+    page.wait_for_selector("#resume-game")
+    expect(page.locator("iframe")).to_have_count(0)
+    page.locator(".cover").get_by_text("Sound & music").click()
+    page.click(".sound-panel summary")
+    with page.expect_popup() as again:
+        page.click("#sound-dj")
+    new_dj = again.value
+    reconnected = Watch(new_dj, "reconnected DJ")
+    new_dj.click("#dj-connect")
+    expect(page.locator("#sound-status")).to_contain_text("DJ connected")
+    page.click("#sound-done")
+    page.click("#resume-game")
+    expect(new_dj.locator("#mode")).to_have_text("Question clip")
+    expect(page.locator("iframe")).to_have_count(0)
+    watch.check()
+    reconnected.check()
     context.close()
-    print("PASS  Preview, DJ pairing, reserve, two blind picks, pause, restart and skip")
+    print("PASS  Preview, DJ pairing, reserve, two blind picks, pause, restart, skip and reconnect")
 
 
 def main():
