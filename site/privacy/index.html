@@ -21,7 +21,9 @@
 
     <h2>What happens when you import music</h2>
     <p>Opening the importer does not contact Google. When you import a link, the host browser
-      sends the playlist or video ID to YouTube. For a public or unlisted link, it can use
+      sends the playlist or video ID to YouTube. For public playlists the host can read
+      video IDs from the visible YouTube player and ask YouTube for public titles and
+      channels in batches of 25. For a public or unlisted link, it can also use
       a YouTube Data API key you supply. Use a key restricted to this site and the YouTube Data API.</p>
     <p><strong>Connect YouTube</strong> loads Google's sign-in service. Google handles your password.
       If you grant read-only access, Studio Live requests your playlist names and IDs so you can choose

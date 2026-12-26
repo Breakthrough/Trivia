@@ -1,4 +1,8 @@
 /* Optional playlist importer in the host's song editor. */
+#playlist-reader:not([hidden]) { display: grid; justify-items: center; min-height: 270px; }
+#playlist-reader iframe { max-width: 100%; }
+.yt-advanced { border-top: 1px solid #344c70; }
+.yt-advanced > :is(.yt-row, .yt-actions) { margin-block: .7rem; }
 .yt-import {
   min-width: 0;
   background: #0d152a;

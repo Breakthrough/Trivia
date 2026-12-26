@@ -230,6 +230,57 @@ def host_round(browser, base):
     print("PASS  Preview, DJ pairing, reserve, two blind picks, pause, restart, skip and reconnect")
 
 
+def public_import(browser, base):
+    page = browser.new_page(viewport={"width": 1280, "height": 720}, service_workers="block")
+    page.set_default_timeout(6000)
+    watch = Watch(page, "public playlist")
+    page.add_init_script(WATCH_POLICY + PLAYER.replace("length: 9", "length: 27")
+                         .replace("'sample0000' + n", "'sample000' + String(n).padStart(2, '0')") + """
+      window.AudioContext = undefined;
+      HTMLMediaElement.prototype.play = () => Promise.resolve();
+      window.YT.Player.prototype.loadVideoById = () => window.unexpectedPlay = true;
+      window.YT.Player.prototype.playVideo = () => window.unexpectedPlay = true;
+    """)
+    requests = []
+
+    def route(req):
+        url = req.request.url
+        if url.startswith(base + "/"):
+            return req.continue_()
+        requests.append(url)
+        if url.startswith("https://www.youtube.com/oembed?"):
+            index = len(requests)
+            if index == 2:
+                return req.fulfill(json={"error": "Unavailable"})
+            return req.fulfill(json={"title": "Rush - Tom Sawyer" if index == 1 else "Band - Song " + str(index),
+                                     "author_name": "Studio", "html": "<iframe></iframe>"})
+        req.abort()
+
+    page.route("**/*", route)
+    page.goto(base + "/host/?demo=1&bots=3")
+    page.click("#open-room")
+    page.check("input[name=game][value=music-year]")
+    page.click("#edit-songs")
+    page.click("[data-mix=custom]")
+    page.click(".yt-import > summary")
+    page.fill("#yt-link", "https://music.youtube.com/playlist?list=PLsample12345678")
+    expect(page.locator("#yt-import-link")).to_be_disabled()
+    assert not requests
+    page.check("#yt-consent")
+    page.click("#yt-import-link")
+    expect(page.locator(".song-row")).to_have_count(24)
+    expect(page.locator("#yt-more")).to_have_text("Import next 2")
+    expect(page.get_by_label("Release year 1", exact=True)).to_have_value("1981")
+    expect(page.get_by_label("Release year 2", exact=True)).to_have_value("")
+    page.click("#yt-more")
+    expect(page.locator(".song-row")).to_have_count(26)
+    expect(page.locator("iframe")).to_have_count(0)
+    assert len(requests) == 27 and not page.evaluate("Boolean(window.unexpectedPlay)")
+    watch.check()
+    page.close()
+    print("PASS  Public link, consent, no playback, unavailable entry, catalog years and two batches")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--built", action="store_true", help="test the output of scripts/build.py")
@@ -242,6 +293,7 @@ def main():
             try:
                 smoke(browser, base)
                 host_round(browser, base)
+                public_import(browser, base)
             finally:
                 browser.close()
     finally:

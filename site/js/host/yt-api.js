@@ -45,6 +45,49 @@ function validYear(year) {
   return Number.isInteger(year) && year >= 1000 && year <= 2026;
 }
 
+// Public oEmbed metadata supplies titles and channels only. Never use an upload
+// year as a release year or embed any HTML returned by the provider.
+export async function publicTracks(entries, { catalog, signal, progress, fetcher = fetch }) {
+  const match = createCatalogMatcher(catalog);
+  const tracks = [];
+  const rows = entries.map(videoRequest).filter(Boolean);
+  let limited = false;
+  async function credit(row) {
+    const url = new URL("https://www.youtube.com/oembed");
+    url.searchParams.set("url", "https://www.youtube.com/watch?v=" + row.videoId);
+    url.searchParams.set("format", "json");
+    const timeout = new AbortController();
+    const cancel = () => timeout.abort();
+    signal.addEventListener("abort", cancel, { once: true });
+    const timer = setTimeout(cancel, 6000);
+    try {
+      const response = await fetcher(url, { credentials: "omit", redirect: "error", signal: timeout.signal });
+      if (response.status === 429) limited = true;
+      if (!response.ok) return null;
+      const data = await response.json();
+      if (typeof data.title !== "string" || !data.title.trim()) return null;
+      const song = videoCredit(data.title, data.author_name || "");
+      const found = match(song);
+      return {
+        ...row, title: (found?.title || song.title).slice(0, 56),
+        artist: (found?.artist || song.artist).slice(0, 38), year: found?.year ?? null,
+      };
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", cancel);
+    }
+  }
+  for (let i = 0; i < rows.length && !signal.aborted && !limited; i += 3) {
+    const batch = await Promise.all(rows.slice(i, i + 3).map(credit));
+    if (signal.aborted) break;
+    tracks.push(...batch.filter(Boolean));
+    progress?.(Math.min(i + 3, rows.length), rows.length);
+  }
+  return { tracks, skipped: rows.length - tracks.length, limited };
+}
+
 // Read a release line before a recording copyright. Ambiguous credits stay editable.
 export function parseReleaseYear(description = "") {
   const releases = new Set();

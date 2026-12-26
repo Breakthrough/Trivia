@@ -86,9 +86,17 @@ background video first. Only the host plays sound.
 
 ### Optional YouTube imports
 
-In **YouTube links**, expand **Import from YouTube**. The host can check up to 500
-entries at a time. It looks for playable videos, matches the catalog and checks release
-information in descriptions. Check the credits and supply missing years. An upload date
+In **YouTube links**, expand **Import from YouTube**. For a public playlist, check the
+permission box, paste the playlist URL and choose **Import link**. This works without
+a key when YouTube shares the playlist with its embedded player. The host uses
+[playlist IDs](https://developers.google.com/youtube/iframe_api_reference#Retrieving_playlist_information)
+and public title metadata to match up to 25 entries at a time to the local catalog.
+Choose **Import next** for another batch. Fill in missing release years and preview
+the tracks. If the playlist is unavailable, copy individual song rows instead.
+
+For more detailed checks, expand **API key, private playlists & liked music**.
+With a key or sign-in, the host can check up to 500 entries at once, screen for
+embedding restrictions and check release information in descriptions. An upload date
 can be decades later than a song's release. Dynamic radio links need individual videos.
 
 1. Enable the [YouTube Data API](https://developers.google.com/youtube/v3/getting-started)

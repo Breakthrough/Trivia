@@ -5,6 +5,7 @@ import { editableSongLines, parseSongs } from "./playlist.js";
 import { readLocalSong } from "./local-songs.js";
 import { matchLibrary, scanFolder, tracksForSource } from "./mix-library.js";
 import { YouTubeImport } from "./yt-import.js";
+import { parseImportSource } from "./yt-api.js";
 
 export function songDefaults() {
   return { difficulty: "easy", length: "short", mix: "party", twoPicks: true, tracks: [], library: [], files: [],
@@ -61,6 +62,19 @@ function Editor({ current, dialog, apply, dj, preview }) {
     setLibrary(library.map((row, i) => i === index ? { ...row, [field]: value } : row));
   };
   function add() {
+    const value = input.current.value.trim();
+    const list = parseImportSource(value);
+    if (list?.listId || list?.likes) {
+      const importer = dialog.querySelector(".yt-import");
+      importer.open = true;
+      const link = importer.querySelector("#yt-link");
+      link.value = value;
+      link.dispatchEvent(new Event("input", { bubbles: true }));
+      importer.scrollIntoView({ block: "start" });
+      link.focus({ preventScroll: true });
+      input.current.value = "";
+      return;
+    }
     const { tracks, skipped } = parseSongs(input.current.value, "", catalog);
     mergeTracks(tracks, skipped);
   }

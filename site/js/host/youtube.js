@@ -428,6 +428,20 @@ export class YouTubeDock {
     });
   }
 
+  // A fresh, visible player can enumerate a supplied playlist without playing it.
+  // This never starts the background queue or moves through individual videos.
+  async readPlaylistIds(listId, signal) {
+    if (this.#mode !== "idle" || !LIST_ID.test(listId) || listIssue(listId)) return [];
+    if (!this.getView().ok) throw new Error("Keep the playlist player visible and try again.");
+    this.#player.cuePlaylist({ listType: "playlist", list: listId, index: 0 });
+    for (let attempt = 0; attempt < 60 && !signal.aborted && !this.#destroyed; attempt++) {
+      const ids = videoIds(this.#player.getPlaylist());
+      if (ids.length) return ids;
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+    return [];
+  }
+
   /**
    * Play one supplied video, a list of video IDs, or a playlist link.
    * @param {YouTubeLink | string | string[]} input
