@@ -2,8 +2,6 @@
 import { withBuild } from "../shared/build.js";
 import { parseYouTubeLink, YouTubeDock } from "./youtube.js";
 
-const THEME = new URL("../../audio/studio-night.mp3", import.meta.url);
-
 export function createSoundPanel(voice, hint = (text) => {}) {
   const panel = document.createElement("dialog");
   panel.className = "sound-panel";
@@ -12,6 +10,12 @@ export function createSoundPanel(voice, hint = (text) => {}) {
     <header><h2 id="sound-title">Sound &amp; music</h2><button id="sound-done">Done</button></header>
     <label>Voice<input type="range" id="voice-level" min="0" max="100" value="65"><output></output></label>
     <label>Music<input type="range" id="music-level" min="0" max="100" value="8"><output></output></label>
+    <label>Clips<input type="range" id="clip-level" aria-label="Question clips" min="0" max="100"><output></output></label>
+    <label>Track<select id="theme-track" aria-label="Background track">
+      <option value="studio-night">Studio Night</option>
+      <option value="velvet-relay">Velvet Relay</option>
+      <option value="neon-intermission">Neon Intermission</option>
+    </select></label>
     <p id="sound-status" role="status"></p>
     <div class="sound-buttons">
       <button id="play-theme">Play Studio Night</button>
@@ -35,14 +39,24 @@ export function createSoundPanel(voice, hint = (text) => {}) {
   const find = (selector) => panel.querySelector(selector);
   const status = find("#sound-status");
   const stopButton = find("#stop-music");
+  const playButton = find("#play-theme");
+  const track = find("#theme-track");
+  const trackName = () => track.selectedOptions[0].textContent;
+  try {
+    const saved = localStorage.getItem("studio.theme-track");
+    if (Array.from(track.options).some((option) => option.value === saved)) track.value = saved;
+  } catch { /* Storage is optional. */ }
+  playButton.textContent = "Play " + trackName();
   const theme = new Audio();
+  const themeMuted = theme.muted;
   theme.loop = true;
   theme.preload = "none";
-  const local = new Audio();
-  local.preload = "none";
+  let local = null;
+  let localMuted = false;
   let files = new Map();
   let fileUrl = null;
   const music = find("#music-level");
+  const clips = find("#clip-level");
   const narration = find("#voice-level");
   let dock = null;
   let speaking = false;
@@ -71,21 +85,29 @@ export function createSoundPanel(voice, hint = (text) => {}) {
     }
   }
 
-  function targetLevel() {
-    return Number(music.value) * (speaking && Number(narration.value) ? 0.22 : 1);
+  function targetLevel(control = music) {
+    return Number(control.value) * (speaking && Number(narration.value) ? 0.22 : 1);
+  }
+
+  function dockLevel() {
+    return Math.round(targetLevel(year?.active && year.videoId ? clips : music));
   }
 
   function mix(duration = 0) {
     if (document.hidden) duration = 0;
     const target = targetLevel();
-    local.muted = theme.muted = target === 0;
-    if (dock) dock.setVolume(Math.round(target), duration);
+    const clipTarget = targetLevel(clips);
+    theme.muted = themeMuted || target === 0;
+    if (local) local.muted = localMuted || clipTarget === 0;
+    if (dock) dock.setVolume(dockLevel(), duration);
     cancelAnimationFrame(fade);
     const from = theme.volume;
+    const clipFrom = local?.volume ?? 0;
     const start = performance.now();
     function step() {
       const t = duration ? Math.min(1, (performance.now() - start) / duration) : 1;
-      local.volume = theme.volume = from * (1 - t) + target / 100 * t;
+      theme.volume = from * (1 - t) + target / 100 * t;
+      if (local) local.volume = clipFrom * (1 - t) + clipTarget / 100 * t;
       if (t < 1) fade = requestAnimationFrame(step);
     }
     step();
@@ -95,7 +117,8 @@ export function createSoundPanel(voice, hint = (text) => {}) {
     speaking = active;
     mix(active ? 150 : 600);
   });
-  for (const input of [music, narration]) {
+  for (const input of [music, clips, narration]) {
+    if (input === clips) input.value = String(Math.min(15, Number(music.value)));
     const key = "studio." + input.id;
     try { input.value = localStorage.getItem(key) ?? input.value; } catch { /* Storage is optional. */ }
     const update = () => {
@@ -156,32 +179,43 @@ export function createSoundPanel(voice, hint = (text) => {}) {
       return;
     }
     stopButton.disabled = false;
+    if (!local) {
+      local = new Audio();
+      localMuted = local.muted;
+      local.preload = "none";
+    }
     if (!fileUrl) {
       fileUrl = URL.createObjectURL(file);
       local.src = fileUrl;
       if (item.startSeconds > 0) local.currentTime = item.startSeconds;
     }
     const url = fileUrl;
-    const finish = (failed) => {
+    const finish = (message) => {
       if (url !== fileUrl) return;
       item.done = true;
       releaseFile();
-      if (failed) playbackHint("This file could not play. Skip this track.");
+      if (message) playbackHint(message);
       else status.textContent = "Question audio finished.";
     };
-    local.onerror = () => finish(true);
-    local.onended = () => finish(false);
+    const failed = () => finish("This file could not play. Skip this track.");
+    local.onerror = failed;
+    local.onended = () => finish();
     try {
+      mix();
+      if (local.volume > targetLevel(clips) / 100) {
+        finish("This browser cannot lower the clip volume. Skip this track.");
+        return;
+      }
       await local.play();
       if (url === fileUrl && !item.paused) status.textContent = "Question audio is playing.";
     } catch (error) {
       if (url !== fileUrl || item.paused || error?.name === "AbortError") return;
       if (error?.name === "NotAllowedError") playbackHint("Pause and continue the game to allow audio.");
-      else finish(true);
+      else failed();
     }
   }
 
-  function stop(message = "Music is off. Studio Night is the original game soundtrack.") {
+  function stop(message = "Music is off. Choose a track and press Play to start.") {
     clearTimeout(retry);
     releaseFile();
     year = null;
@@ -206,7 +240,7 @@ export function createSoundPanel(voice, hint = (text) => {}) {
     activated = true;
     if (autoEnabled && !manual) {
       stopButton.disabled = false;
-      status.textContent = "Studio Night will play quietly during trivia. Stop music turns this off.";
+      status.textContent = trackName() + " will play quietly during trivia. Stop music turns this off.";
     }
   }
 
@@ -219,7 +253,7 @@ export function createSoundPanel(voice, hint = (text) => {}) {
     else {
       generation++;
       theme.pause();
-      status.textContent = "Studio Night is paused.";
+      status.textContent = trackName() + " is paused.";
     }
   }
 
@@ -236,10 +270,27 @@ export function createSoundPanel(voice, hint = (text) => {}) {
   function themeError() {
     if (!automatic && (!playingTheme || year)) return;
     manual = true;
-    stop("The soundtrack could not play. Try Play Studio Night.");
+    stop("The soundtrack could not play. Try Play " + trackName() + ".");
   }
   theme.onerror = themeError;
-  find("#play-theme").onclick = () => { takeControl(true); playTheme(); };
+  playButton.onclick = () => { takeControl(true); playTheme(); };
+  track.onchange = () => {
+    try { localStorage.setItem("studio.theme-track", track.value); } catch { /* Session only. */ }
+    playButton.textContent = "Play " + trackName();
+    if (year || loading) return;
+    if (dock) {
+      const state = dock.getStatus();
+      if (state.mode === "music" && state.state === "playing" && state.volume && !state.muted) {
+        takeControl();
+        playTheme();
+      }
+      return;
+    }
+    if ((automatic || playingTheme) && !theme.paused) {
+      generation++;
+      startTheme(false);
+    } else status.textContent = trackName() + " selected.";
+  };
   function playTheme(resume = false) {
     stop();
     playingTheme = true;
@@ -248,8 +299,9 @@ export function createSoundPanel(voice, hint = (text) => {}) {
   async function startTheme(resume) {
     const ticket = generation;
     stopButton.disabled = false;
-    status.textContent = "Studio Night plays quietly under the narrator.";
-    if (!theme.src || theme.error) theme.src = withBuild(THEME.href);
+    status.textContent = trackName() + " plays quietly under the narrator.";
+    const src = withBuild(new URL("../../audio/" + track.value + ".mp3", import.meta.url).href);
+    if (theme.src !== src || theme.error) theme.src = src;
     if (!resume) theme.currentTime = 0;
     try {
       mix();
@@ -289,7 +341,7 @@ export function createSoundPanel(voice, hint = (text) => {}) {
     mount.append(slot);
     try {
       const player = await YouTubeDock.create(slot, {
-        width: mount.clientWidth, height: mount.clientHeight, volume: Math.round(targetLevel()),
+        width: mount.clientWidth, height: mount.clientHeight, volume: dockLevel(),
         onState: ({ state, muted }) => {
           if (ticket !== generation || state !== "playing") return;
           if (year && (!year.active || year.paused || year.fileKey)) {
@@ -319,7 +371,7 @@ export function createSoundPanel(voice, hint = (text) => {}) {
       else if (background) dock.startMusic(background);
     } catch {
       if (ticket !== generation) return;
-      const message = "YouTube could not load. You can still play Studio Night.";
+      const message = "YouTube could not load. You can still play " + trackName() + ".";
       if (!year) return stop(message);
       removeDock();
       if (year.fileKey) return;
@@ -349,6 +401,7 @@ export function createSoundPanel(voice, hint = (text) => {}) {
       return;
     }
     item.started = true;
+    mix();
     const { videoId, startSeconds } = item;
     // Four seconds to read, then at most twenty to answer. Early advances stop immediately.
     dock.playClip({ videoId, startSeconds, endSeconds: startSeconds + 24 }, ({ ok }) => {
@@ -376,6 +429,7 @@ export function createSoundPanel(voice, hint = (text) => {}) {
       if (playingTheme) playTheme(true);
       else if (background) {
         dock?.stopClip();
+        mix();
         if (dock?.getStatus().mode === "music") dock.play();
         else if (dock && !dock.resumeMusic()) dock.startMusic(background);
       } else stop();
@@ -413,7 +467,7 @@ export function createSoundPanel(voice, hint = (text) => {}) {
     year.paused = game.paused;
     if (game.paused) {
       clearTimeout(retry);
-      if (fileKey) local.pause();
+      if (fileKey) local?.pause();
       else dock?.pause();
     } else playQuestion();
   }
