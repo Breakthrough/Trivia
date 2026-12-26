@@ -38,6 +38,10 @@ export function createSoundPanel(voice, hint = (text) => {}) {
   const theme = new Audio();
   theme.loop = true;
   theme.preload = "none";
+  const local = new Audio();
+  local.preload = "none";
+  let files = new Map();
+  let fileUrl = null;
   const music = find("#music-level");
   const narration = find("#voice-level");
   let dock = null;
@@ -46,14 +50,14 @@ export function createSoundPanel(voice, hint = (text) => {}) {
   let background = null;
   let loading = false;
   let year = null;
-  let skipVideos = false;
+  let skipTracks = false;
   let retry = 0;
   let generation = 0;
   let fade = 0;
 
   // The settings panel is usually closed during the quiz. Give the host
   // a visible way to recover without drawing over the video.
-  function videoHint(text) {
+  function playbackHint(text) {
     status.textContent = text;
     if (year?.active && !year.paused && year.hint !== text) {
       year.hint = text;
@@ -68,13 +72,14 @@ export function createSoundPanel(voice, hint = (text) => {}) {
   function mix(duration = 0) {
     if (document.hidden) duration = 0;
     const target = targetLevel();
+    local.muted = target === 0;
     if (dock) dock.setVolume(Math.round(target), duration);
     cancelAnimationFrame(fade);
     const from = theme.volume;
     const start = performance.now();
     function step() {
       const t = duration ? Math.min(1, (performance.now() - start) / duration) : 1;
-      theme.volume = from * (1 - t) + target / 100 * t;
+      local.volume = theme.volume = from * (1 - t) + target / 100 * t;
       if (t < 1) fade = requestAnimationFrame(step);
     }
     step();
@@ -114,8 +119,64 @@ export function createSoundPanel(voice, hint = (text) => {}) {
     document.body.classList.remove("has-video");
   }
 
+  function releaseFile() {
+    if (!fileUrl) return;
+    local.onerror = local.onended = null;
+    local.pause();
+    local.removeAttribute("src");
+    local.load();
+    URL.revokeObjectURL(fileUrl);
+    fileUrl = null;
+  }
+
+  /** File objects stay on this host and out of saved room state. @param {Map<string, File>} next */
+  function setFiles(next) {
+    const key = year?.fileKey;
+    const previous = files.get(key);
+    files = new Map(next);
+    if (key && year.active && files.get(key) !== previous) {
+      releaseFile();
+      year.done = false;
+      playQuestion();
+    }
+  }
+
+  async function playFile(item) {
+    const file = files.get(item.fileKey);
+    if (!file) {
+      item.done = true;
+      playbackHint("Audio file missing. Skip this track or choose your files again.");
+      return;
+    }
+    stopButton.disabled = false;
+    if (!fileUrl) {
+      fileUrl = URL.createObjectURL(file);
+      local.src = fileUrl;
+      if (item.startSeconds > 0) local.currentTime = item.startSeconds;
+    }
+    const url = fileUrl;
+    const finish = (failed) => {
+      if (url !== fileUrl) return;
+      item.done = true;
+      releaseFile();
+      if (failed) playbackHint("This file could not play. Skip this track.");
+      else status.textContent = "Question audio finished.";
+    };
+    local.onerror = () => finish(true);
+    local.onended = () => finish(false);
+    try {
+      await local.play();
+      if (url === fileUrl && !item.paused) status.textContent = "Question audio is playing.";
+    } catch (error) {
+      if (url !== fileUrl || item.paused || error?.name === "AbortError") return;
+      if (error?.name === "NotAllowedError") playbackHint("Pause and continue the game to allow audio.");
+      else finish(true);
+    }
+  }
+
   function stop(message = "Music is off. Studio Night is the original game soundtrack.") {
     clearTimeout(retry);
+    releaseFile();
     year = null;
     background = null;
     playingTheme = false;
@@ -134,11 +195,11 @@ export function createSoundPanel(voice, hint = (text) => {}) {
   });
   function takeControl() {
     // A manual stop or replacement wins over later screen updates in this game.
-    if (year) skipVideos = true;
+    if (year) skipTracks = true;
   }
   stopButton.onclick = () => { takeControl(); stop(); };
   theme.onerror = () => {
-    if (playingTheme) stop("The soundtrack could not play. Try again.");
+    if (playingTheme && !year) stop("The soundtrack could not play. Try again.");
   };
   find("#play-theme").onclick = () => { takeControl(); playTheme(); };
   async function playTheme(resume = false) {
@@ -187,16 +248,16 @@ export function createSoundPanel(voice, hint = (text) => {}) {
         width: mount.clientWidth, height: mount.clientHeight, volume: Math.round(targetLevel()),
         onState: ({ state, muted }) => {
           if (ticket !== generation || state !== "playing") return;
-          if (year && (!year.active || year.paused)) {
+          if (year && (!year.active || year.paused || year.fileKey)) {
             dock?.pause();
             return;
           }
-          if (muted) videoHint("Unmute in the YouTube player.");
+          if (muted) playbackHint("Unmute in the YouTube player.");
           else status.textContent = "YouTube is playing.";
         },
         onError: ({ kind }) => {
-          if (ticket !== generation || kind === "stopped") return;
-          videoHint(kind === "autoplay" ? "Press Play in the YouTube player." :
+          if (ticket !== generation || kind === "stopped" || year?.fileKey) return;
+          playbackHint(kind === "autoplay" ? "Press Play in the YouTube player." :
             kind === "hidden" ? "Keep the YouTube player visible." :
               year ? "Video unavailable. Use the title or skip this track." : "YouTube could not play that video here.");
         },
@@ -208,6 +269,7 @@ export function createSoundPanel(voice, hint = (text) => {}) {
       dock = player;
       loading = false;
       mix();
+      if (year?.fileKey) return;
       status.textContent = "Use the YouTube player to pause or continue.";
       if (year) playQuestion();
       else if (background) dock.startMusic(background);
@@ -215,9 +277,10 @@ export function createSoundPanel(voice, hint = (text) => {}) {
       if (ticket !== generation) return;
       const message = "YouTube could not load. You can still play Studio Night.";
       if (!year) return stop(message);
-      year.done = true;
       removeDock();
-      videoHint("YouTube could not load. Use the title or skip this track.");
+      if (year.fileKey) return;
+      year.done = true;
+      playbackHint("YouTube could not load. Use the title or skip this track.");
     }
   }
 
@@ -225,9 +288,11 @@ export function createSoundPanel(voice, hint = (text) => {}) {
   function playQuestion() {
     clearTimeout(retry);
     const item = year;
-    if (!item?.active || item.paused || item.done || loading) return;
+    if (!item?.active || item.paused || item.done) return;
+    if (item.fileKey) return playFile(item);
+    if (loading) return;
     if (innerWidth < 900 || innerHeight < 540 || document.hidden || (dock && !dock.getView().ok)) {
-      videoHint("Keep the YouTube player visible in a 900 x 540 or larger window.");
+      playbackHint("Keep the YouTube player visible in a 900 x 540 or larger window.");
       retry = setTimeout(playQuestion, 500);
       return;
     }
@@ -250,9 +315,10 @@ export function createSoundPanel(voice, hint = (text) => {}) {
 
   function syncGame(game) {
     if (game?.mode?.id !== "music-year" || (game.stage && game.stage !== "playing")) {
-      skipVideos = false;
+      skipTracks = false;
       if (!year) return;
       clearTimeout(retry);
+      releaseFile();
       year = null;
       if (playingTheme) playTheme(true);
       else if (background) {
@@ -262,8 +328,8 @@ export function createSoundPanel(voice, hint = (text) => {}) {
       } else stop();
       return;
     }
-    if (skipVideos) return;
-    const { prepareVideo, videoId, number, startSeconds = 0 } = game.mode.view;
+    if (skipTracks) return;
+    const { prepareVideo, videoId, fileKey, number, startSeconds = 0 } = game.mode.view;
     const phase = game.phase?.name;
     if (prepareVideo && phase === "intro" && !game.paused && !year && !dock && !loading
         && innerWidth >= 900 && innerHeight >= 540 && !document.hidden) {
@@ -272,27 +338,38 @@ export function createSoundPanel(voice, hint = (text) => {}) {
       openDock();
       return;
     }
-    if (!videoId || (phase !== "reading" && phase !== "input")) {
+    // Blind tracks continue across both the song and year picks without seeking.
+    const playing = phase === "reading" || phase === "input" || (fileKey && phase === "identify");
+    if ((!videoId && !fileKey) || !playing) {
       if (year?.active) {
         clearTimeout(retry);
         year.active = false;
+        releaseFile();
         dock?.stopClip();
-        status.textContent = "Question video stopped.";
+        status.textContent = "Question playback stopped.";
       }
       return;
     }
-    if (!year || year.number !== number || year.videoId !== videoId) {
+    if (!year || year.number !== number || year.videoId !== videoId || year.fileKey !== fileKey) {
+      releaseFile();
       dock?.stopClip();
       if (background && dock?.getStatus().mode === "music") dock.pause();
       if (playingTheme) theme.pause();
-      year = { number, videoId, startSeconds, active: true, paused: false, started: false, done: false };
+      year = { number, videoId, fileKey, startSeconds, active: true, paused: false, started: false, done: false };
     } else if (year.paused === game.paused) return;
     year.paused = game.paused;
     if (game.paused) {
       clearTimeout(retry);
-      dock?.pause();
+      if (fileKey) local.pause();
+      else dock?.pause();
     } else playQuestion();
   }
 
-  return { open, syncGame, close: () => { panel.close(); skipVideos = false; stop(); } };
+  function close() {
+    panel.close();
+    skipTracks = false;
+    stop();
+    files.clear();
+  }
+  return { open, syncGame, setFiles, close };
 }
