@@ -253,20 +253,22 @@ function PauseCover(props) {
     if (button.current) button.current.focus();
   }, []);
   const here = game.seats.filter((seat) => seat.connected).length;
+  const lobby = props.reloaded && game.stage === "lobby";
   return html`
     <div class="cover" role="dialog" aria-modal="true" aria-labelledby="cover-title">
       <div class="cover-card">
-        <p class="eyebrow">${props.reloaded ? "The game is saved" : "Paused"}</p>
-        <h2 id="cover-title" class="cover-title">${props.reloaded ? "Continue where you stopped" : "The game is paused"}</h2>
+        <p class="eyebrow">${lobby ? "Room restored" : props.reloaded ? "The game is saved" : "Paused"}</p>
+        <h2 id="cover-title" class="cover-title">${lobby ? "Return to the lobby" : props.reloaded ? "Continue where you stopped" : "The game is paused"}</h2>
         <p class="cover-line">
           ${props.reloaded
-            ? "This page loaded again. The phones connect again by themselves: " + here + " of "
+            ? (lobby ? "No active round was saved. " : "This page loaded again. ")
+              + "Phones reconnect automatically. " + here + " of "
               + plural(game.seats.length, "player", "players") + " " + (here === 1 ? "is" : "are") + " back."
             : "The timer stands still. The phones show \"Paused\"."}
         </p>
         <div class="body-actions">
           <button type="button" class="btn btn-primary btn-big" id="resume-game" ref=${button} disabled=${!game.actions.resume}
-            onClick=${actions.resume}>${props.reloaded ? "Continue the game" : "Continue"}</button>
+            onClick=${actions.resume}>${lobby ? "Open lobby" : props.reloaded ? "Continue the game" : "Continue"}</button>
           <button type="button" class="btn btn-big" onClick=${actions.sound}>Sound & music</button>
           ${game.stage === "playing" || game.stage === "between"
             ? html`<${ArmButton} class="btn btn-big" label="End the show" sure="End the show now?" onConfirm=${actions.endShow} />`

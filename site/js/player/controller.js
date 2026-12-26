@@ -202,7 +202,8 @@ export function Controller({ game, session, away, exit }) {
   const send = (kind, value = null) => {
     if (away || session.view()?.phaseId !== game.phaseId) return false;
     const sent = session.intent(kind, value);
-    setFailed(!sent);
+    // The pen retries and shows its own connection status.
+    if (kind !== "ink" && kind !== "sync") setFailed(!sent);
     return sent;
   };
   let body;

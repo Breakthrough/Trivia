@@ -540,6 +540,11 @@ function step(data, event, ctx) {
       const subject = ctx.seats.find((seat) => seat.id === next.spot.subject);
       if (!subject?.connected) return close(next, subject ? "away" : "left", next.spot.subject);
       if (!canContinue(next.spot, ctx)) return close(next, "nobody", subject.id);
+      // Before voting, remove a departed writer's answer from memory immediately.
+      if (name === "reading" && next.spot.choices.some((row) => row.sources.some((id) => !hasSeat(ctx, id)))) {
+        const choices = buildChoices(next, ctx, next.index, next.spot, []);
+        return { data: { ...next, spot: { ...next.spot, choices } } };
+      }
       // A vote cannot be moved to a different choice after the room sees the ballot.
       // End this spotlight if a removed player contributed an answer on it.
       if (name === "guess" && next.spot.choices.some((row) =>

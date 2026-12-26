@@ -20,6 +20,7 @@ const MAX_SIDE = 1600;
 /** @param {HostView} game */
 export function fineLineProgress(game) {
   const view = game.mode.view;
+  if (view.number < 1) return plural(view.count, "round", "rounds");
   return "Round " + view.number + " of " + view.count;
 }
 
