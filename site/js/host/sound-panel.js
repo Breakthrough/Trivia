@@ -11,7 +11,7 @@ export function createSoundPanel(voice, hint = (text) => {}) {
   panel.innerHTML = `
     <header><h2 id="sound-title">Sound &amp; music</h2><button id="sound-done">Done</button></header>
     <label>Voice<input type="range" id="voice-level" min="0" max="100" value="65"><output></output></label>
-    <label>Music<input type="range" id="music-level" min="0" max="100" value="15"><output></output></label>
+    <label>Music<input type="range" id="music-level" min="0" max="100" value="8"><output></output></label>
     <p id="sound-status" role="status"></p>
     <div class="sound-buttons">
       <button id="play-theme">Play Studio Night</button>
@@ -47,6 +47,12 @@ export function createSoundPanel(voice, hint = (text) => {}) {
   let dock = null;
   let speaking = false;
   let playingTheme = false;
+  let activated = false;
+  let trivia = false;
+  let automatic = false;
+  let manual = false;
+  let autoEnabled = true;
+  try { autoEnabled = localStorage.getItem("studio.auto-music") !== "off"; } catch { /* Storage is optional. */ }
   let background = null;
   let loading = false;
   let year = null;
@@ -72,7 +78,7 @@ export function createSoundPanel(voice, hint = (text) => {}) {
   function mix(duration = 0) {
     if (document.hidden) duration = 0;
     const target = targetLevel();
-    local.muted = target === 0;
+    local.muted = theme.muted = target === 0;
     if (dock) dock.setVolume(Math.round(target), duration);
     cancelAnimationFrame(fade);
     const from = theme.volume;
@@ -84,7 +90,7 @@ export function createSoundPanel(voice, hint = (text) => {}) {
     }
     step();
   }
-  document.addEventListener("visibilitychange", () => mix());
+  document.addEventListener("visibilitychange", () => { mix(); syncTheme(); });
   voice.onSpeech((active) => {
     speaking = active;
     mix(active ? 150 : 600);
@@ -96,6 +102,7 @@ export function createSoundPanel(voice, hint = (text) => {}) {
       input.nextElementSibling.textContent = input.value + "%";
       voice.setVolume(Number(narration.value));
       mix();
+      syncTheme();
     };
     input.oninput = update;
     input.onchange = () => {
@@ -180,6 +187,7 @@ export function createSoundPanel(voice, hint = (text) => {}) {
     year = null;
     background = null;
     playingTheme = false;
+    automatic = false;
     theme.pause();
     removeDock();
     stopButton.disabled = true;
@@ -193,27 +201,63 @@ export function createSoundPanel(voice, hint = (text) => {}) {
   document.addEventListener("pointerdown", (event) => {
     if (panel.open && !panel.contains(event.target)) panel.close();
   });
-  function takeControl() {
+  function activate() {
+    // Called only by the main host's Open or Continue room button.
+    activated = true;
+    if (autoEnabled && !manual) {
+      stopButton.disabled = false;
+      status.textContent = "Studio Night will play quietly during trivia. Stop music turns this off.";
+    }
+  }
+
+  function syncTheme() {
+    const wanted = activated && autoEnabled && !manual && trivia && !document.hidden
+      && Number(music.value) > 0 && !year && !background && !playingTheme && !loading && !dock && !fileUrl;
+    if (automatic === wanted) return;
+    automatic = wanted;
+    if (wanted) startTheme(true);
+    else {
+      generation++;
+      theme.pause();
+      status.textContent = "Studio Night is paused.";
+    }
+  }
+
+  function takeControl(enableAuto) {
     // A manual stop or replacement wins over later screen updates in this game.
+    manual = true;
+    if (enableAuto !== undefined) {
+      autoEnabled = enableAuto;
+      try { localStorage.setItem("studio.auto-music", enableAuto ? "on" : "off"); } catch { /* Session only. */ }
+    }
     if (year) skipTracks = true;
   }
-  stopButton.onclick = () => { takeControl(); stop(); };
-  theme.onerror = () => {
-    if (playingTheme && !year) stop("The soundtrack could not play. Try again.");
-  };
-  find("#play-theme").onclick = () => { takeControl(); playTheme(); };
-  async function playTheme(resume = false) {
-    stop("Studio Night plays quietly under the narrator.");
+  stopButton.onclick = () => { takeControl(false); stop(); };
+  function themeError() {
+    if (!automatic && (!playingTheme || year)) return;
+    manual = true;
+    stop("The soundtrack could not play. Try Play Studio Night.");
+  }
+  theme.onerror = themeError;
+  find("#play-theme").onclick = () => { takeControl(true); playTheme(); };
+  function playTheme(resume = false) {
+    stop();
+    playingTheme = true;
+    startTheme(resume);
+  }
+  async function startTheme(resume) {
     const ticket = generation;
     stopButton.disabled = false;
-    playingTheme = true;
+    status.textContent = "Studio Night plays quietly under the narrator.";
     if (!theme.src || theme.error) theme.src = withBuild(THEME.href);
     if (!resume) theme.currentTime = 0;
-    mix();
     try {
+      mix();
+      // Some browsers leave media at full device volume instead of applying the slider.
+      if (theme.volume > targetLevel() / 100) return themeError();
       await theme.play();
     } catch {
-      if (ticket === generation && !year) stop("The soundtrack could not play. Try again.");
+      if (ticket === generation) themeError();
     }
   }
 
@@ -314,7 +358,16 @@ export function createSoundPanel(voice, hint = (text) => {}) {
   }
 
   function syncGame(game) {
-    if (game?.mode?.id !== "music-year" || (game.stage && game.stage !== "playing")) {
+    const mode = game?.mode?.id;
+    const view = game?.mode?.view;
+    const phase = game?.phase?.name;
+    const playingGame = game && (!game.stage || game.stage === "playing");
+    // The intro and scores can omit the file or video even in a round with media.
+    const titleOnly = mode === "music-year" && !year && phase !== "intro" && (phase !== "scores" || trivia)
+      && !view.blind && !view.fileKey && !view.videoId && !view.prepareVideo;
+    trivia = Boolean(playingGame && !game.paused && (mode === "rapid-fire" || mode === "bluff" || titleOnly));
+    syncTheme();
+    if (mode !== "music-year" || !playingGame) {
       skipTracks = false;
       if (!year) return;
       clearTimeout(retry);
@@ -326,11 +379,11 @@ export function createSoundPanel(voice, hint = (text) => {}) {
         if (dock?.getStatus().mode === "music") dock.play();
         else if (dock && !dock.resumeMusic()) dock.startMusic(background);
       } else stop();
+      syncTheme();
       return;
     }
     if (skipTracks) return;
     const { prepareVideo, videoId, fileKey, number, startSeconds = 0 } = game.mode.view;
-    const phase = game.phase?.name;
     if (prepareVideo && phase === "intro" && !game.paused && !year && !dock && !loading
         && innerWidth >= 900 && innerHeight >= 540 && !document.hidden) {
       // Load only the empty, visible player. The first clip waits for its clue.
@@ -367,9 +420,10 @@ export function createSoundPanel(voice, hint = (text) => {}) {
 
   function close() {
     panel.close();
+    activated = trivia = manual = false;
     skipTracks = false;
     stop();
     files.clear();
   }
-  return { open, syncGame, setFiles, close };
+  return { open, activate, syncGame, setFiles, close };
 }
