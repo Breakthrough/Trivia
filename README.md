@@ -86,10 +86,13 @@ In **Sound & music**, turn off Rae for a single narrator. Voice volume controls 
 
 ## Choose music
 
-**Music** matches 943 catalog credits to a host library. Open **Genre or decade** to see the
+**Music** starts with 75 linked songs. The visible YouTube player opens when a game
+uses a video. Ads, regional restrictions and browser playback settings can affect a round.
+A saved link for the same song takes priority on that host. The separate catalog of 943
+credits helps match additional files or links. Open **Genre or decade** to see the
 available counts under Party picks, Genres and Decades. The catalog covers the
 1950s through the 2020s. A single-decade selection asks for the exact year.
-Party Mix draws from rock, oldies and newer songs. The host prioritizes
+Party Mix draws from rock, oldies, newer songs and other linked tracks. The host prioritizes
 unplayed songs, then the oldest plays. Playback failures and unused reserves are skipped.
 Choose **Songs & audio** to switch sources. To return from a playlist, choose
 **Built-in mixes** and a category with matches. Only tracks with audio can enter a round.

@@ -323,6 +323,43 @@ def host_round(browser, base, mixed=False):
     print("PASS  Preview cancellation, DJ pairing, reserve, blind picks, restart, skip, reconnect and narrow DJ resume after clip end")
 
 
+def phone_host(browser, base, size):
+    page = browser.new_page(viewport={"width": size[0], "height": size[1]}, has_touch=True, service_workers="block")
+    page.set_default_timeout(10000)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.route("**/*", lambda r: r.continue_() if r.request.url.startswith(base + "/") else r.abort())
+    page.add_init_script(WATCH_POLICY + PLAYER + "window.AudioContext = undefined;")
+    page.goto(base + "/host/?demo=1&bots=3&seed=8")
+    page.tap("#open-room")
+    page.wait_for_selector(".seat[data-seat=bot-2]")
+    page.check("input[name=game][value=music-year]")
+    expect(page.locator("#start-game")).to_be_enabled()
+    page.tap("#choose-category")
+    expect(page.locator('[data-category="party"] small')).to_contain_text("75")
+    page.tap('[data-group="1"]')
+    expect(page.locator('[data-category="alternative"]')).to_be_enabled()
+    page.tap('[data-group="2"]')
+    expect(page.locator('[data-category="era-2020"]')).to_be_enabled()
+    page.tap('[data-group="0"]')
+    page.tap('[data-category="party"]')
+    expect(page.locator("iframe")).to_have_count(0)
+    page.evaluate("window.__demo.setSpeed(3); window.failFirst = true")
+    page.tap("#start-game")
+    page.wait_for_function("() => window.fakePlayer?.loads.length >= 2")
+    page.wait_for_selector(".room[data-phase=identify]")
+    page.evaluate("window.__demo.setSpeed(0)")
+    expect(page.locator(".music-dock iframe")).to_be_in_viewport(ratio=0.99)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    loads = page.evaluate("fakePlayer.loads")
+    assert loads[0]["videoId"] != loads[1]["videoId"] and loads[1]["startSeconds"] == 20
+    page.evaluate("window.__demo.setSpeed(9)")
+    page.wait_for_selector(".room[data-stage=final]", timeout=44000)
+    assert not errors, errors
+    page.close()
+    print("PASS  Phone host", size, "default linked categories, blocked opener replaced, five simulated songs")
+
+
 def editor_sources(browser, base):
     page = browser.new_page()
     page.set_default_timeout(7500)
@@ -331,8 +368,10 @@ def editor_sources(browser, base):
     page.goto(base + "/host/?demo=1&bots=3")
     page.click("#open-room")
     page.check("input[name=game][value=music-year]")
-    expect(page.locator("#start-game")).to_be_disabled()
+    expect(page.locator("#start-game")).to_be_enabled()
     page.click("#edit-songs")
+    expect(page.locator("[data-mix=party]")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator('[data-category="all"] small')).to_contain_text("75")
     page.click("[data-mix=custom]")
     expect(page.locator(".yt-import, #yt-connect, #yt-client")).to_have_count(0)
     page.fill("textarea", "1992 Test Gamma - Silver Fixture\nhttps://music.youtube.com/playlist?list=PLsample12345678")
@@ -343,7 +382,7 @@ def editor_sources(browser, base):
     page.click("#add-songs")
     page.click("#keep-songs")
     page.click("[data-mix=party]")
-    expect(page.locator('[data-category="all"] small')).to_contain_text("1")
+    expect(page.locator('[data-category="all"] small')).to_contain_text("76")
     page.click("#save-songs")
     expect(page.locator("#start-game")).to_be_enabled()
     for again in (False, True):
@@ -352,10 +391,13 @@ def editor_sources(browser, base):
             page.click("#open-room")
             page.check("input[name=game][value=music-year]")
         expect(page.locator("#start-game")).to_be_enabled()
-        expect(page.locator(".setup-summary")).to_contain_text("1 track")
+        expect(page.locator(".setup-summary")).to_contain_text("5 tracks")
         expect(page.locator("iframe")).to_have_count(0)
+        page.click("#choose-category")
+        expect(page.locator('[data-category="all"] small')).to_contain_text("76")
+        page.keyboard.press("Escape")
     page.close()
-    print("PASS  No account sync, missing audio blocked, one linked credit restored without playback")
+    print("PASS  Built-in playback available by default, one private credit merged and restored without autoplay")
 
 
 def main():
@@ -373,6 +415,7 @@ def main():
                 host_round(browser, base)
                 host_round(browser, base, mixed=True)
                 editor_sources(browser, base)
+                phone_host(browser, base, (390, 844))
             finally:
                 browser.close()
     finally:

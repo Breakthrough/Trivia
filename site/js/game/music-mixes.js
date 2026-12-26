@@ -4,10 +4,11 @@ import { shuffle } from "./random.js";
 import { genresById } from "./song-genres.js";
 
 const FEATURED = ["rock", "oldies", "modern"];
+const genres = (song) => song.genres ?? genresById[song.id];
 
 export const mixes = [
-  { id: "party", label: "Party Mix", accepts: (song) => FEATURED.includes(song.mix) || !!genresById[song.id]?.includes("classic-rock") },
-  { id: "rock", label: "Classic Rock", accepts: (song) => genresById[song.id]?.includes("classic-rock") ?? song.mix === "rock" },
+  { id: "party", label: "Party Mix", accepts: (song) => Boolean(song.videoId) || FEATURED.includes(song.mix) || !!genres(song)?.includes("classic-rock") },
+  { id: "rock", label: "Classic Rock", accepts: (song) => genres(song)?.includes("classic-rock") ?? song.mix === "rock" },
   { id: "oldies", label: "Rare Oldies", accepts: (song) => song.mix === "oldies" },
   { id: "modern", label: "2000s & Newer", accepts: (song) => song.year >= 2000 },
   { id: "all", label: "All decades", accepts: () => true },
@@ -15,7 +16,7 @@ export const mixes = [
     ["pop", "Pop"], ["all-rock", "Rock"], ["hip-hop", "Hip-hop & Rap"], ["alternative", "Alternative"],
     ["soul", "Soul and R&B"], ["funk", "Funk"], ["country", "Country"], ["folk", "Folk"],
     ["latin", "Latin"], ["reggae", "Reggae"],
-  ].map(([id, label]) => ({ id, label, accepts: (song) => genresById[song.id]?.includes(id === "all-rock" ? "rock" : id) })),
+  ].map(([id, label]) => ({ id, label, accepts: (song) => genres(song)?.includes(id === "all-rock" ? "rock" : id) })),
   ...[1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020].map((year) => ({
     id: "era-" + year, label: year + "s", accepts: (song) => song.year >= year && song.year < year + 10,
   })),
@@ -93,8 +94,11 @@ export function selectMix(id, songs, options) {
   const usable = songs.filter((song) => mixFor("party").accepts(song) && isItemForTone(song, options.tone));
   const order = new Set(options.used);
   const fresh = usable.filter((song) => !order.has(song.id));
-  const groups = shuffle(FEATURED, options.random).map((mix) =>
-    shuffle(fresh.filter((song) => song.mix === mix), options.random));
+  // Give linked songs outside the three featured sets a turn right away.
+  const group = (song) => song.videoId && !FEATURED.includes(song.mix) ? "other" : song.mix;
+  const sets = fresh.some(song => group(song) === "other") ? [...FEATURED, "other"] : FEATURED;
+  const groups = shuffle(sets, options.random).map((mix) =>
+    shuffle(fresh.filter((song) => group(song) === mix), options.random));
   const items = [];
   // Distribute the unseen songs first. A depleted genre must not force a repeat.
   while (items.length < options.count && groups.some((group) => group.length)) {
@@ -102,7 +106,7 @@ export function selectMix(id, songs, options) {
       if (group.length && items.length < options.count) items.push(group.pop());
     }
   }
-  const extras = fresh.filter((song) => !FEATURED.includes(song.mix));
+  const extras = fresh.filter((song) => !sets.includes(group(song)));
   items.push(...shuffle(extras, options.random).slice(0, options.count - items.length));
   const byId = new Map(usable.map((song) => [song.id, song]));
   for (const id of order) {

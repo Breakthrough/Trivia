@@ -12,7 +12,7 @@ import { hostDefaults, restoredPicks, saveDefaults } from "./preferences.js";
 import { PackError, itemText, loadPack, loadShowItems, selectBluffs, selectTrivia } from "../game/content.js";
 import { playableModes } from "../game/engine.js";
 import { modes } from "../game/modes/index.js";
-import { addSongChoices, mixes, mixFor, selectMix } from "../game/music-mixes.js";
+import { addSongChoices, eligibleSongs, mixes, mixFor, selectMix } from "../game/music-mixes.js";
 import { minimumPlayers, selectedGames, validLineup } from "../game/show-options.js";
 import { drawSongs, recentSongs, rememberSongs, savePicks, songKey } from "./song-library.js";
 import { phoneSite } from "../ui/format.js";
@@ -92,7 +92,7 @@ let lastSettings = "";
 let catalog = null;
 let loadingCatalog = false;
 function catalogSizes(songs) {
-  const pool = songs.pool;
+  const pool = songs.pool && eligibleSongs(songs.pool, songs.guessMode);
   if (pool) return mixes.map((mix) => pool.filter(mix.accepts).length).join(",");
   if (!loadingCatalog && selectedGames(state).includes("music-year")) {
     loadingCatalog = true;
@@ -146,9 +146,9 @@ function publicChoices() {
   return { selected, lineup: state.lineup, cycles: state.cycles, length, triviaLevel, bluffLevel, decoyMode,
     difficulty: mix.startsWith("era-") ? "hard" : difficulty, targetCount, guessMode,
     ...(mixCounts ? { mixCounts } : {}),
-    canTwoPicks: !custom || Boolean(changeGuessMode(songs, "title")),
-    canDate: !custom || Boolean(changeGuessMode(songs, "year")),
-    canBoth: !custom || Boolean(changeGuessMode(songs, "both")),
+    canTwoPicks: Boolean(changeGuessMode(songs, "title")),
+    canDate: Boolean(changeGuessMode(songs, "year")),
+    canBoth: Boolean(changeGuessMode(songs, "both")),
     trackCount: tracks.length, busy: editingSongs(), mix, source, ...(blocked ? { mediaBlocked: true } : {}) };
 }
 
@@ -164,7 +164,7 @@ function changeSettings({ key, value }) {
   if (["selected", "length", "triviaLevel", "bluffLevel", "decoyMode", "cycles"].includes(key)) set({ [key]: value });
   if (key === "lineup" && validLineup(value)) set({ lineup: value });
   if (key === "mix" && mixFor(value).id === value && !["custom", "audio"].includes(state.songs.mix)) {
-    const tracks = state.songs.pool?.filter(mixFor(value).accepts) || [];
+    const tracks = eligibleSongs(state.songs.pool || [], state.songs.guessMode).filter(mixFor(value).accepts);
     if (state.songs.tracks.length && !tracks.length) return;
     chooseSongs({ ...state.songs, mix: value, tracks });
   }
@@ -463,7 +463,7 @@ async function startShow() {
       const pool = tracks;
       let fallback;
       for (const [index, row] of items["music-year"].entries()) {
-        const { youtubeAccount, ...item } = row;
+        const { youtubeAccount, playbackUrl, genres, ...item } = row;
         item.targetCount = limit;
         // The library is the only opt-in copy of imports. A recovery
         // snapshot must not also store pasted rows, matched links or spares.
@@ -574,7 +574,8 @@ const actions = {
     try {
       catalog ??= await loadPack("music-year");
       if (current !== state.songs || editingSongs()) return;
-      const next = catalogSelection({ ...current, mix: "all" }, catalog);
+      const source = current.folder.size || current.mix === "audio" ? "files" : "videos";
+      const next = catalogSelection({ ...current, source, mix: "all" }, catalog);
       if (next.tracks.length) chooseSongs(next);
       else showNotice({ kind: "info", text: "No catalog matches yet. Check artist and title in Songs & audio." });
     } catch { showNotice({ kind: "error", text: "Could not load the music catalog. Try again." }); }

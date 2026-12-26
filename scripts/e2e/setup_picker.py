@@ -30,9 +30,10 @@ def check_setup(party, out, folder):
     assert not host.evaluate("""document.querySelectorAll('.setup-art').length === 0 ||
         [...document.querySelectorAll('.setup-art')].some(el => el.getAnimations({subtree:true}).length)""")
     party.choose("selected", "music-year")
-    expect(host.locator("#start-game")).to_be_disabled()
-    expect(lead.locator("#lead-start")).to_be_disabled()
-    expect(lead.locator(".setup-summary")).to_contain_text("Waiting for host audio")
+    expect(host.locator("#start-game")).to_be_enabled()
+    expect(lead.locator("#lead-start")).to_be_enabled()
+    expect(lead.locator(".setup-summary")).to_contain_text("TV player")
+    expect(host.locator("iframe")).to_have_count(0)
     party.add_audio(folder)
     expect(lead.locator(".setup-summary")).to_contain_text("Host audio")
     party.choose("guessMode", "both")
@@ -196,9 +197,10 @@ def check_restore(party):
     host.click("#continue-room")
     host.click("#resume-game")
     host.wait_for_selector(".room[data-stage=lobby]")
-    expect(host.locator("#start-game")).to_be_disabled()
-    expect(party.lead.locator(".setup-summary")).to_contain_text("Waiting for host audio", timeout=17000)
-    print("PASS  Recovered the private music room without a silent or text-only fallback")
+    expect(host.locator("#start-game")).to_be_enabled()
+    expect(party.lead.locator(".setup-summary")).to_contain_text("TV player", timeout=17000)
+    expect(host.locator("iframe")).to_have_count(0)
+    print("PASS  Lost files return to the lobby with built-in choices and no autoplay")
 
     # Use games whose current round can be retained to check mid-game resume.
     host.check("input[name=game][value=rapid-fire]")

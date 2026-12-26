@@ -563,7 +563,7 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
       status.textContent = offHint;
       return;
     }
-    if (!dj?.connected() && (innerWidth < 900 || innerHeight < 540)) {
+    if (!dj?.connected() && (innerWidth < 224 || innerHeight < 224)) {
       status.textContent = "Enlarge the host window to make room for YouTube.";
       return;
     }
@@ -720,10 +720,12 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
     }
     if ((loading || dock) && remote !== item.blind) removeDock();
     if (loading) return;
-    if ((item.blind ? !dj?.connected() : innerWidth < 900 || innerHeight < 540 || document.hidden)
+    // The responsive dock needs a 200px player and 12px around each edge.
+    // Keep checking the actual player bounds and visibility once it mounts.
+    if ((item.blind ? !dj?.connected() : innerWidth < 224 || innerHeight < 224 || document.hidden)
         || (dock && !dock.getView().ok)) {
       playbackHint(item.blind ? "Reconnect the DJ window and keep it visible."
-        : "Keep the YouTube player visible in a 900 x 540 or larger window.");
+        : "Keep the YouTube player visible. Close any panel covering it.");
       retry = setTimeout(playQuestion, 500);
       return;
     }

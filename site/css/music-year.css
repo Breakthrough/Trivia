@@ -824,6 +824,7 @@
   overscroll-behavior: contain;
 }
 .song-setup[open] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.song-setup .song-source { display: contents; }
 .song-setup::backdrop { background: #040617cb; }
 .song-setup h2 { font-size: 1.4rem; }
 .song-setup :is(header, footer, .mixes, .paste-row) { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
@@ -854,7 +855,6 @@
 .song-setup .mix-info { color: #92f6dc; font-weight: 650; }
 .song-setup .mixes span { font-size: .88rem; margin-inline-start: .35rem; color: #ffdc87; }
 @media (max-width: 665px) {
-  .mix-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mix-art { display: none; }
 }
 .song-setup :is(input, textarea) {
@@ -892,3 +892,25 @@
 .song-row input[aria-invalid=true] { border-color: #ffa969; }
 .song-setup .ready-count { color: #9cf8ea; }
 .song-setup .btn[aria-pressed=true] { text-decoration: underline; text-underline-offset: .24em; }
+
+.song-setup input[type=file] { max-width: 100%; }
+
+@media (max-width: 42rem), (max-height: 32rem) {
+  .song-setup[open] {
+    width: min(48rem, 96vw); max-width: calc(100vw - 1rem);
+    max-height: calc(100dvh - 1rem); padding: .75rem; gap: .75rem;
+  }
+  .song-setup .btn { min-height: 2.75rem; padding: .4rem .55rem; }
+  .song-setup .mix-picker { gap: .35rem; }
+  .song-setup .mix-picker .btn { justify-content: center; padding-inline: .25rem; }
+  .song-setup .mixes { gap: .35rem; }
+  .song-setup .mixes span { margin-inline-start: 0; }
+  .song-setup footer .mixes { flex: 1; flex-wrap: nowrap; align-items: stretch; }
+  .song-setup footer .mixes .btn { flex: 1; padding-inline: .2rem; }
+}
+@media (max-width: 34rem) {
+  .song-setup[open] footer { flex-direction: column; align-items: stretch; }
+  .song-setup footer .mixes .btn { padding-inline: .35rem; }
+  .song-setup .mixes [data-guess] { flex: 1; }
+  .song-setup .paste-row > * { flex-basis: 100%; }
+}

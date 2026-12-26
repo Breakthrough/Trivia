@@ -6,7 +6,9 @@ import { TRACK_COUNTS } from "../game/modes/music-year.js";
 import { html, render, useEffect, useMemo, useRef, useState } from "../ui/lib.js";
 import { editableSongLines, parseSongs } from "./playlist.js";
 import { readLocalSong } from "./local-songs.js";
-import { matchLibrary, scanFolder, tracksForSource } from "./mix-library.js";
+import { matchLibrary, scanFolder } from "./mix-library.js";
+import { libraryPool } from "./library-mixes.js";
+import { linkedSongs } from "./linked-songs.js";
 import { MixPicker } from "../ui/mix-picker.js";
 import { clearSongs, recentSongs, rememberSongs, savedLibrary, savedPicks, saveLibrary, savePicks, songKey } from "./song-library.js";
 
@@ -37,28 +39,55 @@ function playbackSource(tracks) {
 export function songDefaults() {
   const library = savedLibrary().filter(row => row.videoId);
   const picks = savedPicks();
-  const { targetCount = 5, difficulty = "easy", guessMode = library.length ? "year" : "both" } = picks || {};
-  const tracks = picks?.custom === false ? [] : customTracks(playableSongs(library, guessMode), []);
-  return { difficulty, length: targetCount === 5 ? "short" : "full", targetCount,
-    mix: tracks.length ? "custom" : mixFor(picks?.mix).id, guessMode, tracks, library, files: [],
-    source: playbackSource(tracks), dj: false, folder: new Map() };
+  const { targetCount = 5, difficulty = "easy", guessMode = "both" } = picks || {};
+  const songs = { difficulty, length: targetCount === 5 ? "short" : "full", targetCount,
+    mix: mixFor(picks?.mix).id, guessMode, library, files: [], dj: false, folder: new Map() };
+  // A fresh host has a playable starter library, even before the credit pack loads.
+  // Resolve remembered links against the full catalog before drawing private picks.
+  if (!library.length) return catalogSelection(songs, []);
+  return { ...songs, tracks: [], source: "text" };
 }
 
-// Only host-supplied tracks can enter a mix. A public credit is not a source.
+// A public credit is only a match key. Playable rows need a supplied link or file.
+// Keep public links out of the host's saved library and its Forget / edit actions.
+function availablePools(catalog, matches, files, library) {
+  const local = libraryPool(catalog, "files", matches, files, library);
+  const personal = libraryPool(catalog, "videos", matches, files, library);
+  // Hosts who already saved some of these links keep their own start times
+  // without losing the genre and date information in the built-in library.
+  const byVideo = new Map(linkedSongs.map(row => [row.videoId, row]));
+  const byCredit = new Map(linkedSongs.map(row => [songKey(row), row]));
+  const videos = [];
+  const used = new Set();
+  for (const row of personal) {
+    const known = byVideo.get(row.videoId) || byCredit.get(songKey(row));
+    if (known && used.has(known.id)) continue;
+    if (known) used.add(known.id);
+    videos.push(known ? { ...row, genres: known.genres, mix: known.mix, year: row.year || known.year } : row);
+  }
+  videos.push(...linkedSongs.filter(row => !used.has(row.id)));
+  return { local, videos };
+}
+
 export function catalogSelection(songs, catalog) {
   const matches = matchLibrary(catalog, songs.folder, songs.files, songs.library);
-  const source = songs.source === "files" && matches.local.size ? "files"
-    : matches.links.size ? "videos" : matches.local.size ? "files" : "text";
-  const pool = source === "text" ? [] : tracksForSource(catalog, source, matches);
+  const { local, videos } = availablePools(catalog, matches, songs.files, songs.library);
+  const source = songs.source === "files" && local.length ? "files" : "videos";
+  const pool = source === "files" ? local : videos;
+  const eligible = eligibleSongs(pool, songs.guessMode);
   const selected = mixFor(songs.mix);
-  const mix = pool.some(selected.accepts) ? selected.id : "all";
-  return { ...songs, pool, mix, tracks: pool.filter(mixFor(mix).accepts), source,
+  const mix = eligible.some(selected.accepts) ? selected.id : "all";
+  return { ...songs, pool, mix, tracks: eligible.filter(mixFor(mix).accepts), source,
     dj: source === "videos" && songs.dj };
 }
 
 export function changeGuessMode(songs, guessMode) {
   const rows = songs.mix === "custom" ? songs.library : songs.mix === "audio" ? songs.files : null;
-  if (!rows) return { ...songs, guessMode };
+  if (!rows) {
+    if (!songs.pool) return { ...songs, guessMode };
+    const tracks = eligibleSongs(songs.pool, guessMode).filter(mixFor(songs.mix).accepts);
+    return tracks.length ? { ...songs, tracks, guessMode } : null;
+  }
   const tracks = customTracks(playableSongs(rows, guessMode), songs.files);
   const source = playbackSource(tracks);
   return tracks.length ? { ...songs, guessMode, tracks, source, dj: songs.dj && source === "videos" } : null;
@@ -107,11 +136,11 @@ function Editor({ current, dialog, apply, dj, preview }) {
   }, [checking]);
   const ready = playableSongs(library, guessMode);
   const matches = useMemo(() => matchLibrary(catalog, folder, files, videos), [catalog, folder, files, videos]);
-  const source = custom ? playbackSource(ready) : preferredSource === "files" && matches.local.size ? "files"
-    : matches.links.size ? "videos" : matches.local.size ? "files" : "text";
-  const playableCatalog = useMemo(() => source === "text" ? [] : tracksForSource(catalog, source, matches),
-    [source, catalog, matches]);
-  const tracks = custom ? ready : playableCatalog.filter(mixFor(mix).accepts);
+  const pools = useMemo(() => availablePools(catalog, matches, files, videos), [catalog, matches, files, videos]);
+  const source = custom ? playbackSource(ready) : preferredSource === "files" && pools.local.length ? "files" : "videos";
+  const playableCatalog = source === "files" ? pools.local : pools.videos;
+  const eligible = eligibleSongs(playableCatalog, guessMode);
+  const tracks = custom ? ready : eligible.filter(mixFor(mix).accepts);
   const videoRound = source === "videos" && tracks.length > 0;
   const usingDj = videoRound && paired && secondScreen;
   const needsDj = videoRound && secondScreen && !paired;
@@ -140,7 +169,7 @@ function Editor({ current, dialog, apply, dj, preview }) {
         title: track.title.slice(0, TITLE_LIMIT), artist: track.artist.slice(0, ARTIST_LIMIT) });
     }
     const added = list.length - library.length;
-    const hasMatches = added && matchLibrary(catalog, folder, files, list).links.size > 0;
+    const hasMatches = added && list.some(track => track.title && track.title !== "YouTube video");
     if (added) {
       setLibrary(list);
       if (hasMatches) setSource("videos");
@@ -149,7 +178,7 @@ function Editor({ current, dialog, apply, dj, preview }) {
     const ignored = tracks.length + skipped - added;
     setMessage(list.length >= 500 && ignored ? "Library full. Remove some of the 500 rows to add other tracks."
       : added ? "Added " + added + (ignored ? ". Skipped " + ignored + " duplicate or unsupported rows." : ".")
-      + (hasMatches ? " Choose Built-in mixes and My videos to play matched videos." : "")
+      + (hasMatches ? " Choose Built-in mixes to include your songs by decade and genre." : "")
       : "No new songs found. Use individual video links with song credits. Playlist sync is off.");
   }
   async function addFiles(event) {
@@ -169,7 +198,7 @@ function Editor({ current, dialog, apply, dj, preview }) {
       if (!dialog.open) return;
       setFiles(list);
       if (list.some((row) => !row.year || !row.title.trim())) setReview(true);
-      if (matchLibrary(catalog, folder, list, videos).local.size) setSource("files");
+      if (list.length) setSource("files");
       setMessage("Added " + (list.length - files.length) + " audio files. Check any missing release years before playing.");
     } finally {
       if (dialog.open) setBusy(false);
@@ -214,8 +243,8 @@ function Editor({ current, dialog, apply, dj, preview }) {
     <header><h2 id="setup-title">Songs & audio</h2>
       <button class="btn" onClick=${() => dialog.close()}>Cancel</button></header>
     <div class="mix-picker" role="group" aria-label="Music source">
-      ${[{ id: "custom", label: "YouTube links" }, { id: "audio", label: "My audio files" },
-        { id: "party", label: "Built-in mixes" }].map(({ id, label }) => html`
+      ${[{ id: "party", label: "Built-in mixes" }, { id: "custom", label: "YouTube links" },
+        { id: "audio", label: "My audio files" }].map(({ id, label }) => html`
         <button key=${id} class="btn" data-mix=${id} disabled=${busy} aria-pressed=${String(id === "party" ? !custom : mix === id)} onClick=${() => {
           if (custom || id !== "party") setMix(id === "party" ? "all" : id);
           setChecking(null);
@@ -223,6 +252,7 @@ function Editor({ current, dialog, apply, dj, preview }) {
         }}><span class="mix-art" aria-hidden="true"></span>${label}
         </button>`)}
     </div>
+    <div class="song-source">
     ${custom ? html`
       ${audio ? html`
         <p>Choose audio from this computer. Files stay on this host. Players see a visualizer until the reveal. Adjust Clips in Sound & music.</p>
@@ -299,10 +329,10 @@ function Editor({ current, dialog, apply, dj, preview }) {
       ${audio ? null : html`<p>Use videos you have permission to play. Video rounds connect this host to YouTube. By playing them you agree to the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms</a>. See the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>.</p>`}
     ` : html`
       <${MixPicker} mix=${mix} disabled=${busy} choose=${setMix}
-        counts=${catalog.length ? mixes.map((item) => playableCatalog.filter(item.accepts).length) : null} />
+        counts=${mixes.map((item) => eligible.filter(item.accepts).length)} />
       <div class="mixes" role="group" aria-label="Playback">
-        ${matches.local.size ? html`<button class="btn" aria-pressed=${String(source === "files")} onClick=${() => setSource("files")}>My audio</button>` : null}
-        ${matches.links.size ? html`<button class="btn" aria-pressed=${String(source === "videos")} onClick=${() => setSource("videos")}>My videos</button>` : null}
+        ${pools.local.length ? html`<button class="btn" aria-pressed=${String(source === "files")} onClick=${() => setSource("files")}>My audio</button>` : null}
+        <button class="btn" aria-pressed=${String(source === "videos")} onClick=${() => { setSource("videos"); setMix("party"); }}>Linked songs (${pools.videos.length})</button>
         <input ref=${pickFolder} type="file" id="mix-folder" hidden webkitdirectory multiple onChange=${addFolder} />
         <button class="btn" id="match-folder" disabled=${busy || !catalog.length} onClick=${() => pickFolder.current.click()}>Match folder</button>
         ${folder.size ? html`<button class="btn" disabled=${busy} onClick=${() => {
@@ -311,13 +341,11 @@ function Editor({ current, dialog, apply, dj, preview }) {
           setMessage("");
         }}>Clear folder</button>` : null}
       </div>
-      <p class="mix-info">${source === "text"
-        ? "Match a folder or add links to unlock mixes."
-        : tracks.length ? tracks.length + (tracks.length === 1 ? " matching track in " : " matching tracks in ") + mixFor(mix).label + "."
-        : "No matches in this mix. Try All decades."}</p>
-      <p>${source === "videos" ? "Only matched videos play. For fewer ads, use standard YouTube with Premium in Sound & music. Ads may still appear."
-        : source === "files" ? "Only matched files play. Credits stay hidden until the reveal. Files stay on this host until you close or reload the room."
-        : "Match a folder of your audio files for blind playback, or paste your own videos under YouTube links. Files stay on this host."}</p>`}
+      <p class="mix-info">${tracks.length ? tracks.length + (tracks.length === 1 ? " matching track in " : " matching tracks in ") + mixFor(mix).label + "."
+        : "No matches in this mix. Try All decades or Title."}</p>
+      <p>${source === "videos" ? "Built-in songs and your links use the YouTube player. Unavailable videos are skipped. Your added links stay on this host."
+        : "Files stay on this host. Credits are hidden until the reveal."}</p>`}
+    </div>
     ${videoRound ? html`<div class="mixes">
       <button class="btn" aria-pressed=${String(!secondScreen)} onClick=${() => setSecondScreen(false)}>TV player</button>
       <button id="setup-dj" class="btn" aria-pressed=${String(usingDj)}

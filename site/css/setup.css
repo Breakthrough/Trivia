@@ -192,6 +192,34 @@
 @media (max-width: 23rem) {
   .music-categories { grid-template-columns: 1fr; }
 }
+/* Keep music controls together when the phone itself is hosting. */
+@media (max-width: 42rem), (max-height: 32rem) {
+  .room .setup[data-setup=music-year] :is(.setup-choice, .btn) { min-height: 2.75rem; }
+  .room .setup[data-setup=music-year] .setup-choice { flex: 1 0 auto; min-width: 2.75rem; }
+  .room .setup-footer:has(#edit-songs) .btn { min-height: 2.75rem; }
+  .host-page .music-browse { gap: .55rem; min-width: 0; }
+  .host-page .music-filters .btn { min-height: 2.75rem; padding-inline: .3rem; }
+  .host-page .music-categories { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+  .host-page .music-categories .btn {
+    min-height: 2.75rem; padding: .45rem .4rem; gap: .2rem; line-height: 1.16;
+  }
+  .host-page .music-categories small { flex: none; }
+}
+@media (max-width: 34rem) {
+  .room .setup[data-setup=music-year] > .setup-options > * { flex-grow: 1; }
+  .room .setup[data-setup=music-year] .genre-button { width: 100%; }
+  .room .setup-footer:has(#use-catalog) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .room .setup-footer:has(#use-catalog) :is(.setup-summary, .setup-start) { grid-column: 1 / -1; }
+}
+@media (min-width: 34.01rem) and (max-height: 32rem) {
+  .host-page .music-categories { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .host-page .picker-dialog { scroll-padding-top: 4rem; }
+  .host-page .picker-dialog header { padding-block: .5rem; }
+}
+@media (min-width: 34.01rem) and (max-width: 42rem) {
+  .room .setup-footer:has(#use-catalog) .setup-summary { flex-basis: 100%; }
+  .room .setup-footer:has(#use-catalog) .btn { flex-grow: 1; }
+}
 @media (prefers-reduced-motion:no-preference) {
   .setup-card, .setup-choice { transition: border-color .16s, box-shadow .16s; }
   .setup-card[aria-pressed=true] .setup-art, .setup-card:has(:checked) .setup-art { animation: pick-art .32s cubic-bezier(.2,.95,.28,1.4); }
