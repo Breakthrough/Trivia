@@ -5,6 +5,7 @@ import { weighted } from "../scoring.js";
 
 export const QUESTIONS = Object.freeze({ short: 5, full: 10 });
 export const READING_MS = 4000;
+export const IDENTIFY_MS = 14000;
 export const INPUT_MS = 20000;
 export const REVEAL_MS = 6000;
 export const BASE_POINTS = 1000;
@@ -21,6 +22,7 @@ const TITLE = "Guess the Year";
  * @property {string[]} options
  * @property {number} correct
  * @property {BySeat} answers
+ * @property {BySeat | null} songAnswers
  * @property {BySeat} streaks
  * @property {{points: BySeat, streaks: BySeat} | null} result Pending until the scores phase.
  * @property {BySeat | null} changes
@@ -32,7 +34,7 @@ function start(ctx) {
   for (const [index, item] of ctx.items.entries()) {
     if (Number.isInteger(item.year) && item.year > 0 && item.year <= LAST_YEAR) playlist.push(index);
   }
-  const data = { playlist, index: -1, options: [], correct: -1, answers: {}, streaks: {}, result: null, changes: null };
+  const data = { playlist, index: -1, options: [], correct: -1, answers: {}, songAnswers: null, streaks: {}, result: null, changes: null };
   if (!playlist.length) return { data, done: true };
   return { data, phase: { name: "intro", timerMs: INTRO_SILENT_MS } };
 }
@@ -40,6 +42,13 @@ function start(ctx) {
 /** @param {Data} data @param {ModeContext} ctx */
 function currentItem(data, ctx) {
   return ctx.items[data.playlist[data.index]] || null;
+}
+
+/** @param {any} item */
+function hasTwoPicks(item) {
+  return item?.twoPicks && Array.isArray(item.songOptions) && item.songOptions.length === 4
+    && item.songOptions.every((label) => typeof label === "string" && label.trim())
+    && Number.isInteger(item.songCorrect) && item.songCorrect >= 0 && item.songCorrect < 4;
 }
 
 /** @param {Data} data @param {ModeContext} ctx @returns {ModeStep} */
@@ -59,22 +68,26 @@ function nextSong(data, ctx) {
   const alternatives = shuffle(nearby, ctx.random).slice(0, 3);
   const years = shuffle([target, ...alternatives], ctx.random);
   const options = years.map((year) => easy ? year + "s" : String(year));
+  const songAnswers = hasTwoPicks(item) ? {} : null;
   return {
-    data: { ...data, index, options, correct: years.indexOf(target), answers: {}, result: null, changes: null },
+    data: { ...data, index, options, correct: years.indexOf(target), answers: {}, songAnswers, result: null, changes: null },
     phase: { name: "reading", timerMs: READING_MS },
   };
 }
 
 /** @param {Data} data @param {ModeContext} ctx @returns {ModeStep} */
 function reveal(data, ctx) {
+  const item = currentItem(data, ctx);
   /** @type {BySeat} */
   const points = {};
   /** @type {BySeat} */
   const streaks = {};
   for (const { id } of ctx.seats) {
-    const right = data.answers[id] === data.correct;
-    if (right) points[id] = BASE_POINTS;
-    streaks[id] = right ? (data.streaks[id] || 0) + 1 : 0;
+    const yearRight = data.answers[id] === data.correct;
+    const songRight = data.songAnswers && data.songAnswers[id] === item.songCorrect;
+    const total = (yearRight ? BASE_POINTS : 0) + (songRight ? BASE_POINTS : 0);
+    if (total) points[id] = total;
+    streaks[id] = yearRight ? (data.streaks[id] || 0) + 1 : 0;
   }
   return {
     data: { ...data, result: { points, streaks } },
@@ -97,7 +110,8 @@ function step(data, event, ctx) {
   const name = ctx.phase?.name;
   if (event.type === "phaseEnd") {
     if (name === "intro" || name === "scores" || event.reason === "skip") return nextSong(data, ctx);
-    if (name === "reading") return { data, phase: { name: "input", timerMs: INPUT_MS } };
+    if (name === "reading" && data.songAnswers) return { data, phase: { name: "identify", timerMs: IDENTIFY_MS } };
+    if (name === "reading" || name === "identify") return { data, phase: { name: "input", timerMs: INPUT_MS } };
     if (name === "input") return reveal(data, ctx);
     // A skip during the reveal discards the pending points and streaks.
     if (name === "reveal" && data.result) {
@@ -105,21 +119,28 @@ function step(data, event, ctx) {
       return { data: { ...data, streaks, changes: withWeight(points, ctx.weight) }, points, phase: scoresPhase() };
     }
   }
-  if (name !== "input") return { data };
+  if (name !== "input" && name !== "identify") return { data };
+  const field = name === "identify" ? "songAnswers" : "answers";
+  let answers = data[field];
+  if (!answers) return { data };
   if (event.type === "intent" && event.kind === "answer") {
     const { seatId, value } = event;
     if (!Number.isInteger(value) || value < 0 || value >= data.options.length) return { data };
-    if (Object.hasOwn(data.answers, seatId)) return { data };
-    data = { ...data, answers: { ...data.answers, [seatId]: value } };
+    if (Object.hasOwn(answers, seatId)) return { data };
+    answers = { ...answers, [seatId]: value };
+    data = { ...data, [field]: answers };
   } else if (event.type !== "seatsChanged") {
     return { data };
   }
-  return allAnswered(ctx.seats, data.answers) ? { data, endPhaseInMs: ALL_ANSWERED_MS } : { data };
+  return allAnswered(ctx.seats, answers) ? { data, endPhaseInMs: ALL_ANSWERED_MS } : { data };
 }
 
 /** @param {Data} data @param {ModeContext} ctx */
 function commonView(data, ctx) {
   const item = currentItem(data, ctx);
+  const name = ctx.phase?.name;
+  const twoPicks = item ? Boolean(data.songAnswers) : hasTwoPicks(ctx.items[data.playlist[0]]);
+  const askSong = twoPicks && (name === "reading" || name === "identify");
   const blind = typeof item?.fileKey === "string" && !item.videoId;
   const hideCredits = blind && !data.result;
   const easy = item?.difficulty === "easy";
@@ -128,12 +149,15 @@ function commonView(data, ctx) {
     number: data.index + 1,
     count: data.playlist.length,
     topic: TITLE,
-    question: item ? question : null,
+    question: askSong ? "Which song is this?" : item ? question : null,
     ...(blind ? { blind: true } : {}),
-    title: hideCredits ? null : item?.title ?? null,
+    ...(twoPicks ? { twoPicks: true } : {}),
+    ...(twoPicks && item && name !== "reading" ? { songOptions: item.songOptions } : {}),
+    ...(twoPicks && data.result ? { songCorrect: item.songCorrect } : {}),
+    title: (blind || twoPicks) && !data.result ? null : item?.title ?? null,
     artist: hideCredits ? null : item?.artist ?? null,
     difficulty: item?.difficulty ?? ctx.items[data.playlist[0]]?.difficulty ?? "hard",
-    options: item && ctx.phase?.name !== "reading" ? data.options : null,
+    options: name === "identify" ? item.songOptions : item && name !== "reading" ? data.options : null,
     correct: data.result ? data.correct : null,
     year: data.result ? item.year : null,
     fact: data.result ? item.title + (item.artist ? " by " + item.artist : "") + " (" + item.year + ")" : null,
@@ -145,13 +169,15 @@ function commonView(data, ctx) {
 function hostView(data, ctx) {
   const item = currentItem(data, ctx);
   const view = commonView(data, ctx);
-  const playing = ["reading", "input", "reveal"].includes(ctx.phase?.name);
+  const playing = ["reading", "identify", "input", "reveal"].includes(ctx.phase?.name);
+  const answers = ctx.phase?.name === "identify" ? data.songAnswers : data.answers;
   return {
     ...view,
     prepareVideo: ctx.phase?.name === "intro" && Boolean(ctx.items[data.playlist[0]]?.videoId),
     ...(playing && item?.videoId ? { videoId: item.videoId, startSeconds: item.startSeconds ?? 0 } : {}),
     ...(playing && view.blind ? { fileKey: item.fileKey } : {}),
-    answered: Object.keys(data.answers),
+    answered: Object.keys(answers || {}),
+    ...(data.songAnswers && data.result ? { songPicks: data.songAnswers } : {}),
     picks: data.result ? data.answers : null,
     points: data.result ? withWeight(data.result.points, ctx.weight) : null,
     streaks: data.result?.streaks ?? data.streaks,
@@ -162,9 +188,17 @@ function hostView(data, ctx) {
 
 /** @param {Data} data @param {ModeContext} ctx @param {import("../types.js").Seat} seat */
 function seatView(data, ctx, seat) {
+  const view = commonView(data, ctx);
+  const songAnswer = data.songAnswers?.[seat.id] ?? null;
+  const yearAnswer = data.answers[seat.id] ?? null;
   return {
-    ...commonView(data, ctx),
-    answer: data.answers[seat.id] ?? null,
+    ...view,
+    answer: ctx.phase?.name === "identify" ? songAnswer : yearAnswer,
+    ...(view.twoPicks ? { songAnswer } : {}),
+    ...(view.twoPicks && data.result ? {
+      songPoints: songAnswer === view.songCorrect ? weighted(BASE_POINTS, ctx.weight) : 0,
+      yearPoints: yearAnswer === view.correct ? weighted(BASE_POINTS, ctx.weight) : 0,
+    } : {}),
     points: data.result ? weighted(data.result.points[seat.id] || 0, ctx.weight) : null,
     streak: (data.result?.streaks ?? data.streaks)[seat.id] || 0,
     change: data.changes ? data.changes[seat.id] || 0 : null,

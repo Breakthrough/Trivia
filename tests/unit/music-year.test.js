@@ -7,6 +7,7 @@ import { mode } from "../../site/js/game/modes/music-year.js";
 
 const song = { id: "song1", tone: "family", title: "Ticket to Mars", artist: "The Spaceports", year: 1998, difficulty: "easy" };
 const video = { ...song, videoId: "video-test1", startSeconds: 21 };
+const pair = { ...song, twoPicks: true, songOptions: [song.title, "Back Home", "Friday", "Milky Way"], songCorrect: 0 };
 
 function play(state, ...events) {
   return run(state, modes, ...events).state;
@@ -106,6 +107,98 @@ test("video and text questions keep their credits and never expose a file key", 
     for (const view of [host(state), phone(state)]) {
       assert(!("blind" in view || "fileKey" in view));
       assertEqual([view.title, view.artist], [song.title, song.artist]);
+    }
+  }
+});
+
+test("the song and year each lock once and reveal together after both votes", () => {
+  let state = start([pair]);
+  for (const phase of ["intro", "reading"]) {
+    assertEqual([state.phase.name, state.phase.remainingMs], [phase, 4000]);
+    for (const view of [host(state), phone(state)]) {
+      assertEqual([view.twoPicks, view.title, view.options], [true, null, null]);
+      assert(!("songOptions" in view || "songCorrect" in view));
+    }
+    state = play(state, tick(4000));
+  }
+  assertEqual([state.phase.name, state.phase.remainingMs], ["identify", 14000]);
+  const stale = intent(state, "s1", "answer", 2);
+  state = play(state, intent(state, "s1", "answer", 4), intent(state, "s1", "answer", 0), stale);
+  assertEqual(host(state).answered, ["s1"]);
+  assertEqual([phone(state).answer, phone(state).songAnswer, phone(state, "s2").songAnswer], [0, 0, null]);
+  for (const view of [host(state), phone(state)]) {
+    assertEqual([view.title, view.artist, view.songOptions, view.options], [null, song.artist, pair.songOptions, pair.songOptions]);
+    assertEqual([view.correct, view.fact, view.points], [null, null, null]);
+    assert(!("songCorrect" in view || "songPoints" in view || "songPicks" in view));
+  }
+  state = play(state, intent(state, "s2", "answer", 2));
+  assertEqual(state.phase.remainingMs, 1000);
+  state = play(state, tick(1000), stale);
+  assertEqual([state.phase.name, state.phase.remainingMs], ["input", 20000]);
+  assertEqual([host(state).answered, phone(state).answer, phone(state).songAnswer], [[], null, 0]);
+  const right = state.mode.data.correct;
+  state = play(state, intent(state, "s1", "answer", right), intent(state, "s1", "answer", (right + 1) % 4),
+    intent(state, "s2", "answer", right));
+  assertEqual(state.phase.remainingMs, 1000);
+  for (const view of [host(state), phone(state)]) {
+    assertEqual([view.title, view.year, view.correct, view.songOptions], [null, null, null, pair.songOptions]);
+    assert(!("songCorrect" in view || "songPoints" in view || "songPicks" in view));
+    assertEqual(view.options[right], "1990s");
+  }
+  state = play(state, tick(1000));
+  assertEqual(scores(state), { s1: 0, s2: 0 });
+  for (const phase of ["reveal", "scores"]) {
+    assertEqual(state.phase.name, phase);
+    for (const view of [host(state), phone(state)]) {
+      assertEqual([view.songCorrect, view.correct, view.title, view.year], [0, right, song.title, song.year]);
+    }
+    assertEqual(host(state).songPicks, { s1: 0, s2: 2 });
+    assertEqual(host(state).picks, { s1: right, s2: right });
+    assert(!("songPicks" in phone(state)));
+    const first = phone(state);
+    const second = phone(state, "s2");
+    assertEqual([first.songPoints, first.yearPoints, first.points], [1000, 1000, 2000]);
+    assertEqual([second.songPoints, second.yearPoints, second.points], [0, 1000, 1000]);
+    if (phase === "reveal") state = play(state, tick(6000));
+  }
+  assertEqual(scores(state), { s1: 2000, s2: 1000 });
+});
+
+test("blind identification supports a missing year vote and never gives a phone the file key", () => {
+  let state = play(start([{ ...pair, fileKey: "audio-3" }]), tick(4000), tick(4000));
+  state = play(state, intent(state, "s1", "answer", 0));
+  for (const duration of [14000, 20000]) {
+    assertEqual(state.phase.remainingMs, duration);
+    assertEqual(host(state).fileKey, "audio-3");
+    assert(!("fileKey" in phone(state)));
+    for (const view of [host(state), phone(state)]) assertEqual([view.title, view.artist], [null, null]);
+    state = play(state, tick(duration));
+  }
+  assertEqual([phone(state).songPoints, phone(state).yearPoints], [1000, 0]);
+  assertEqual([host(state).title, host(state).artist], [song.title, song.artist]);
+  assertEqual(scores(play(state, tick(6000))), { s1: 1000, s2: 0 });
+});
+
+test("skipping either pick or the reveal discards both votes and resets the next track", () => {
+  let state = play(start([pair, { ...pair, id: "next" }]), tick(4000), tick(4000));
+  state = play(state, intent(state, "s1", "answer", 0), { type: "seatStatus", seatId: "s2", connected: false });
+  assertEqual(state.phase.remainingMs, 1000);
+  const year = play(state, tick(1000));
+  const answered = play(year, intent(year, "s1", "answer", year.mode.data.correct));
+  for (const phase of [state, answered, play(answered, tick(1000))]) {
+    const next = play(phase, { type: "skipQuestion" }, tick(4000));
+    assertEqual(scores(next), { s1: 0, s2: 0 });
+    assertEqual([next.phase.name, phone(next).answer, phone(next).songAnswer, host(next).answered], ["identify", null, null, []]);
+  }
+});
+
+test("disabled or malformed identification questions fall back to the original year game", () => {
+  for (const update of [{ twoPicks: false }, { songCorrect: 4 }, { songCorrect: 0.5 }, { songOptions: ["bad"] }]) {
+    const state = play(start([{ ...pair, ...update }]), tick(4000), tick(4000));
+    assertEqual(state.phase.name, "input");
+    for (const view of [host(state), phone(state)]) {
+      assertEqual(view.title, song.title);
+      assert(!("twoPicks" in view || "songAnswer" in view || "songOptions" in view));
     }
   }
 });
