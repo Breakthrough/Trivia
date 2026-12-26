@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "model": "gemini-3.8-flash-tts",
+  "clips": [
+    {
+      "id": "music.title.1",
+      "file": "music.title.1.mp3",
+      "role": "narrator",
+      "ms": 2191,
+      "text": "Think you know it? Pick the song!",
+      "hash": "30bee301e1aff7e3"
+    },
+    {
+      "id": "music.year.1",
+      "file": "music.year.1.mp3",
+      "role": "narrator",
+      "ms": 2015,
+      "text": "Put a year on it. Here we go!",
+      "hash": "95f82f8f42862dd3"
+    },
+    {
+      "id": "music.decade.1",
+      "file": "music.decade.1.mp3",
+      "role": "narrator",
+      "ms": 2018,
+      "text": "Which decade? Trust your gut!",
+      "hash": "d96af290e017004e"
+    },
+    {
+      "id": "music.both.1",
+      "file": "music.both.1.mp3",
+      "role": "narrator",
+      "ms": 2002,
+      "text": "Name the song, then pick the date!",
+      "hash": "fe80a22b55c0dc12"
+    },
+    {
+      "id": "music.title.2",
+      "file": "music.title.2.mp3",
+      "role": "narrator",
+      "ms": 1941,
+      "text": "Four titles. Which one fits?",
+      "hash": "e183cb4bcba2176d"
+    },
+    {
+      "id": "music.year.2",
+      "file": "music.year.2.mp3",
+      "role": "narrator",
+      "ms": 2202,
+      "text": "When did it come out? Pick a year!",
+      "hash": "900f152fde631101"
+    },
+    {
+      "id": "music.decade.2",
+      "file": "music.decade.2.mp3",
+      "role": "narrator",
+      "ms": 2141,
+      "text": "Let's go back. Pick the decade!",
+      "hash": "f1d9010274fa9a49"
+    },
+    {
+      "id": "music.both.2",
+      "file": "music.both.2.mp3",
+      "role": "narrator",
+      "ms": 2138,
+      "text": "Song first, date second. Ready?",
+      "hash": "50ac74341927799d"
+    },
+    {
+      "id": "music.last.1",
+      "file": "music.last.1.mp3",
+      "role": "narrator",
+      "ms": 1800,
+      "text": "Last track. Make it count!",
+      "hash": "32cb210d6cf84f84"
+    },
+    {
+      "id": "music.half.1",
+      "file": "music.half.1.mp3",
+      "role": "narrator",
+      "ms": 1532,
+      "text": "Halfway through the set!",
+      "hash": "2313b59d68f7482b"
+    },
+    {
+      "id": "music.sweep.1",
+      "file": "music.sweep.1.mp3",
+      "role": "narrator",
+      "ms": 1590,
+      "text": "Everybody got that one!",
+      "hash": "967856fd0bb97031"
+    },
+    {
+      "id": "music.solo.1",
+      "file": "music.solo.1.mp3",
+      "role": "narrator",
+      "ms": 1800,
+      "text": "Just one of you nailed it!",
+      "hash": "53d6d84167830d8f"
+    },
+    {
+      "id": "music.double.1",
+      "file": "music.double.1.mp3",
+      "role": "narrator",
+      "ms": 2081,
+      "text": "Both picks right. Nicely done!",
+      "hash": "d6a71245f2143abc"
+    },
+    {
+      "id": "music.tie.1",
+      "file": "music.tie.1.mp3",
+      "role": "narrator",
+      "ms": 1907,
+      "text": "We've got a tie for first!",
+      "hash": "47bf58a992437970"
+    },
+    {
+      "id": "music.lead.1",
+      "file": "music.lead.1.mp3",
+      "role": "narrator",
+      "ms": 1755,
+      "text": "And we've got a new leader!",
+      "hash": "d6d39530d4de5666"
+    },
+    {
+      "id": "music.streak.1",
+      "file": "music.streak.1.mp3",
+      "role": "narrator",
+      "ms": 2140,
+      "text": "Three in a row. You're on fire!",
+      "hash": "ec87f376e1bc85af"
+    },
+    {
+      "id": "music.close.1",
+      "file": "music.close.1.mp3",
+      "role": "narrator",
+      "ms": 1920,
+      "text": "One more hit could change the lead!",
+      "hash": "d3bdba7d585e73ef"
+    },
+    {
+      "id": "music.final.1",
+      "file": "music.final.1.mp3",
+      "role": "narrator",
+      "ms": 1877,
+      "text": "That's the set. Take a bow!",
+      "hash": "a6ecff344d1bbcd1"
+    },
+    {
+      "id": "music.final.2",
+      "file": "music.final.2.mp3",
+      "role": "narrator",
+      "ms": 2128,
+      "text": "What a finish! Give it up!",
+      "hash": "5425513cc8b00abc"
+    },
+    {
+      "id": "music.draw.1",
+      "file": "music.draw.1.mp3",
+      "role": "narrator",
+      "ms": 1730,
+      "text": "Ready, steady, sketch!",
+      "hash": "3c637862d3d44016"
+    },
+    {
+      "id": "music.book.1",
+      "file": "music.book.1.mp3",
+      "role": "narrator",
+      "ms": 2402,
+      "text": "Open Book! How well do you know them?",
+      "hash": "7672faaaf81c4f63"
+    },
+    {
+      "id": "music.join.1",
+      "file": "music.join.1.mp3",
+      "role": "narrator",
+      "ms": 1414,
+      "text": "Hey, welcome to the game!",
+      "hash": "29c278ce221a8fc9"
+    },
+    {
+      "id": "music.join.2",
+      "file": "music.join.2.mp3",
+      "role": "narrator",
+      "ms": 2191,
+      "text": "Two players! We're ready to roll.",
+      "hash": "3f66db89e95c2623"
+    },
+    {
+      "id": "music.captain.1",
+      "file": "music.captain.1.mp3",
+      "role": "narrator",
+      "ms": 2026,
+      "text": "New captain! You're in charge.",
+      "hash": "9b33fb6b6bdafa74"
+    },
+    {
+      "id": "music.tie.2",
+      "file": "music.tie.2.mp3",
+      "role": "narrator",
+      "ms": 2414,
+      "text": "Neck and neck! First place is tied.",
+      "hash": "355ac44c016745cc"
+    },
+    {
+      "id": "music.lead.2",
+      "file": "music.lead.2.mp3",
+      "role": "narrator",
+      "ms": 2230,
+      "text": "Oh, look who just took first!",
+      "hash": "ce6eaa6eea4f19e8"
+    },
+    {
+      "id": "music.sweep.2",
+      "file": "music.sweep.2.mp3",
+      "role": "narrator",
+      "ms": 2207,
+      "text": "A clean sweep! Every single one.",
+      "hash": "8abb5725bc3f5555"
+    },
+    {
+      "id": "music.last.2",
+      "file": "music.last.2.mp3",
+      "role": "narrator",
+      "ms": 1864,
+      "text": "One track left. Here we go!",
+      "hash": "a74c1c58fe890990"
+    }
+  ]
+}

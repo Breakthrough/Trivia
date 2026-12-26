@@ -50,16 +50,20 @@ export function createEffects(load) {
     playing.clear();
   }
 
-  function play(name, rate = 1) {
+  function play(name, rate = 1, volume = 1) {
     const cue = cues.get(name);
     if (!cue || !level || !buffer || context.state !== "running" || document.hidden) return;
     if (name !== "tick") stop();
     const source = context.createBufferSource();
     source.buffer = buffer;
     source.playbackRate.value = rate;
-    source.connect(output);
+    const trim = context.createGain();
+    trim.gain.value = volume;
+    source.connect(trim);
+    trim.connect(output);
     source.onended = () => {
       source.disconnect();
+      trim.disconnect();
       playing.delete(source);
     };
     source.start(0, cue[0], cue[1]);
@@ -71,6 +75,13 @@ export function createEffects(load) {
   document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
   return {
     prepare, stop, play,
+    // Keep the short prompts behind the music. The second vote steps up in pitch.
+    musicCue(name) {
+      if (name === "pick") play("go", 1, 0.46);
+      if (name === "date") play("go", 1.24, 0.46);
+      if (name === "score") play("scores", 1.08, 0.72);
+      if (name === "countdown") play("tick", 0.94, 0.22);
+    },
     lieCue(index, count, fooled) {
       const progress = index / Math.max(1, count - 1);
       play(fooled ? "lies" : "tick", (fooled ? 0.94 : 0.78) + progress * 0.55);

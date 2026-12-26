@@ -2,6 +2,7 @@
 import { withBuild } from "../shared/build.js";
 import { voiceGain } from "./voice-gains.js";
 import { createEffects } from "./effects.js";
+import { createEventVoice } from "./event-voice.js";
 
 const AUDIO = new URL("../../audio/", import.meta.url);
 
@@ -38,7 +39,12 @@ export function createAudioDirector(dispatch) {
   let generation = 0;
   let queue = Promise.resolve();
   let active = null;
+  let narrators = 0;
   const effects = createEffects(load);
+  const events = createEventVoice({
+    load, speech, effects,
+    device: () => enabled && level > 0 && !narrators && context?.state === "running" ? { context, output } : null,
+  });
 
   function speech(active) {
     effects.duck(active && level > 0);
@@ -73,26 +79,29 @@ export function createAudioDirector(dispatch) {
       if (!enabled) return;
       getManifest("");
       getManifest("bluff/");
+      events.prepare();
     } catch {
       // If the browser cannot play sound, captions still follow the engine clock.
     }
   }
 
   function stop() {
+    events.stop();
+    narrators = 0;
     generation += 1;
     queue = Promise.resolve();
     if (active) {
       active.request.abort();
       if (active.source) active.source.stop();
+      if (active.speaking) speech(false);
       active = null;
-      speech(false);
     }
   }
 
   async function speak(effect, ticket) {
     if (ticket !== generation) return;
     let played = false;
-    const job = { request: new AbortController(), source: null, phaseId: effect.phaseId };
+    const job = { request: new AbortController(), source: null, phaseId: effect.phaseId, speaking: false };
     active = job;
     try {
       if (!enabled || !context || effect.role !== "narrator") return;
@@ -122,7 +131,10 @@ export function createAudioDirector(dispatch) {
         source.connect(trim);
         trim.connect(output);
         job.source = source;
-        if (buffer === buffers[0]) speech(true);
+        if (buffer === buffers[0]) {
+          job.speaking = true;
+          speech(true);
+        }
         await new Promise((resolve) => {
           source.onended = resolve;
           source.start();
@@ -137,8 +149,9 @@ export function createAudioDirector(dispatch) {
     } finally {
       if (active === job) {
         active = null;
-        speech(false);
+        if (job.speaking) speech(false);
       }
+      if (ticket === generation && effect.role === "narrator") narrators -= 1;
       if (ticket === generation && effect.phaseId !== null) {
         dispatch({ type: "narrationDone", phaseId: effect.phaseId, played });
       }
@@ -147,10 +160,13 @@ export function createAudioDirector(dispatch) {
 
   return {
     unlock,
+    syncEvents: events.sync,
+    setEventCaption: events.setCaption,
     lieCue: effects.lieCue,
     setEffectsVolume(value) { effects.setVolume(value, context); },
     setVolume(value) {
       level = Math.max(0, Math.min(100, value));
+      if (!level) events.stop();
       if (output) output.gain.setTargetAtTime(level / 100, context.currentTime, 0.02);
     },
     onSpeech(callback) { onSpeech = callback; },
@@ -174,6 +190,10 @@ export function createAudioDirector(dispatch) {
       }
       if (effect.type === "say") {
         const ticket = generation;
+        if (effect.role === "narrator") {
+          events.stop();
+          narrators += 1;
+        }
         queue = queue.then(() => speak(effect, ticket));
       }
     },
