@@ -317,6 +317,26 @@ def test_key_post_json():
         urllib.request.build_opener = real
 
 
+def test_resource_limits():
+    """Overlong replies and a stuck encoder stop without an unbounded read or wait."""
+    mod = load()
+    mod.RESPONSE_LIMIT = 5
+    expect(mod.read_body(io.BytesIO(b"hello")) == b"hello")
+    stream = io.BytesIO(b"excess data")
+    expect_stop(lambda: mod.read_body(stream), "StopRun", "size limit")
+    expect(stream.tell() == 6)
+
+    def timeout(command, **options):
+        expect(0 < options["timeout"] <= 90)
+        raise subprocess.TimeoutExpired(command, options["timeout"])
+
+    mod.subprocess = types.SimpleNamespace(run=timeout, TimeoutExpired=subprocess.TimeoutExpired,
+                                            DEVNULL=subprocess.DEVNULL)
+    expect_stop(lambda: mod.run_ffmpeg(["-version"]), "ClipError", "90 seconds")
+    mod._FFMPEG = None
+    expect_stop(mod.ffmpeg, "StopRun", "list its capabilities")
+
+
 def test_key_not_in_child_environment():
     """The ffmpeg processes get an environment without the key."""
     mod = load()

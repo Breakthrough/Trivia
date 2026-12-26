@@ -561,6 +561,18 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+# A 12 MiB JSON body holds more than three minutes of base64, mono, 24 kHz PCM.
+# A single game cue should be only a few seconds.
+RESPONSE_LIMIT = 12 * 1024 * 1024
+
+
+def read_body(stream):
+    data = stream.read(RESPONSE_LIMIT + 1)
+    if len(data) > RESPONSE_LIMIT:
+        raise StopRun("The speech response exceeded the size limit. Check the run before trying again.")
+    return data
+
+
 def post_json(url, body, key, timeout=180):
     """Sends a JSON body to the API. Returns the HTTP status, the headers and the JSON response."""
     address = urllib.parse.urlsplit(url)
@@ -576,9 +588,9 @@ def post_json(url, body, key, timeout=180):
     opener = urllib.request.build_opener(NoRedirect)
     try:
         with opener.open(request, timeout=timeout) as response:
-            status, headers, data = response.status, dict(response.headers.items()), response.read()
+            status, headers, data = response.status, dict(response.headers.items()), read_body(response)
     except urllib.error.HTTPError as error:
-        status, headers, data = error.code, dict(error.headers.items()), error.read()
+        status, headers, data = error.code, dict(error.headers.items()), read_body(error)
     except ValueError:
         # The text of this error can contain a header value, and the key is a header value.
         raise StopRun("The script could not send the request, because a value in the request is not correct.") from None
@@ -946,8 +958,11 @@ def ffmpeg():
         exe = imageio_ffmpeg.get_ffmpeg_exe()
         listing = {}
         for option in ("-encoders", "-filters"):
-            result = subprocess.run([exe, "-hide_banner", option], stdin=subprocess.DEVNULL, capture_output=True,
-                                    env=child_environment())
+            try:
+                result = subprocess.run([exe, "-hide_banner", option], stdin=subprocess.DEVNULL, capture_output=True,
+                                        env=child_environment(), timeout=30)
+            except subprocess.TimeoutExpired:
+                raise StopRun("ffmpeg took too long to list its capabilities.") from None
             listing[option] = result.stdout.decode("utf-8", "replace")
         for name, option in (("libmp3lame", "-encoders"), ("loudnorm", "-filters"), ("alimiter", "-filters"),
                              ("atempo", "-filters")):
@@ -966,7 +981,10 @@ def run_ffmpeg(arguments, samples=None):
         kind = "f32le" if samples.dtype.kind == "f" else "s16le"
         command += ["-f", kind, "-ar", str(AUDIO["sample_rate"]), "-ac", "1", "-i", "pipe:0"]
         pcm = samples.astype("<f4" if kind == "f32le" else "<i2").tobytes()
-    result = subprocess.run(command + arguments, input=pcm, capture_output=True, env=child_environment())
+    try:
+        result = subprocess.run(command + arguments, input=pcm, capture_output=True, env=child_environment(), timeout=90)
+    except subprocess.TimeoutExpired:
+        raise ClipError("ffmpeg took longer than 90 seconds to process a cue.") from None
     log = result.stderr.decode("utf-8", "replace")
     if result.returncode != 0:
         raise ClipError("ffmpeg failed: " + (log.strip().splitlines() or ["no message"])[-1][:200])

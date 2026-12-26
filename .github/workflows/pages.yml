@@ -28,6 +28,7 @@ jobs:
           (cd site/js/vendor && sha256sum -c checksums.txt)
           python tests/scripts/test_build_tools.py
           python tests/scripts/test_hub.py
+          python tests/scripts/test_check_youtube.py
           python tests/scripts/test_art_optimize.py
           python scripts/art_optimize.py --check
       - name: Check the packs and narration

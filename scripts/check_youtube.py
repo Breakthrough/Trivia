@@ -26,6 +26,8 @@ from urllib.request import urlopen
 
 VIDEO = re.compile(r"[a-zA-Z0-9_-]{11}")
 LIST = re.compile(r"(?:PL|OLAK5uy_)[a-zA-Z0-9_-]{4,62}")
+REGION = re.compile(r"[A-Z]{2}")
+MISSING_EMBEDDING = ("unknown", "Missing embedding metadata.")
 
 
 def parse(text):
@@ -33,7 +35,10 @@ def parse(text):
     text = text.strip()
     if VIDEO.fullmatch(text) or LIST.fullmatch(text):
         return text
-    url = urlsplit(text if "://" in text else "https://" + text)
+    try:
+        url = urlsplit(text if "://" in text else "https://" + text)
+    except ValueError:
+        return ""
     host = re.sub(r"^(www|music|m)\.", "", url.hostname or "")
     if url.scheme not in ("http", "https"):
         return ""
@@ -50,6 +55,10 @@ def parse(text):
     return (query.get("v") or query.get("list") or [""])[0]
 
 
+def as_dict(value):
+    return value if isinstance(value, dict) else {}
+
+
 def entries(data, strings=True):
     """Read playlist items, video metadata and game records, ignoring unrelated text."""
     if isinstance(data, list):
@@ -58,32 +67,62 @@ def entries(data, strings=True):
     elif isinstance(data, str) and strings:
         yield parse(data), {}
     elif isinstance(data, dict):
-        details = data.get("contentDetails") or {}
-        resource = (data.get("snippet") or {}).get("resourceId") or {}
+        details = as_dict(data.get("contentDetails"))
+        resource = as_dict(as_dict(data.get("snippet")).get("resourceId"))
         video_id = data.get("videoId") or details.get("videoId") or resource.get("videoId")
-        if not video_id and (data.get("kind") == "youtube#video" or "status" in data):
+        kind = data.get("kind")
+        video = kind == "youtube#video" or (not kind and "status" in data and "id" in data)
+        if not video_id and video:
             video_id = data.get("id")
-        if isinstance(video_id, str):
-            yield video_id, data
+        if video or kind == "youtube#playlistItem" or any("videoId" in obj for obj in (data, details, resource)):
+            yield video_id if isinstance(video_id, str) else "", data
         else:
             for key, value in data.items():
                 if isinstance(value, (dict, list)):
                     yield from entries(value, key in ("videos", "videoIds", "playlist", "items"))
+    elif strings:
+        yield "", {}
+
+
+def valid_id(value):
+    return (isinstance(value, str) and value != "videoseries"
+            and bool(VIDEO.fullmatch(value) or LIST.fullmatch(value)))
+
+
+def valid_restrictions(rules):
+    if not isinstance(rules, dict) or not rules or rules.keys() - {"allowed", "blocked"}:
+        return False
+    for codes in rules.values():
+        if not isinstance(codes, list):
+            return False
+        if any(not isinstance(code, str) or not REGION.fullmatch(code) for code in codes):
+            return False
+    return True
 
 
 def collect(values):
     videos = {}
+    invalid = 0
     for value in values:
-        if value.lower().endswith(".json"):
+        if isinstance(value, Path) or (
+            isinstance(value, str) and "://" not in value and value.lower().endswith(".json")
+        ):
             data = json.loads(Path(value).read_text(encoding="utf-8-sig"))
         else:
             data = value
         for video_id, item in entries(data):
-            status = item.get("status") or {}
-            restriction = (item.get("contentDetails") or {}).get("regionRestriction")
+            if not valid_id(video_id):
+                # Keep failures distinct without retaining a URL or any query parameters.
+                invalid += 1
+                videos[f"(invalid {invalid})"] = {}
+                continue
             record = videos.setdefault(video_id, {})
-            if restriction:
-                record["restriction"] = restriction
+            if any(key in item and not isinstance(item[key], dict) for key in ("status", "contentDetails")):
+                record["malformed"] = True
+            status = as_dict(item.get("status"))
+            details = as_dict(item.get("contentDetails"))
+            if "regionRestriction" in details:
+                record["restriction"] = details["regionRestriction"]
             for key in ("privacyStatus", "embeddable", "uploadStatus"):
                 if key in status or key in item:
                     record[key] = status.get(key, item.get(key))
@@ -91,24 +130,35 @@ def collect(values):
 
 
 def inspect(video_id, record, region):
-    if LIST.fullmatch(video_id) and not VIDEO.fullmatch(video_id):
-        return "unknown", "Supply a playlistItems JSON export or use /diag/youtube.html."
-    if not VIDEO.fullmatch(video_id) or video_id == "videoseries":
+    if not valid_id(video_id):
         return "fail", "Invalid video ID or unsupported link."
+    if not VIDEO.fullmatch(video_id):
+        return "unknown", "Supply a playlistItems JSON export or use /diag/youtube.html."
+    if not isinstance(record, dict):
+        return "unknown", "Invalid video metadata."
     if record.get("embeddable") is False:
         return "fail", "Embedding disabled."
     if record.get("privacyStatus") == "private":
         return "fail", "Private video."
     if record.get("uploadStatus") in ("deleted", "failed", "rejected"):
         return "fail", "Video unavailable."
-    rules = record.get("restriction", {})
-    if rules and not region:
-        return "unknown", "Region restrictions. Specify --region."
-    if region in rules.get("blocked", []) or ("allowed" in rules and region not in rules["allowed"]):
-        return "fail", "Blocked in " + region + "."
+    if "restriction" in record:
+        rules = record["restriction"]
+        if not valid_restrictions(rules):
+            return "unknown", "Invalid region restriction metadata."
+        if not region:
+            return "unknown", "Region restrictions. Specify --region."
+        if not isinstance(region, str) or not REGION.fullmatch(region):
+            return "unknown", "Invalid region code."
+        if region in rules.get("blocked", []) or ("allowed" in rules and region not in rules["allowed"]):
+            return "fail", "Blocked in " + region + "."
+    if (record.get("malformed") or ("embeddable" in record and not isinstance(record["embeddable"], bool))
+            or ("privacyStatus" in record and record["privacyStatus"] not in ("public", "unlisted"))
+            or ("uploadStatus" in record and record["uploadStatus"] not in ("uploaded", "processed"))):
+        return "unknown", "Invalid video metadata."
     if record.get("embeddable") is True:
         return "ok", "Embedding enabled in supplied metadata."
-    return "unknown", "Missing embedding metadata."
+    return MISSING_EMBEDDING
 
 
 def oembed(video_id, timeout):
@@ -116,7 +166,7 @@ def oembed(video_id, timeout):
     params = urlencode({"format": "json", "url": "https://www.youtube.com/watch?v=" + video_id})
     try:
         with urlopen("https://www.youtube.com/oembed?" + params, timeout=timeout) as response:
-            if response.status == 200 and json.load(response).get("type") == "video":
+            if response.status == 200 and as_dict(json.load(response)).get("type") == "video":
                 return "ok", "oEmbed provided video metadata."
     except HTTPError as error:
         if error.code in (400, 401, 403, 404):
@@ -134,28 +184,28 @@ def main():
     parser.add_argument("--timeout", type=float, default=10, help="seconds per online check")
     parser.add_argument("--region", type=str.upper, help="two-letter country code for region restrictions")
     args = parser.parse_args()
-    if args.region and not re.fullmatch("[A-Z]{2}", args.region):
+    if args.region and not REGION.fullmatch(args.region):
         parser.error("--region needs a two-letter country code")
     if args.timeout <= 0:
         parser.error("--timeout must be positive")
     try:
         videos = collect(args.videos)
-    except (OSError, ValueError, AttributeError, TypeError) as error:
-        parser.error(f"Could not read video list: {error}")
+    except (OSError, ValueError, AttributeError, TypeError):
+        parser.error("Could not read video list. Check the file path and JSON format.")
     if not videos:
         parser.error("No video IDs found.")
     counts = Counter()
     requested = False
     for video_id, record in videos.items():
         result, message = inspect(video_id, record, args.region)
-        if args.online and result == "unknown" and VIDEO.fullmatch(video_id) and (args.region or not record.get("restriction")):
+        # oEmbed can only fill in missing metadata, never resolve malformed restrictions.
+        if args.online and (result, message) == MISSING_EMBEDDING:
             if requested:
                 time.sleep(0.3)
             requested = True
             result, message = oembed(video_id, args.timeout)
         counts[result] += 1
-        label = video_id if VIDEO.fullmatch(video_id) or LIST.fullmatch(video_id) else "(invalid)"
-        print(f"{result.upper():7}  {label:11}  {message}", flush=True)
+        print(f"{result.upper():7}  {video_id:11}  {message}", flush=True)
     print(f"{counts['ok']} OK, {counts['fail']} failed, {counts['unknown']} unknown.")
     return 1 if counts["fail"] else 2 if counts["unknown"] else 0
 
