@@ -8,11 +8,11 @@
 // With "join=<address>" in the address, the join link uses that address of the site.
 
 import { keepAwake } from "../shared/wake.js";
-import { hostDefaults, saveDefaults } from "./preferences.js";
+import { hostDefaults, restoredPicks, saveDefaults } from "./preferences.js";
 import { PackError, itemText, loadPack, loadShowItems, selectBluffs, selectTrivia } from "../game/content.js";
 import { playableModes } from "../game/engine.js";
 import { modes } from "../game/modes/index.js";
-import { addSongChoices, mixes, mixFor, selectMix } from "../game/music-mixes.js";
+import { addSongChoices, mixes, mixFor, selectMix, textClue } from "../game/music-mixes.js";
 import { minimumPlayers, selectedGames, validLineup } from "../game/show-options.js";
 import { drawSongs, recentSongs, rememberSongs, savePicks, songKey } from "./song-library.js";
 import { withLinks } from "../ui/format.js";
@@ -107,7 +107,7 @@ let lastSettings = "";
 let catalog = null;
 let loadingCatalog = false;
 function catalogSizes(songs) {
-  const pool = songs.pool || catalog;
+  const pool = songs.pool || catalog?.filter(row => textClue(row, songs.guessMode));
   if (pool) return mixes.map((mix) => pool.filter(mix.accepts).length).join(",");
   if (!loadingCatalog && selectedGames(state).includes("music-year")) {
     loadingCatalog = true;
@@ -148,14 +148,16 @@ function publicChoices() {
   const { difficulty, targetCount, guessMode, tracks, mix } = songs;
   const custom = ["custom", "audio"].includes(mix);
   const mixCounts = custom ? null : catalogSizes(songs);
+  const hasVideo = tracks.some((t) => t.videoId);
+  const source = hasVideo ? songs.dj ? "dj" : "videos" : tracks.some((t) => t.fileKey) ? "files" : "text";
+  const blocked = hasVideo && (songs.dj ? !dj.connected() : !sound.tvEnabled());
   return { selected, lineup: state.lineup, cycles: state.cycles, length, triviaLevel, bluffLevel, decoyMode,
     difficulty: mix.startsWith("era-") ? "hard" : difficulty, targetCount, guessMode,
     ...(mixCounts ? { mixCounts } : {}),
     canTwoPicks: !custom || Boolean(changeGuessMode(songs, "title")),
     canDate: !custom || Boolean(changeGuessMode(songs, "year")),
     canBoth: !custom || Boolean(changeGuessMode(songs, "both")),
-    trackCount: tracks.length, busy: editingSongs(), mix, source: songs.dj ? "dj"
-      : tracks.some((t) => t.videoId) ? "videos" : tracks.some((t) => t.fileKey) ? "files" : "text" };
+    trackCount: tracks.length, busy: editingSongs(), mix, source, ...(blocked ? { mediaBlocked: true } : {}) };
 }
 
 function changeSettings({ key, value }) {
@@ -195,6 +197,7 @@ const dj = createDjBridge({
     const inRound = Boolean(session?.screen().game.mode?.view?.usesDj);
     if (!connected && inRound) session.dispatch({ type: "pause", hold: true, phaseId: session.screen().game.phaseId });
     sound.djChanged(connected, inRound);
+    set({});
   },
   onAction: (action) => {
     const game = session?.screen().game;
@@ -211,6 +214,7 @@ const dj = createDjBridge({
 const sound = createSoundPanel(audio, (text) => showNotice({ kind: "info", text }), {
   dj,
   onVoiceChange: () => redraw(),
+  onPlayerChange: () => set({}),
   onMedia(type, phaseId, mediaKey) {
     // Player callbacks can be synchronous while the engine is sending a screen.
     const room = session;
@@ -267,10 +271,27 @@ let lastLie = "";
 let lastSong = null;
 /** @param {HostScreen} screen */
 function showScreen(screen) {
-  sound.syncGame(screen.game);
-  audio.syncEvents(screen.game);
   const game = screen.game;
   const track = game.mode?.view;
+  // A DJ can leave during a non-music turn. Hold on the first music screen
+  // before starting the clip wait or consuming a replacement from the queue.
+  const missing = track?.usesDj && !game.paused && !dj.connected();
+  const audible = missing ? { ...game, paused: true } : game;
+  sound.syncGame(audible);
+  audio.syncEvents(audible);
+  if (missing) {
+    const current = session;
+    queueMicrotask(() => {
+      if (!current || session !== current || current.screen().game.phaseId !== game.phaseId) return;
+      if (dj.connected()) {
+        sound.syncGame(current.screen().game);
+        audio.syncEvents(current.screen().game);
+        return;
+      }
+      current.dispatch({ type: "pause", hold: true, phaseId: game.phaseId });
+      sound.djChanged(false, true);
+    });
+  }
   const song = track?.fileKey && !sound.playedFile(track.fileKey) ? null : track?.historyKey;
   if (song && song !== lastSong) rememberSongs([song], game.mode.view.historyInTab);
   lastSong = song;
@@ -321,9 +342,8 @@ async function openRoom(kind) {
     }
     attach(next);
     if (!first.resumed) next.dispatch({ type: "setTone", tone: toneOf(state.rating) });
-    const show = first.game.show;
     set({ view: "room", busy: false, saved: null, reloaded: first.resumed,
-      selected: show?.modes[0]?.id || state.selected, length: show && show.modes[0]?.id !== "music-year" ? show.length : state.length });
+      host: { ...state.host, name: state.host.name.trim() }, ...restoredPicks(first.game.show) });
   } catch (error) {
     const code = error && /** @type {any} */ (error).code;
     set({
@@ -411,7 +431,7 @@ async function startShow() {
       "rapid-fire": (pack, options) => selectTrivia(pack, options, state.triviaLevel),
       bluff: (pack, options) => selectBluffs(pack, options, state.bluffLevel),
       "music-year": (songs, options) => {
-        const pool = state.songs.tracks.length ? state.songs.tracks : songs;
+        const pool = state.songs.tracks.length ? state.songs.tracks : songs.filter(row => textClue(row, state.songs.guessMode));
         const history = recentSongs();
         const ordered = drawSongs(pool, history);
         const used = ordered.filter((row) => history.has(songKey(row))).map((row) => row.id);

@@ -102,3 +102,16 @@ test("event captions follow speech and stop on pause, with a quiet round between
   assertEqual(captions[0] === captions[2], false);
   voice.stop();
 });
+
+test("Mix calls the next game, including after a mode's own last question", () => {
+  const game = snapshot({ number: 1, count: 1 });
+  const call = (nextId, number = 1) => scorePacing({ ...game,
+    mode: { ...game.mode, view: { ...game.mode.view, number, count: number } },
+    show: { cycles: 2, nextId } }, game, null);
+  assertEqual(call("draw"), { ms: 4000, line: "mixdraw" });
+  assertEqual(call("bluff").line, "mixlies");
+  assertEqual(call("rapid-fire").line, "mixtrivia");
+  assertEqual(call("open-book", 4).line, "mixbook");
+  assertEqual(call("music-year", 3).line, "mixmusic");
+  assertEqual(call(null).line, null);
+});

@@ -583,12 +583,20 @@ function commonView(data, ctx) {
 function hostView(data, ctx) {
   const name = ctx.phase?.name;
   const spot = SPOT_PHASES.includes(name) ? data.spot : null;
-  const waiting = waitingFor(data, ctx);
+  let waiting = waitingFor(data, ctx);
   let done = () => false;
   if (name === "consent") done = (id) => typeof own(data.consent, id) === "boolean";
   else if (name === "answers") done = (id) => isIn(data, id) && data.submitted.includes(id);
   else if (name === "forge" && spot) done = (id) => spot.forged.includes(id);
-  else if (name === "guess" && spot) done = (id) => spot.matched.includes(id) || Boolean(lockedPick(spot, id));
+  else if (name === "guess" && spot) {
+    // The clock skips automatic votes. The board groups them with the last
+    // voters so neither the markers nor the waiting count give them away.
+    const complete = waiting.length === 0;
+    done = (id) => Boolean(lockedPick(spot, id)) || (complete && spot.matched.includes(id));
+    if (!complete && spot.matched.length) {
+      waiting = ctx.seats.filter(({ id, connected }) => connected && id !== spot.subject && !done(id));
+    }
+  }
   const revealed = Boolean(spot) && (name === "reveal" || name === "scores");
   return {
     ...commonView(data, ctx),

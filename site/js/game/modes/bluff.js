@@ -88,12 +88,15 @@ function lockedPick(data, id) {
 }
 
 /** The clock does not wait for an away seat or a player who found the truth. */
-function finished(data, ctx) {
+function allReady(data, ctx) {
   const writing = ctx.phase.name === "write";
   const connected = ctx.seats.filter((seat) => seat.connected);
-  const done = connected.length && connected.every(({ id }) =>
+  return connected.length > 0 && connected.every(({ id }) =>
     writing ? data.submitted.includes(id) : data.matched.includes(id) || lockedPick(data, id));
-  return done ? { data, endPhaseInMs: ALL_ANSWERED_MS } : { data };
+}
+
+function finished(data, ctx) {
+  return allReady(data, ctx) ? { data, endPhaseInMs: ALL_ANSWERED_MS } : { data };
 }
 
 function write(data, event, ctx) {
@@ -248,8 +251,11 @@ function commonView(data, ctx, seat) {
 
 function hostView(data, ctx) {
   const name = ctx.phase?.name;
+  // A ready marker at the start of voting would identify who wrote the truth.
+  // Fold automatic votes into the final group in seat order.
+  const complete = name === "pick" && allReady(data, ctx);
   const answered = name === "write" ? data.submitted : name === "pick"
-    ? [...data.matched, ...Object.keys(data.picks).filter((id) => lockedPick(data, id))] : [];
+    ? ctx.seats.filter(({ id }) => lockedPick(data, id) || (complete && data.matched.includes(id))).map(({ id }) => id) : [];
   return {
     ...commonView(data, ctx, null),
     answered,

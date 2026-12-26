@@ -16,18 +16,31 @@ the controller. The site is static. It runs on GitHub Pages and needs no server 
    Players can reconnect during play. New players can join between games when the room is unlocked.
    Choose a nickname and an avatar. Each device remembers its profile until you use Forget.
    The optional host name and avatar are separate from the players.
-3. The host or current lead can choose a game, set options and review the setup. Start when
-   everyone has joined. The host controls sound, file selection, Google access and the DJ.
-4. At the final scores, choose **Play again** or select a new game and press **Start game**.
+3. The host or current lead picks **One game** or **Mix games** and sets the options
+   on the same screen. The host controls sound, file selection, Google access and the DJ.
+4. At the final scores, choose **Play again** or pick a different game and start it.
    Everyone stays in the room. The next visit starts at the all-ages rating.
 
 | Game | Players | Short / Full | How to play |
 |---|---|---|---|
 | Rapid Fire | 2 to 10 | 6 / 10 questions | Answer fast. The bonus wheel spins automatically for the fastest correct player. |
 | Hogwash | 3 to 10 | 2 / 4 prompts | Write a convincing lie, then find the truth among the other players' lies. |
-| Music | 2 to 10 | 5 / 10 / 15 / 20 tracks | Choose Title, Year or Both. Easy asks for a decade and Hard asks for a year. |
+| Music | 2 to 10 | 5 / 10 / 15 / 20 tracks | Choose Title, Date or Both. Date asks for a decade or an exact year. |
 | Fine Line | 2 to 10 | 4 / 8 drawings | Sketch on your phone. The others watch the big screen and pick from six similar objects. |
 | Open Book | 3 to 10 | 4 / 6 prompts | Answer in private, then guess how a friend answered. |
+
+For a Mix, tap two to five games in the order you want. **Clear** lets you start
+over and **All five** fills the lineup. Choose one to four questions per game.
+For example, Hogwash followed by Music with two questions each plays lie, song,
+lie, song. Everyone plays on one shared scoreboard.
+Use **Game options** to pick each difficulty, genre or decade and other rules.
+**Skip game** removes that game's remaining turns.
+
+A submitted pick disappears on the phone after a second. Tap **Change answer** to
+pick again before zero. In Hogwash and Open Book, confirm the new vote to replace
+your previous one. When everyone has answered, the clock runs down to at most three
+more seconds. The host allows one second after zero for messages already on the way.
+Written submissions stay final.
 
 In Open Book, join the questionnaire or choose to guess only. Pass on any question.
 Lock in your answers before time runs out. Unsubmitted drafts expire. A locked answer may
@@ -37,20 +50,21 @@ Written decoys (4+) invites the other players to write fakes and rewards convinc
 A featured player can withdraw before the reveal. Only share what you are comfortable
 showing the group. A host reload returns Open Book, Fine Line, and Music games using
 local files or imported songs to the lobby. A library you choose to remember stays available.
+This also applies to a Mix with private or unsaved material in progress.
 Phone reconnects work while the host stays open.
 
 In Hogwash, choose **Medium** for familiar topics or **Hard** for surprising answers.
 Hard is the default. Both show six choices including the truth, expanding only when
 players write more than five distinct lies. Voting starts right after writing.
 Each phone hides its owner's lie. A missed Double Down costs
-500 points, even below zero. Hogwash has 77 active prompts across both difficulties
-and all ratings. Rapid Fire has 100 voiced questions. Choose Mixed, Easy, Medium or
+500 points, even below zero. Hogwash has 116 active prompts across both difficulties
+and all ratings. Rapid Fire has 148 voiced questions. Choose Mixed, Easy, Medium or
 Hard in the lobby or at the final scores.
 
 A routine score update takes two seconds. The opening and final scores, a new
 leader, ties for first and host reactions get four seconds. The host calls out
 streaks, comebacks, successful bluffs and other moments between questions.
-Music gets a four-second score update with a short host line between tracks.
+Music and Mix get four-second score updates with a short host reaction or a cue for the next turn.
 
 Only the host plays audio. The host can
 mute the voice, pause, skip and save flagged questions. Keep the host tab open. The game
@@ -62,9 +76,10 @@ with its own [phone page](https://breakthrough.github.io/Trivia/quick/).
 
 ## Choose music
 
-**Music** has 380 title and artist clues. Choose a genre or a decade from the 1950s
-through the 2020s. **Classic Rock** has 70 clues, enough for three different 20-track
-games in a row. Party Mix draws from rock, oldies and newer songs. The host prioritizes
+**Music** has 506 title and artist clues. Open **Genre or decade** to see the
+available counts under Party picks, Genres and Decades. The catalog covers the
+1950s through the 2020s. A single-decade selection asks for the exact year.
+Party Mix draws from rock, oldies and newer songs. The host prioritizes
 unplayed songs, then the oldest plays. Playback failures and unused reserves are skipped.
 Choose **Songs & audio** to switch sources. To return from a playlist, choose
 **Built-in mixes**, a category and **Text clues** or a matched source.
@@ -212,6 +227,16 @@ On the public site, the game uses the relay. Add `rtc=1` to both addresses to tr
 Use `uv run scripts/e2e/session_e2e.py --built` to play a six-question game with three phones
 through the local hub in headless Chromium. Add `--relay` to test the public relay instead.
 
+For an offline playtest, run these from the project root after installing the
+Playwright browsers and caching the script dependencies.
+
+```sh
+uv run --offline scripts/e2e/setup_picker.py --webkit-phones
+uv run --offline scripts/e2e/phone_privacy.py
+uv run --offline scripts/e2e/mixed_show.py --cycles 2 --reconnect
+uv run --offline scripts/e2e/quick_play.py --local
+```
+
 ## Checks and build
 
 ```
@@ -264,7 +289,7 @@ Text with accents or symbols must use escapes, for example `\u00e9` in JSON and 
 
 ## Sound and music
 
-On the host, choose **Sound & music** to adjust **Voice**, **Music**, **Clips** and **Effects**.
+On the host, choose **Sound & music** to adjust **Voice**, **Background music**, **Clips** and **Effects**.
 The defaults are 65% for narration, 8% for background music and question clips, and 18%
 for short sound effects. Set **Effects** to zero to mute the cues and the wheel.
 The sliders remember your settings on this device. **Mute voice** stops just the narrator.
@@ -272,11 +297,12 @@ The sliders remember your settings on this device. **Mute voice** stops just the
 At 0% the TV player turns off. Choose a larger size before playing video again.
 The separate DJ window and local files keep their own controls.
 
-- **Track** offers three original instrumentals made for this game with OpenAI Sound.
-  Studio Night is the default. Velvet Relay has a softer keyboard groove and Neon
-  Intermission has a punchier bass line. The selected track starts quietly during trivia
-  and text rounds and fades down while the host reads a line. **Stop music** keeps it
-  off until you press Play. The host remembers your track and playback preference.
+- **Track** offers 20 original instrumentals made for the game with OpenAI Sound.
+  **Shuffle every 5 questions** picks a beat when a game starts and switches after
+  every five scored questions, including across games in a Mix. The beat fades down
+  under narration and out for song clips. Pick a track such as Studio Night to keep
+  it playing. **Stop music** keeps it off until you press Play. The host remembers
+  your track and playback preference.
 - **Use a YouTube video or playlist** accepts a share link to your own embeddable material.
   Select Play to connect to YouTube. The video stays visible by the scoreboard. Use the
   player to pause or continue. Stop music disconnects the player. A blocked or private

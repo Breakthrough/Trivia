@@ -405,11 +405,15 @@ const LEAD_CHOICES = {
 function setSettings(state, input) {
   if ((state.stage !== "lobby" && state.stage !== "final") || !isRecord(input)) return null;
   const { canTwoPicks, trackCount, busy } = input;
-  if (typeof canTwoPicks !== "boolean" || typeof busy !== "boolean" || !isCount(trackCount) || trackCount > 500) return null;
+  if (typeof canTwoPicks !== "boolean" || typeof busy !== "boolean" || !isCount(trackCount) || trackCount > 9999) return null;
   const { canDate, canBoth, source } = input;
   if (typeof canDate !== "boolean" || typeof canBoth !== "boolean"
       || !["text", "videos", "files", "dj"].includes(source)) return null;
   const settings = { canTwoPicks, canDate, canBoth, source, trackCount, busy };
+  if (input.mediaBlocked !== undefined) {
+    if (typeof input.mediaBlocked !== "boolean" || !["dj", "videos"].includes(source)) return null;
+    settings.mediaBlocked = input.mediaBlocked;
+  }
   if (input.lineup !== undefined || input.cycles !== undefined || input.selected === "mix") {
     if (!validLineup(input.lineup) || !cycles.includes(input.cycles)) return null;
     settings.lineup = input.lineup;
@@ -841,7 +845,9 @@ function callMode(state, modes, event, effects) {
   if (next.phase?.name === SCORES_PHASE && state.phase?.id !== next.phase.id && next.mode?.id === mode.id) {
     const board = makeModeView(next, modes, null);
     if (!step?.lastScore && Number.isInteger(board?.view?.number) && Number.isInteger(board?.view?.count)) {
-      const { ms, line } = scorePacing({ mode: board, seats: listSeats(next) }, { seats: listSeats(state) }, mode.lastReaction);
+      const position = readyTurn(next, modes);
+      const show = next.show?.pending && { cycles: next.show.cycles, nextId: next.show.modes[next.show.pending[position]] };
+      const { ms, line } = scorePacing({ mode: board, seats: listSeats(next), show }, { seats: listSeats(state) }, mode.lastReaction);
       const lastReaction = line ? { number: board?.view.number, line } : null;
       return { ...next, phase: { ...next.phase, totalMs: ms, remainingMs: ms },
         mode: lastReaction ? { ...next.mode, lastReaction } : next.mode };

@@ -1,5 +1,5 @@
 import { assert, assertEqual, test } from "../harness.js";
-import { hostDefaults, saveDefaults } from "../../site/js/host/preferences.js";
+import { hostDefaults, restoredPicks, saveDefaults } from "../../site/js/host/preferences.js";
 import { savedAvatar, savedNickname, saveNickname } from "../../site/js/shared/nickname.js";
 import { matchLibrary, tracksForSource } from "../../site/js/host/mix-library.js";
 import { selectMix } from "../../site/js/game/music-mixes.js";
@@ -52,6 +52,18 @@ isolated("corrupt profiles and invalid game settings fall back to safe defaults"
   assertEqual(hostDefaults(), defaults);
   values.set("studio.host.v1", "{");
   assertEqual(hostDefaults(), defaults);
+});
+
+isolated("continuing a saved Mix restores its order and cycles without changing One game length", () => {
+  const modes = [{ id: "music-year" }, { id: "bluff" }, { id: "rapid-fire" }];
+  const patch = restoredPicks({ modes, index: 1, cycles: 3, length: "full" });
+  assertEqual(patch, { selected: "mix", cycles: 3, lineup: "music-year,bluff,rapid-fire" });
+  const before = { ...hostDefaults(), length: "short" };
+  saveDefaults({ ...before, ...patch }, patch);
+  assertEqual(hostDefaults(), { ...before, ...patch });
+  assertEqual(restoredPicks(null), {});
+  assertEqual(restoredPicks({ modes: [modes[0]], length: "full" }), { selected: "music-year" });
+  assertEqual(restoredPicks({ modes: [modes[1]], length: "full" }), { selected: "bluff", length: "full" });
 });
 
 const first = { title: "Water Line", artist: "North", year: 1998 };

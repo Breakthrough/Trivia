@@ -841,6 +841,198 @@
       "ms": 1793,
       "text": "And that's our last track!",
       "hash": "9c931d3e9f824d98"
+    },
+    {
+      "id": "music.mixtrivia.1",
+      "file": "music.mixtrivia.1.mp3",
+      "role": "narrator",
+      "ms": 2345,
+      "text": "Next up, a race against the clock!",
+      "hash": "804a2d85a2992923"
+    },
+    {
+      "id": "music.mixtrivia.2",
+      "file": "music.mixtrivia.2.mp3",
+      "role": "narrator",
+      "ms": 2000,
+      "text": "Think fast. It's trivia time!",
+      "hash": "f3579d830a3edb16"
+    },
+    {
+      "id": "music.mixtrivia.3",
+      "file": "music.mixtrivia.3.mp3",
+      "role": "narrator",
+      "ms": 2320,
+      "text": "Four choices. Let's see who's quick!",
+      "hash": "abb7bfb57c4379d7"
+    },
+    {
+      "id": "music.mixtrivia.4",
+      "file": "music.mixtrivia.4.mp3",
+      "role": "narrator",
+      "ms": 1381,
+      "text": "Next up, Rapid Fire!",
+      "hash": "b07b5e845ecd2c10"
+    },
+    {
+      "id": "music.mixlies.1",
+      "file": "music.mixlies.1.mp3",
+      "role": "narrator",
+      "ms": 2345,
+      "text": "Time to bluff. Make it believable!",
+      "hash": "2f4d03fef0da5fb1"
+    },
+    {
+      "id": "music.mixlies.2",
+      "file": "music.mixlies.2.mp3",
+      "role": "narrator",
+      "ms": 1979,
+      "text": "Let's see who can sell a lie.",
+      "hash": "834fa9ff74138929"
+    },
+    {
+      "id": "music.mixlies.3",
+      "file": "music.mixlies.3.mp3",
+      "role": "narrator",
+      "ms": 2214,
+      "text": "Can you spot the truth this time?",
+      "hash": "a20da282f66f9041"
+    },
+    {
+      "id": "music.mixlies.4",
+      "file": "music.mixlies.4.mp3",
+      "role": "narrator",
+      "ms": 1526,
+      "text": "Poker faces, everyone!",
+      "hash": "a6cce975f1ebb665"
+    },
+    {
+      "id": "music.mixmusic.1",
+      "file": "music.mixmusic.1.mp3",
+      "role": "narrator",
+      "ms": 1708,
+      "text": "Time for a music question!",
+      "hash": "095609be03fe9006"
+    },
+    {
+      "id": "music.mixmusic.2",
+      "file": "music.mixmusic.2.mp3",
+      "role": "narrator",
+      "ms": 2000,
+      "text": "Music fans, this one's yours.",
+      "hash": "f07672e363678027"
+    },
+    {
+      "id": "music.mixmusic.3",
+      "file": "music.mixmusic.3.mp3",
+      "role": "narrator",
+      "ms": 2207,
+      "text": "Let's see who knows their music.",
+      "hash": "ec27d1f351a1f6b5"
+    },
+    {
+      "id": "music.mixmusic.4",
+      "file": "music.mixmusic.4.mp3",
+      "role": "narrator",
+      "ms": 1508,
+      "text": "Switching over to music!",
+      "hash": "1b0a944035374a5b"
+    },
+    {
+      "id": "music.mixdraw.1",
+      "file": "music.mixdraw.1.mp3",
+      "role": "narrator",
+      "ms": 2213,
+      "text": "Get those drawing fingers ready!",
+      "hash": "2fe0ad4a70d6163a"
+    },
+    {
+      "id": "music.mixdraw.2",
+      "file": "music.mixdraw.2.mp3",
+      "role": "narrator",
+      "ms": 1820,
+      "text": "Next up, Fine Line!",
+      "hash": "f85d7d264b74d118"
+    },
+    {
+      "id": "music.mixdraw.3",
+      "file": "music.mixdraw.3.mp3",
+      "role": "narrator",
+      "ms": 1449,
+      "text": "Who's handy with a pencil?",
+      "hash": "6ae9ad0194921b02"
+    },
+    {
+      "id": "music.mixdraw.4",
+      "file": "music.mixdraw.4.mp3",
+      "role": "narrator",
+      "ms": 1250,
+      "text": "Time for a quick sketch!",
+      "hash": "1f8ee9ad614beb72"
+    },
+    {
+      "id": "music.mixbook.1",
+      "file": "music.mixbook.1.mp3",
+      "role": "narrator",
+      "ms": 1452,
+      "text": "Open Book is up next!",
+      "hash": "ded2c987a448495c"
+    },
+    {
+      "id": "music.mixbook.2",
+      "file": "music.mixbook.2.mp3",
+      "role": "narrator",
+      "ms": 2944,
+      "text": "Who's been paying attention to their friends?",
+      "hash": "2e4591cdb36dd865"
+    },
+    {
+      "id": "music.mixbook.3",
+      "file": "music.mixbook.3.mp3",
+      "role": "narrator",
+      "ms": 2520,
+      "text": "Let's put those friendships to the test.",
+      "hash": "61ace4adc636ad1f"
+    },
+    {
+      "id": "music.mixbook.4",
+      "file": "music.mixbook.4.mp3",
+      "role": "narrator",
+      "ms": 2567,
+      "text": "Your friends are the experts this time!",
+      "hash": "13191a0ed3492330"
+    },
+    {
+      "id": "music.mixfinish.1",
+      "file": "music.mixfinish.1.mp3",
+      "role": "narrator",
+      "ms": 2226,
+      "text": "That's our mix! Let's see who won.",
+      "hash": "3b81d61f48b40776"
+    },
+    {
+      "id": "music.mixfinish.2",
+      "file": "music.mixfinish.2.mp3",
+      "role": "narrator",
+      "ms": 1940,
+      "text": "What a finish!",
+      "hash": "3d06fc0f42efde69"
+    },
+    {
+      "id": "music.mixfinish.3",
+      "file": "music.mixfinish.3.mp3",
+      "role": "narrator",
+      "ms": 1940,
+      "text": "That's the show! Take a bow.",
+      "hash": "e5e3c4a6432f2ec3"
+    },
+    {
+      "id": "music.mixfinish.4",
+      "file": "music.mixfinish.4.mp3",
+      "role": "narrator",
+      "ms": 1793,
+      "text": "And that wraps up our mix!",
+      "hash": "7f9290d6a457a0ac"
     }
   ]
 }

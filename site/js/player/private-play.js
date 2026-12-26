@@ -46,15 +46,32 @@ function Entry({ game, send, away, screen: Screen, kind, confirmed, receipt }) {
     && !view.matchedTruth && !(kind === "guess" && !view.canGuess);
   const local = useRef({});
   const submission = receipt || local.current;
-  if (confirmed) submission.picked = true;
-  // A relay accepting a message does not mean the host counted this choice.
-  const sending = submission.sent && (!confirmed || !matches(kind, submission.value, view));
+  const pending = submission.pending?.(kind);
+  if (confirmed || pending) submission.picked = true;
+  // Hogwash alone submits unconfirmed drafts at zero. Preserve its last edit
+  // while the form is unmounted for a pause or for the delivery grace period.
+  if (kind === "write" && !submission.draft) {
+    submission.draft = { value: view.draft, sent: view.draft };
+  }
+  const draft = submission.draft;
+  // A tentative tap stays editable. It only counts as a final vote at zero.
+  const [held, setHeld] = useState(submission.held || "");
+  const holding = vote && !submission.picked && (submission.pending?.("hold") || (held && held !== view.selection));
+  // When a player changes back to an earlier pick, its old view can match
+  // the new value while the host is still waiting for the change.
+  const sending = pending || holding || (submission.picked && (!confirmed || (submission.sent && !matches(kind, submission.value, view))));
   const [preview, setPreview] = useState(null);
   const [editing, setEditing] = useState(false);
   const left = useClock(phase, game.paused);
   const [expired, setExpired] = useState(false);
   const over = () => phase.locked === true || phase.remainingMs === 0 || left() <= 0;
   const closed = expired || over();
+
+  useLayoutEffect(() => {
+    if (!closed || away || submission.picked || !draft || draft.sent === draft.value) return;
+    // Only send the text captured before the cutoff. No new input is allowed.
+    if (send("draft", draft.value)) draft.sent = draft.value;
+  }, [closed, away]);
 
   // Keep one absolute deadline per submission, independent of refreshed seat views.
   useLayoutEffect(() => {
@@ -84,7 +101,7 @@ function Entry({ game, send, away, screen: Screen, kind, confirmed, receipt }) {
   const change = editable && !closed && !away;
   const revising = editing && change;
   const now = { ...phase, remainingMs: closed ? 0 : Math.ceil(left()) };
-  const picked = submission.picked;
+  const picked = submission.picked || (closed && vote && Boolean(view.selection));
   if (closed || (picked && !revising && (!showing || vote))) {
     const option = showing && vote ? view.options.find(item => item.id === preview.value.id) : null;
     return html`
@@ -94,15 +111,23 @@ function Entry({ game, send, away, screen: Screen, kind, confirmed, receipt }) {
         <${TimerBar} phase=${now} paused=${false} />
         ${picked && change ? html`
           <button type="button" id="change-answer" class="btn btn-primary action"
-            onClick=${() => { if (!over()) { setPreview(null); setEditing(true); } }}>Change answer</button>`
+            onClick=${() => { if (!over()) { setPreview(null); setHeld(""); setEditing(true); } }}>Change answer</button>`
           : html`<p class="muted">${closed ? "Watch the big screen." : "Wait for the other players."}</p>`}
       </section>`;
   }
 
   function submit(action, value) {
     if (away || closed || over()) return false;
+    if (action === "draft" && submission.picked) return false;
     // When revising a vote, keep the original saved until its replacement is final.
-    if (revising && action === "hold") return true;
+    if (vote && action === "hold") {
+      if (!revising) {
+        if (submission.picked || !send(action, value)) return false;
+        submission.held = value.id;
+      }
+      setHeld(value.id);
+      return true;
+    }
     if (action !== kind) return send(action, value);
     if (submission.picked && !editable) return false;
     if (!send(action, value)) return false;
@@ -116,8 +141,9 @@ function Entry({ game, send, away, screen: Screen, kind, confirmed, receipt }) {
 
   // Never preselect the old choice when opening Change answer. A stale response
   // to an earlier submission must not replace the new one-second preview.
-  const fields = revising ? { answer: null, pick: null, selection: "", locked: false }
+  const fields = revising ? { answer: null, pick: null, selection: held, locked: false, revising: true }
+    : vote ? { selection: held || view.selection, holding }
     : showing && kind === "answer" ? { answer: preview.value, sending } : {};
   const current = { ...game, phase: now, mode: { ...mode, view: { ...view, ...fields } } };
-  return html`<${Screen} game=${current} send=${submit} away=${away} />`;
+  return html`<${Screen} game=${current} send=${submit} away=${away} draft=${draft} />`;
 }

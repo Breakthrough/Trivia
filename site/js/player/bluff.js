@@ -3,32 +3,30 @@ import { cleanText } from "../shared/protocol.js";
 import { AvatarArt } from "../ui/avatar-art.js";
 import { formatChange, ordinal } from "../ui/format.js";
 import { Icon } from "../ui/icons.js";
-import { html, useEffect, useRef, useState } from "../ui/lib.js";
+import { html, useEffect, useState } from "../ui/lib.js";
 import { TimerBar } from "../ui/parts.js";
 
-/** @typedef {{ game: import("../game/types.js").SeatView, send: (kind: string, value: unknown) => boolean, away: boolean }} Props */
+/** @typedef {{ game: import("../game/types.js").SeatView, send: (kind: string, value: unknown) => boolean, away: boolean, draft: { value: string, sent: string } }} Props */
 
 const MAX_LENGTH = 40;
 
 /** @param {Props} props */
-function Write({ game, send, away }) {
+function Write({ game, send, away, draft }) {
   const view = game.mode.view;
-  const [text, setText] = useState(view.draft);
+  const [text, setText] = useState(draft?.value ?? view.draft);
   const [pending, setPending] = useState(false);
   const clean = cleanText(text, MAX_LENGTH);
   const saved = clean === view.draft;
-  const latest = useRef(clean);
-  latest.current = clean;
+  const dirty = draft && draft.value !== draft.sent;
 
   // Send at most four drafts a second. The host submits the last draft at the deadline.
   useEffect(() => {
-    if (away || saved || pending || view.submitted) return undefined;
-    let last = null;
+    if (away || !dirty || pending || view.submitted) return undefined;
     const timer = setInterval(() => {
-      if (last !== latest.current && send("draft", latest.current)) last = latest.current;
+      if (draft.value !== draft.sent && send("draft", draft.value)) draft.sent = draft.value;
     }, 250);
     return () => clearInterval(timer);
-  }, [away, pending, saved, view.submitted]);
+  }, [away, pending, dirty, view.submitted]);
 
   function submit(event) {
     event.preventDefault();
@@ -45,7 +43,10 @@ function Write({ game, send, away }) {
     <form class="stack write" onSubmit=${submit}>
       <label for="lie">Write a convincing lie</label>
       <input id="lie" class="field" type="text" value=${text} placeholder="Fill the blank" maxlength=${MAX_LENGTH}
-        autocomplete="off" enterkeyhint="send" disabled=${pending} onInput=${(event) => setText(event.currentTarget.value)} />
+        autocomplete="off" enterkeyhint="send" disabled=${pending} onInput=${(event) => {
+          draft.value = cleanText(event.currentTarget.value, MAX_LENGTH);
+          setText(event.currentTarget.value);
+        }} />
       <p class="hint">${text.length} / ${MAX_LENGTH} \u00b7 ${saved && clean ? "Draft saved" : "The timer submits your draft"}</p>
       <button class="btn btn-primary action" type="submit" id="send-lie" disabled=${!clean || away || pending}>
         ${pending ? "Sending..." : "Submit lie"}
@@ -56,7 +57,7 @@ function Write({ game, send, away }) {
 /** @param {Props} props */
 function Pick({ game, send, away }) {
   const view = game.mode.view;
-  const [id, setId] = useState(view.selection || "");
+  const id = view.selection || "";
   const [double, setDouble] = useState(false);
   const [pending, setPending] = useState(false);
   const pick = view.pick;
@@ -73,12 +74,13 @@ function Pick({ game, send, away }) {
     <p class="muted">${pick.double ? "Double down" : "Standard pick"}</p>
   </div>`;
   return html`
-    <h2>Pick the truth <small>${id && id === view.selection ? "Saved for timeout" : view.options.length + " choices"}</small></h2>
+    <h2>Pick the truth <small role="status">${view.revising ? "Lock in to change" : view.holding ? "Sending..."
+      : !id ? view.options.length + " choices" : double ? "Standard pick at timeout" : "Saved for timeout"}</small></h2>
     <div class="pick-list" data-scrolls="true">
       ${view.options.map((option) => html`
         <button type="button" class="btn bluff-option" key=${option.id} data-id=${option.id} disabled=${pending || away}
           aria-pressed=${String(id === option.id)} onClick=${() => {
-            if (send("hold", { id: option.id, double: false })) setId(option.id);
+            if (id !== option.id) send("hold", { id: option.id, double: false });
           }}>
           <bdi>${option.text}</bdi>
           <span class="pick-mark" aria-hidden="true">${id === option.id ? html`<${Icon} name="check" />` : null}</span>
@@ -97,7 +99,7 @@ function Pick({ game, send, away }) {
 }
 
 /** @param {Props} props */
-export function Bluff({ game, send, away }) {
+export function Bluff({ game, send, away, draft }) {
   const view = game.mode.view;
   const phase = game.phase.name;
   if (phase === "intro") return html`
@@ -134,7 +136,7 @@ export function Bluff({ game, send, away }) {
         <${TimerBar} phase=${phase === "reading" ? null : game.phase} paused=${game.paused} />
       </div>
       <h1>${view.prompt}</h1>
-      ${phase === "write" ? html`<${Write} game=${game} send=${send} away=${away} />` : null}
+      ${phase === "write" ? html`<${Write} game=${game} send=${send} away=${away} draft=${draft} />` : null}
       ${phase === "pick" ? html`<${Pick} game=${game} send=${send} away=${away} />` : null}
       ${phase === "reading" ? html`<div class="centered"><p>Think of a believable lie.</p></div>` : null}
     </section>`;

@@ -4,7 +4,7 @@ import { inspectYouTubeLink, YouTubeDock } from "./youtube.js";
 
 const MUTED_CLIPS = "Clips muted. Raise Clips in Sound & music to hear this track.";
 
-export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVoiceChange } = {}) {
+export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVoiceChange, onPlayerChange } = {}) {
   const panel = document.createElement("dialog");
   panel.className = "sound-panel";
   panel.setAttribute("aria-labelledby", "sound-title");
@@ -141,8 +141,13 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
     document.body.style.setProperty("--player-scale", String(Number(size.value) / 100));
   }
   resizePlayer();
+  let wasOff = playerOff();
   size.oninput = () => {
     resizePlayer();
+    if (wasOff !== playerOff()) {
+      wasOff = playerOff();
+      onPlayerChange?.();
+    }
     try { localStorage.setItem("studio.player-size", size.value); } catch { /* Session only. */ }
     if (remote) return;
     if (!playerOff()) {
@@ -715,6 +720,7 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
     canPlayTheme = !game?.paused && !hasClip && !beforeClip && !(shuffle && due && closing && phase === "scores");
     if (rotate) due = false;
     if (entering || (rotate && shuffle)) {
+      themeFailed = false;
       previewTheme = false;
       theme.choose(track.value);
       showAutoStatus();

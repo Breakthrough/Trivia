@@ -1,4 +1,5 @@
 // The bluff board lists anonymous answers until voting closes.
+import { scoreNext } from "../ui/mix-progress.js";
 import { AvatarArt } from "../ui/avatar-art.js";
 import { formatChange, plural } from "../ui/format.js";
 import { html } from "../ui/lib.js";
@@ -100,7 +101,7 @@ export function BluffBody({ game }) {
       <p class="eyebrow">After prompt ${view.number} of ${view.count}</p>
       <h2 class="scores-title"><span class="score-badge" aria-hidden="true"></span>Scores</h2>
       <p class="intro-line">${view.prompt.replace("____", () => view.truth)}</p>
-      <p class="scores-next">${view.number === view.count ? "Final ranking up next." : "Get ready for the next prompt."}</p>
+      ${scoreNext(game, view.number === view.count ? "Final ranking up next." : "Get ready for the next prompt.")}
     </section>`;
   const list = phase === "pick";
   const instructions = {

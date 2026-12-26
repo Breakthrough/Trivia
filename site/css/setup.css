@@ -111,6 +111,10 @@
   inset: auto 4% 2% auto; transform: none; max-width: 42%;
 }
 .has-video .event-caption { left: 36%; max-width: 48%; }
+.has-video .room:is([data-stage=lobby],[data-stage=final]) .event-caption {
+  left: auto; right: calc(var(--video-width) + 1.75rem);
+  max-width: min(48%, calc(100% - var(--video-width) - 2.5rem));
+}
 .controller .setup { --size: 1rem; gap: .78rem; }
 .controller .setup-help { display: none; }
 .controller .setup-nav { flex-wrap: wrap; justify-content: space-between; gap: .25rem; }

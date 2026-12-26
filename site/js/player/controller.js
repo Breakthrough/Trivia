@@ -185,7 +185,9 @@ export function Controller({ game, session, away, exit }) {
   const { seat, phase } = game;
   // Pause replaces the playing screen. Keep the last submitted choice for
   // confirmation, but never restart its preview when the screen returns.
-  const receipt = useMemo(() => ({}), [game.room, seat.id, game.phaseId]);
+  const receipt = useMemo(() => ({
+    pending: kind => session.pending?.(game.phaseId, kind),
+  }), [session, game.room, seat.id, game.phaseId]);
   const lead = seat.id === game.leadId;
   useLayoutEffect(() => () => {
     clearBookDrafts(game.phaseId);
@@ -234,7 +236,7 @@ export function Controller({ game, session, away, exit }) {
         <p class="eyebrow">Up next</p>
         <h1>${game.next?.title || "Watch the big screen"}</h1>
         ${game.can.nextMode ? html`<button class="btn btn-primary action" disabled=${away}
-          onClick=${() => send("lead:nextMode")}>Start next game</button>` : null}
+          onClick=${() => send("lead:nextMode")}>${game.show?.cycles ? "Continue mix" : "Start next game"}</button>` : null}
       </section>`;
   }
   return html`
@@ -243,7 +245,8 @@ export function Controller({ game, session, away, exit }) {
         <${AvatarArt} id=${seat.avatar} />
         <div class="identity">
           <strong class="name">${seat.name}</strong>
-          <span>${game.room} ${lead ? html`<span class="lead"> \u00b7 Lead</span>` : null}</span>
+          <span>${game.show?.cycles && game.stage === "playing"
+            ? "Mix " + game.show.round + "/" + game.show.rounds : game.room} ${lead ? html`<span class="lead"> \u00b7 Lead</span>` : null}</span>
         </div>
         <strong class="score">${formatPoints(seat.score)} <span>pts</span></strong>
         <button type="button" class="btn btn-quiet menu-button" aria-label="Room menu" aria-expanded=${String(menu)}
@@ -251,7 +254,7 @@ export function Controller({ game, session, away, exit }) {
       </header>
       ${menu ? html`
         <div class="menu">
-          ${game.can.skipMode ? html`<${ArmButton} label="Skip game" sure="Skip this game?" disabled=${away}
+          ${game.can.skipMode ? html`<${ArmButton} label=${game.show?.cycles ? "Remove game from mix" : "Skip game"} sure=${game.show?.cycles ? "Remove all its turns?" : "Skip this game?"} disabled=${away}
             onConfirm=${() => send("lead:skipMode")} />` : null}
           <${ArmButton} label="Leave room" sure="Leave this room?" onConfirm=${exit} />
         </div>` : null}

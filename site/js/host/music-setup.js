@@ -1,6 +1,6 @@
 import { LAST_YEAR } from "../game/release-year.js";
 import { loadPack } from "../game/content.js";
-import { eligibleSongs, mixes, mixFor } from "../game/music-mixes.js";
+import { eligibleSongs, mixes, mixFor, textClue } from "../game/music-mixes.js";
 import { TRACK_COUNTS } from "../game/modes/music-year.js";
 import { html, render, useEffect, useMemo, useRef, useState } from "../ui/lib.js";
 import { editableSongLines, parseSongs } from "./playlist.js";
@@ -29,6 +29,13 @@ function customTracks(rows, files) {
   }));
 }
 
+// A pasted list may contain text clues only, or the selected guessing mode
+// may exclude every video (for example, undated links in Year mode).
+function playbackSource(tracks) {
+  if (tracks.some((track) => track.videoId)) return "videos";
+  return tracks.some((track) => track.fileKey || track.file) ? "files" : "text";
+}
+
 export function songDefaults() {
   const library = savedLibrary();
   const picks = savedPicks();
@@ -36,14 +43,15 @@ export function songDefaults() {
   const tracks = picks?.custom === false ? [] : customTracks(playableSongs(library, guessMode), []);
   return { difficulty, length: targetCount === 5 ? "short" : "full", targetCount,
     mix: tracks.length ? "custom" : mixFor(picks?.mix).id, guessMode, tracks, library, files: [],
-    source: "text", dj: false, folder: new Map() };
+    source: playbackSource(tracks), dj: false, folder: new Map() };
 }
 
 export function changeGuessMode(songs, guessMode) {
   const rows = songs.mix === "custom" ? songs.library : songs.mix === "audio" ? songs.files : null;
   if (!rows) return { ...songs, guessMode };
   const tracks = customTracks(playableSongs(rows, guessMode), songs.files);
-  return tracks.length ? { ...songs, guessMode, tracks } : null;
+  const source = playbackSource(tracks);
+  return tracks.length ? { ...songs, guessMode, tracks, source, dj: songs.dj && source === "videos" } : null;
 }
 
 // Keep the draft on the host. Only selected clues enter the game. The YouTube
@@ -87,11 +95,13 @@ function Editor({ current, dialog, apply, dj, preview }) {
   const ready = playableSongs(library, guessMode);
   const matches = useMemo(() => matchLibrary(catalog, folder, files, videos), [catalog, folder, files, videos]);
   // An edit or removal can leave a source with no matches in the entire catalog.
-  const source = preferredSource === "files" && matches.local.size ? "files"
+  const source = custom ? playbackSource(ready) : preferredSource === "files" && matches.local.size ? "files"
     : preferredSource === "videos" && matches.links.size ? "videos" : "text";
-  const available = catalog.filter(mixFor(mix).accepts);
+  const playableCatalog = useMemo(() => source === "text" ? catalog.filter(row => textClue(row, guessMode)) : catalog,
+    [source, catalog, guessMode]);
+  const available = playableCatalog.filter(mixFor(mix).accepts);
   const tracks = custom ? ready : tracksForSource(available, source, matches);
-  const videoRound = mix === "custom" || (!custom && source === "videos");
+  const videoRound = source === "videos" && tracks.length > 0;
   const usingDj = videoRound && paired && secondScreen;
   const needsDj = videoRound && secondScreen && !paired;
   const count = Math.min(targetCount, tracks.length);
@@ -147,9 +157,15 @@ function Editor({ current, dialog, apply, dj, preview }) {
     // Revoking access is immediate even if the host later cancels other edits.
     const library = current.library.filter((track) => !track.youtubeAccount);
     const keep = new Set(library.map((track) => track.videoId));
-    const tracks = current.tracks.filter((track) => !track.videoId || keep.has(track.videoId));
+    // The lead can change mixes from the entire match pool after Cancel.
+    // Remove account matches there as well as in the active selection.
+    const allowed = (track) => !track.youtubeAccount && (!track.videoId || keep.has(track.videoId));
+    const tracks = current.tracks.filter(allowed);
+    const pool = current.pool?.filter(allowed);
     const cleared = current.tracks.length && !tracks.length;
-    apply({ ...current, library, tracks, ...(cleared ? { mix: "party", source: "text", dj: false } : {}) },
+    const source = playbackSource(tracks);
+    apply({ ...current, library, tracks, source, pool: cleared || !pool?.length ? null : pool,
+      dj: current.dj && source === "videos", ...(cleared ? { mix: "party" } : {}) },
       matchLibrary(catalog, current.folder, current.files, library).local);
   }
   async function addFiles(event) {
@@ -301,7 +317,7 @@ function Editor({ current, dialog, apply, dj, preview }) {
       ${audio ? null : html`<p>Use videos you have permission to play. Video rounds connect this host to YouTube. By playing them you agree to the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms</a>. See the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>.</p>`}
     ` : html`
       <${MixPicker} mix=${mix} disabled=${busy} choose=${setMix}
-        counts=${catalog.length ? mixes.map((item) => tracksForSource(catalog.filter(item.accepts), source, matches).length) : null} />
+        counts=${catalog.length ? mixes.map((item) => tracksForSource(playableCatalog.filter(item.accepts), source, matches).length) : null} />
       <div class="mixes" role="group" aria-label="Playback">
         <button class="btn" aria-pressed=${String(source === "text")} onClick=${() => setSource("text")}>Text clues</button>
         ${matches.local.size ? html`<button class="btn" aria-pressed=${String(source === "files")} onClick=${() => setSource("files")}>My audio</button>` : null}

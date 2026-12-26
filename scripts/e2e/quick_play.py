@@ -5,13 +5,14 @@
 """Play a full Short game of the quick test build: one host page and three phones.
 
 Examples:
+  uv run --offline scripts/e2e/quick_play.py --local
   uv run scripts/e2e/quick_play.py
   uv run scripts/e2e/quick_play.py --shots C:/path/to/folder
   uv run scripts/e2e/quick_play.py --site https://breakthrough.github.io/Trivia/ --smoke
 
 The test builds the site, serves _site/ on 127.0.0.1 and opens the pages in Chromium without a
-window. The messages go through the public MQTT brokers, so the test needs the internet.
-Run it at most one time every 2 minutes.
+window. With --local, a test-only transport uses the same local hub as the five-game tests.
+Without --local this uses the public MQTT brokers. Allow 2 minutes between public runs.
 
 The plan of the game, for the phones Ann, Ben and Cal:
   1  Ann is right. Ben is wrong. Cal is right but late. Ann spins.
@@ -96,11 +97,13 @@ def free_port():
         return sock.getsockname()[1]
 
 
-def start_server():
+def start_server(local=False):
     """Builds the site and serves it. Returns the process and the address."""
     subprocess.run([sys.executable, str(ROOT / "scripts" / "build.py")], check=True, stdout=subprocess.DEVNULL)
     port = free_port()
     command = [sys.executable, str(ROOT / "scripts" / "serve.py"), "--built", "--port", str(port)]
+    if local:
+        command = [sys.executable, str(Path(__file__).with_name("quick_hub.py")), str(port)]
     process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     deadline = time.monotonic() + 15
     while time.monotonic() < deadline:
@@ -124,6 +127,9 @@ class Tab:
         self.context.add_init_script(REPORT_POLICY)
         self.page = self.context.new_page()
         self.console = []
+        self.page.on("response", lambda response: problems.append(
+            "%s: HTTP %s %s" % (label, response.status, response.url.split("?")[0]))
+            if response.status >= 400 else None)
         self.page.on("pageerror", lambda error: problems.append("%s: page error: %s" % (label, error)))
         self.page.on("console", lambda message: self._console(message, problems))
 
@@ -378,17 +384,20 @@ class Game:
 
 def main():
     parser = argparse.ArgumentParser(description="Play a full game of the quick test build.")
+    parser.add_argument("--local", action="store_true", help="use the local hub, no public relay")
     parser.add_argument("--shots", help="save screenshots of the host and one phone into this folder")
     parser.add_argument("--site", help="test a deployed site instead of the local build")
     parser.add_argument("--smoke", action="store_true", help="test joining, answering and host reload only")
     args = parser.parse_args()
+    if args.local and args.site:
+        parser.error("--local requires the local test server")
     shots = None
     if args.shots:
         shots = Path(args.shots)
         shots.mkdir(parents=True, exist_ok=True)
     items = json.loads((ROOT / "site" / "content" / "packs" / "trivia.json").read_text(encoding="utf-8"))
 
-    server, site = (None, args.site.rstrip("/")) if args.site else start_server()
+    server, site = (None, args.site.rstrip("/")) if args.site else start_server(args.local)
     print("Site: %s" % site, flush=True)
     passed = False
     try:

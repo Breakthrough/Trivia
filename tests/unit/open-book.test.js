@@ -465,7 +465,8 @@ test("Forge collects fakes for the named player and merges equal fakes", () => {
   // An exact match earns credit automatically. The phone never offers a second vote.
   const matched = mine(state, c);
   assertEqual([matched.options, matched.locked, matched.canGuess, matched.wrote, matched.truth], [[], true, false, false, null]);
-  assertEqual(big(state).pending, ["s" + a, "s" + b]);
+  // The board cannot single out the automatic vote while the others decide.
+  assertEqual([big(state).answered, big(state).pending], [[], ["s" + a, "s" + b, "s" + c]]);
   assert(send(state, c, "guess", { id: real }) === state);
   assert(send(state, c, "hold", { id: fake }) === state);
   state = send(state, a, "guess", { id: real });

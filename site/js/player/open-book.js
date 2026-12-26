@@ -252,6 +252,7 @@ function Subject({ game, send, away }) {
   const view = game.mode.view;
   const phase = game.phase.name;
   const [pending, setPending] = useState(false);
+  const withdrawing = pending || view.withdrawing;
   const lines = {
     reading: "The big screen shows your name and this question.",
     forge: "The other players write fake answers for you.",
@@ -259,14 +260,14 @@ function Subject({ game, send, away }) {
   };
   return html`
     <section class="ob ob-subject" aria-labelledby="ob-prompt">
-      <${SpotHead} game=${game} timed=${phase !== "reading"} />
+      <${SpotHead} game=${game} timed=${true} />
       <p class="ob-badge">You are in the spotlight</p>
       <h1 id="ob-prompt">${view.prompt}</h1>
       <p class="ob-mine"><span>Answer saved</span></p>
-      <p class="ob-status" role="status">${lines[phase] || ""}</p>
+      <p class="ob-status" role="status">${withdrawing ? "Withdrawing..." : lines[phase] || ""}</p>
       <div class="ob-withdraw">
         <${ArmButton} id="ob-withdraw" class="btn" label="Withdraw this answer" sure="Tap again to withdraw"
-          disabled=${away || pending || !view.canWithdraw} onConfirm=${() => { if (send("withdraw")) setPending(true); }} />
+          disabled=${away || withdrawing || !view.canWithdraw} onConfirm=${() => { if (send("withdraw")) setPending(true); }} />
         <p class="hint">Withdraw to cancel the reveal and points. Players may already have seen the choices.</p>
       </div>
     </section>`;
@@ -317,10 +318,10 @@ function Forge({ game, send, away }) {
     </form>`;
 }
 
-/** Pick the real answer. A tap counts at the deadline. The lock is final. @param {Props} props */
+/** A tap counts at the deadline. Changing a locked pick requires a new confirmation. @param {Props} props */
 function Guess({ game, send, away }) {
   const view = game.mode.view;
-  const [id, setId] = useState(view.selection || "");
+  const id = view.selection || "";
   const [pending, setPending] = useState(false);
   const chosen = view.options.find((option) => option.id === (view.locked ? view.selection : id));
   if (view.locked) return html`
@@ -330,11 +331,12 @@ function Guess({ game, send, away }) {
       <p class="muted">Watch the big screen.</p>
     </div>`;
   const hold = (option) => {
-    if (id !== option.id && send("hold", { id: option.id })) setId(option.id);
+    if (id !== option.id) send("hold", { id: option.id });
   };
   return html`
     <h2 class="ob-ask">Which answer is real?
-      <small>${id && id === view.selection ? "Saved for the deadline" : plural(view.options.length, "choice", "choices")}</small></h2>
+      <small role="status">${view.revising ? "Lock in to change" : view.holding ? "Sending..."
+        : id ? "Saved for timeout" : plural(view.options.length, "choice", "choices")}</small></h2>
     <div class="ob-options" role="group" aria-label="Answers">
       ${view.options.map((option) => html`
         <button type="button" class="btn ob-option" key=${option.id} data-id=${option.id} disabled=${pending || away || !view.canGuess}

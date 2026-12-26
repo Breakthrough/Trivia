@@ -76,12 +76,12 @@ export function createEventVoice({ load, device, speech, effects }) {
 
   function previewScore(game) {
     const view = game.mode.view;
-    if (!view.points || view.number >= view.count) return;
+    if (!view.points || (!game.show?.cycles && view.number >= view.count)) return;
     const seats = game.seats.map((seat) => ({ ...seat, score: seat.score + (view.points[seat.id] || 0) }));
     const rank = ranks(seats);
     for (const seat of seats) seat.rank = rank[seat.id];
-    warm(scorePacing({ mode: game.mode, seats }, game, null).line);
-    warm("next");
+    warm(scorePacing({ mode: game.mode, seats, show: game.show }, game, null).line);
+    if (!game.show?.cycles) warm("next");
   }
 
   function stop() {
@@ -160,7 +160,7 @@ export function createEventVoice({ load, device, speech, effects }) {
     }
     if (game.stage === "final" && changed && before?.phase?.name === "scores") {
       const tied = game.seats.filter((seat) => seat.rank === 1).length > 1;
-      speak(tied ? "tie" : before.mode?.id === "music-year" ? "set" : "final");
+      speak(tied ? "tie" : before.show?.cycles ? "mixfinish" : before.mode?.id === "music-year" ? "set" : "final");
       return;
     }
     if (game.stage !== "playing" || !game.mode || !game.phase) return;
@@ -174,7 +174,7 @@ export function createEventVoice({ load, device, speech, effects }) {
         && game.seats.some((seat) => seat.connected && !view.answered.includes(seat.id))) effects.musicCue("countdown");
     }
     if (music && changed && name === "reveal") previewScore(game);
-    if (!changed && !(music && before?.paused && !completed)) return;
+    if (!changed && !((music || game.show?.cycles) && before?.paused && !completed)) return;
     if (name === "intro") {
       speak(intro(id, view), remainingMs);
     } else if (name === "scores") {

@@ -56,7 +56,7 @@ function timeLeft() {
 }
 
 function closed() {
-  return view.phase.locked === true || answerState.closed || timeLeft() <= 0;
+  return answerState.hostLocked || answerState.closed || timeLeft() <= 0;
 }
 
 function syncAnswer(ack) {
@@ -67,7 +67,14 @@ function syncAnswer(ack) {
   }
   if (answerState?.phase !== view.phaseId) {
     answerState = { phase: view.phaseId, saved: Boolean(sentNow("answer")), until: 0,
-      editing: false, closed: false, closedAt: null, ack: 0 };
+      editing: false, closed: false, closedAt: null, hostLocked: false, ack: 0 };
+  }
+  // A delayed pause can arrive after this phone counted down to zero.
+  // Only a real host lock is irreversible for the rest of this phase.
+  if (view.phase.locked) answerState.hostLocked = true;
+  if (view.paused && !answerState.hostLocked && view.phase.remainingMs > 0) {
+    answerState.closed = false;
+    answerState.closedAt = null;
   }
   if (Number.isSafeInteger(ack) && ack > 0) {
     answerState.ack = ack;
@@ -161,7 +168,8 @@ function receive(message) {
   if (!message || typeof message !== "object") return;
   if (message.t === "view" && message.view && Array.isArray(message.view.seats)) {
     if (view && message.view.phaseId < view.phaseId) return;
-    if (answerState && message.view.phaseId === answerState.phase && message.answerAck < answerState.ack) return;
+    // A guest update with no ack can be the first sign a rejoin was lost.
+    if (message.view.seat && answerState && message.view.phaseId === answerState.phase && message.answerAck < answerState.ack) return;
     if (pending && view?.paused && !message.view.paused) pending.at = -RESEND_MS;
     view = message.view;
     viewAt = performance.now();

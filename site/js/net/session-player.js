@@ -40,11 +40,31 @@ export const RETRY_MS = 2000;
 /** The session sends an intent again after this time without a confirmation. */
 export const RESEND_MS = 1200;
 
-// A final pick can be lost just before zero. With a 500 ms beat the next
+// A pick or draft can be lost just before zero. With a 500 ms beat the next
 // attempt falls within 250-750 ms, inside the host's one-second grace.
 const PICK_RETRY_MS = 250;
-const PICKS = new Set(["answer", "pick", "guess"]);
-const SUBMISSIONS = new Set(["write", "submit", "forge", "withdraw"]);
+const PICKS = new Set(["answer", "pick", "guess", "hold"]);
+const SUBMISSIONS = new Set(["write", "submit", "forge", "withdraw", "hold"]);
+
+/** Only a withdrawal can cross a phase boundary, and only within the same spotlight.
+ * @param {SeatView | null} before
+ * @param {SeatView} next
+ */
+function sameSpotlight(before, next) {
+  if (before?.mode?.id !== "open-book" || next.mode?.id !== "open-book") return false;
+  const a = before.mode.view;
+  const b = next.mode.view;
+  if (!a.canWithdraw || !b.canWithdraw || !a.subjectId || a.subjectId !== b.subjectId
+    || before.seat?.id !== a.subjectId || next.seat?.id !== a.subjectId
+    || !Number.isInteger(a.number) || a.number !== b.number || a.prompt !== b.prompt) return false;
+  const from = before.phase?.name;
+  const to = next.phase?.name;
+  const jump = next.phaseId - before.phaseId;
+  if (jump === 0) return from === to;
+  // A lost Forge view can make the phone jump directly from reading to guessing.
+  if (from === "reading" && to === "guess") return jump === 1 || (jump === 2 && a.decoyMode === "forge");
+  return jump === 1 && ((from === "reading" && to === "forge") || (from === "forge" && to === "guess"));
+}
 
 /** The host is away when the phone hears nothing from it for this time. */
 export const HOST_AWAY_MS = 10000;
@@ -134,6 +154,7 @@ export function createPlayerSession(deps) {
     onView: (handler) => core.viewHandlers.add(handler),
     join: (player) => core.join(player),
     intent: (kind, value) => core.intent(kind, value),
+    pending: (phaseId, kind) => PICKS.has(kind) && core._pending.some(item => item.phaseId === phaseId && item.kind === kind),
     leave: () => core.leave(),
   };
 }
@@ -220,6 +241,7 @@ class PlayerCore {
   intent(kind, value) {
     const view = this.view;
     if (this._stopped() || !this._seat || !this._confirmed || !view || !Number.isInteger(view.phaseId)) return false;
+    if (kind === "withdraw" && !view.mode?.view?.canWithdraw) return false;
     const i = this._nextN();
     const item = { i, phaseId: view.phaseId, kind, value: value === undefined ? null : value, sentAt: this._clock.now() };
     const message = { type: "intent", k: this._seat.token, n: i, i, phaseId: item.phaseId, kind: item.kind, value: item.value };
@@ -228,6 +250,14 @@ class PlayerCore {
       // Only confirm the latest choice. Replaying an older lost choice first
       // would waste the last retry and could cause a stale vote at the buzzer.
       this._pending = this._pending.filter(old => old.kind !== kind && old.kind !== "hold");
+    } else if (kind === "draft") {
+      // Retain only the latest edit to each field. An Open Book sheet can
+      // have multiple drafts, whereas Hogwash has just one text field.
+      this._pending = this._pending.filter(old => old.kind !== "draft" || old.value?.index !== item.value?.index);
+    } else if (kind === "hold" || kind === "withdraw") {
+      this._pending = this._pending.filter(old => old.kind !== kind);
+    } else if (kind === "write" || kind === "forge" || kind === "submit") {
+      this._pending = this._pending.filter(old => old.kind !== "draft");
     }
     this._pending.push(item);
     if (this._pending.length > MAX_PENDING) this._pending.shift();
@@ -364,7 +394,17 @@ class PlayerCore {
         fresh = this._takeView(message.e, message.n, message.view);
         break;
       case "ack":
-        this._pending = this._pending.filter((item) => item.i > message.i);
+        this._pending = this._pending.filter((item) => {
+          if (item.i > message.i) return true;
+          // A -> B -> A can leave the host view unchanged. Refresh the phone
+          // when the latest pick is acknowledged, even without a new view.
+          if (PICKS.has(item.kind)) fresh = this.view;
+          // An ack confirms delivery even if the host already left reading.
+          // Wait for the new view before deciding that a withdrawal is done.
+          if (item.kind !== "withdraw") return false;
+          item.sentAt = Infinity;
+          return true;
+        });
         break;
       case "bye":
         if (message.reason !== "moved") this._forgetSeat();
@@ -409,16 +449,29 @@ class PlayerCore {
     if (run < this._viewRun || (run === this._viewRun && number <= this._viewNumber)) return null;
     this._viewRun = run;
     this._viewNumber = number;
-    const resumed = this.view?.paused && !view.paused;
+    const previous = this.view;
+    const resumed = previous?.paused && !view.paused;
+    let retargeted = false;
+    this._pending = this._pending.filter((item) => {
+      if (item.kind !== "withdraw") return item.phaseId === view.phaseId;
+      if (!sameSpotlight(previous, view)) return false;
+      if (item.phaseId === view.phaseId) return true;
+      item.i = this._nextN();
+      item.phaseId = view.phaseId;
+      item.sentAt = -Infinity;
+      retargeted = true;
+      return true;
+    });
+    if (view.mode && this._pending.some(item => item.kind === "withdraw")) {
+      view = { ...view, mode: { ...view.mode, view: { ...view.mode.view, withdrawing: true } } };
+    }
     this.view = view;
-    // An intent for a phase that ended is of no use.
-    this._pending = this._pending.filter((item) => item.phaseId === view.phaseId);
     if (resumed) {
       for (const item of this._pending) {
         if (!item.kind.startsWith("lead:")) item.sentAt = -Infinity;
       }
-      this._resend(this._clock.now());
     }
+    if (resumed || retargeted) this._resend(this._clock.now());
     return view;
   }
 
@@ -478,7 +531,8 @@ class PlayerCore {
     if (!this._seat || !this._confirmed) return;
     for (const item of this._pending) {
       if (this.view?.paused && !item.kind.startsWith("lead:")) continue;
-      const urgent = SUBMISSIONS.has(item.kind) || (PICKS.has(item.kind) && this.view?.mode?.view?.canChange);
+      const urgent = SUBMISSIONS.has(item.kind) || (item.kind === "draft" && this.view?.mode?.id === "bluff")
+        || (PICKS.has(item.kind) && this.view?.mode?.view?.canChange);
       if (now - item.sentAt < (urgent ? PICK_RETRY_MS : RESEND_MS)) continue;
       item.sentAt = now;
       this._sendAll({

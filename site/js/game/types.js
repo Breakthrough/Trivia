@@ -38,7 +38,8 @@
  * @property {5 | 10 | 15 | 20} targetCount
  * @property {"year" | "title" | "both"} guessMode
  * @property {boolean} canTwoPicks
- * @property {number} trackCount 0 for the built-in catalog, otherwise 1 to 500.
+ * @property {number} trackCount 0 for the built-in catalog, otherwise 1 to 9999.
+ * @property {boolean} [mediaBlocked] The chosen TV or DJ player is unavailable.
  * @property {boolean} busy
  */
 

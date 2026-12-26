@@ -1,5 +1,6 @@
 // Open Book on the big screen. The screen names the subject and lists the answers.
 // It shows a private answer only after the reveal, and it never says whose reply a fake is.
+import { scoreNext } from "../ui/mix-progress.js";
 import { AvatarArt } from "../ui/avatar-art.js";
 import { formatChange, optionLetter, plural } from "../ui/format.js";
 import { html } from "../ui/lib.js";
@@ -237,7 +238,7 @@ function Scores({ game }) {
         ${tally.right} of ${plural(tally.of, "player", "players")} found the real answer.
         ${gain ? " The spotlight earns " + formatChange(gain) + "." : ""}
       </p>
-      <p class="scores-next">${view.number >= view.count ? "Final ranking up next." : "Get ready for the next spotlight."}</p>
+      ${scoreNext(game, view.number >= view.count ? "Final ranking up next." : "Get ready for the next spotlight.")}
     </section>`;
 }
 

@@ -3,14 +3,15 @@
 This sheet is the source of truth for the game code. The code in `site/js/game/` and its tests must
 agree with it. Change this sheet first, then the code.
 
-All mode names are working names.
+The current playtest offers Rapid Fire, Hogwash, Music, Fine Line and Open Book.
+The remaining game designs below are proposals for future playtests.
 
 ## 1. Rules for all modes
 
 ### Players and seats
 
 - A game has 2 to 10 players. Each mode has a minimum number of players (see the table in section 3).
-  The host screen offers only the modes that the connected players can play.
+  The setup screen shows the minimum and blocks Start until enough players have joined.
 - Each player has a seat. A seat has a name, one of 12 avatars and a score. Each avatar can be used by
   one player only, because the announcer calls a player by the nickname of the avatar.
 - A seat is **connected** or **away**. A seat becomes away when the host hears nothing from the phone
@@ -51,11 +52,15 @@ Each question goes through these phases. A mode can add phases of its own.
 - The read time of a text is the length of its clip. Without a clip, it is 2 seconds plus
   0.06 seconds for each character of the text.
 - A phase waits at most 30 seconds for a clip.
-- When all connected seats have answered, the `input` phase ends after 1 more second.
-- A player can change an answer until the `input` phase ends, unless the mode says "first answer
-  counts".
-- For text answers, the phone sends the draft to the host while the player types. At the end of the
-  timer, the host uses the last draft if the draft is not empty.
+- Once all eligible connected players confirm a pick, a longer countdown drops to three
+  seconds. A shorter countdown keeps its remaining time. Editing never restarts the timer.
+- The phone hides each submitted pick after one second. **Change answer** opens the options
+  without highlighting the previous choice. The last distinct confirmed pick counts. A change
+  also updates the time used for speed points and tie breaks.
+- At zero the phone closes voting and text entry. The host waits one second for deliveries
+  in flight before scoring. A pause freezes the clock, including any remaining delivery time.
+- Submitted text stays locked. Hogwash counts a nonempty draft at the deadline. Open Book
+  requires an explicit submission for personal replies.
 - Each phase has an id. The host ignores a message from a phone that has the id of an earlier phase.
 
 ### Pause and skip
@@ -84,23 +89,20 @@ Each question goes through these phases. A mode can add phases of its own.
 - Points are whole numbers. A missed Double Down in Hogwash can take a score below zero.
 - **Ties:** players with equal points share the rank. If two players tie for a bonus that only one
   player can get, the game selects one of them at random.
-- **Last mode of a show:** in a show with two or more modes, all points in the last mode count
-  1.5 times. The announcer says so.
+- A rotating Mix has no last-game multiplier. Each game uses its usual scoring rules.
 
 ### Shows
 
-| Show | Modes | Length of each mode |
-|---|---|---|
-| One mode | 1, selected by the host | full |
-| Short show | 3 | short |
-| Full show | 5 | short, and the last mode is full |
-
-- The host selects the modes, or lets the game select them at random from the modes that fit the
-  number of players.
-- A mode of short length has fewer questions. Its budget is smaller in the same ratio.
-- The game does not start a mode while fewer players than its minimum are connected. The host can
-  wait for the players, or skip that mode.
-- The game does not use an item again until all items of that pack have been used on this host.
+- The host or lead sets up **One game** or **Mix games**. One game offers its normal lengths.
+- A Mix rotates through two to five distinct games in tap order, one question per turn.
+  Repeat the lineup one to four times. Music with Both counts as one turn with two votes.
+  Each game keeps its progress while the others play. Open Book collects replies once.
+- Mix scoreboards last four seconds and announce the next playable game. All players carry
+  their scores through the show, including negative balances after Double Down.
+- **Skip game** removes all remaining turns of that game. If a game lacks players when
+  its turn arrives, the Mix advances to the next playable turn. If none is playable,
+  the host may wait for a reconnect, skip or end the show.
+- The host favors unused items and then older plays within the eligible pool.
 
 ### Player text
 
@@ -119,7 +121,7 @@ Multiple choice, speed, and a bonus wheel. Pack: `trivia`.
   when the `input` phase starts. The `reveal` phase is at least 3 seconds.
 - A correct answer gets speed points with a base of 1,000 (so 500 to 1,000). A wrong answer or no
   answer gets 0.
-- First answer counts.
+- The final pick and its time count toward speed points and the automatic wheel.
 - **Streak:** from the third correct answer in a row, each correct answer gets 100 more. A wrong
   answer or no answer ends the streak. A question that the host skips does not change the streak.
 - **Wheel:** after the reveal, the wheel spins automatically for the fastest correct player. If no player is correct,
@@ -148,10 +150,10 @@ Pack: `bluff`. Minimum 3 players.
   answer locks it. At the deadline the last nonempty draft on each phone also counts.
 - **Pick** (25 seconds) starts as soon as writing ends. The screen and the phones show the truth, the lies of the players and house
   lies, in random order. Each player picks the answer that they think is true. With the pick, a
-  player can select **Double down**. Players can change their pick until they lock it.
-  At timeout, the last selection the host received counts as a standard pick. Only an
-  explicit lock can activate Double down.
-  Writing and picking each end one second after every connected player who can act has done so.
+  player can select **Double down**. A locked vote can be replaced by locking another
+  vote before zero. Until then the old vote stands. With no locked vote, the last
+  selection the host received counts as a standard pick. Only an explicit lock can
+  activate Double down.
 - Hard draws from the prompts with the most surprising answers. Medium uses more approachable
   prompts. Both include the truth and every distinct player lie. The game adds house lies
   only to reach six choices. Players never see their own lie on their phone.
@@ -179,6 +181,27 @@ Pack: `bluff`. Minimum 3 players.
   to the most picked, for two seconds per lie. Each lie gets a rising sound cue. Lies with
   votes get a different sound. The **reveal** shows the truth and fact for
   at least four seconds. Scores follow.
+
+### Fine Line
+
+- Two or more players take turns drawing from the `draw` pack. A game has four or
+  eight drawings. Only the artist sees the target on their phone.
+- Draw for up to 45 seconds without letters or numbers. The drawing appears on the
+  big screen. Other players pick one of six similar words on their phones.
+- A correct pick earns up to 1,250 points with the speed rule. The artist earns the
+  average score across the guessers, including missed guesses. Reveal for six seconds.
+
+### Open Book
+
+- Collect private replies to four or six prompts from the `personal` pack. Each player
+  can participate, pass on a question or just guess. Only submitted answers may appear.
+- Spotlight one participant and a prompt. Blend (3+) uses other replies and house
+  answers. Room only (5+) draws from participants. Written (4+) gives the other
+  players 40 seconds to invent fakes. Each vote lasts up to 25 seconds.
+- The subject can withdraw before reveal. A disconnected subject cancels the reveal.
+  A correct guess earns 1,500 points. The subject earns 1,500 times the fraction right.
+  A decoy earns up to 300 points in proportion to eligible players fooled, shared by
+  its authors. A withdrawn spotlight awards no points.
 
 ### Time Stamp
 
@@ -299,14 +322,15 @@ One player does not get the prompt. Pack: `oddone`. Minimum 3 players.
   - Each other player: 2,333 for a vote for the odd one, plus 1,000 if the odd one is caught.
   - The odd one: `3,333 x other players who did not vote for the odd one / other players`.
 
-### Guess the Year
+### Music
 
 Choose 5, 10, 15 or 20 tracks, up to the number available. Each pick has four choices.
-Easy uses decades and Hard uses individual years. The built-in
+Title asks for the song. Date asks for the decade or the exact year. Both asks for
+the title and then the date. The built-in
 mixes use artist clues. Blind listening uses host audio and conceals the credits until reveal.
 
 - Allow four seconds to read the clue, 14 seconds to identify the song, then 20 seconds
-  for the date. The first tap for each pick counts. Year only and the TV video player
+  for the date. The last confirmed tap in each phase counts. Date only and the TV video player
   skip the song pick. A connected DJ window allows both picks for a video with credits.
 - For video, wait up to 45 seconds for the selected clip to start. Allow 2.5 seconds to
   listen before offering choices. Play through both picks and stop at the reveal.
@@ -329,7 +353,9 @@ Watch a clip, then answer. Pack: `music`. The host must turn YouTube on.
 |---|---|---|---|---|
 | Rapid Fire | 2 | 10 questions | 6 | `trivia` |
 | Bulls**t | 3 | 4 prompts | 2 | `bluff` |
-| Guess the Year | 2 | 10 tracks | 5 | `music-year` |
+| Music | 2 | 10, 15 or 20 tracks | 5 | `music-year` |
+| Fine Line | 2 | 8 drawings | 4 | `draw` |
+| Open Book | 3 | 6 prompts | 4 | `personal` |
 | Time Stamp | 2 | 8 events | 5 | `years` |
 | The Grid | 2 | 12 tiles and Last Stand | 9 tiles and Last Stand | `trivia` |
 | The Climb | 2 | 7 rungs | 5 | `puzzles` |

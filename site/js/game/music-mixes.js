@@ -27,6 +27,31 @@ export function mixFor(id) {
   return mixes.find((mix) => mix.id === id) || mixes[0];
 }
 
+function words(value) {
+  return (value || "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase()
+    .replace(/['\u2019]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+function artists(credit) {
+  const parts = (credit || "").split(/\s+(?:featuring|feat\.?|ft\.?|with|and|x|&)\s+|,\s+/i);
+  return [credit, ...parts].map(words).filter(Boolean);
+}
+
+// A song named after its performer or a credit containing its release
+// year can give the answer away. Blind listening can still use the track.
+export function textClue(row, guessMode) {
+  if (row.videoId || row.file || row.fileKey || row.blind) return true;
+  if (guessMode !== "year" && words(row.artist) === words(row.title)) return false;
+  if (guessMode !== "title" && row.year) {
+    const clue = row.title + " " + row.artist;
+    if (words(clue).split(" ").includes(String(row.year))) return false;
+    for (const match of clue.matchAll(/['\u2019](\d\d)\b/g)) {
+      if (match[1] === String(row.year).slice(-2)) return false;
+    }
+  }
+  return true;
+}
+
 // Album art and filenames never reach the screens. Blind rounds pair the
 // artist with each title. Text rounds give the artist as a clue instead.
 export function addSongChoices(item, pool, random = Math.random) {
@@ -34,11 +59,12 @@ export function addSongChoices(item, pool, random = Math.random) {
   const showArtist = blind && item.artist?.trim();
   const label = (song) => showArtist ? song.title + " / " + song.artist : song.title;
   const choices = [label(item)];
-  const titles = new Set([item.title.trim().toLowerCase()]);
+  const titles = new Set([words(item.title)]);
+  const credited = new Set(artists(item.artist));
   for (const song of shuffle(pool, random)) {
-    const key = song.title.trim().toLowerCase();
+    const key = words(song.title);
     if (titles.has(key) || song.title === "YouTube video" || (showArtist && !song.artist?.trim())
-        || (!blind && song.artist === item.artist)) continue;
+        || (!blind && artists(song.artist).some(name => credited.has(name)))) continue;
     choices.push(label(song));
     titles.add(key);
     if (choices.length === 4) break;

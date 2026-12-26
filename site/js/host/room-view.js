@@ -3,6 +3,7 @@
 
 import { canJoin, playableModes } from "../game/engine.js";
 import { modes } from "../game/modes/index.js";
+import { nextTitle } from "../ui/mix-progress.js";
 import { Setup } from "../ui/setup.js";
 import { BUILD_ID } from "../shared/build.js";
 import { AvatarArt } from "../ui/avatar-art.js";
@@ -118,7 +119,8 @@ function RoomQr({ screen, site }) {
             <button type="button" class="tool" aria-label="Close QR code" onClick=${close}><${Icon} name="cross" /></button>
           </header>
           <${QrPicture} link=${link} />
-          <strong aria-label=${"Room code " + room.split("").join(" ")}>${room}</strong>
+          <strong aria-hidden="true">${room}</strong>
+          <span class="sr-only">Room code ${room.split("").join(" ")}</span>
           <a href=${link} target="_blank" rel="noopener">${shortAddress(site)}</a>
           <p>${hint}</p>
         </section>`}
@@ -160,11 +162,12 @@ function LobbyBody(props) {
           <li>
             <span class="step-number" aria-hidden="true">2</span>
             <div>
-              <p class="step-label">Enter the code if prompted<span class="sr-only"> ${screen.room.split("").join(" ")}</span></p>
+              <p class="step-label">Enter the code if prompted</p>
             </div>
           </li>
           <li class="lobby-code-row">
-            <p class="lobby-code" aria-label=${"Room code " + screen.room.split("").join(" ")}><${FitText} text=${screen.room} /></p>
+            <p class="lobby-code" aria-hidden="true"><${FitText} text=${screen.room} /></p>
+            <span class="sr-only">Room code ${screen.room.split("").join(" ")}</span>
           </li>
         </ol>
       </div>
@@ -359,7 +362,7 @@ export function Room(props) {
     heading.current?.focus({ preventScroll: true });
     const frame = requestAnimationFrame(() => window.scrollTo(0, 0));
     return () => cancelAnimationFrame(frame);
-  }, [game.stage]);
+  }, [game.stage, game.paused]);
   const phase = game.phase ? game.phase.name : "";
   const hasChoices = game.stage === "playing" && ["rapid-fire", "music-year"].includes(game.mode?.id);
   const isBluff = game.stage === "playing" && game.mode?.id === "bluff";
@@ -378,9 +381,9 @@ export function Room(props) {
       sub = view.number ? "Prompt " + view.number + " of " + view.count : plural(view.count, "prompt", "prompts");
     }
     if (game.show?.cycles) {
-      const { round, rounds, nextId, modes: lineup } = game.show;
-      const name = lineup.find((item) => item.id === nextId)?.title;
-      sub = "Mix " + round + "/" + rounds + (name ? " \u00b7 Next up: " + (nextId === "music-year" ? "Music" : name) : " \u00b7 Last turn");
+      const { round, rounds } = game.show;
+      const name = nextTitle(game.show);
+      sub = "Mix " + round + "/" + rounds + (name ? " \u00b7 Up next " + name : " \u00b7 Last turn");
     }
   } else if (game.stage === "between") {
     title = game.show?.cycles ? "Mix paused" : "Scores so far";

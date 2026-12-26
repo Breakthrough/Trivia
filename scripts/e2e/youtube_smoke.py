@@ -151,7 +151,7 @@ def smoke(browser, base):
     page.close()
 
 
-def host_round(browser, base):
+def host_round(browser, base, mixed=False):
     context = browser.new_context(viewport={"width": 1280, "height": 720}, service_workers="block")
     context.route("**/*", lambda r: r.continue_() if r.request.url.startswith(base + "/") else r.abort())
     context.add_init_script(WATCH_POLICY + PLAYER + """
@@ -182,6 +182,35 @@ def host_round(browser, base):
     dj.click("#dj-connect")
     expect(page.locator("#setup-dj")).to_have_attribute("aria-pressed", "true")
     page.click("#save-songs")
+    if mixed:
+        # The default Mix starts with Rapid Fire. Lose the DJ while playing
+        # a different game, and check that no song starts or times out.
+        page.click("#choose-mix")
+        page.click("#start-game")
+        expect(page.locator(".room")).to_have_attribute("data-mode", "rapid-fire")
+        dj_watch.check()
+        dj.click("#disconnect")
+        page.evaluate("window.__demo.setSpeed(15)")
+        page.wait_for_selector(".room[data-mode=music-year][data-paused=true]", timeout=20000)
+        assert page.evaluate("__demo.state().held && __demo.state().mode.data.index === -1")
+        page.locator(".cover").get_by_text("Sound & music").click()
+        with page.expect_popup() as again:
+            page.click("#sound-dj")
+        replacement = again.value
+        reconnect_watch = Watch(replacement, "Mix DJ")
+        replacement.click("#dj-connect")
+        expect(page.locator("#sound-status")).to_contain_text("DJ connected")
+        page.click("#sound-done")
+        page.evaluate("window.__demo.setSpeed(2)")
+        page.click("#resume-game")
+        page.wait_for_selector(".room[data-phase=identify]")
+        assert page.evaluate("__demo.state().mode.data.index === 0")
+        expect(page.locator("iframe")).to_have_count(0)
+        watch.check()
+        reconnect_watch.check()
+        context.close()
+        print("PASS  Mix waits for a missing DJ between games and resumes on the first song")
+        return
     page.click("#start-game")
     page.evaluate("window.__demo.setSpeed(4)")
     page.wait_for_selector(".room[data-phase=identify]")
@@ -363,6 +392,109 @@ def private_import(browser, base):
     print("PASS  Synthetic Google consent, owned list, Title without year, private storage and disconnect")
 
 
+def editor_sources(browser, base):
+    """Exercise selection and cancellation without a real account, popup or player."""
+    page = browser.new_page(viewport={"width": 1280, "height": 720}, service_workers="block")
+    page.set_default_timeout(4000)
+    watch = Watch(page, "song sources")
+    catalog = [
+        {"id": "my-9001", "title": "Amber Fixture", "artist": "Test Alpha", "year": 1987,
+         "mix": "rock", "tone": "family", "src": "https://example.invalid/a"},
+        {"id": "my-9002", "title": "Indigo Fixture", "artist": "Test Beta", "year": 2016,
+         "mix": "modern", "tone": "family", "src": "https://example.invalid/b"},
+    ]
+
+    def route(req):
+        url = req.request.url.split("?")[0]
+        if not url.startswith(base + "/"):
+            return req.abort()
+        if url == base + "/":
+            return req.fulfill(content_type="text/html", body="<!doctype html><title>Editor</title>")
+        if url.endswith("/music-year.json"):
+            return req.fulfill(json=catalog)
+        if url.endswith("/yt-import.js"):
+            return req.fulfill(content_type="application/javascript", body="""
+                import { html } from "../ui/lib.js";
+                export function YouTubeImport({onDisconnect}) {
+                  return html`<button id="yt-disconnect" onClick=${onDisconnect}>Disconnect</button>`;
+                }
+            """)
+        return req.continue_()
+
+    page.route("**/*", route)
+    page.goto(base + "/")
+    js = page.evaluate
+    js("""async catalog => {
+      const {editSongs, songDefaults, changeGuessMode} = await import("/js/host/music-setup.js");
+      window.privateRow = {...catalog[0], videoId:"private0001", youtubeAccount:true};
+      window.publicRow = {...catalog[1], videoId:"public00002"};
+      window.reset = (library, paired=true) => {
+        window.songs = {...songDefaults(), mix:"custom", guessMode:"title", library};
+        window.paired = paired;
+      };
+      window.edit = () => editSongs(songs, saved => { window.songs = saved; }, {
+        dj:{connected:()=>window.paired, open:()=>true},
+        preview:()=>{throw Error("No previews allowed");}
+      });
+      window.toYear = () => changeGuessMode(songs, "year");
+    }""", catalog)
+    dialog = page.locator(".song-setup")
+    for mixed in (False, True):
+        js("reset([privateRow, publicRow]); edit()" if mixed else "reset([privateRow]); edit()")
+        page.click("[data-mix=party]")
+        page.get_by_role("button", name="My videos").click()
+        page.click("#save-songs")
+        expect(dialog).to_have_count(0)
+        assert js("songs.dj && songs.pool.some(t => t.youtubeAccount) && songs.tracks.some(t => t.youtubeAccount)")
+        js("edit()")
+        page.click("[data-mix=custom]")
+        page.click("#yt-disconnect")
+        page.click(".song-setup header button")
+        expect(dialog).to_have_count(0)
+        assert not js("JSON.stringify(songs).includes('private0001')")
+        if mixed:
+            assert js("songs.dj && [songs.library, songs.tracks, songs.pool].every(rows => rows.length === 1 && rows[0].videoId === publicRow.videoId)")
+        else:
+            assert js("!songs.dj && songs.source === 'text' && songs.mix === 'party' && songs.pool === null && !songs.tracks.length")
+
+    js("reset([]); edit()")
+    page.fill("textarea", "1992 Test Gamma - Silver Fixture")
+    page.click("#add-songs")
+    expect(page.locator("#setup-dj")).to_have_count(0)
+    page.click("#save-songs")
+    expect(dialog).to_have_count(0)
+    assert js("!songs.dj && songs.tracks.length === 1 && !songs.tracks[0].videoId")
+
+    # Revocation can remove the last eligible video without clearing the playlist.
+    js("reset([...songs.library, privateRow]); edit()")
+    page.click("#save-songs")
+    expect(dialog).to_have_count(0)
+    assert js("songs.dj && songs.tracks.length === 2")
+    js("edit()")
+    page.click("#yt-disconnect")
+    page.click(".song-setup header button")
+    expect(dialog).to_have_count(0)
+    assert js("!songs.dj && songs.source === 'text' && songs.mix === 'custom' && songs.tracks.length === 1")
+
+    # An undated video is eligible for Title but only the text row survives Date.
+    js("reset([...songs.library, {...publicRow,year:null}], false); edit()")
+    page.click("#setup-dj")
+    expect(page.locator("#save-songs")).to_be_disabled()
+    page.click("[data-guess=year]")
+    expect(page.locator("#setup-dj")).to_have_count(0)
+    page.click("#save-songs")
+    expect(dialog).to_have_count(0)
+    assert js("!songs.dj && songs.source === 'text' && songs.tracks.length === 1 && songs.library.length === 2")
+    js("reset(songs.library); edit()")
+    page.click("#save-songs")
+    expect(dialog).to_have_count(0)
+    assert js("songs.dj && songs.tracks.length === 2 && !toYear().dj && toYear().source === 'text' && toYear().tracks.length === 1")
+    expect(page.locator("iframe, audio, video")).to_have_count(0)
+    watch.check()
+    page.close()
+    print("PASS  Disconnect + Cancel clears private matches and text-only rounds ignore DJ state")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--built", action="store_true", help="test the output of scripts/build.py")
@@ -375,8 +507,10 @@ def main():
             try:
                 smoke(browser, base)
                 host_round(browser, base)
+                host_round(browser, base, mixed=True)
                 public_import(browser, base)
                 private_import(browser, base)
+                editor_sources(browser, base)
             finally:
                 browser.close()
     finally:

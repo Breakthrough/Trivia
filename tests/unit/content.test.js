@@ -6,7 +6,7 @@ import { PackError, isBluffItem, isItemForTone, isMusicYearItem, isTriviaItem, i
 import { createGame } from "../../site/js/game/engine.js";
 import { modes } from "../../site/js/game/modes/index.js";
 import { randomSource } from "../../site/js/game/random.js";
-import { addSongChoices, mixFor, selectMix } from "../../site/js/game/music-mixes.js";
+import { addSongChoices, mixFor, selectMix, textClue } from "../../site/js/game/music-mixes.js";
 import { drawSongs, songKey } from "../../site/js/host/song-library.js";
 import { findMatch } from "../../site/js/game/text-match.js";
 
@@ -49,6 +49,23 @@ test("Hogwash keeps the whole last ballot in history across a pack rollover", as
   const next = selectBluffs(pack, { ...options, used: last.used }, "hard");
   assert(next.items.every((item) => !last.items.some((prior) => prior.id === item.id)));
   assert(next.used.includes("bl-0074"));
+});
+
+test("text clues avoid giving away a song or date and exclude collaborations from alternatives", () => {
+  const same = { title: "B.S.", artist: "B S", year: 1966 };
+  assert(!textClue(same, "both") && !textClue(same, "title") && textClue(same, "year"));
+  const year = { ...same, artist: "Team \u201966" };
+  assert(!textClue(year, "both") && !textClue(year, "year") && textClue(year, "title"));
+  assert(textClue({ ...year, fileKey: "local" }, "both"));
+  const item = { artist: "Jose", title: "Looking Up" };
+  const tracks = ["Another", "Old", "New"].map(title => ({ title, artist: "North" }));
+  for (const artist of ["JOS\u00c9", "Jos\u00e9 feat. Sam", "Sam and Jose", "Sam & Jose", "Jose featuring Sam"]) {
+    const other = { title: "Also Correct", artist };
+    const result = addSongChoices(item, [...tracks, other, { artist: "Coast", title: "LOOKING UP!" }], () => 0);
+    assertEqual(result.songOptions.slice().sort(), ["Another", "Looking Up", "New", "Old"]);
+    const reverse = addSongChoices(other, [...tracks, item], () => 0);
+    assert(!reverse.songOptions.includes(item.title));
+  }
 });
 
 test("a folder with a single genre can fill a party mix without repeated tracks", async () => {

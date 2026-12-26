@@ -5,7 +5,7 @@
 """Play a rotating Mix on a muted local host and three isolated phone pages.
 
 uv run --offline scripts/e2e/mixed_show.py
-uv run --offline scripts/e2e/mixed_show.py --cycles 1
+uv run --offline scripts/e2e/mixed_show.py --cycles 1 --reconnect
 
 The local hub and the built-in text packs are the only sources. The test
 uses real controllers and checks progress through the visible screens.
@@ -14,14 +14,17 @@ uses real controllers and checks progress through the visible screens.
 import argparse
 import json
 import time
+from urllib.parse import urlsplit
 
 from playwright.sync_api import sync_playwright
 
-from five_game import GAMES, NAMES, PACKS, Party
+from five_game import GAMES, NAMES, PACKS, ROOT, Party
 from session_e2e import server
 
 
 ORDER = ("bluff", "music-year", "rapid-fire", "draw", "open-book")
+LABELS = {"bluff": "Hogwash", "music-year": "Music", "rapid-fire": "Rapid Fire", "draw": "Fine Line", "open-book": "Open Book"}
+CUES = {"bluff": "mixlies", "music-year": "mixmusic", "rapid-fire": "mixtrivia", "draw": "mixdraw", "open-book": "mixbook"}
 REPLIES = ("amber kite", "cobalt lantern", "tangerine comet", "violet magnolia")
 
 # Hold the lead's outgoing traffic on the local hub for part of one vote.
@@ -64,6 +67,16 @@ def points(text):
 
 
 class MixedParty(Party):
+    def tab(self, browser, label, phone):
+        page = super().tab(browser, label, phone)
+
+        def check_response(response):
+            if response.status >= 400:
+                self.errors.append(f"{label} HTTP {response.status} {urlsplit(response.url).path}")
+
+        page.on("response", check_response)
+        return page
+
     def configure(self, cycles):
         host, lead = self.host, self.lead
         host.click("#choose-mix")
@@ -71,6 +84,7 @@ class MixedParty(Party):
         for game in GAMES:
             host.wait_for_selector(f'[name=lineup][value="{game}"][aria-pressed=true]')
         host.click("#lineup-clear")
+        lead.wait_for_selector("#lineup-clear:disabled")
         lead.wait_for_selector("#lead-start:disabled")
         assert host.is_disabled("#start-game")
         for index, game in enumerate(ORDER):
@@ -191,6 +205,8 @@ class MixedParty(Party):
 
     def mix(self, cycles):
         self.configure(cycles)
+        manifest = json.loads((ROOT / "site/audio/music/manifest.json").read_text(encoding="utf-8"))
+        cues = {clip["text"]: clip["id"].split(".")[1] for clip in manifest["clips"]}
         previous = [0] * len(NAMES)
         for cycle in range(cycles):
             for offset, game in enumerate(ORDER, 1):
@@ -198,7 +214,7 @@ class MixedParty(Party):
                 turn, total = cycle * len(ORDER) + offset, cycles * len(ORDER)
                 progress = self.host.inner_text(f'.room-sub[data-mix-round="{turn}"]')
                 assert f"{turn}/{total}" in progress, progress
-                assert ("Last turn" if turn == total else "Next up") in progress, progress
+                assert ("Last turn" if turn == total else "Up next") in progress, progress
                 if game == "bluff":
                     self.bluff()
                 elif game == "music-year":
@@ -210,6 +226,17 @@ class MixedParty(Party):
                 else:
                     self.spotlight(cycle, cycles)
                 self.phase("scores", True)
+                headline = self.host.inner_text(".mix-next strong")
+                if turn < total:
+                    following = ORDER[offset % len(ORDER)]
+                    assert headline == LABELS[following], (turn, headline, following)
+                    self.host.wait_for_function("document.querySelector('.event-caption')?.textContent?.length > 0", timeout=2500)
+                    line = cues[self.host.text_content(".event-caption")]
+                    assert not line.startswith("mix") or line == CUES[following], (turn, line, following)
+                    assert line not in ("last", "half", "final", "next"), (turn, line)
+                    assert self.host.evaluate("speech.at(-1)?.phase === 'scores'")
+                else:
+                    assert headline == "Final scores coming up", headline
                 current = self.scores()
                 changes = [after - before for after, before in zip(current, previous)]
                 if game == "bluff":
@@ -228,6 +255,11 @@ class MixedParty(Party):
         for page in self.phones:
             page.wait_for_selector('.controller[data-stage="final"]')
         assert self.scores() == previous
+        self.host.wait_for_function("document.querySelector('.event-caption')?.textContent?.length > 0", timeout=2500)
+        final = cues[self.host.text_content(".event-caption")]
+        assert final == ("tie" if previous.count(max(previous)) > 1 else "mixfinish"), final
+        assert self.host.evaluate("speech.filter(clip => clip.phase === 'scores').length") == total - 1
+        print("PASS voiced Mix transitions, correct next game and final sign-off", flush=True)
         history = self.host.evaluate("turns")
         assert all(row["stage"] != "between" for row in history)
         assert [row["mode"] for row in history if row["phase"] == "scores"] == list(ORDER) * cycles
@@ -236,13 +268,52 @@ class MixedParty(Party):
         assert set(self.sockets) == {self.base.replace("http:", "ws:") + "hub"}
         self.check()
 
+    def reconnect(self):
+        """Start again from final scores, then leave the game short of one player."""
+        host, third = self.host, self.phones[2]
+        host.click("#lineup-clear")
+        host.click("button[name=lineup][value=rapid-fire]")
+        host.click("button[name=lineup][value=bluff]")
+        host.check('input[name=cycles][value="2"]')
+        host.click("#play-again")
+        host.wait_for_selector(".room[data-mode=rapid-fire]")
+        host.click("#tool-pause")
+        host.wait_for_selector("#resume-game")
+        # Leave the hub while keeping this tab's seat for a normal reconnect.
+        third.goto(self.base + "img/icon.svg")
+        host.wait_for_selector(".seat.is-away", timeout=18000)
+        host.click("#resume-game")
+        host.get_by_role("button", name="Skip game", exact=True).click()
+        host.get_by_role("button", name="Really skip?", exact=True).click()
+        host.wait_for_selector(".room[data-stage=between]")
+        resume = host.get_by_role("button", name="Continue mix", exact=True)
+        assert resume.is_disabled() and "3" in host.inner_text(".between-line")
+        print("PASS waiting for a third player instead of ending the Mix", flush=True)
+        third.goto(self.join_url)
+        third.wait_for_selector(".controller[data-stage=between]")
+        host.wait_for_selector(".body-actions .btn-primary:enabled")
+        resume.click()
+        host.wait_for_selector(".room[data-mode=bluff]")
+        self.phase("intro", True)
+        assert self.scores() == [0, 0, 0]
+        print("PASS phone rejoined and the host continued the same Mix", flush=True)
+        host.get_by_role("button", name="End show", exact=True).click()
+        host.get_by_role("button", name="Really end?", exact=True).click()
+        host.wait_for_selector(".room[data-stage=final]")
+        host.click("#play-again")
+        host.wait_for_selector(".room[data-mode=rapid-fire]")
+        self.phase("intro", True)
+        assert self.scores() == [0, 0, 0] and "1/4" in host.inner_text(".room-sub")
+        self.check()
+        print("PASS early end and replay with the same order and fresh scores", flush=True)
+
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--cycles", type=int, choices=range(1, 5), default=2)
-    parser.add_argument("--built", action="store_true", help="Build and serve _site")
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--cycles", type=int, choices=range(1, 5), default=2, help="Questions per game (default 2)")
+    parser.add_argument("--reconnect", action="store_true", help="Also test a wait for players and replay")
     args = parser.parse_args()
-    args.relay = False
+    args.relay = args.built = False
     started = time.monotonic()
     with server(args) as url, sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True, args=["--mute-audio"])
@@ -250,6 +321,8 @@ def main():
             party = MixedParty(browser, url.split("test/")[0], None)
             party.join()
             party.mix(args.cycles)
+            if args.reconnect:
+                party.reconnect()
         finally:
             browser.close()
     print(f"PASS automatic Mix through final standings in {time.monotonic() - started:.1f}s")

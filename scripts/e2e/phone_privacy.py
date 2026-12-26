@@ -33,7 +33,8 @@ SETUP = """async ([choices, quick]) => {
   window.calls = [];
   window.packets = [];
   let game, phaseId = 0;
-  const session = {view:()=>game, intent(kind,value){calls.push([kind,value]);return true;}};
+  const session = {view:()=>game, intent(kind,value){calls.push([kind,value]);return true;},
+    pending:(id,kind)=>id===game.phaseId && kind===window.unacked};
   if (quick) {
     localStorage.setItem("quick.seat.BLFF",JSON.stringify({name:seat.name,avatar:seat.avatar,seat:"a".repeat(32)}));
     await import("/js/quick/phone.js");
@@ -141,10 +142,33 @@ def check(page, quick=False):
         wait(800)
         assert js("packets.length") == count and not page.locator(".paused").count()
         covered(False)
-        print("PASS  Quick preview, replacement, privacy, stale replies, pause, cutoff and reveal")
+        # A stale pause cannot reopen a real lock.
+        js("update({}, {remainingMs:1700}, true); update()")
+        assert not page.locator("#change-answer").count()
+        # An on-time host pause received after local zero can restore the
+        # remaining time, including delivery of an in-flight edit.
+        js("fresh('rapid-fire','input',{},250)")
+        choose(1)
+        wait(1300)
+        covered(False, sending=True)
+        count = js("packets.length")
+        js("update({}, {remainingMs:1200}, true)")
+        wait(2000)
+        assert js("packets.length") == count
+        js("update()")
+        assert js("packets.length") > count
+        covered(sending=True)
+        js("tap('#change-answer')")
+        choose(2)
+        js("fresh('rapid-fire','input',{},250)")
+        wait(1300)
+        js("update({}, {remainingMs:1200}, true); update()")
+        choose(1)
+        print("PASS  Quick preview, replacement, privacy, stale replies, delayed pause, cutoff and reveal")
         return
 
     for mode, phase, fields in [
+        ("rapid-fire", "input", {}),
         ("music-year", "input", {"titleOnly": True}),
         ("music-year", "input", {}),
         ("music-year", "identify", {"twoPicks": True}),
@@ -160,6 +184,19 @@ def check(page, quick=False):
         covered()
         js("tap('#change-answer')")
         assert page.locator("[aria-pressed=true]").count() == 0
+        js("window.unacked = 'answer'")
+        choose(2, art)
+        choose(1, art)
+        assert "Sending..." in page.inner_text("#app") and "Answer saved" not in page.inner_text("#app")
+        wait(1010)
+        covered(sending=True)
+        js("update({}, {}, true); update()")
+        covered(sending=True)
+        js("remount()")
+        covered(sending=True)
+        js("window.unacked = null; update()")
+        covered()
+        js("tap('#change-answer')")
         choose(3, art)
         js("update({answer:3},{remainingMs:3000})")
         wait(1100)
@@ -172,6 +209,35 @@ def check(page, quick=False):
     for mode, phase, option, button in [
         ("bluff", "pick", ".bluff-option", "#send-pick"),
         ("open-book", "guess", ".ob-option", "#ob-lock")]:
+        # An unlocked tap counts at zero. Preserve the status, never its text.
+        js("args => fresh(...args)", [mode, phase, {"options": options, "selection": ""}, 650])
+        js(f"tap('{option}')")
+        assert "Sending..." in page.inner_text("#app")
+        js("update({selection:'a1'},{remainingMs:600})")
+        assert "Saved for timeout" in page.inner_text("#app")
+        if mode == "bluff":
+            js("tap('#double')")
+            assert "Standard pick at timeout" in page.inner_text("#app")
+        wait(700)
+        covered(False)
+        js("remount(); update({}, {locked:true,remainingMs:0})")
+        covered(False)
+
+        # Tap A, B, A again. The prior echo of A cannot confirm the new tap.
+        js("args => fresh(...args)", [mode, phase, {"options": options, "selection": "a1"}])
+        js("window.unacked = 'hold'")
+        js(f"tap('{option}[data-id=a2]')")
+        js(f"tap('{option}[data-id=a1]')")
+        assert "Sending..." in page.inner_text("#app") and "Saved for timeout" not in page.inner_text("#app")
+        js("update({}, {locked:true,remainingMs:0})")
+        covered(False, sending=True)
+        js("window.unacked = null; update({selection:'a2'})")
+        covered(False, sending=True)
+        js("update({selection:'a1'})")
+        covered(False)
+
+        js("args => fresh(...args)", [mode, phase, {"options": options, "selection": ""}, 0])
+        assert "Time's up" in page.inner_text("#app") and "Hidden" not in page.inner_text("#app")
         js("args => fresh(...args)", [mode, phase, {"options": options, "selection": ""}])
         js(f"tap('{option}')")
         wait(1200)
@@ -181,7 +247,9 @@ def check(page, quick=False):
         wait(280)
         js("tap('#change-answer')")
         assert not page.locator(f"{option}[aria-pressed=true]").count()
+        count = js("calls.length")
         js(f"tap('{option}[data-id=a2]')")
+        assert "Lock in to change" in page.inner_text("#app") and js("calls.length") == count
         js(f"tap('{button}')")
         assert js("calls.at(-1)")[1]["id"] == "a2"
         wait(1020)
@@ -190,12 +258,56 @@ def check(page, quick=False):
         covered(sending=True)
         js("update({pick:{id:'a2',double:false},selection:'a2',locked:true})")
         covered()
+        js("kind => window.unacked = kind", phase)
+        for next_id in ("a1", "a2"):
+            js("tap('#change-answer')")
+            js(f"tap('{option}[data-id={next_id}]')")
+            js(f"tap('{button}')")
+        wait(1010)
+        covered(sending=True)
+        js("update({pick:{id:'a1',double:false},selection:'a1'}); window.unacked = null; update()")
+        covered(sending=True)
+        js("update({pick:{id:'a2',double:false},selection:'a2'})")
+        covered()
         js("tap('#change-answer')")
         assert not page.locator(f"{option}[aria-pressed=true]").count()
         js("update({}, {}, false, true)")
         covered(False)
         js("update()")
         covered()
+
+    for cutoff in ("local", "host"):
+        js("fresh('bluff','write',{draft:'Ol'},200)")
+        start = js("calls.length")
+        page.fill("#lie", "  Ottawa   ")
+        wait(40)
+        if cutoff == "host":
+            js("update({}, {locked:true,remainingMs:0})")
+        wait(200)
+        assert not page.locator("#lie").count() and "Ottawa" not in page.inner_text("#app")
+        js("update({draft:'Ol'}, {locked:true,remainingMs:0})")
+        wait(500)
+        assert js("start => calls.slice(start)", start) == [["draft", "Ottawa"]], cutoff
+
+    # A draft can be cleared before the first edit has reached the host.
+    js("fresh('bluff','write',{draft:''})")
+    start = js("calls.length")
+    page.fill("#lie", "Hidden draft")
+    wait(550)
+    page.fill("#lie", "")
+    js("update({}, {locked:true,remainingMs:0})")
+    wait(500)
+    assert js("start => calls.slice(start)", start) == [["draft", "Hidden draft"], ["draft", ""]]
+
+    js("fresh('bluff','write',{draft:''})")
+    start = js("calls.length")
+    page.fill("#lie", "New edit")
+    js("update({}, {}, true); update()")
+    assert page.input_value("#lie") == "New edit"
+    js("tap('#send-lie'); update({}, {locked:true,remainingMs:0})")
+    wait(500)
+    assert js("start => calls.slice(start)", start) == [["write", "New edit"]]
+    print("PASS  Final draft flush at host and phone cutoff, clearing, pause and final submission")
 
     js("fresh('bluff','write',{draft:'Hidden draft'})")
     wait(1200)
@@ -220,6 +332,13 @@ def check(page, quick=False):
     covered(False, sending=True)
     js("update({submitted:true})")
     covered(False)
+    js("fresh('open-book','reading',{role:'subject',mine:'Hidden secret',canWithdraw:true})")
+    js("tap('#ob-withdraw')")
+    js("tap('#ob-withdraw')")
+    assert js("calls.at(-1)[0]") == "withdraw"
+    assert "Withdrawing..." in page.inner_text("#app")
+    js("fresh('open-book','guess',{role:'subject',mine:'Hidden secret',canWithdraw:true,withdrawing:true})")
+    assert "Withdrawing..." in page.inner_text("#app") and page.locator("#ob-withdraw").is_disabled()
     js("fresh('open-book','guess',{role:'subject',mine:'Hidden secret',canWithdraw:true})")
     assert "Hidden secret" not in page.locator("#app").inner_html()
     assert page.locator("#ob-withdraw").is_enabled()

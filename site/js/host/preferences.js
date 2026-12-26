@@ -27,9 +27,20 @@ export function hostDefaults() {
   return { ...settings, host: { name, avatar } };
 }
 
+// A rotation uses full packs internally. That must not change the preferred
+// length for the next standalone game when a room is continued after reload.
+export function restoredPicks(show) {
+  if (!show) return {};
+  if (show.cycles) {
+    return { selected: "mix", cycles: show.cycles, lineup: show.modes.map(({ id }) => id).join(",") };
+  }
+  const selected = show.modes[0].id;
+  return selected === "music-year" ? { selected } : { selected, length: show.length };
+}
+
 export function saveDefaults(state, patch) {
   if (!patch.host && !Object.hasOwn(patch, "lineup") && !Object.keys(choices).some((key) => Object.hasOwn(patch, key))) return;
-  const settings = { name: state.host.name, avatar: state.host.avatar, lineup: state.lineup };
+  const settings = { name: cleanText(state.host.name, LIMITS.name), avatar: state.host.avatar, lineup: state.lineup };
   for (const key of Object.keys(choices)) settings[key] = state[key];
   try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* session only */ }
 }

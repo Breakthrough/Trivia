@@ -42,11 +42,24 @@ export function highlight(game, before) {
   return null;
 }
 
+const switches = {
+  "rapid-fire": "mixtrivia", bluff: "mixlies", "music-year": "mixmusic", draw: "mixdraw", "open-book": "mixbook",
+};
+
 export function scorePacing(game, before, lastReaction) {
   const { id, view } = game.mode;
   const { number, count } = view;
-  if (number >= count) return { ms: SCORES_MS, line: null };
   const recent = lastReaction && number - lastReaction.number < 2;
+  if (game.show?.cycles) {
+    // In Mix, a game's last question need not be the show's last question.
+    // Never call the last track, half way point or a new song at a switch.
+    const handoff = switches[game.show.nextId];
+    if (!handoff) return { ms: SCORES_MS, line: null };
+    const event = highlight(game, before);
+    const reaction = event && event !== "close" && !(recent && event === lastReaction.line);
+    return { ms: SCORES_MS, line: reaction ? event : handoff };
+  }
+  if (number >= count) return { ms: SCORES_MS, line: null };
   if (id === "music-year") {
     // Each gap has room for one short line. Rotate in a handoff if the same
     // result would be called twice in a row. The final gets its own sign-off.

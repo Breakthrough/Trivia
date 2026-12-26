@@ -143,3 +143,17 @@
     to { transform: none; }
   }
 }
+
+/* The next game enters with the scoreboard, without extending the timer. */
+.room .mix-next { display: flex; gap: .52em; align-items: center; }
+.mix-next .setup-art { width: 2.36em; height: 1.86em; }
+.mix-next strong { color: var(--accent); }
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  .room .mix-next { animation: switch-show .42s ease-out var(--round-play, running); }
+  .room[data-paused=true] .mix-next * { animation-play-state: paused; }
+  @keyframes switch-show {
+    from { transform: translateX(1.2em); opacity: .2; }
+    68% { transform: translateX(-.1em); opacity: 1; }
+    to { transform: none; }
+  }
+}

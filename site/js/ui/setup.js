@@ -31,7 +31,9 @@ function Dialog({ title, close, children }) {
     element.showModal();
     return () => {
       element.close();
-      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+      const next = trigger?.isConnected && !trigger.disabled ? trigger
+        : element.closest(".setup")?.querySelector("#lineup-all:enabled, #choose-one:enabled, .setup-summary");
+      next?.focus({ preventScroll: true });
     };
   }, []);
   return html`<dialog ref=${box} aria-labelledby="picker-title" class="picker-dialog"
@@ -42,8 +44,55 @@ function Dialog({ title, close, children }) {
   </dialog>`;
 }
 
-export function Setup({ settings: s, tone, connected, change, editSongs, useCatalog, start, canStart, final, previous, away }) {
+// Several taps can fit between two TV updates. Compose each tap with the
+// phone's latest choices, and send the complete order. The host only accepts
+// a lineup after it switches to Mix, so queue early picks until then.
+function useLeadChoices(settings, apply, lead) {
+  const [draft, setDraft] = useState(null);
+  const pending = useRef(null);
+  const orders = useRef(new Set());
+  const update = (next) => {
+    if (next?.lineup == null) orders.current.clear();
+    pending.current = next;
+    setDraft(next);
+  };
+  const active = lead && !settings.busy;
+  const waiting = draft && Object.keys(draft).some(key => draft[key] !== settings[key]);
+  useLayoutEffect(() => {
+    if (!draft) return;
+    // The TV can change the lineup too. Only mask echoes of our own taps.
+    const hostChanged = draft.lineup != null && !orders.current.has(settings.lineup);
+    if (!active || !waiting || hostChanged) {
+      update(null);
+      return;
+    }
+    // A rejected change or a simultaneous host edit must always settle.
+    const timeout = setTimeout(() => update(null), 2500);
+    return () => clearTimeout(timeout);
+  }, [draft, active, waiting, settings.lineup]);
+  useLayoutEffect(() => {
+    if (active && settings.selected === "mix" && pending.current?.lineup != null) {
+      apply("lineup", pending.current.lineup);
+    }
+  }, [settings.selected]);
+
+  function change(key, value) {
+    if (!active || (key !== "selected" && key !== "lineup")) return apply(key, value);
+    if (key === "selected") {
+      if (apply(key, value) !== false) update({ selected: value });
+    } else if (settings.selected !== "mix" || apply(key, value) !== false) {
+      orders.current.add(settings.lineup);
+      orders.current.add(value);
+      update({ ...pending.current, lineup: value });
+    }
+  }
+  return { choices: active && draft ? { ...settings, ...draft } : settings, change, waiting,
+    lineup: () => pending.current?.lineup ?? settings.lineup };
+}
+
+export function Setup({ settings, tone, connected, change: apply, editSongs, useCatalog, start, canStart, final, previous, away }) {
   const host = Boolean(editSongs);
+  const { choices: s, change, waiting, lineup } = useLeadChoices(settings, apply, !host && !away);
   const [panel, show] = useState("");
   const mode = s.selected;
   const mixing = mode === "mix";
@@ -61,6 +110,10 @@ export function Setup({ settings: s, tone, connected, change, editSongs, useCata
     : music ? Math.min(s.targetCount, available ?? Infinity) : counts[mode][s.length === "short" ? 0 : 1];
   const short = mixing && ids.includes("music-year") && available != null && available < s.cycles;
   const few = mixing && ids.length < 2;
+  const blocked = s.mediaBlocked && ids.includes("music-year");
+  const mediaHint = s.source === "dj"
+    ? host ? "Reconnect the DJ in Songs & audio." : "Ask the host to reconnect the DJ."
+    : host ? "TV player off. Raise Player size in Sound & music." : "Ask the host to turn on the TV player.";
   const order = ids.map(nameOf).join("  /  ");
   const unit = music ? "track" : mode === "draw" ? "drawing" : mode === "bluff" ? "prompt" : "question";
   const amount = count + " " + unit + (count === 1 ? "" : "s");
@@ -74,10 +127,11 @@ export function Setup({ settings: s, tone, connected, change, editSongs, useCata
   useLayoutEffect(() => {
     if (!mixing) single.current = mode;
     show("");
-  }, [mode, s.busy]);
+  }, [mode, s.busy, mixing && ids.length === 0]);
 
   const switchLineup = (id) => {
-    const list = ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id];
+    const current = selectedGames({ selected: "mix", lineup: lineup() });
+    const list = current.includes(id) ? current.filter((other) => other !== id) : [...current, id];
     change("lineup", list.join(","));
   };
   function choices(key, label, options) {
@@ -110,13 +164,13 @@ export function Setup({ settings: s, tone, connected, change, editSongs, useCata
       default: return null;
     }
   }
-  return html`<div class="setup" data-setup=${mode}>
+  return html`<div class="setup" data-setup=${mode} aria-busy=${String(Boolean(waiting))}>
     <div class="setup-nav">
       <div class="setup-kind" role="group" aria-label="Game format">
         <button type="button" id="choose-one" aria-pressed=${String(!mixing)}
           disabled=${disabled} onClick=${() => change("selected", single.current)}>One game</button>
-        <button type="button" id="choose-mix" aria-pressed=${String(mixing)}
-          disabled=${disabled} onClick=${() => change("selected", "mix")}>Mix games</button>
+        ${s.cycles != null && html`<button type="button" id="choose-mix" aria-pressed=${String(mixing)}
+          disabled=${disabled} onClick=${() => change("selected", "mix")}>Mix games</button>`}
       </div>
       ${mixing ? html`<span class="setup-help">Pick in order</span>
         <button id="lineup-all" class="text-action" type="button" disabled=${disabled}
@@ -130,8 +184,10 @@ export function Setup({ settings: s, tone, connected, change, editSongs, useCata
         const picked = ids.indexOf(id);
         const contents = html`${marquee(id)}
           <span><strong>${nameOf(id)}</strong><small>${cards[id][1]}</small></span>
-          <b aria-label=${minimumPlayers(id, s.decoyMode) + " players minimum"}>${minimumPlayers(id, s.decoyMode)}+</b>
-          ${mixing && picked >= 0 && html`<em aria-label=${"Position " + (picked + 1)}>${picked + 1}</em>`}`;
+          <b aria-hidden="true">${minimumPlayers(id, s.decoyMode)}+</b>
+          <span class="sr-only">${minimumPlayers(id, s.decoyMode)} players minimum</span>
+          ${mixing && picked >= 0 && html`<em aria-hidden="true">${picked + 1}</em>
+            <span class="sr-only">Position ${picked + 1}</span>`}`;
         return host && !mixing ? html`<label class="setup-card" key=${id}>
           <input type="radio" name="game" value=${id} checked=${mode === id} disabled=${disabled}
             onChange=${() => change("selected", id)}
@@ -151,18 +207,20 @@ export function Setup({ settings: s, tone, connected, change, editSongs, useCata
             [["short", counts[mode][0]], ["full", counts[mode][1]]])}`}
     </div>
     <div class="setup-footer">
-      <div class="setup-summary" role="status">
-        <strong>${disabled ? (away ? "Reconnecting" : "Host is setting up") : reason ||
+      <div class="setup-summary" role="status" tabindex="-1">
+        <strong>${disabled ? (away ? "Reconnecting" : "Host is setting up") : few ? reason :
           (mixing ? amount + " \u00b7 One scoreboard" : (music ? category : nameOf(mode)) + " \u00b7 " + amount)}</strong>
-        <span>${hint}</span>
+        <span>${!few && reason || (blocked ? mediaHint : hint)}</span>
       </div>
       ${ids.includes("music-year") && host && html`
         ${custom && html`<button class="btn" type="button" disabled=${disabled} id="use-catalog" onClick=${useCatalog}>Built-in mixes</button>`}
         <button type="button" id="edit-songs" class="btn" aria-haspopup="dialog" disabled=${disabled}
           onClick=${editSongs}>Songs & audio</button>`}
       <button type="button" id=${host ? final ? "play-again" : "start-game" : "lead-start"} class="btn btn-primary setup-start"
-        disabled=${disabled || !canStart || Boolean(reason)} onClick=${start}>
-        ${few ? "Pick 2+ games" : connected < need ? "Need " + need + " players" : final && previous === mode ? "Play again"
+        disabled=${disabled || waiting || (!host && blocked) || !canStart || Boolean(reason)} onClick=${blocked && host && s.source === "dj" ? editSongs : start}>
+        ${few ? "Pick 2+ games" : connected < need ? "Need " + need + " players" : blocked
+          ? host ? s.source === "dj" ? "Reconnect DJ" : "Set TV size" : "Waiting for host"
+          : final && previous === mode ? "Play again"
           : mixing ? "Start mix" : "Start " + nameOf(mode)}
       </button>
     </div>
@@ -171,9 +229,9 @@ export function Setup({ settings: s, tone, connected, change, editSongs, useCata
         <h3>${nameOf(id)}</h3>
         <div class="setup-options">${options(id)}</div>
         ${id === "music-year" && !custom && pickCategory}
-        <p>${id === "music-year" ? category + " / " + sourceLabel[s.source] : rule[id]}</p>
+        <p>${id === "music-year" ? blocked ? mediaHint : category + " / " + sourceLabel[s.source] : rule[id]}</p>
       </section>`) : html`<div class="category-detail">${gameArt("games/music", true)}
-          <p>${category} \u00b7 ${sourceLabel[s.source]}${s.source === "text" ? ". For audio, use Songs & audio." : ""}</p></div>
+          <p>${category} \u00b7 ${sourceLabel[s.source]}${s.source === "text" ? host ? ". For audio, use Songs & audio." : ". The host can add audio." : ""}</p></div>
         ${pickCategory}`}
     </${Dialog}>`}
   </div>`;

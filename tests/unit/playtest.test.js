@@ -155,7 +155,8 @@ test("a locked decoy that matches the answer gets credit without a useless vote"
   state = advance(state);
   assertEqual(phone(state, "s2").options.length, 0);
   assertEqual(phone(state, "s2").locked, true);
-  assertEqual(hostView(state, modes).mode.view.pending, ["s3", "s4"]);
+  const board = hostView(state, modes).mode.view;
+  assertEqual([board.answered, board.pending], [[], ["s2", "s3", "s4"]]);
   state = advance(advance(state));
   assertEqual(state.seats[1].score, 1500);
 });

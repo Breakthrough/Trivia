@@ -471,13 +471,23 @@ export class YouTubeDock {
   /** Continue the saved video directly, even after several question clips. */
   resumeMusic() {
     const music = this.#music;
-    if (!music || this.#mode === "music" || !this.#mayStart(music.queue[music.cursor] || "")) return false;
+    if (!music || this.#mode === "music") return false;
     this.#endClip("stopped", "The music replaced the clip.");
     this.#mode = "music";
+    this.#hostPaused = false;
+    this.#pendingTrack = !this.#mayStart(music.queue[music.cursor] || "");
+    if (!this.#pendingTrack) this.#restoreTrack();
+    return true;
+  }
+
+  // The quiz may have interrupted a playing track or the initial playlist
+  // lookup. Neither should start until the player is visible again.
+  #restoreTrack() {
+    const music = this.#music;
+    if (!music || this.#mode !== "music") return;
     this.#applySound();
     if (music.queue.length) this.#loadTrack(music.seconds);
-    else this.#cuePlaylist(); // A question interrupted the initial playlist lookup.
-    return true;
+    else this.#cuePlaylist();
   }
 
   /**
@@ -553,7 +563,7 @@ export class YouTubeDock {
     if (this.#mode === "idle" || !this.#mayStart(this.#videoId())) return false;
     this.#hostPaused = false;
     this.#pausedForView = false;
-    if (this.#pendingTrack && this.#music) this.#loadTrack(this.#music.seconds);
+    if (this.#pendingTrack && this.#music) this.#restoreTrack();
     else this.#player.playVideo();
     return true;
   }
@@ -906,7 +916,7 @@ export class YouTubeDock {
     if (view.ok) {
       if (this.#hostPaused) return;
       if (this.#pendingTrack && this.#music) {
-        this.#loadTrack(this.#music.seconds);
+        this.#restoreTrack();
         return;
       }
       if (!this.#pausedForView || this.#mode === "idle") return;

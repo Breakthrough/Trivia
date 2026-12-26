@@ -234,3 +234,46 @@ test("a modal pauses the dock quietly and only resumes an active track", () => w
     dialog.remove();
   }
 }));
+
+test("an interrupted track waits for visibility at a Mix handoff", () => withDock(async (dock, errors) => {
+  const dialog = document.createElement("dialog");
+  document.body.append(dialog);
+  try {
+    assert(dock.startMusic(ids));
+    player.state(1);
+    player.seconds = 23;
+    dock.playClip({ videoId: ids[7], startSeconds: 10, endSeconds: 22 }, () => {});
+    dock.stopClip();
+    dialog.showModal();
+    const count = player.loads.length;
+    assert(dock.resumeMusic());
+    await pause();
+    assertEqual(player.loads.length, count);
+    dialog.close();
+    await pause(40);
+    assertEqual(player.loads.length, count + 1);
+    assertEqual(player.loads.at(-1), { videoId: ids[0], startSeconds: 23 });
+    assertEqual(errors, ["stopped"]);
+  } finally {
+    dialog.remove();
+  }
+}));
+
+test("a playlist interrupted while cueing defers the next lookup until visible", () => withDock(async (dock) => {
+  const dialog = document.createElement("dialog");
+  document.body.append(dialog);
+  try {
+    assert(dock.startMusic(playlist));
+    dock.playClip({ videoId: ids[6], startSeconds: 1, endSeconds: 25 }, () => {});
+    dock.stopClip();
+    dialog.showModal();
+    assert(dock.resumeMusic());
+    await pause();
+    assertEqual(player.cues.length, 1);
+    dialog.close();
+    await pause(40);
+    assertEqual(player.cues.length, 2);
+  } finally {
+    dialog.remove();
+  }
+}));

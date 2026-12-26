@@ -1,5 +1,6 @@
 // The big screen of Fine Line: the live picture and the six choices.
 // The screen shows the target only from the reveal.
+import { scoreNext } from "../ui/mix-progress.js";
 import { countPoints, paintPaper } from "../game/modes/draw.js";
 import { AvatarArt } from "../ui/avatar-art.js";
 import { formatChange, optionLetter, plural } from "../ui/format.js";
@@ -225,7 +226,7 @@ function Scores({ game }) {
         The word was <strong class="fl-answer"><bdi>${word}</bdi></strong>.
         ${" "}${view.asked ? view.right + " of " + view.asked + " found it." : ""}
       </p>
-      <p class="scores-next">${last ? "Final ranking up next." : "A new artist is up next."}</p>
+      ${scoreNext(game, last ? "Final ranking up next." : "A new artist is up next.")}
       <div class="fl-thumb">
         <${Paper} strokes=${view.ink} live=${false} label=${"The picture" + (artist ? " by " + artist.name : "")} />
       </div>

@@ -1,6 +1,7 @@
 // The mode "Rapid Fire" on the host screen: one view for each phase of the mode.
 // The view shows only what the host view of the engine has. docs/rules.md has the phases.
 
+import { scoreNext } from "../ui/mix-progress.js";
 import { AvatarArt } from "../ui/avatar-art.js";
 import { formatChange, formatPoints, optionLetter, plural, wedgeEffect, wedgeLabel } from "../ui/format.js";
 import { Icon } from "../ui/icons.js";
@@ -288,9 +289,7 @@ function Scores(props) {
               <p class="leader-score">${formatPoints(leaders[0].score)} points</p>
             </div>`}
       </div>
-      <p class="scores-next">${game.show?.cycles ? (game.show.nextId
-        ? "Up next: " + (game.show.nextId === "music-year" ? "Music" : game.show.modes.find((m) => m.id === game.show.nextId)?.title)
-        : "Final scores coming up.") : isLast ? "That was the last question." : "Question " + (view.number + 1) + " comes next."}</p>
+      ${scoreNext(game, isLast ? "That was the last question." : "Question " + (view.number + 1) + " comes next.")}
     </section>
   `;
 }

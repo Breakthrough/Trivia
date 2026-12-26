@@ -1329,8 +1329,21 @@ test("the lead asks for one change and the host publishes its decision", () => {
     assert(result.state === one);
     assertEqual(result.effects, [{ type: "changeSettings", key, value }]);
   }
-  const updated = run(one, MODES, publish({ ...choices, trackCount: 500 })).state;
-  assertEqual(seatView(updated, MODES, "s1").settings, { ...SETTINGS, ...choices, trackCount: 500 });
+  // A matched folder can contain more than the 500-entry online import limit.
+  for (const trackCount of [506, 9999]) {
+    const updated = run(one, MODES, publish({ ...choices, trackCount })).state;
+    assertEqual(seatView(updated, MODES, "s1").settings, { ...SETTINGS, ...choices, trackCount });
+  }
+});
+
+test("lead sees player availability without receiving any video or account details", () => {
+  const base = lobby(2);
+  for (const source of ["videos", "dj"]) {
+    const blocked = run(base, MODES, publish({ source, mediaBlocked: true })).state;
+    assertEqual(seatView(blocked, MODES, "s1").settings, { ...SETTINGS, source, mediaBlocked: true });
+    const ready = run(blocked, MODES, publish({ source })).state;
+    assertEqual(seatView(ready, MODES, "s1").settings, { ...SETTINGS, source });
+  }
 });
 
 test("invalid settings and requests to change host capabilities are ignored", () => {
@@ -1338,7 +1351,7 @@ test("invalid settings and requests to change host capabilities are ignored", ()
   for (const [key, value] of [
     ["selected", "unknown"], ["length", "standard"], ["triviaLevel", 1], ["bluffLevel", "easy"],
     ["difficulty", "medium"], ["targetCount", 12], ["targetCount", "5"], ["guessMode", 1],
-    ["busy", 0], ["trackCount", -1], ["trackCount", 0.5], ["trackCount", 501], ["canTwoPicks", null],
+    ["busy", 0], ["mediaBlocked", true], ["trackCount", -1], ["trackCount", 0.5], ["trackCount", 10000], ["canTwoPicks", null],
   ]) {
     assert(run(state, MODES, publish({ [key]: value })).state === state);
     assertEqual(run(state, MODES, change(state, { key, value })).effects, []);
