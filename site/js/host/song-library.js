@@ -2,6 +2,7 @@
 import { shuffle } from "../game/random.js";
 
 const LIBRARY = "studio.song-library.v1";
+const PICKS = "studio.song-picks.v1";
 const HISTORY = "studio.song-history.v1";
 const memory = new Map();
 
@@ -33,7 +34,29 @@ function clean(rows) {
 }
 
 export const savedLibrary = () => clean(read(LIBRARY));
-export const saveLibrary = (rows) => write(LIBRARY, clean(rows));
+export const saveLibrary = (rows) => {
+  const library = clean(rows);
+  if (!library.length) write(PICKS, []);
+  return write(LIBRARY, library);
+};
+
+// Only restore a playlist the host explicitly chose to remember. A DJ
+// window, file handles and account imports have to be reconnected.
+export function savePicks({ mix, targetCount, guessMode, difficulty }) {
+  if (!read(LIBRARY).length) return;
+  write(PICKS, [{ custom: mix === "custom", targetCount, guessMode, difficulty }]);
+}
+
+export function savedPicks() {
+  const [picks] = read(PICKS);
+  if (!picks || !read(LIBRARY).length) return null;
+  return {
+    custom: picks.custom === true,
+    targetCount: [5, 10, 15, 20].includes(picks.targetCount) ? picks.targetCount : 5,
+    guessMode: ["year", "title", "both"].includes(picks.guessMode) ? picks.guessMode : "year",
+    difficulty: picks.difficulty === "hard" ? "hard" : "easy",
+  };
+}
 
 // A stable identity survives reordering and re-importing a playlist. Never use
 // custom-1, custom-2, etc. They refer to different songs after every edit.
@@ -63,6 +86,7 @@ export function rememberSongs(keys) {
 
 export function clearSongs() {
   write(HISTORY, []);
+  write(PICKS, []);
   return write(LIBRARY, []);
 }
 

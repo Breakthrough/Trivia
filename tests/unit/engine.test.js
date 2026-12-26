@@ -1290,7 +1290,7 @@ test("the lead asks the host page to start the show", () => {
 
 const SETTINGS = {
   selected: "rapid-fire", length: "full", triviaLevel: "mixed", bluffLevel: "hard",
-  difficulty: "easy", targetCount: 10, twoPicks: false, canTwoPicks: true, trackCount: 0, busy: false,
+  difficulty: "easy", targetCount: 10, guessMode: "year", canTwoPicks: true, trackCount: 0, busy: false,
 };
 
 function publish(patch = {}) {
@@ -1320,7 +1320,7 @@ test("the lead asks for one change and the host publishes its decision", () => {
   const one = run(lobby(1), MODES, publish()).state;
   const choices = {
     selected: "music-year", length: "short", triviaLevel: "hard", bluffLevel: "medium",
-    difficulty: "hard", targetCount: 15, twoPicks: true,
+    difficulty: "hard", targetCount: 15, guessMode: "title",
   };
   for (const [key, value] of Object.entries(choices)) {
     const result = run(one, MODES, change(one, { key, value }));
@@ -1335,7 +1335,7 @@ test("invalid settings and requests to change host capabilities are ignored", ()
   const state = run(lobby(2), MODES, publish()).state;
   for (const [key, value] of [
     ["selected", "unknown"], ["length", "standard"], ["triviaLevel", 1], ["bluffLevel", "easy"],
-    ["difficulty", "medium"], ["targetCount", 12], ["targetCount", "5"], ["twoPicks", 1],
+    ["difficulty", "medium"], ["targetCount", 12], ["targetCount", "5"], ["guessMode", 1],
     ["busy", 0], ["trackCount", -1], ["trackCount", 0.5], ["trackCount", 501], ["canTwoPicks", null],
   ]) {
     assert(run(state, MODES, publish({ [key]: value })).state === state);
@@ -1346,7 +1346,9 @@ test("invalid settings and requests to change host capabilities are ignored", ()
     { key: "__proto__", value: true }, { key: "length", value: "short", extra: true }, { key: "length" },
   ]) assertEqual(run(state, MODES, change(state, request)).effects, []);
   const limited = run(state, MODES, publish({ canTwoPicks: false })).state;
-  assertEqual(run(limited, MODES, change(limited, { key: "twoPicks", value: true })).effects, []);
+  for (const value of ["title", "both"]) {
+    assertEqual(run(limited, MODES, change(limited, { key: "guessMode", value })).effects, []);
+  }
 });
 
 test("settings requests need the current lead and phase in an available lobby or final", () => {

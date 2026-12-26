@@ -20,7 +20,7 @@ export function mixFor(id) {
 // Album art and filenames never reach the screens. Blind rounds pair the
 // artist with each title. Text rounds give the artist as a clue instead.
 export function addSongChoices(item, pool, random = Math.random) {
-  const blind = item.blind || item.fileKey;
+  const blind = item.blind || item.fileKey || item.videoId;
   const showArtist = blind && item.artist?.trim();
   const label = (song) => showArtist ? song.title + " / " + song.artist : song.title;
   const choices = [label(item)];
@@ -36,6 +36,18 @@ export function addSongChoices(item, pool, random = Math.random) {
   if (choices.length < 4) return item;
   const songOptions = shuffle(choices, random);
   return { ...item, twoPicks: true, songOptions, songCorrect: songOptions.indexOf(choices[0]) };
+}
+
+// A playlist can contain links without dates and links without song names.
+// Keep the host's full draft intact when the lead changes what players guess.
+export function eligibleSongs(rows, guessMode) {
+  return rows.filter((row) => {
+    const named = row.title?.trim() && row.title.trim() !== "YouTube video";
+    const dated = Number.isInteger(+row.year) && +row.year >= 1000 && +row.year <= 2026;
+    const clue = row.videoId || row.file || row.fileKey || row.artist?.trim();
+    return guessMode === "year" ? dated && row.title?.trim()
+      : named && clue && (guessMode === "title" || dated);
+  });
 }
 
 // Deal evenly from all three collections. Randomize which collection gets

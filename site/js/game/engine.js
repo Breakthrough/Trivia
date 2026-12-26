@@ -365,7 +365,7 @@ const LEAD_CHOICES = {
   bluffLevel: ["medium", "hard"],
   difficulty: ["easy", "hard"],
   targetCount: [5, 10, 15, 20],
-  twoPicks: [true, false],
+  guessMode: ["title", "year", "both"],
 };
 
 /**
@@ -1000,7 +1000,7 @@ function intent(state, event, modes, effects) {
       if (!state.settings || state.settings.busy || !isRecord(event.value) || Object.keys(event.value).length !== 2) return null;
       const { key, value } = event.value;
       if (typeof key !== "string" || !Object.hasOwn(LEAD_CHOICES, key) || !LEAD_CHOICES[key].includes(value)) return null;
-      if (key === "twoPicks" && value && !state.settings.canTwoPicks) return null;
+      if (key === "guessMode" && value !== "year" && !state.settings.canTwoPicks) return null;
       effects.push({ type: "changeSettings", key, value });
       return null;
     }

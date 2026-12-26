@@ -28,7 +28,7 @@
  * @property {"medium" | "hard"} bluffLevel
  * @property {"easy" | "hard"} difficulty
  * @property {5 | 10 | 15 | 20} targetCount
- * @property {boolean} twoPicks
+ * @property {"year" | "title" | "both"} guessMode
  * @property {boolean} canTwoPicks
  * @property {number} trackCount 0 for the built-in catalog, otherwise 1 to 500.
  * @property {boolean} busy

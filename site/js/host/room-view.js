@@ -108,7 +108,7 @@ function GamePicker(props) {
       </fieldset>
       <div class=${"picker-row" + (music ? " music-row" : trivia ? " trivia-row" : "")}>
         ${music ? html`
-          <fieldset class="length" disabled=${props.starting}>
+          ${songs.guessMode === "title" ? html`<strong>Title only</strong>` : html`<fieldset class="length" disabled=${props.starting}>
             <legend class="sr-only">Difficulty</legend>
             ${["easy", "hard"].map((difficulty) => html`
               <label key=${difficulty}>
@@ -116,9 +116,9 @@ function GamePicker(props) {
                   onChange=${() => actions.selectDifficulty(difficulty)} />
                 ${difficulty === "easy" ? "Easy (decade)" : "Hard (year)"}
               </label>`)}
-          </fieldset>
+          </fieldset>`}
           <button type="button" class="btn" id="edit-songs" disabled=${props.starting} onClick=${actions.editSongs}>
-            Songs & audio (${count})
+            Songs & audio (${count})${songs.guessMode === "both" ? " / Both" : ""}
           </button>` : html`<fieldset class="length" disabled=${props.starting}>
           <legend class=${trivia ? "" : "sr-only"}>${trivia ? "Questions" : "Game length"}</legend>
           ${["short", "full"].map((length) => html`
@@ -373,7 +373,7 @@ export function Room(props) {
   let title = "Join the game";
   let sub = screen.locked ? "The room is locked. No new player can join." : "Each player joins with a phone.";
   if (game.stage === "playing" && game.mode) {
-    title = game.mode.title;
+    title = game.mode.view.titleOnly ? "Name the Song" : game.mode.view.twoPicks ? "Song & Date" : game.mode.title;
     sub = hasChoices ? rapidFireProgress(game) : "";
     if (isBluff) {
       const view = game.mode.view;

@@ -12,7 +12,7 @@ import { PackError, itemText, loadPack, loadShowItems, selectBluffs, selectTrivi
 import { playableModes } from "../game/engine.js";
 import { modes } from "../game/modes/index.js";
 import { addSongChoices, mixFor, selectMix } from "../game/music-mixes.js";
-import { drawSongs, recentSongs, rememberSongs, songKey } from "./song-library.js";
+import { drawSongs, recentSongs, rememberSongs, savePicks, songKey } from "./song-library.js";
 import { withLinks } from "../ui/format.js";
 import { html, render, useEffect, useState } from "../ui/lib.js";
 import { createAudioDirector } from "./audio-director.js";
@@ -21,7 +21,7 @@ import { createDjBridge } from "./dj-bridge.js";
 import { addFlag, readFlags, saveFlagsFile } from "./flags.js";
 import { Room } from "./room-view.js";
 import { lieIndex } from "./bluff-view.js";
-import { editSongs, songDefaults } from "./music-setup.js";
+import { changeGuessMode, editSongs, songDefaults } from "./music-setup.js";
 import { StartScreen, toneOf } from "./start-view.js";
 
 /** @typedef {import("../game/types.js").Effect} Effect */
@@ -97,7 +97,51 @@ let redraw = () => {};
  */
 function set(patch) {
   Object.assign(state, patch);
+  if (patch.songs) savePicks(patch.songs);
   redraw();
+  publishSettings();
+}
+
+let lastSettings = "";
+let scheduled = false;
+function editingSongs() {
+  return state.starting || Boolean(document.querySelector(".song-setup[open]"));
+}
+
+// Defer publication until the session finishes delivering the current screen.
+// The lead only needs the available choices, never the host's playlist.
+function publishSettings() {
+  if (!session || state.view !== "room" || !["lobby", "final"].includes(state.screen?.game.stage)) {
+    lastSettings = "";
+    return;
+  }
+  if (scheduled) return;
+  scheduled = true;
+  queueMicrotask(() => {
+    scheduled = false;
+    if (!session || !["lobby", "final"].includes(state.screen?.game.stage)) return;
+    const { selected, length, triviaLevel, bluffLevel, songs } = state;
+    const { difficulty, targetCount, guessMode, tracks } = songs;
+    const canTwoPicks = !["custom", "audio"].includes(songs.mix) || Boolean(changeGuessMode(songs, "title"));
+    const settings = { selected, length, triviaLevel, bluffLevel, difficulty, targetCount, guessMode,
+      canTwoPicks, trackCount: tracks.length, busy: editingSongs() };
+    const key = JSON.stringify(settings);
+    if (key === lastSettings) return;
+    lastSettings = key;
+    session.dispatch({ type: "setSettings", settings });
+  });
+}
+
+function changeSettings({ key, value }) {
+  if (editingSongs() || !["lobby", "final"].includes(state.screen?.game.stage)) return;
+  if (["selected", "length", "triviaLevel", "bluffLevel"].includes(key)) set({ [key]: value });
+  if (key === "difficulty") set({ songs: { ...state.songs, difficulty: value } });
+  if (key === "targetCount") set({ songs: { ...state.songs, targetCount: value, length: value === 5 ? "short" : "full" } });
+  if (key === "guessMode") {
+    const songs = changeGuessMode(state.songs, value);
+    if (songs) set({ songs });
+    else showNotice({ kind: "info", text: "Add release years in Songs & audio to play with dates." });
+  }
 }
 
 /** The open session. @type {HostSession | null} */
@@ -285,7 +329,7 @@ function send(type) {
 
 /** Loads the items of the selected game and starts the show. On a failure, the lobby stays. */
 async function startShow() {
-  if (!session || state.starting || document.querySelector(".song-setup[open]")) return;
+  if (!session || editingSongs()) return;
   const current = session;
   const game = current.screen().game;
   if (!game.actions.start) return;
@@ -328,8 +372,8 @@ async function startShow() {
       ? { [modeId]: drawSongs(state.songs.tracks).slice(0, videos ? limit * 3 : limit) }
       : await loadShowItems({ modeIds: [modeId], modes, tone: game.tone, length, select: selectors[modeId] });
     if (music) {
-      const { mix, tracks, difficulty, twoPicks } = state.songs;
-      const askSong = twoPicks && (blind || (!videos && mix !== "custom"));
+      const { mix, tracks, difficulty, guessMode } = state.songs;
+      const askSong = guessMode !== "year";
       const pool = askSong && !["custom", "audio"].includes(mix) ? (await loadPack(modeId)).filter(mixFor(mix).accepts) : tracks;
       let fallback;
       for (const [index, row] of items[modeId].entries()) {
@@ -337,13 +381,16 @@ async function startShow() {
         item.targetCount = limit;
         item.historyKey = songKey(item);
         if (item.videoId) item.blind = blind;
-        const identify = askSong && (!videos || (item.videoId && item.title !== "YouTube video"));
+        const identify = askSong && item.title !== "YouTube video";
         let question = identify ? addSongChoices(item, pool) : item;
         if (identify && !question.songOptions) {
           fallback ??= [...tracks, ...await loadPack(modeId).catch(() => [])];
           question = addSongChoices(item, fallback);
         }
-        items[modeId][index] = { ...question, difficulty };
+        if (identify && !question.songOptions) throw new Error("Not enough distinct titles");
+        items[modeId][index] = { ...question, difficulty, ...(identify ? {
+          allowTitle: true, titleOnly: guessMode === "title", twoPicks: guessMode === "both",
+        } : {}) };
       }
     }
     if (session !== current) return;
@@ -380,6 +427,7 @@ async function recordFlag(effect) {
  */
 function doEffect(effect) {
   audio.handle(effect);
+  if (effect.type === "changeSettings") changeSettings(effect);
   if (effect.type === "clipUnavailable") {
     const text = effect.reason === "text" ? "Video unavailable. Use the title clue."
       : effect.reason === "skipped" ? "Skipped an unavailable clip." : "No playable tracks left. Check your videos in Songs & audio.";
@@ -435,7 +483,7 @@ const actions = {
     for (const [id, file] of matches) files.set("mix-" + id, file);
     sound.setFiles(files);
     set({ songs });
-  }, { dj, preview: sound.preview }),
+  }, { dj, preview: sound.preview, onChange: publishSettings }),
 };
 
 /** The page: the start screen, or the screen of the open room. */

@@ -1,5 +1,5 @@
 import { loadPack } from "../game/content.js";
-import { mixes, mixFor } from "../game/music-mixes.js";
+import { eligibleSongs, mixes, mixFor } from "../game/music-mixes.js";
 import { TRACK_COUNTS } from "../game/modes/music-year.js";
 import { html, render, useEffect, useMemo, useRef, useState } from "../ui/lib.js";
 import { editableSongLines, parseSongs } from "./playlist.js";
@@ -7,11 +7,30 @@ import { readLocalSong } from "./local-songs.js";
 import { matchLibrary, scanFolder, tracksForSource } from "./mix-library.js";
 import { YouTubeImport } from "./yt-import.js";
 import { parseImportSource } from "./yt-api.js";
-import { clearSongs, recentSongs, rememberSongs, savedLibrary, saveLibrary, songKey } from "./song-library.js";
+import { clearSongs, recentSongs, rememberSongs, savedLibrary, savedPicks, saveLibrary, songKey } from "./song-library.js";
+
+function customTracks(rows, files) {
+  return rows.map(({ file, ...track }, i) => ({
+    ...track, id: "custom-" + (i + 1), tone: "family", year: Number(track.year) || null,
+    ...(file ? { fileKey: "audio-" + files.findIndex((row) => row.file === file) } : {}),
+  }));
+}
 
 export function songDefaults() {
-  return { difficulty: "easy", length: "short", targetCount: 5, mix: "party", twoPicks: true, tracks: [], library: savedLibrary(), files: [],
+  const library = savedLibrary();
+  const picks = savedPicks();
+  const { targetCount = 5, difficulty = "easy", guessMode = library.length ? "year" : "both" } = picks || {};
+  const tracks = picks?.custom === false ? [] : customTracks(eligibleSongs(library, guessMode), []);
+  return { difficulty, length: targetCount === 5 ? "short" : "full", targetCount,
+    mix: tracks.length ? "custom" : "party", guessMode, tracks, library, files: [],
     source: "text", dj: false, folder: new Map() };
+}
+
+export function changeGuessMode(songs, guessMode) {
+  const rows = songs.mix === "custom" ? songs.library : songs.mix === "audio" ? songs.files : null;
+  if (!rows) return { ...songs, guessMode };
+  const tracks = customTracks(eligibleSongs(rows, guessMode), songs.files);
+  return tracks.length ? { ...songs, guessMode, tracks } : null;
 }
 
 // Keep the draft on the host. Only selected clues enter the game. The YouTube
@@ -35,7 +54,7 @@ function Editor({ current, dialog, apply, dj, preview }) {
   const pickFolder = useRef(null);
   const [busy, setBusy] = useState(false);
   const [review, setReview] = useState(false);
-  const [twoPicks, setTwoPicks] = useState(current.twoPicks);
+  const [guessMode, setGuessMode] = useState(current.guessMode);
   const [message, setMessage] = useState("");
   const input = useRef(null);
   const audio = mix === "audio";
@@ -52,7 +71,7 @@ function Editor({ current, dialog, apply, dj, preview }) {
     player.current.scrollIntoView({ block: "center" });
     return preview(player.current, checking, setPreviewStatus);
   }, [checking]);
-  const ready = library.filter((track) => Number.isInteger(Number(track.year)) && track.year >= 1000 && track.year <= 2026 && track.title.trim());
+  const ready = eligibleSongs(library, guessMode);
   const matches = useMemo(() => matchLibrary(catalog, folder, files, videos), [catalog, folder, files, videos]);
   // An edit or removal can leave a source with no matches in the entire catalog.
   const source = preferredSource === "files" && matches.local.size ? "files"
@@ -162,11 +181,8 @@ function Editor({ current, dialog, apply, dj, preview }) {
       return;
     }
     // File objects stay out of game snapshots, network messages and session storage.
-    const selected = custom ? tracks.map(({ file, ...track }, i) => ({
-      ...track, id: "custom-" + (i + 1), tone: "family", year: Number(track.year),
-      ...(file ? { fileKey: "audio-" + files.findIndex((row) => row.file === file) } : {}),
-    })) : source === "text" ? [] : tracks;
-    apply({ ...current, mix, twoPicks, dj: usingDj, library: videos, files, length, targetCount, source, folder, tracks: selected }, matches.local);
+    const selected = custom ? customTracks(tracks, files) : source === "text" ? [] : tracks;
+    apply({ ...current, mix, guessMode, dj: usingDj, library: videos, files, length, targetCount, source, folder, tracks: selected }, matches.local);
     dialog.close();
   }
   return html`
@@ -249,14 +265,14 @@ function Editor({ current, dialog, apply, dj, preview }) {
               <input aria-label=${"Artist " + (i + 1)} value=${row.artist} placeholder="Artist" maxlength="38"
                 onInput=${(e) => update(i, "artist", e.target.value)} />
               <input aria-label=${"Release year " + (i + 1)} placeholder="Year" type="number" min="1000" max="2026"
-                required value=${row.year ?? ""} onInput=${(e) => update(i, "year", e.target.value)} />
+                required=${guessMode !== "title"} value=${row.year ?? ""} onInput=${(e) => update(i, "year", e.target.value)} />
               <button class="btn" aria-label=${"Remove song " + (i + 1)} onClick=${() => {
                 setChecking(null);
                 setLibrary(library.filter((_, j) => i !== j));
               }}>X</button>
             </div>`)}
         </div>` : null}
-        <p>${ready.length} of ${library.length} ready. Rows missing a title or valid year will be skipped.</p>` : null}
+        <p>${ready.length} of ${library.length} ready. ${guessMode === "title" ? "No release year needed." : "Choose Title to include songs without dates."}</p>` : null}
       ${audio ? null : html`<p>Use videos you have permission to play. Video rounds connect this host to YouTube. By playing them you agree to the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms</a>. See the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>.</p>`}
     ` : html`
       <div class="mixes">
@@ -287,13 +303,15 @@ function Editor({ current, dialog, apply, dj, preview }) {
         }}>${paired ? "Use DJ window" : "Open DJ player window"}</button>
       <span>${usingDj ? "Keep the DJ player visible on a separate screen. The TV hides credits."
         : needsDj ? "Click Connect in the DJ window, or select TV player."
-        : "The TV player can show titles or dates. Year or decade only."}</span>
+        : "The TV player can show titles or dates. Use a separate DJ screen to avoid spoilers."}</span>
     </div>` : null}
-    ${!videoRound || usingDj ? html`<div class="mixes">
-      <button class="btn" aria-pressed=${String(twoPicks)} onClick=${() => setTwoPicks(true)}>Song, then year</button>
-      <button class="btn" aria-pressed=${String(!twoPicks)} onClick=${() => setTwoPicks(false)}>Year only</button>
-      <span>${twoPicks ? "1,000 points per pick" : "1,000 points per track"}</span>
-    </div>` : null}
+    <div class="mixes" role="group" aria-label="What to guess">
+      ${[["title", "Title"], ["year", "Year"], ["both", "Both"]].map(([value, label]) => html`
+        <button class="btn" data-guess=${value} aria-pressed=${String(guessMode === value)}
+          onClick=${() => setGuessMode(value)}>${label}</button>`)}
+      <span>${guessMode === "both" ? "Title first, then the date. 1,000 per pick."
+        : guessMode === "title" ? "Guess the song for 1,000 points." : "Guess the decade or year for 1,000 points."}</span>
+    </div>
     ${message ? html`<p role="status">${message}</p>` : null}
     <footer>
       <div class="mixes">
@@ -306,7 +324,7 @@ function Editor({ current, dialog, apply, dj, preview }) {
     </footer>`;
 }
 
-export function editSongs(current, apply, { dj, preview }) {
+export function editSongs(current, apply, { dj, preview, onChange }) {
   const dialog = document.createElement("dialog");
   dialog.className = "song-setup";
   dialog.setAttribute("aria-labelledby", "setup-title");
@@ -314,7 +332,9 @@ export function editSongs(current, apply, { dj, preview }) {
   dialog.addEventListener("close", () => {
     render(null, dialog);
     dialog.remove();
+    onChange?.();
   }, { once: true });
   render(html`<${Editor} current=${current} dialog=${dialog} apply=${apply} dj=${dj} preview=${preview} />`, dialog);
   dialog.showModal();
+  onChange?.();
 }
