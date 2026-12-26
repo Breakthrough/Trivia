@@ -41,6 +41,7 @@ import { RapidFireBody, rapidFireMarks, rapidFireNotes, rapidFireProgress } from
  * @property {() => void} dismissNotice
  * @property {(modeId: string) => void} selectMode
  * @property {(length: "short" | "full") => void} selectLength
+ * @property {(level: "mixed" | "easy" | "medium" | "hard") => void} selectTriviaLevel
  * @property {(level: "medium" | "hard") => void} selectBluffLevel
  * @property {(difficulty: "easy" | "hard") => void} selectDifficulty
  * @property {() => void} editSongs
@@ -73,7 +74,8 @@ function QrPicture(props) {
 
 /**
  * Pick another game without closing the room or losing the seats.
- * @param {{ screen: HostScreen, selected: string, length: string, bluffLevel: string, songs: ReturnType<typeof import("./music-setup.js").songDefaults>, starting: boolean, actions: RoomActions }} props
+ * @param {{ screen: HostScreen, selected: string, length: string, triviaLevel: string, bluffLevel: string,
+ *   songs: ReturnType<typeof import("./music-setup.js").songDefaults>, starting: boolean, actions: RoomActions }} props
  */
 function GamePicker(props) {
   const { screen, actions } = props;
@@ -83,7 +85,7 @@ function GamePicker(props) {
   const playable = playableModes(/** @type {any} */ ({ seats: game.seats }), modes).map((module) => module.id);
   const canStart = game.actions.start && playable.includes(props.selected) && !props.starting;
   const selected = modes.find((module) => module.id === props.selected);
-  const unit = selected.pack === "bluff" ? "prompts" : "questions";
+  const trivia = selected.id === "rapid-fire";
   const need = Math.max(2, selected.minPlayers);
   const music = selected.id === "music-year";
   const songs = props.songs;
@@ -104,7 +106,7 @@ function GamePicker(props) {
             </span>
           </label>`)}
       </fieldset>
-      <div class=${music ? "picker-row music-row" : "picker-row"}>
+      <div class=${"picker-row" + (music ? " music-row" : trivia ? " trivia-row" : "")}>
         ${music ? html`
           <fieldset class="length" disabled=${props.starting}>
             <legend class="sr-only">Difficulty</legend>
@@ -118,14 +120,23 @@ function GamePicker(props) {
           <button type="button" class="btn" id="edit-songs" disabled=${props.starting} onClick=${actions.editSongs}>
             Songs & audio (${count})
           </button>` : html`<fieldset class="length" disabled=${props.starting}>
-          <legend class="sr-only">Game length</legend>
+          <legend class=${trivia ? "" : "sr-only"}>${trivia ? "Questions" : "Game length"}</legend>
           ${["short", "full"].map((length) => html`
             <label key=${length}>
               <input type="radio" name="length" value=${length} checked=${props.length === length}
                 onChange=${() => actions.selectLength(length)} />
-              ${length === "short" ? "Short" : "Full"} (${selected.itemCount(length)}${replay && selected.id === "bluff" ? "" : " " + unit})
+              ${length === "short" ? "Short" : "Full"} (${selected.itemCount(length)}${trivia || replay ? "" : " prompts"})
             </label>`)}
         </fieldset>`}
+        ${trivia ? html`<fieldset class="length" disabled=${props.starting}>
+          <legend>Difficulty</legend>
+          ${["mixed", "easy", "medium", "hard"].map((level) => html`
+            <label key=${level}>
+              <input type="radio" name="trivia-level" value=${level} checked=${props.triviaLevel === level}
+                onChange=${() => actions.selectTriviaLevel(level)} />
+              ${level[0].toUpperCase() + level.slice(1)}
+            </label>`)}
+        </fieldset>` : null}
         ${selected.id === "bluff" ? html`<fieldset class="length" disabled=${props.starting}>
           <legend class="sr-only">Hogwash difficulty</legend>
           ${["medium", "hard"].map((level) => html`
@@ -341,6 +352,8 @@ function PauseCover(props) {
  * @param {string} props.site        The address of the start page of the site, for the join link.
  * @param {string} props.selected    The id of the game that the lobby has selected.
  * @param {string} props.length      The length the host selected.
+ * @param {string} props.triviaLevel
+ * @param {string} props.bluffLevel
  * @param {ReturnType<typeof import("./music-setup.js").songDefaults>} props.songs
  * @param {boolean} props.starting   True while the questions load.
  * @param {boolean} props.reloaded   True when the room came from a reload and the host has not continued yet.
