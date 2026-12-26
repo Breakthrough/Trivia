@@ -87,7 +87,7 @@ function Intro({ game }) {
       <ul class="intro-rules">
         <li>Answer a few light questions <strong>in private</strong> on your phone.</li>
         <li>Each spotlight hides one real answer between fakes. Find it for <strong>1,500 points</strong>.</li>
-        <li>In the spotlight? You score when the room knows you. You can <strong>close your book</strong> before the reveal.</li>
+        <li>In the spotlight? You score when the room knows you. You can <strong>withdraw your answer</strong> before the reveal.</li>
         <li>${line}</li>
       </ul>
     </section>`;
@@ -183,7 +183,7 @@ function Stage({ game }) {
   } else if (phase === "forge") {
     middle = html`
       <div class="ob-wait">
-        <p class="ob-wait-line">Write a fake answer for ${who}.</p>
+        <p class="ob-wait-line">Write a fake for ${who}, or pass.</p>
         <p class="ob-wait-sub">Make it sound real. You score when it fools a player.</p>
       </div>`;
   } else {
@@ -195,11 +195,11 @@ function Stage({ game }) {
 
   let foot;
   if (phase === "reading") foot = html`The spotlight is on ${who}.`;
-  else if (phase === "forge") foot = view.answered.length + " of " + plural(total, "fake", "fakes") + " locked in.";
+  else if (phase === "forge") foot = view.answered.length + " of " + plural(total, "writer", "writers") + " ready.";
   else if (phase === "guess") {
     // One line: a line break in a template removes the space before the name.
     const locked = view.answered.length + " of " + plural(total, "guess", "guesses") + " locked in. ";
-    foot = html`Pick the real answer on your phone. ${locked}${who} can still close the book.`;
+    foot = html`Pick the real answer on your phone. ${locked}${who} can still withdraw.`;
   } else if (tally.right === 0) foot = html`Nobody found the real answer of ${who}.`;
   else if (tally.right === tally.of) foot = html`Everybody found it. ${who} is an open book!`;
   else foot = html`${tally.right} of ${plural(tally.of, "player", "players")} found the real answer of ${who}.`;
@@ -254,7 +254,7 @@ function Closed({ game }) {
       ? "The answers were too few or too alike for a fair ballot. Nobody gets points in this game."
       : "Nobody opened a book, and that is fine. Nobody gets points in this game.";
   } else if (view.closed === "withdrawn") {
-    title = html`${who} closed the book`;
+    title = html`${who} withdrew this answer`;
     line = "No answer will be revealed. No points for this spotlight.";
   } else if (view.closed === "away") {
     title = html`${who} is away`;

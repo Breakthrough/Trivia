@@ -14,6 +14,7 @@ import { ArmButton, FitText, RatingBadge } from "../ui/parts.js";
 import { Board } from "./board.js";
 import { BluffBody, bluffMarks } from "./bluff-view.js";
 import { OpenBookBody, openBookProgress, openBookMarks } from "./open-book-view.js";
+import { FineLineBody, fineLineProgress, fineLineMarks } from "./draw-view.js";
 import { drawQr } from "./qr.js";
 import { RapidFireBody, rapidFireMarks, rapidFireNotes, rapidFireProgress } from "./rapid-fire-view.js";
 
@@ -296,6 +297,13 @@ export function Room(props) {
   const { screen, actions } = props;
   const game = screen.game;
   const [manage, setManage] = useState(false);
+  const heading = useRef(null);
+  useLayoutEffect(() => {
+    if (game.paused) return;
+    heading.current?.focus({ preventScroll: true });
+    const frame = requestAnimationFrame(() => window.scrollTo(0, 0));
+    return () => cancelAnimationFrame(frame);
+  }, [game.stage]);
   const phase = game.phase ? game.phase.name : "";
   const hasChoices = game.stage === "playing" && ["rapid-fire", "music-year"].includes(game.mode?.id);
   const isBluff = game.stage === "playing" && game.mode?.id === "bluff";
@@ -308,6 +316,7 @@ export function Room(props) {
     title = game.mode.view?.titleOnly ? "Name the Song" : game.mode.view?.twoPicks ? "Song & Date" : game.mode.title;
     sub = hasChoices ? rapidFireProgress(game) : "";
     if (game.mode.id === "open-book") sub = openBookProgress(game);
+    if (game.mode.id === "draw") sub = fineLineProgress(game);
     if (isBluff) {
       const view = game.mode.view;
       sub = view.number ? "Prompt " + view.number + " of " + view.count : plural(view.count, "prompt", "prompts");
@@ -326,6 +335,7 @@ export function Room(props) {
   else if (game.stage === "final") body = html`<${FinalBody} ...${props} />`;
   else if (hasChoices) body = html`<${RapidFireBody} game=${game} />`;
   else if (game.mode?.id === "open-book") body = html`<${OpenBookBody} game=${game} />`;
+  else if (game.mode?.id === "draw") body = html`<${FineLineBody} game=${game} />`;
   else if (isBluff) body = html`<${BluffBody} game=${game} />`;
   else body = html`<section class="between"><h2 class="between-title">This game has no screen yet.</h2></section>`;
 
@@ -335,7 +345,7 @@ export function Room(props) {
       <div class="room-grid" inert=${game.paused}>
         <header class="room-head">
           <div class="room-title">
-            <h1>${game.stage === "lobby" && props.host?.name && html`<span class="host-badge"><${AvatarArt} id=${props.host.avatar} /></span>`}${title}</h1>
+            <h1 ref=${heading} tabindex="-1">${game.stage === "lobby" && props.host?.name && html`<span class="host-badge"><${AvatarArt} id=${props.host.avatar} /></span>`}${title}</h1>
             <p class="room-sub">${sub}</p>
           </div>
           <div class="room-meta">
@@ -350,6 +360,7 @@ export function Room(props) {
         <main class="room-main">${body}</main>
         <aside class="room-board">
           <${Board} game=${game} marks=${hasChoices ? rapidFireMarks(game) : game.mode?.id === "open-book" ? openBookMarks(game)
+            : game.mode?.id === "draw" ? fineLineMarks(game)
             : isBluff ? bluffMarks(game) : {}} notes=${hasChoices ? rapidFireNotes(game) : {}}
             manage=${showManage} onLead=${actions.setLead} onKick=${actions.kick} />
         </aside>

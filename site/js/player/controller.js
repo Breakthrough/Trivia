@@ -9,6 +9,7 @@ import { fitPhoneText } from "../ui/phone-type.js";
 import { ArmButton, RatingBadge, TimerBar } from "../ui/parts.js";
 import { Setup } from "../ui/setup.js";
 import { clearBookDrafts, OpenBook } from "./open-book.js";
+import { clearPen, FineLine } from "./draw.js";
 import { Bluff } from "./bluff.js";
 
 /** @typedef {import("../net/session-types.js").PlayerSession} PlayerSession */
@@ -186,7 +187,10 @@ export function Controller({ game, session, away, exit }) {
   const [failed, setFailed] = useState(false);
   const { seat, phase } = game;
   const lead = seat.id === game.leadId;
-  useLayoutEffect(() => clearBookDrafts, [game.room, seat.id, game.phaseId]);
+  useLayoutEffect(() => () => {
+    clearBookDrafts(game.phaseId);
+    clearPen(game.room, game.phaseId, seat.id);
+  }, [game.room, seat.id, game.phaseId]);
   useLayoutEffect(fitPhoneText, [game.phaseId, game.paused, game.mode?.view.answer, menu, away, failed]);
   useEffect(() => {
     setMenu(false);
@@ -214,6 +218,8 @@ export function Controller({ game, session, away, exit }) {
     body = html`<${Playing} key=${game.phaseId} game=${game} send=${send} away=${away} />`;
   } else if (game.stage === "playing" && game.mode?.id === "open-book") {
     body = html`<${OpenBook} key=${game.phaseId} game=${game} send=${send} away=${away} />`;
+  } else if (game.stage === "playing" && game.mode?.id === "draw") {
+    body = html`<${FineLine} key=${game.phaseId} game=${game} send=${send} away=${away} />`;
   } else if (game.stage === "playing" && game.mode?.id === "bluff") {
     body = html`<${Bluff} key=${game.phaseId} game=${game} send=${send} away=${away} />`;
   } else if (game.stage === "lobby" || game.stage === "final") {

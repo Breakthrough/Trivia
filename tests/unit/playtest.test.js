@@ -115,3 +115,47 @@ test("Open Book keeps the Room only ballot free of house answers", async () => {
   assertEqual(hostView(state, modes).mode.view.truth, null);
   assert(state.seats.every((s) => !s.score));
 });
+
+test("written decoys skip guessing-only players, expire unsubmitted text and protect an away subject", async () => {
+  const pack = (await loadPack("personal")).map((q) => ({ ...q, decoyMode: "forge" }));
+  let state = advance(begin("open-book", 4, pack));
+  for (const { id } of state.seats) state = play(state, intent(state, id, "consent", id !== "s4"));
+  state = advance(state);
+  state = play(state, intent(state, "s1", "submit", { answers: ["Oranges", null, null, null] }));
+  state = advance(advance(state));
+  assertEqual(state.phase.name, "forge");
+  assertEqual(hostView(state, modes).mode.view.pending, ["s2", "s3"]);
+  const gone = play(state, { type: "seatStatus", seatId: "s1", connected: false });
+  assertEqual(gone.phase.name, "closed");
+  assert(!JSON.stringify(hostView(gone, modes)).includes("Oranges"));
+  state = play(state, intent(state, "s4", "forge", "Forbidden"), intent(state, "s2", "draft", "Stale"),
+    intent(state, "s3", "forge", "Blueberries"));
+  state = advance(state);
+  const options = hostView(state, modes).mode.view.options;
+  const forged = options.find((row) => row.text === "Blueberries");
+  assert(forged);
+  assert(!options.some((row) => row.text === "Forbidden" || row.text === "Stale"));
+  assert(!phone(state, "s3").options.some((row) => row.id === forged.id));
+  const truth = options.find((row) => row.text === "Oranges");
+  for (const id of ["s2", "s3", "s4"]) {
+    state = play(state, intent(state, id, "guess", { id: id === "s4" ? forged.id : truth.id }));
+  }
+  state = advance(advance(state));
+  assertEqual(state.seats.map((s) => s.score), [1000, 1500, 1650, 0]);
+});
+
+test("a locked decoy that matches the answer gets credit without a useless vote", async () => {
+  const pack = (await loadPack("personal")).map((q) => ({ ...q, decoyMode: "forge" }));
+  let state = advance(begin("open-book", 4, pack));
+  for (const { id } of state.seats) state = play(state, intent(state, id, "consent", true));
+  state = advance(state);
+  state = play(state, intent(state, "s1", "submit", { answers: ["Grapes", null, null, null] }));
+  state = advance(advance(state));
+  state = play(state, intent(state, "s2", "forge", "Grapes"), intent(state, "s3", "forge", ""), intent(state, "s4", "forge", ""));
+  state = advance(state);
+  assertEqual(phone(state, "s2").options.length, 0);
+  assertEqual(phone(state, "s2").locked, true);
+  assertEqual(hostView(state, modes).mode.view.pending, ["s3", "s4"]);
+  state = advance(advance(state));
+  assertEqual(state.seats[1].score, 1500);
+});

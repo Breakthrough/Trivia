@@ -23,8 +23,8 @@ const DRAFT_RUSH_MS = 3000;
 const kept = new Map();
 
 // Pausing only unmounts the form. Leaving a phase, seat or room ends its draft.
-export function clearBookDrafts() {
-  kept.clear();
+export function clearBookDrafts(phaseId) {
+  for (const [key, entry] of kept) if (entry.phaseId === phaseId) kept.delete(key);
 }
 
 function recall(name, phaseId) {
@@ -77,7 +77,7 @@ function Consent({ game, send, away }) {
       <ul class="ob-terms">
         <li>Answer ${plural(view.count, "light question", "light questions")} in private.</li>
         <li>Locked answers can appear as anonymous choices or be revealed with your name.</li>
-        <li>Pass any question. Close your book to stop a reveal.</li>
+        <li>Pass any question. Withdraw an answer to stop its reveal.</li>
       </ul>
       <div class="ob-consent-choices" role="group" aria-label="Your choice">
         <button type="button" id="ob-in" class="btn ob-consent-btn" aria-pressed=${String(choice === true)} disabled=${away}
@@ -221,7 +221,7 @@ function Sheet({ game, send, away }) {
   const saved = clean === fromHost(step);
   let note = "Lock in on the last page";
   if (isPassed) note = "Passed. This question never shows your name";
-  else if (clean) note = saved ? "Draft saved" : "Saving...";
+  else if (clean) note = saved ? "Draft saved on host" : "Saving...";
   return html`
     <section class="ob ob-sheet" aria-labelledby="ob-question">
       <div class="progress">
@@ -265,14 +265,14 @@ function Subject({ game, send, away }) {
       <p class="ob-mine"><span>Your answer</span><bdi>${view.mine}</bdi></p>
       <p class="ob-status" role="status">${lines[phase] || ""}</p>
       <div class="ob-withdraw">
-        <${ArmButton} id="ob-withdraw" class="btn" label="Close my book" sure="Tap again to withdraw"
+        <${ArmButton} id="ob-withdraw" class="btn" label="Withdraw this answer" sure="Tap again to withdraw"
           disabled=${away || pending || !view.canWithdraw} onConfirm=${() => { if (send("withdraw")) setPending(true); }} />
-        <p class="hint">Close to cancel the reveal and points. Players may already have seen the choices.</p>
+        <p class="hint">Withdraw to cancel the reveal and points. Players may already have seen the choices.</p>
       </div>
     </section>`;
 }
 
-/** Forge: write one fake answer for the subject. The timer uses the last draft. @param {Props} props */
+/** Forge: write one fake answer for the subject. Only locked fakes can be shown. @param {Props} props */
 function Forge({ game, send, away }) {
   const view = game.mode.view;
   const subject = subjectOf(game);
@@ -299,7 +299,7 @@ function Forge({ game, send, away }) {
   }
   if (view.forged) return html`
     <div class="centered" role="status">
-      <h2>Fake locked in</h2>
+      <h2>${view.fake ? "Fake locked in" : "Passed"}</h2>
       <bdi class="ob-quote">${view.fake}</bdi>
       <p class="muted">Wait for the other players.</p>
     </div>`;
@@ -308,10 +308,12 @@ function Forge({ game, send, away }) {
       <label for="ob-fake">Write a fake answer for <bdi>${subject ? subject.name : "this player"}</bdi></label>
       <input id="ob-fake" class="field" type="text" value=${text} placeholder="Make it sound real" maxlength=${MAX_LENGTH}
         autocomplete="off" enterkeyhint="send" disabled=${pending} onInput=${(event) => setText(event.currentTarget.value)} />
-      <p class="hint">${text.length} / ${MAX_LENGTH} \u00b7 ${saved && clean ? "Draft saved" : "The timer uses your draft"}</p>
+      <p class="hint">${text.length} / ${MAX_LENGTH} \u00b7 ${saved && clean ? "Draft saved. Lock in to share." : "Only locked fakes are shared."}</p>
       <button type="submit" id="ob-forge" class="btn btn-primary action" disabled=${!clean || away || pending}>
         ${pending ? "Sending..." : "Lock in fake"}
       </button>
+      <button type="button" id="ob-forge-pass" class="btn" disabled=${away || pending}
+        onClick=${() => { if (send("forge", "")) setPending(true); }}>Pass</button>
     </form>`;
 }
 
@@ -323,7 +325,7 @@ function Guess({ game, send, away }) {
   const chosen = view.options.find((option) => option.id === (view.locked ? view.selection : id));
   if (view.locked) return html`
     <div class="centered" role="status">
-      <h2>Guess locked in</h2>
+      <h2>${chosen ? "Guess locked in" : "Answer recorded"}</h2>
       <bdi class="ob-quote">${chosen ? chosen.text : ""}</bdi>
       <p class="muted">Watch the big screen.</p>
     </div>`;
@@ -362,11 +364,12 @@ function Watch({ game, send, away }) {
         <p><span>In the spotlight</span><bdi>${subject ? subject.name : "A player"}</bdi></p>
       </div>
       <h1 id="ob-prompt">${view.prompt}</h1>
-      ${phase === "forge" ? html`<${Forge} game=${game} send=${send} away=${away} />` : null}
+      ${phase === "forge" && !view.consent && html`<p class="ob-status">Guess only. Your choices are up next.</p>`}
+      ${phase === "forge" && view.consent ? html`<${Forge} game=${game} send=${send} away=${away} />` : null}
       ${phase === "guess" ? html`<${Guess} game=${game} send=${send} away=${away} />` : null}
       ${phase === "reading" ? html`
         <div class="centered">
-          <p>${view.decoyMode === "forge" ? "Think of a fake answer that sounds real." : "Get ready to find the real answer."}</p>
+          <p>${view.decoyMode === "forge" && view.consent ? "Think of a fake answer that sounds real." : "Get ready to find the real answer."}</p>
         </div>` : null}
     </section>`;
 }
@@ -409,7 +412,7 @@ function Closed({ game }) {
     title = html`No spotlight this time`;
     line = "This game had no fair ballot. Nobody gets points.";
   } else if (view.closed === "withdrawn") {
-    title = mine ? html`You closed your book` : html`${who} closed the book`;
+    title = mine ? html`You withdrew your answer` : html`${who} withdrew this answer`;
     line = mine ? "No reveal. No points for this spotlight." : "No answer will be revealed. No points for this spotlight.";
   } else if (view.closed === "away") {
     title = mine ? html`You were away` : html`${who} is away`;

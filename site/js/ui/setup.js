@@ -68,6 +68,24 @@ export function Setup({ settings: s, tone, connected, change, editSongs, start, 
     if (mode !== id) change("selected", id);
     go(2);
   }
+  function browse(event) {
+    const directions = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 };
+    if (event.key === "Enter") {
+      event.preventDefault();
+      select(event.currentTarget.value);
+      return;
+    }
+    const dir = directions[event.key];
+    if (!dir) return;
+    // Browse the radio group without moving the keyboard into Options.
+    event.preventDefault();
+    const group = event.currentTarget.closest(".setup-picker");
+    const games = [...group.querySelectorAll("input")];
+    const next = games[(games.indexOf(event.currentTarget) + dir + games.length) % games.length];
+    last.current = next.value;
+    change("selected", next.value);
+    next.focus();
+  }
   function choices(key, label, options) {
     return html`<fieldset class="setup-group"><legend>${label}</legend>
       <div class="setup-row">
@@ -98,7 +116,7 @@ export function Setup({ settings: s, tone, connected, change, editSongs, start, 
           <b>${["bluff", "open-book"].includes(id) ? "3+" : "2+"}</b>`;
         return host ? html`<label class="setup-card" key=${id}>
           <input type="radio" name="game" value=${id} checked=${mode === id} disabled=${disabled}
-            onClick=${() => select(id)} />
+            onKeyDown=${browse} onClick=${() => select(id)} />
           ${contents}</label>` : html`<button type="button" key=${id} class="setup-card" name="selected" value=${id}
             disabled=${disabled} aria-pressed=${String(mode === id)} onClick=${() => select(id)}>${contents}</button>`;
       })}

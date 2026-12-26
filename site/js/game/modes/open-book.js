@@ -178,7 +178,7 @@ function startConsent(data) {
 
 /** A seat without a choice only guesses. Room only needs enough open books for one ballot. */
 function startAnswers(data, ctx) {
-  const books = ctx.seats.filter((seat) => isIn(data, seat.id)).length;
+  const books = ctx.seats.filter((seat) => seat.connected && isIn(data, seat.id)).length;
   const small = data.decoyMode === "room" && books < ROOM_MIN_DECOYS + 1;
   if (!books || small) return close(data, "empty", null);
   return {
@@ -266,6 +266,7 @@ function candidates(data, ctx, position) {
 function nextSpotlight(data, ctx) {
   const base = { ...data, spot: null, closed: null };
   for (let position = data.index + 1; position < data.order.length; position++) {
+    if (ctx.seats.filter((seat) => seat.connected).length < 2) return close(base, "nobody", null);
     for (const { id } of candidates(base, ctx, position)) {
       const spot = openSpot(base, ctx, position, id);
       if (!spot) continue;
@@ -284,8 +285,15 @@ function nextSpotlight(data, ctx) {
   return base.played ? { data: ended, done: true } : close(ended, "empty", null);
 }
 
+function canContinue(spot, ctx) {
+  return ctx.seats.some(({ id, connected }) => connected && id !== spot.subject);
+}
+
 function startForge(data, ctx) {
   if (!hasSeat(ctx, data.spot.subject)) return close(data, "left", data.spot.subject);
+  if (!canContinue(data.spot, ctx)) return close(data, "nobody", data.spot.subject);
+  const available = ctx.seats.some(({ id, connected }) => id !== data.spot.subject && connected && isIn(data, id));
+  if (!available) return startGuess(sealFakes(data, ctx), ctx);
   return { data, phase: { name: "forge", timerMs: FORGE_MS }, effects: [{ type: "sfx", name: "go" }] };
 }
 
@@ -295,6 +303,7 @@ function sealFakes(data, ctx) {
   const matched = [];
   const groups = [];
   for (const { id } of ctx.seats) {
+    if (!isIn(data, id) || !spot.forged.includes(id)) continue;
     const text = id === spot.subject ? "" : own(spot.fakes, id) || "";
     if (!text) continue;
     if (same(text, spot.truth)) {
@@ -306,12 +315,13 @@ function sealFakes(data, ctx) {
     else groups.push({ text, writers: [id], sources: [] });
   }
   const sealed = { ...spot, matched };
-  return { ...data, spot: { ...sealed, choices: buildChoices(data, ctx, data.index, sealed, groups) } };
+  return { ...data, spot: { ...sealed, fakes: {}, choices: buildChoices(data, ctx, data.index, sealed, groups) } };
 }
 
 function startGuess(data, ctx) {
   const spot = data.spot;
   if (!hasSeat(ctx, spot.subject)) return close(data, "left", spot.subject);
+  if (!canContinue(spot, ctx)) return close(data, "nobody", spot.subject);
   let choices = spot.choices;
   // The reply of a removed player leaves the ballot before the room sees it.
   const stale = choices.some((choice) => choice.sources.some((id) => !hasSeat(ctx, id)));
@@ -319,7 +329,8 @@ function startGuess(data, ctx) {
   if (choices.length < MIN_CHOICES) return close(data, "few", spot.subject);
   return {
     data: { ...data, spot: { ...spot, choices } },
-    phase: { name: "guess", timerMs: GUESS_MS },
+    phase: { name: "guess", timerMs: ctx.seats.every((seat) => !seat.connected || seat.id === spot.subject
+      || spot.matched.includes(seat.id)) ? GUESS_MIN_MS : GUESS_MS },
     effects: [{ type: "sfx", name: "go" }],
   };
 }
@@ -383,8 +394,8 @@ function waitingFor(data, ctx) {
   const connected = ctx.seats.filter((seat) => seat.connected);
   if (name === "consent") return connected.filter(({ id }) => typeof own(data.consent, id) !== "boolean");
   if (name === "answers") return connected.filter(({ id }) => isIn(data, id) && !data.submitted.includes(id));
-  if (name === "forge" && spot) return connected.filter(({ id }) => id !== spot.subject && !spot.forged.includes(id));
-  if (name === "guess" && spot) return connected.filter(({ id }) => id !== spot.subject && !lockedPick(spot, id));
+  if (name === "forge" && spot) return connected.filter(({ id }) => id !== spot.subject && isIn(data, id) && !spot.forged.includes(id));
+  if (name === "guess" && spot) return connected.filter(({ id }) => id !== spot.subject && !spot.matched.includes(id) && !lockedPick(spot, id));
   return null;
 }
 
@@ -433,10 +444,10 @@ function writeSheet(data, event, ctx) {
 function writeFake(data, event, ctx) {
   const spot = data.spot;
   const { seatId } = event;
-  if (seatId === spot.subject || typeof event.value !== "string" || spot.forged.includes(seatId)) return { data };
+  if (!isIn(data, seatId) || seatId === spot.subject || typeof event.value !== "string" || spot.forged.includes(seatId)) return { data };
   const text = cleanAnswer(event.value);
   const lock = event.kind === "forge";
-  if (lock ? !text : own(spot.fakes, seatId) === text) return { data };
+  if (lock ? !text && event.value !== "" : own(spot.fakes, seatId) === text) return { data };
   const forged = lock ? [...spot.forged, seatId] : spot.forged;
   const next = { ...data, spot: { ...spot, fakes: { ...spot.fakes, [seatId]: text }, forged } };
   return lock ? finished(next, ctx) : { data: next };
@@ -446,7 +457,7 @@ function writeFake(data, event, ctx) {
 function pick(data, event, ctx) {
   const spot = data.spot;
   const { seatId, value } = event;
-  if (seatId === spot.subject || !value || typeof value !== "object") return { data };
+  if (seatId === spot.subject || spot.matched.includes(seatId) || !value || typeof value !== "object") return { data };
   const choice = spot.choices.find((row) => row.id === value.id);
   if (!choice || hiddenFrom(spot, choice, seatId)) return { data };
   const before = own(spot.picks, seatId);
@@ -499,7 +510,8 @@ function step(data, event, ctx) {
     if (name === "intro") return startConsent(data);
     if (name === "consent") return startAnswers(data, ctx);
     if (name === "answers") return nextSpotlight(sealSheets(data, ctx), ctx);
-    if (name === "closed" && data.closed && data.closed.reason === "empty") return { data, done: true };
+    if (name === "closed" && (data.closed?.reason === "empty" ||
+        ctx.seats.filter((seat) => seat.connected).length < 2)) return { data, done: true };
     // A skip in a spotlight drops the points and the reveal.
     if (name === "closed" || name === "scores" || event.reason === "skip" || !data.spot) return nextSpotlight(data, ctx);
     if (name === "reading") return data.decoyMode === "forge" ? startForge(data, ctx) : startGuess(data, ctx);
@@ -524,8 +536,16 @@ function step(data, event, ctx) {
   }
   if (event.type === "seatsChanged") {
     const next = prune(data, ctx);
-    if (next.spot && OPEN_PHASES.includes(name) && !hasSeat(ctx, next.spot.subject)) {
-      return close(next, "left", next.spot.subject);
+    if (next.spot && OPEN_PHASES.includes(name)) {
+      const subject = ctx.seats.find((seat) => seat.id === next.spot.subject);
+      if (!subject?.connected) return close(next, subject ? "away" : "left", next.spot.subject);
+      if (!canContinue(next.spot, ctx)) return close(next, "nobody", subject.id);
+      // A vote cannot be moved to a different choice after the room sees the ballot.
+      // End this spotlight if a removed player contributed an answer on it.
+      if (name === "guess" && next.spot.choices.some((row) =>
+        [...row.sources, ...row.writers].some((id) => !hasSeat(ctx, id)))) {
+        return close(next, "few", subject.id);
+      }
     }
     return finished(next, ctx);
   }
@@ -561,7 +581,7 @@ function hostView(data, ctx) {
   if (name === "consent") done = (id) => typeof own(data.consent, id) === "boolean";
   else if (name === "answers") done = (id) => isIn(data, id) && data.submitted.includes(id);
   else if (name === "forge" && spot) done = (id) => spot.forged.includes(id);
-  else if (name === "guess" && spot) done = (id) => Boolean(lockedPick(spot, id));
+  else if (name === "guess" && spot) done = (id) => spot.matched.includes(id) || Boolean(lockedPick(spot, id));
   const revealed = Boolean(spot) && (name === "reveal" || name === "scores");
   return {
     ...commonView(data, ctx),
@@ -584,7 +604,8 @@ function seatView(data, ctx, seat) {
   const subject = Boolean(spot) && spot.subject === seat.id;
   const guesser = Boolean(spot) && !subject;
   const vote = guesser ? own(spot.picks, seat.id) : undefined;
-  const guessing = guesser && name === "guess";
+  const automatic = guesser && name === "guess" && spot.matched.includes(seat.id);
+  const guessing = guesser && name === "guess" && !automatic;
   const wrote = revealed && spot.matched.includes(seat.id);
   const truthRow = revealed ? spot.rows.find((row) => row.truth) : null;
   const fooled = revealed
@@ -606,7 +627,7 @@ function seatView(data, ctx, seat) {
       : [],
     canGuess: guessing && seat.connected,
     selection: vote ? vote.id : "",
-    locked: Boolean(vote) && !vote.held,
+    locked: automatic || (Boolean(vote) && !vote.held),
     right: Boolean(truthRow) && truthRow.pickers.includes(seat.id),
     wrote,
     fooled,
