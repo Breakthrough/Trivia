@@ -160,7 +160,7 @@ def main():
     args = parser.parse_args()
     started = time.monotonic()
     with server(args) as url, sync_playwright() as playwright:
-        browser = playwright.chromium.launch(headless=True)
+        browser = playwright.chromium.launch(headless=True, args=["--mute-audio"])
         try:
             run(browser, url)
         finally:

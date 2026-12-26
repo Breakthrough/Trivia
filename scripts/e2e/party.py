@@ -73,11 +73,13 @@ def play(browser, base, out, local):
         host.check("input[name=length][value=short]")
         shot(host, "lobby")
         host.click("#start-game")
+        # Greetings and score reactions are optional. Count the actual prompt and reveal clips.
+        spoken = "() => speech.filter(c => c.end && ['reading', 'reveal'].includes(c.phase)).length"
         host.wait_for_function("() => speech.length && theme.volume < 0.06")
         for number in (1, 2):
             phase("write")
             host.wait_for_function("() => theme.volume === 0.2")
-            assert host.evaluate("() => speech.filter(c => c.end).length") == 3 * number - 2
+            assert host.evaluate(spoken) == 3 * number - 2
             lies = ["a tin of pears", "blue boots", "a flying piano"]
             for page, lie in zip(phones, lies):
                 page.fill("#lie", lie)
@@ -98,10 +100,11 @@ def play(browser, base, out, local):
             phase("reveal")
             shot(host, "reveal")
             phase("scores")
-            assert host.evaluate("() => speech.filter(c => c.end).length") == 3 * number
+            assert host.evaluate(spoken) == 3 * number
         host.wait_for_selector('.room[data-stage="final"]')
         for page in phones:
             page.wait_for_selector('.controller[data-stage="final"]')
+        host.click('[data-step="1"]')
         host.check("input[name=game][value=rapid-fire]")
         host.click("#play-again")
         phase("input")
@@ -109,7 +112,7 @@ def play(browser, base, out, local):
             page.click("button.answer[data-option='1']")
             assert page.evaluate("() => speech.length + effectsPlayed.length") == 0
         phase("reveal")
-        assert host.evaluate("() => speech.filter(c => c.end).length") >= 7
+        assert host.evaluate(spoken) >= 7
         print("PASS: two voiced prompts, final scores and a voiced Rapid Fire question.", flush=True)
     except Exception:
         for index, page in enumerate([host] + phones):

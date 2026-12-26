@@ -56,7 +56,8 @@ window.speech = [];
 window.effectsPlayed = [];
 const startSource = AudioBufferSourceNode.prototype.start;
 AudioBufferSourceNode.prototype.start = function (...args) {
-  const clip = { start: performance.now(), ms: this.buffer.duration * 1000 };
+  const clip = { start: performance.now(), ms: this.buffer.duration * 1000,
+    phase: document.querySelector(".room")?.dataset.phase };
   this.addEventListener("ended", () => { clip.end = performance.now(); });
   if (args.length === 3) window.effectsPlayed.push({ offset: args[1], seconds: args[2] });
   else window.speech.push(clip);

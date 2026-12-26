@@ -2,6 +2,7 @@
 // of effects, and it never changes its input. It does not read the clock, does not use Math.random
 // and does not touch the page or the network. types.js has the contract. docs/rules.md has the rules.
 
+import { scorePacing } from "./score-pacing.js";
 import { SCORES_PHASE } from "./phases.js";
 import { mixes } from "./music-mixes.js";
 import { randomSource } from "./random.js";
@@ -695,6 +696,17 @@ function callMode(state, modes, event, effects) {
   const source = randomSource(state.seed);
   const step = module.step(mode.data, event, makeContext(state, source.random));
   const next = applyStep(state, source.seed(), step, effects, event.type === "phaseEnd");
+  // Evaluate a score beat once, after applying the awards. Both screens
+  // receive the same timer even when the host has narration turned off.
+  if (next.phase?.name === SCORES_PHASE && state.phase?.id !== next.phase.id && next.mode) {
+    const board = makeModeView(next, modes, null);
+    if (Number.isInteger(board?.view?.number) && Number.isInteger(board?.view?.count)) {
+      const { ms, line } = scorePacing({ mode: board, seats: listSeats(next) }, { seats: listSeats(state) }, mode.lastReaction);
+      const lastReaction = line ? { number: board?.view.number, line } : null;
+      return { ...next, phase: { ...next.phase, totalMs: ms, remainingMs: ms },
+        mode: lastReaction ? { ...next.mode, lastReaction } : next.mode };
+    }
+  }
   // When the mode made the timer of the phase shorter, the phase can be at its end: a mode ends a
   // phase at once with the time 0. A paused game waits for the first tick after the pause.
   const old = state.phase;
@@ -1069,7 +1081,7 @@ function listSeats(state) {
  * @param {GameState} state
  * @param {ModeModule[]} modes
  * @param {Seat | null} seat Null for the big screen.
- * @returns {{ id: string, title: string, length: import("./types.js").Length, weight: number, view: any } | null}
+ * @returns {{ id: string, title: string, length: import("./types.js").Length, weight: number, view: any, reaction?: string } | null}
  */
 function makeModeView(state, modes, seat) {
   if (state.stage !== "playing" || !state.mode) return null;
@@ -1077,7 +1089,10 @@ function makeModeView(state, modes, seat) {
   if (!module) return null;
   const ctx = makeContext(state, noRandom);
   const view = seat ? module.seatView(state.mode.data, ctx, seat) : module.hostView(state.mode.data, ctx);
-  return { id: module.id, title: modeTitle(module, state.tone), length: state.mode.length, weight: state.mode.weight, view };
+  const cue = state.mode.lastReaction;
+  const reaction = !seat && state.phase?.name === SCORES_PHASE && cue && cue.number === view.number ? cue.line : null;
+  return { id: module.id, title: modeTitle(module, state.tone), length: state.mode.length, weight: state.mode.weight,
+    view, ...(reaction ? { reaction } : {}) };
 }
 
 /**
@@ -1295,7 +1310,10 @@ function readMode(mode, show, modes) {
   if (mode.length !== (show.lastIsFull && isLast ? "full" : show.length)) return null;
   if (mode.weight !== modeWeight(show.index, show.modes.length)) return null;
   if (!Array.isArray(mode.items) || !mode.items.every(isRecord) || mode.data === undefined) return null;
-  return { id: mode.id, version: mode.version, length: mode.length, weight: mode.weight, items: mode.items, data: mode.data };
+  const cue = mode.lastReaction;
+  const valid = cue && isCount(cue.number) && typeof cue.line === "string" && /^[a-z]{1,16}$/.test(cue.line);
+  return { id: mode.id, version: mode.version, length: mode.length, weight: mode.weight, items: mode.items, data: mode.data,
+    ...(valid ? { lastReaction: { number: cue.number, line: cue.line } } : {}) };
 }
 
 /**

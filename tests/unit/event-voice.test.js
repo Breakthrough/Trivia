@@ -1,5 +1,6 @@
 import { assertEqual, test } from "../harness.js";
-import { highlight, createEventVoice } from "../../site/js/host/event-voice.js";
+import { highlight, scorePacing } from "../../site/js/game/score-pacing.js";
+import { createEventVoice } from "../../site/js/host/event-voice.js";
 
 const seats = [
   { id: "a", rank: 1, score: 2000 }, { id: "b", rank: 2, score: 1000 }, { id: "c", rank: 3, score: 0 },
@@ -42,6 +43,20 @@ test("a successful player bluff and a decoy that beats the truth get different l
   assertEqual(highlight(snapshot({ reveal, tally: { right: 2 } }, seats, "open-book"), before), null);
 });
 
+test("routine standings take two seconds while opening, final, lead changes, ties and reactions get four", () => {
+  const prior = snapshot({});
+  const pace = (view, players = seats, last = null) => scorePacing(snapshot(view, players), prior, last);
+  assertEqual(pace({}), { ms: 2000, line: null });
+  assertEqual(pace({ number: 1 }).ms, 4000);
+  assertEqual(pace({ number: 9 }), { ms: 4000, line: "last" });
+  assertEqual(pace({ number: 10 }), { ms: 4000, line: null });
+  assertEqual(pace({ streaks: { a: 3 } }), { ms: 4000, line: "streak" });
+  const quiet = { number: 1, line: "solo" };
+  assertEqual(pace({ streaks: { a: 3 } }, seats, quiet), { ms: 2000, line: null });
+  assertEqual(pace({}, [{ ...seats[0], id: "b" }, { ...seats[1], id: "a" }, seats[2]], quiet).ms, 4000);
+  assertEqual(pace({}, [seats[0], { ...seats[1], rank: 1, score: 2000 }, seats[2]], quiet).ms, 4000);
+});
+
 test("event captions follow speech and stop on pause, with a quiet round between reactions", async () => {
   const captions = [];
   const clips = [1, 2].map((n) => ({ id: "music.solo." + n, role: "narrator",
@@ -51,10 +66,13 @@ test("event captions follow speech and stop on pause, with a quiet round between
   const device = () => ({ context: { createBufferSource: node, createGain: node, decodeAudioData: async () => ({ duration: 0.7 }) } });
   const voice = createEventVoice({ load, device, speech() {}, effects: { musicCue() {} } });
   voice.setCaption((s) => captions.push(s));
+  let last = null;
   const round = async (number) => {
     const game = snapshot({ number, correct: 1, picks: { b: 1 } });
     voice.sync({ ...game, phaseId: number * 2, phase: { ...game.phase, name: "reveal" } });
-    voice.sync({ ...game, phaseId: number * 2 + 1 });
+    const { line, ms } = scorePacing(game, game, last);
+    if (line) last = { number, line };
+    voice.sync({ ...game, mode: { ...game.mode, reaction: line }, phase: { ...game.phase, remainingMs: ms }, phaseId: number * 2 + 1 });
     await new Promise((resolve) => setTimeout(resolve, 0));
     voice.sync({ ...game, phaseId: number * 2 + 1, paused: true });
   };

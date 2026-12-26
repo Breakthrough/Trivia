@@ -15,6 +15,7 @@ export const SCORES_PHASE = "scores";
 
 /** The time of the "scores" phase. */
 export const SCORES_MS = 4000;
+export const QUICK_SCORES_MS = 2000;
 
 /** When all connected seats have answered, the "input" phase ends after this time. */
 export const ALL_ANSWERED_MS = 1000;

@@ -46,7 +46,7 @@ Each question goes through these phases. A mode can add phases of its own.
 | `reading` | The screen shows the question and the narrator reads it. Phones show "Listen". | The clip ends. Without a clip, the read time passes. |
 | `input` | Phones accept an answer. The timer runs. | The timer ends, or all connected seats have answered. |
 | `reveal` | The screen shows the result. The narrator gives the answer. | The clip ends and the minimum time passes. Without a clip, the read time also passes. |
-| `scores` | The screen shows the score changes. | 4 seconds pass. |
+| `scores` | The screen shows the score changes. | 2 seconds, or 4 on the first and last rounds, a new lead, a tie for first or a host reaction. |
 
 - The read time of a text is the length of its clip. Without a clip, it is 2 seconds plus
   0.06 seconds for each character of the text.

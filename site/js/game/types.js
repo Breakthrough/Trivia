@@ -107,6 +107,7 @@
  * @property {number} version   The version of the data of the mode, from ModeModule.version.
  * @property {Length} length
  * @property {number} weight    All points of the mode are multiplied by this number.
+ * @property {{ number: number, line: string }} [lastReaction] Most recent score cue for pacing.
  * @property {any[]} items      The pack items of this game of the mode, in play order.
  * @property {any} data         The private state of the mode. It must be plain JSON data.
  */
@@ -372,7 +373,7 @@
  *   In the stage "between": the mode that comes next. "minPlayers" is the number of connected
  *   seats that the mode needs: its minimum, and 2 or more. "ready" is false while fewer seats
  *   are connected.
- * @property {{ id: string, title: string, length: Length, weight: number, view: any } | null} mode
+ * @property {{ id: string, title: string, length: Length, weight: number, view: any, reaction?: string } | null} mode
  *   The current mode with the view that the mode makes.
  */
 

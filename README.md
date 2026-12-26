@@ -44,6 +44,10 @@ Each phone hides its owner's lie. A missed Double Down costs
 and all ratings. Rapid Fire has 100 voiced questions. Choose Mixed, Easy, Medium or
 Hard in the lobby or at the final scores.
 
+A routine score update takes two seconds. The opening and final scores, a new
+leader, ties for first and host reactions get four seconds. The host calls out
+streaks, comebacks, successful bluffs and other moments between questions.
+
 Only the host plays audio. The host can
 mute the voice, pause, skip and save flagged questions. Keep the host tab open. The game
 uses a public relay and needs an internet connection. Avoid personal details in answers.
