@@ -163,6 +163,14 @@ function handle(state, event, modes, effects) {
       return tick(state, event, modes, effects);
     case "narrationDone":
       return narrationDone(state, event, modes, effects);
+    case "clipReady":
+    case "clipFailed": {
+      // Playback callbacks are asynchronous. A phase id is mandatory, even on the host.
+      if (state.paused || !state.mode || !state.phase || event.phaseId !== state.phase.id) return null;
+      if (!findMode(modes, state.mode.id)?.acceptsMedia) return null;
+      const status = event.type === "clipReady" ? "ready" : "failed";
+      return callMode(state, modes, { type: "media", status }, effects);
+    }
     case "pause":
       return pause(state, effects);
     case "resume":
@@ -467,7 +475,8 @@ function startMode(state, modes, index, effects) {
   const next = { ...state, stage: /** @type {"playing"} */ ("playing"), show, queue, phase: null, mode: null };
   if (!module) return finishMode(next, effects);
 
-  const items = (state.queue[id] || []).slice(0, module.itemCount(length));
+  const queued = state.queue[id] || [];
+  const items = queued.slice(0, module.itemCount(length, queued));
   next.mode = { id, version: modeVersion(module), length, weight, items, data: null };
   const source = randomSource(next.seed);
   const step = module.start(makeContext(next, source.random));

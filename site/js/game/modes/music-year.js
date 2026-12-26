@@ -5,6 +5,8 @@ import { weighted } from "../scoring.js";
 
 export const QUESTIONS = Object.freeze({ short: 5, full: 10 });
 export const READING_MS = 4000;
+export const CLIP_WAIT_MS = 15000;
+export const LISTEN_MS = 2500;
 export const IDENTIFY_MS = 14000;
 export const INPUT_MS = 20000;
 export const REVEAL_MS = 6000;
@@ -18,6 +20,9 @@ const TITLE = "Guess the Year";
 /**
  * @typedef {Object} Data
  * @property {number[]} playlist Positions of valid songs in the host's ordered items.
+ * @property {number[]} reserves Unused replacements outside the advertised track count.
+ * @property {string | null} mediaKey Unique to this playback attempt, stable across its phases.
+ * @property {"waiting" | "ready" | "text" | null} media
  * @property {number} index
  * @property {string[]} options
  * @property {number} correct
@@ -34,7 +39,13 @@ function start(ctx) {
   for (const [index, item] of ctx.items.entries()) {
     if (Number.isInteger(item.year) && item.year > 0 && item.year <= LAST_YEAR) playlist.push(index);
   }
-  const data = { playlist, index: -1, options: [], correct: -1, answers: {}, songAnswers: null, streaks: {}, result: null, changes: null };
+  const requested = ctx.items.find((item) => item.videoId && Number.isInteger(item.targetCount) && item.targetCount > 0)?.targetCount;
+  const limit = QUESTIONS[ctx.length];
+  const reserves = playlist.splice(Math.min(requested ?? limit, limit));
+  const data = {
+    playlist, reserves, mediaKey: null, media: null, index: -1, options: [], correct: -1,
+    answers: {}, songAnswers: null, streaks: {}, result: null, changes: null,
+  };
   if (!playlist.length) return { data, done: true };
   return { data, phase: { name: "intro", timerMs: INTRO_SILENT_MS } };
 }
@@ -46,14 +57,14 @@ function currentItem(data, ctx) {
 
 /** @param {any} item */
 function hasTwoPicks(item) {
-  return item?.twoPicks && Array.isArray(item.songOptions) && item.songOptions.length === 4
+  return item?.twoPicks && (!item.videoId || item.blind === true)
+    && Array.isArray(item.songOptions) && item.songOptions.length === 4
     && item.songOptions.every((label) => typeof label === "string" && label.trim())
     && Number.isInteger(item.songCorrect) && item.songCorrect >= 0 && item.songCorrect < 4;
 }
 
 /** @param {Data} data @param {ModeContext} ctx @returns {ModeStep} */
-function nextSong(data, ctx) {
-  const index = data.index + 1;
+function nextSong(data, ctx, index = data.index + 1) {
   if (index >= data.playlist.length) return { data, done: true };
   const item = ctx.items[data.playlist[index]];
   const easy = item.difficulty === "easy";
@@ -69,10 +80,36 @@ function nextSong(data, ctx) {
   const years = shuffle([target, ...alternatives], ctx.random);
   const options = years.map((year) => easy ? year + "s" : String(year));
   const songAnswers = hasTwoPicks(item) ? {} : null;
+  const mediaKey = item.videoId ? "clip-" + (ctx.phase.id + 1) : null;
   return {
-    data: { ...data, index, options, correct: years.indexOf(target), answers: {}, songAnswers, result: null, changes: null },
-    phase: { name: "reading", timerMs: READING_MS },
+    data: {
+      ...data, index, options, correct: years.indexOf(target), answers: {}, songAnswers, result: null, changes: null,
+      mediaKey, media: mediaKey ? "waiting" : null,
+    },
+    phase: { name: "reading", timerMs: mediaKey ? CLIP_WAIT_MS : READING_MS },
   };
+}
+
+/** Replace a failed clip before a vote has opened. Never use the title as a clue in a blind round.
+ * @param {Data} data @param {ModeContext} ctx @returns {ModeStep} */
+function failedClip(data, ctx) {
+  const playlist = data.playlist.slice();
+  if (data.reserves?.length) {
+    const [replacement, ...reserves] = data.reserves;
+    playlist[data.index] = replacement;
+    return nextSong({ ...data, playlist, reserves }, ctx, data.index);
+  }
+  const item = currentItem(data, ctx);
+  if (item.blind !== true && (item.artist || (item.title && item.title !== "YouTube video"))) {
+    return {
+      data: { ...data, media: "text", mediaKey: null },
+      phase: { name: "reading", timerMs: READING_MS },
+      effects: [{ type: "clipUnavailable", reason: "text" }],
+    };
+  }
+  playlist.splice(data.index, 1);
+  const next = nextSong({ ...data, playlist }, ctx, data.index);
+  return { ...next, effects: [{ type: "clipUnavailable", reason: next.done ? "exhausted" : "skipped" }] };
 }
 
 /** @param {Data} data @param {ModeContext} ctx @returns {ModeStep} */
@@ -109,8 +146,16 @@ function withWeight(points, weight) {
  */
 function step(data, event, ctx) {
   const name = ctx.phase?.name;
+  if (event.type === "media") {
+    if (name !== "reading" || !data.mediaKey) return { data };
+    if (event.status === "failed") return failedClip(data, ctx);
+    if (data.media !== "waiting") return { data };
+    // A fresh timer gives the full listening window even if playback started just before timeout.
+    return { data: { ...data, media: "ready" }, phase: { name: "reading", timerMs: LISTEN_MS } };
+  }
   if (event.type === "phaseEnd") {
     if (name === "intro" || name === "scores" || event.reason === "skip") return nextSong(data, ctx);
+    if (name === "reading" && data.media === "waiting") return failedClip(data, ctx);
     if (name === "reading" && data.songAnswers) return { data, phase: { name: "identify", timerMs: IDENTIFY_MS } };
     if (name === "reading" || name === "identify") return { data, phase: { name: "input", timerMs: INPUT_MS } };
     if (name === "input") return reveal(data, ctx);
@@ -142,7 +187,7 @@ function commonView(data, ctx) {
   const name = ctx.phase?.name;
   const twoPicks = item ? Boolean(data.songAnswers) : hasTwoPicks(ctx.items[data.playlist[0]]);
   const askSong = twoPicks && (name === "reading" || name === "identify");
-  const blind = typeof item?.fileKey === "string" && !item.videoId;
+  const blind = item?.videoId ? item.blind === true : typeof item?.fileKey === "string";
   const hideCredits = blind && !data.result;
   const easy = item?.difficulty === "easy";
   const question = easy ? "Which decade was this song released in?" : "What year was this song released?";
@@ -175,8 +220,12 @@ function hostView(data, ctx) {
   return {
     ...view,
     prepareVideo: ctx.phase?.name === "intro" && Boolean(ctx.items[data.playlist[0]]?.videoId),
-    ...(playing && item?.videoId ? { videoId: item.videoId, startSeconds: item.startSeconds ?? 0 } : {}),
-    ...(playing && view.blind ? { fileKey: item.fileKey } : {}),
+    ...(playing && item?.videoId && data.media !== "text" ? {
+      videoId: item.videoId, startSeconds: item.startSeconds ?? 0, mediaKey: data.mediaKey ?? item.id,
+      waitingForClip: data.media === "waiting",
+    } : {}),
+    ...(data.media === "text" ? { clipFallback: true } : {}),
+    ...(playing && view.blind && !item.videoId ? { fileKey: item.fileKey } : {}),
     answered: Object.keys(answers || {}),
     ...(data.songAnswers && data.result ? { songPicks: data.songAnswers } : {}),
     picks: data.result ? data.answers : null,
@@ -215,7 +264,8 @@ export const mode = {
   version: 1,
   minPlayers: 2,
   pack: "music-year",
-  itemCount: (length) => QUESTIONS[length],
+  acceptsMedia: true,
+  itemCount: (length, queued) => QUESTIONS[length] * (queued?.some((item) => item.videoId) ? 3 : 1),
   start,
   step,
   currentItem,

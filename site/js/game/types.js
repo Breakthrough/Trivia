@@ -128,6 +128,7 @@
  *   | { type: "intent", seatId: string, phaseId: number, kind: string, value?: any }
  *   | { type: "tick", ms: number }
  *   | { type: "narrationDone", phaseId: number, played?: boolean }
+ *   | { type: "clipReady" | "clipFailed", phaseId: number }
  *   | { type: "pause", phaseId?: number | null }
  *   | { type: "resume", phaseId?: number | null }
  *   | { type: "skipQuestion", phaseId?: number | null }
@@ -154,6 +155,8 @@
  * - "narrationDone": the host page sends it when the last clip of a "say" effect ends, with the
  *   phaseId of the effect. "played" is false when no clip of the effect could play. The phase then
  *   stays for its silentMs.
+ * - "clipReady" and "clipFailed" report the host player's result for a particular phase.
+ *   A paused game, a different phase or a mode without a player ignores the report.
  * - "skipQuestion" ends the question with no points, and the engine gives the effect "flagItem"
  *   for the item. In a phase with the name "scores", the players have the points of the question:
  *   the event then only ends the phase, and the engine gives no "flagItem" effect.
@@ -179,6 +182,7 @@
  *   | { type: "sfx", name: string }
  *   | { type: "stopVoice" }
  *   | { type: "request", name: "startShow" }
+ *   | { type: "clipUnavailable", reason: "text" | "skipped" | "exhausted" }
  *   | { type: "flagItem", modeId: string, pack: string, itemId: string, reason: "skip" | "flag" }} Effect
  * What the host page must do after an event. The host page does the effects in the order of the list.
  * - "say": play these lines in order. A line is the id of a clip.
@@ -207,6 +211,7 @@
  *   skip, for the end of a show, and when a phase ends before its clip. In the list, it comes
  *   before the "say" effects of the new phase.
  * - "request": the lead asks from the phone for something that only the host page can do.
+ * - "clipUnavailable": tell the host there were no reserves to replace a failed clip.
  * - "flagItem": add this pack item to the list of flagged items. The host page keeps the list and
  *   can save it as a file. The reason is "skip" after "skipQuestion", and "flag" after "flagItem".
  *   A "skipQuestion" in the "scores" phase gives no such effect.
@@ -230,11 +235,13 @@
 
 /**
  * @typedef {{ type: "intent", seatId: string, kind: string, value: any }
+ *   | { type: "media", status: "ready" | "failed" }
  *   | { type: "phaseEnd", reason: "timer" | "narration" | "silent" | "skip" }
  *   | { type: "seatsChanged" }} ModeEvent
  * What a mode can get.
  * - "intent": an input from a connected seat in the current phase. The value comes from a phone, so
  *   the mode must check its type and its range.
+ * - "media": a playback result from the host for a mode with acceptsMedia.
  * - "phaseEnd": the timer of the phase ended ("timer"), the voice clip ended ("narration"), the clip
  *   could not play and the silent time passed ("silent"), or the host skipped the question ("skip").
  *   The mode must start a new phase or set "done". If it does not, the engine ends the mode.
@@ -277,7 +284,9 @@
  * @property {number} minPlayers
  * @property {string[]} [retiredPhases] Saved phases that should finish on load via their timer transition.
  * @property {string} pack                   The name of the content pack.
- * @property {(length: Length) => number} itemCount  The number of pack items for a game of this length.
+ * @property {boolean} [acceptsMedia] Forward host playback results to this mode.
+ * @property {(length: Length, queued?: any[]) => number} itemCount The number of items to deal.
+ *   With a queue, a mode may request additional reserve items to replace unavailable clips.
  * @property {(ctx: ModeContext) => ModeStep} start
  * @property {(data: any, event: ModeEvent, ctx: ModeContext) => ModeStep} step
  * @property {(data: any, ctx: ModeContext) => any} currentItem

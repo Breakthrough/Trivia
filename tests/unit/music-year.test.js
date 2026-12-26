@@ -8,6 +8,7 @@ import { mode } from "../../site/js/game/modes/music-year.js";
 const song = { id: "song1", tone: "family", title: "Ticket to Mars", artist: "The Spaceports", year: 1998, difficulty: "easy" };
 const video = { ...song, videoId: "video-test1", startSeconds: 21 };
 const pair = { ...song, twoPicks: true, songOptions: [song.title, "Back Home", "Friday", "Milky Way"], songCorrect: 0 };
+const dj = { ...video, ...pair, blind: true };
 
 function play(state, ...events) {
   return run(state, modes, ...events).state;
@@ -21,6 +22,7 @@ function start(items, seed = 33, length = "short") {
 
 const host = (state) => hostView(state, modes).mode.view;
 const phone = (state, seat = "s1") => seatView(state, modes, seat).mode.view;
+const clip = (state, type) => ({ type, phaseId: hostView(state, modes).phaseId });
 
 test("Guess the Year accepts one song and caps short and full games at five and ten songs", () => {
   assert(modes.includes(mode));
@@ -51,7 +53,8 @@ test("the host gets video details during play and phones see only the song and t
   assertEqual(host(state).prepareVideo, true);
   assert(!("prepareVideo" in phone(state)));
   assert(!("videoId" in host(state)));
-  for (const [phase, duration] of [["intro", 4000], ["reading", 4000], ["input", 20000], ["reveal", 6000], ["scores", 4000]]) {
+  for (const [phase, duration] of [["intro", 4000], ["reading", 2500], ["input", 20000], ["reveal", 6000], ["scores", 4000]]) {
+    if (phase === "reading") state = play(state, clip(state, "clipReady"));
     assertEqual([state.phase.name, state.phase.remainingMs, state.phase.awaitsNarration], [phase, duration, false]);
     const screen = host(state);
     const mobile = phone(state);
@@ -86,6 +89,127 @@ test("the host gets video details during play and phones see only the song and t
     state = next.state;
   }
   assertEqual(state.stage, "final");
+});
+
+test("late playback still gives a full listen and a single screen only asks the year", () => {
+  let state = play(start([{ ...video, ...pair }]), tick(4000));
+  const key = host(state).mediaKey;
+  assert(key && host(state).waitingForClip && !host(state).twoPicks);
+  assertEqual(state.phase.remainingMs, 15000);
+  const ready = clip(state, "clipReady");
+  const fail = clip(state, "clipFailed");
+  for (const event of [ready, fail]) {
+    assert(play(state, { type: event.type }) === state);
+    assert(play(state, { ...event, phaseId: null }) === state);
+    const paused = play(state, { type: "pause" });
+    assert(play(paused, event) === paused);
+  }
+  state = play(state, tick(14999), ready);
+  assertEqual([state.phase.name, state.phase.remainingMs, host(state).mediaKey, host(state).waitingForClip],
+    ["reading", 2500, key, false]);
+  assert(play(state, ready, fail) === state);
+  assert(play(state, clip(state, "clipReady")) === state);
+  assert(host(play(state, clip(state, "clipFailed"))).clipFallback);
+  state = play(state, tick(2499));
+  assertEqual(state.phase.name, "reading");
+  state = play(state, tick(1));
+  assertEqual([state.phase.name, host(state).mediaKey, state.phase.remainingMs], ["input", key, 20000]);
+  assert(play(state, clip(state, "clipFailed")) === state);
+});
+
+test("DJ tracks keep credits, player metadata and correct picks off the phones until reveal", () => {
+  let state = play(start([dj]), tick(4000));
+  const key = host(state).mediaKey;
+  for (const phase of ["reading", "identify", "input", "reveal", "scores"]) {
+    assertEqual(state.phase.name, phase);
+    const screen = host(state);
+    if (phase !== "scores") assertEqual([screen.mediaKey, screen.videoId, screen.startSeconds], [key, dj.videoId, 21]);
+    else assert(!("mediaKey" in screen || "videoId" in screen));
+    const mobile = phone(state);
+    assert(!("fileKey" in screen));
+    for (const field of ["videoId", "mediaKey", "startSeconds", "waitingForClip", "fileKey"]) assert(!(field in mobile));
+    assert(!JSON.stringify(seatView(state, modes, "s1")).includes(dj.videoId));
+    for (const view of [screen, mobile]) {
+      assert(view.blind && view.twoPicks);
+      if (phase === "reveal" || phase === "scores") {
+        assertEqual([view.title, view.artist, view.year, view.songCorrect], [song.title, song.artist, song.year, 0]);
+        assertEqual(mobile.points, 2000);
+      } else {
+        assertEqual([view.title, view.artist, view.year, view.correct, view.fact], [null, null, null, null, null]);
+        assert(!("songCorrect" in view));
+      }
+    }
+    if (phase === "reading") state = play(state, clip(state, "clipReady"));
+    if (phase === "identify") state = play(state, intent(state, "s1", "answer", 0));
+    if (phase === "input") state = play(state, intent(state, "s1", "answer", state.mode.data.correct));
+    state = play(state, tick(state.phase.remainingMs));
+  }
+  assertEqual(scores(state), { s1: 2000, s2: 0 });
+});
+
+test("failed and timed out clips consume reserves without changing song number or awarding points", () => {
+  const items = Array.from({ length: 7 }, (_, i) => ({ ...dj, id: "id" + i, videoId: "vid" + i, targetCount: 5 }));
+  let state = play(start(items), tick(4000));
+  const first = host(state);
+  assertEqual([first.videoId, first.number, first.count], ["vid0", 1, 5]);
+  const stale = clip(state, "clipReady");
+  const result = run(state, modes, clip(state, "clipFailed"));
+  assertEqual(result.effects, []);
+  state = result.state;
+  const second = host(state);
+  assertEqual([second.videoId, second.number, second.count], ["vid5", 1, 5]);
+  assert(first.mediaKey !== second.mediaKey && play(state, stale) === state);
+  const saved = loadState(saveState(state), modes);
+  assertEqual(host(saved), second);
+  state = play(state, tick(15000));
+  assertEqual([host(state).videoId, phone(state).number, phone(state).count], ["vid6", 1, 5]);
+  assert(host(state).mediaKey !== second.mediaKey);
+  assertEqual(scores(state), { s1: 0, s2: 0 });
+  for (const index of [6, 1, 2, 3, 4]) {
+    assertEqual(host(state).videoId, "vid" + index);
+    state = play(state, clip(state, "clipReady"), tick(2500), tick(14000), tick(20000), tick(6000), tick(4000));
+  }
+  assertEqual(state.stage, "final");
+});
+
+test("a blind failure without reserves shrinks the playlist or ends the game with no clue", () => {
+  let state = play(start([dj, { ...dj, id: "new", videoId: "second" }]), tick(4000));
+  const first = run(state, modes, tick(15000));
+  assertEqual(first.effects, [{ type: "clipUnavailable", reason: "skipped" }]);
+  state = first.state;
+  assertEqual([host(state).number, host(state).count, host(state).videoId], [1, 1, "second"]);
+  assertEqual([phone(state).artist, phone(state).title, phone(state).options], [null, null, null]);
+  const final = run(state, modes, clip(state, "clipFailed"));
+  assertEqual(ofType(final.effects, "clipUnavailable"), [{ type: "clipUnavailable", reason: "exhausted" }]);
+  assertEqual(final.state.stage, "final");
+  assertEqual(scores(final.state), { s1: 0, s2: 0 });
+  assert(!JSON.stringify(seatView(final.state, modes, "s1")).includes(song.title));
+});
+
+test("a missing single-screen clip can fall back to a playable text clue", () => {
+  const first = play(start([{ ...video, targetCount: 1 }, { ...video, id: "alt", videoId: "backup" }]), tick(4000));
+  const backup = play(first, clip(first, "clipFailed"));
+  assertEqual([host(backup).videoId, host(backup).count], ["backup", 1]);
+  const failed = run(backup, modes, clip(backup, "clipFailed"));
+  assertEqual(failed.effects, [{ type: "clipUnavailable", reason: "text" }]);
+  const state = failed.state;
+  assert(host(state).clipFallback && !("videoId" in host(state)));
+  assertEqual([phone(state).title, phone(state).artist], [song.title, song.artist]);
+  assert(play(state, clip(state, "clipReady")) === state);
+  const input = play(state, tick(4000));
+  assertEqual(input.phase.name, "input");
+  const result = play(input, intent(input, "s1", "answer", input.mode.data.correct), tick(20000), tick(6000), tick(4000));
+  assertEqual([result.stage, scores(result).s1], ["final", 1000]);
+});
+
+test("clip reports cannot advance other games or plain text and local audio tracks", () => {
+  const quiz = play(createGame("BKTR", 2), join(1), join(2), {
+    type: "startShow", modes: ["rapid-fire"], length: "short", lastIsFull: false,
+    items: { "rapid-fire": [{ id: "q", tone: "family", q: "Test?", a: "Yes", w: ["a", "b", "c"] }] },
+  });
+  for (const state of [quiz, play(start([song]), tick(4000)), play(start([{ ...pair, fileKey: "local" }]), tick(4000))]) {
+    assert(play(state, clip(state, "clipReady"), clip(state, "clipFailed")) === state);
+  }
 });
 
 test("local song credits stay hidden until reveal and the file key stays on the host", () => {
