@@ -47,6 +47,7 @@ export const NARRATION_CAP_MS = 30000;
 /** The kinds of intent that only the lead seat can send. */
 export const LEAD = Object.freeze({
   start: "lead:start",
+  settings: "lead:settings",
   pause: "lead:pause",
   resume: "lead:resume",
   skipQuestion: "lead:skipQuestion",
@@ -153,6 +154,8 @@ function handle(state, event, modes, effects) {
       return setLead(state, event);
     case "setTone":
       return setTone(state, event);
+    case "setSettings":
+      return setSettings(state, event.settings);
     case "startShow":
       return startShow(state, event, modes, effects);
     case "nextMode":
@@ -352,6 +355,40 @@ function setTone(state, event) {
   return { ...state, tone: event.tone };
 }
 
+// These are the only settings a phone may ask to change. The other three
+// fields in a snapshot describe the host's current capabilities.
+/** @type {Record<string, (string | number | boolean)[]>} */
+const LEAD_CHOICES = {
+  selected: ["rapid-fire", "bluff", "music-year"],
+  length: ["short", "full"],
+  triviaLevel: ["mixed", "easy", "medium", "hard"],
+  bluffLevel: ["medium", "hard"],
+  difficulty: ["easy", "hard"],
+  targetCount: [5, 10, 15, 20],
+  twoPicks: [true, false],
+};
+
+/**
+ * Accept a complete snapshot, copying only public values. An identical
+ * snapshot must not trigger another screen update when the host republishes.
+ * @param {GameState} state
+ * @param {any} input
+ * @returns {GameState | null}
+ */
+function setSettings(state, input) {
+  if ((state.stage !== "lobby" && state.stage !== "final") || !isRecord(input)) return null;
+  const { canTwoPicks, trackCount, busy } = input;
+  if (typeof canTwoPicks !== "boolean" || typeof busy !== "boolean" || !isCount(trackCount) || trackCount > 500) return null;
+  const settings = { canTwoPicks, trackCount, busy };
+  for (const [key, choices] of Object.entries(LEAD_CHOICES)) {
+    const value = input[key];
+    if (!choices.includes(value)) return null;
+    settings[key] = value;
+  }
+  if (state.settings && Object.entries(settings).every(([key, value]) => state.settings?.[key] === value)) return null;
+  return { ...state, settings: /** @type {import("./types.js").LeadSettings} */ (settings) };
+}
+
 // ---------------------------------------------------------------------------------------------
 // Shows and modes
 // ---------------------------------------------------------------------------------------------
@@ -451,6 +488,8 @@ function startShow(state, event, modes, effects) {
     mode: null,
     phase: null,
   };
+  // The host will publish a fresh snapshot after the show.
+  delete next.settings;
   effects.push({ type: "sfx", name: "showStart" });
   return startMode(next, modes, 0, effects);
 }
@@ -956,6 +995,15 @@ function intent(state, event, modes, effects) {
       if (findActions(state, modes).start) effects.push({ type: "request", name: "startShow" });
       return null;
     }
+    if (event.kind === LEAD.settings) {
+      if (state.paused || (state.stage !== "lobby" && state.stage !== "final")) return null;
+      if (!state.settings || state.settings.busy || !isRecord(event.value) || Object.keys(event.value).length !== 2) return null;
+      const { key, value } = event.value;
+      if (typeof key !== "string" || !Object.hasOwn(LEAD_CHOICES, key) || !LEAD_CHOICES[key].includes(value)) return null;
+      if (key === "twoPicks" && value && !state.settings.canTwoPicks) return null;
+      effects.push({ type: "changeSettings", key, value });
+      return null;
+    }
     // After a load, only the host screen can continue the game.
     if (event.kind === LEAD.resume && state.held) return null;
     const type = LEAD_EVENTS.get(event.kind);
@@ -1092,6 +1140,7 @@ export function seatView(state, modes, seatId) {
   const mine = isLead ? { ...actions, resume: actions.resume && !state.held } : none;
   return {
     ...common,
+    ...(isLead && state.settings ? { settings: { ...state.settings } } : {}),
     mode: seat ? makeModeView(state, modes, seat) : null,
     seat: info,
     can: { ...mine, join: seat === null && canJoin(state) },
@@ -1108,7 +1157,8 @@ export function seatView(state, modes, seatId) {
  * @returns {string}
  */
 export function saveState(state) {
-  return JSON.stringify(state);
+  const { settings, ...saved } = state;
+  return JSON.stringify(saved);
 }
 
 /** @type {GameState["stage"][]} */

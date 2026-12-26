@@ -20,6 +20,21 @@
  */
 
 /**
+ * @typedef {Object} LeadSettings
+ * Public game choices for the connected lead. Only the host supplies the last three fields.
+ * @property {"rapid-fire" | "bluff" | "music-year"} selected
+ * @property {Length} length
+ * @property {"mixed" | "easy" | "medium" | "hard"} triviaLevel
+ * @property {"medium" | "hard"} bluffLevel
+ * @property {"easy" | "hard"} difficulty
+ * @property {5 | 10 | 15 | 20} targetCount
+ * @property {boolean} twoPicks
+ * @property {boolean} canTwoPicks
+ * @property {number} trackCount 0 for the built-in catalog, otherwise 1 to 500.
+ * @property {boolean} busy
+ */
+
+/**
  * @typedef {Object} Seat
  * @property {string} id         The stable id of the seat. The phone keeps it. It has 1 to 64
  *                               characters, and it is not the name of a property that all objects
@@ -102,6 +117,7 @@
  *   "between" is the time after a mode, when the screen shows the standings and new players can join.
  * @property {Seat[]} seats
  * @property {string | null} leadId  The seat that can start, pause and skip from the phone.
+ * @property {LeadSettings} [settings] The host's latest lobby or final snapshot. Never saved.
  * @property {boolean} paused
  * @property {boolean} held      True after a load, until the host event "resume". The game is then
  *                               paused, and the lead cannot continue it from the phone.
@@ -122,6 +138,7 @@
  *   | { type: "seatStatus", seatId: string, connected: boolean }
  *   | { type: "setLead", seatId: string }
  *   | { type: "setTone", tone: Tone }
+ *   | { type: "setSettings", settings: LeadSettings }
  *   | { type: "startShow", modes: string[], length: Length, lastIsFull: boolean,
  *       items: Object<string, any[]> }
  *   | { type: "nextMode", phaseId?: number | null }
@@ -142,6 +159,7 @@
  *   The engine cleans the name and cuts it to 16 characters. It ignores a new seat with an empty
  *   name or with an avatar id that does not match /^[a-z0-9-]{1,32}$/ (see the type Seat).
  * - "setTone" changes the tone in the lobby and after the last mode, not during a show.
+ * - "setSettings" publishes the host's public choices in the lobby and after the last mode.
  * - "startShow" carries the pack items of each mode. The host page selects them, so the engine
  *   stays pure. The engine removes the items that the tone of the game cannot show. The event
  *   also starts a new show after the last mode, and all scores then start at 0.
@@ -171,10 +189,11 @@
 
 /**
  * @typedef {"lead:start" | "lead:pause" | "lead:resume" | "lead:skipQuestion" | "lead:skipMode"
- *   | "lead:nextMode" | "lead:flagItem"} LeadKind
+ *   | "lead:nextMode" | "lead:flagItem" | "lead:settings"} LeadKind
  * The kinds of intent that only the lead seat can send. The engine does them as the events "pause",
  * "resume", "skipQuestion", "skipMode", "nextMode" and "flagItem". For "lead:start", the engine
  * gives the effect "request", because only the host page can make the event "startShow".
+ * "lead:settings" carries one { key, value } and requests a change from the host.
  */
 
 /**
@@ -182,6 +201,7 @@
  *   | { type: "sfx", name: string }
  *   | { type: "stopVoice" }
  *   | { type: "request", name: "startShow" }
+ *   | { type: "changeSettings", key: string, value: string | number | boolean }
  *   | { type: "clipUnavailable", reason: "text" | "skipped" | "exhausted" }
  *   | { type: "flagItem", modeId: string, pack: string, itemId: string, reason: "skip" | "flag" }} Effect
  * What the host page must do after an event. The host page does the effects in the order of the list.
@@ -211,6 +231,7 @@
  *   skip, for the end of a show, and when a phase ends before its clip. In the list, it comes
  *   before the "say" effects of the new phase.
  * - "request": the lead asks from the phone for something that only the host page can do.
+ * - "changeSettings": apply the requested choice and publish a fresh "setSettings" snapshot.
  * - "clipUnavailable": tell the host there were no reserves to replace a failed clip.
  * - "flagItem": add this pack item to the list of flagged items. The host page keeps the list and
  *   can save it as a file. The reason is "skip" after "skipQuestion", and "flag" after "flagItem".
@@ -356,10 +377,11 @@
  */
 
 /**
- * @typedef {CommonView & { seat: SeatInfo | null, can: Actions & { join: boolean } }} SeatView
+ * @typedef {CommonView & { seat: SeatInfo | null, can: Actions & { join: boolean }, settings?: LeadSettings }} SeatView
  * The data for one phone. "seat" is null when the game does not have the seat. "can" is all false
  * for a seat that is not the lead, but for "join": it is true when the game accepts a new seat now.
  * While the game is held after a load, "can.resume" is false also for the lead.
+ * Only a connected lead sees settings, including before a second player joins.
  */
 
 export {};

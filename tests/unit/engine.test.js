@@ -1288,6 +1288,91 @@ test("the lead asks the host page to start the show", () => {
   assertEqual(run(playing, MODES, lead(playing, "s1", LEAD.start)).effects, []);
 });
 
+const SETTINGS = {
+  selected: "rapid-fire", length: "full", triviaLevel: "mixed", bluffLevel: "hard",
+  difficulty: "easy", targetCount: 10, twoPicks: false, canTwoPicks: true, trackCount: 0, busy: false,
+};
+
+function publish(patch = {}) {
+  return { type: "setSettings", settings: { ...SETTINGS, ...patch } };
+}
+
+function change(state, value, seat = "s1") {
+  return { ...lead(state, seat, LEAD.settings), value };
+}
+
+test("only the connected lead sees the host's public choices, even with just one player", () => {
+  const one = run(lobby(1), MODES, publish({ tracks: ["private"], token: "private" })).state;
+  assertEqual(seatView(one, MODES, "s1").settings, SETTINGS);
+  assertEqual(seatView(one, MODES, "s1").can.start, false);
+  assert(!("settings" in seatView(one, MODES, "")));
+  assert(!("settings" in JSON.parse(saveState(one))));
+  assert(!JSON.stringify(one).includes("private"));
+  assert(run(one, MODES, publish()).state === one);
+  const two = run(one, MODES, join(2), { type: "setLead", seatId: "s2" }).state;
+  assert(!("settings" in seatView(two, MODES, "s1")));
+  assertEqual(seatView(two, MODES, "s2").settings, SETTINGS);
+  const away = run(two, MODES, { type: "seatStatus", seatId: "s2", connected: false }).state;
+  assert(!("settings" in seatView(away, MODES, "s2")));
+});
+
+test("the lead asks for one change and the host publishes its decision", () => {
+  const one = run(lobby(1), MODES, publish()).state;
+  const choices = {
+    selected: "music-year", length: "short", triviaLevel: "hard", bluffLevel: "medium",
+    difficulty: "hard", targetCount: 15, twoPicks: true,
+  };
+  for (const [key, value] of Object.entries(choices)) {
+    const result = run(one, MODES, change(one, { key, value }));
+    assert(result.state === one);
+    assertEqual(result.effects, [{ type: "changeSettings", key, value }]);
+  }
+  const updated = run(one, MODES, publish({ ...choices, trackCount: 500 })).state;
+  assertEqual(seatView(updated, MODES, "s1").settings, { ...SETTINGS, ...choices, trackCount: 500 });
+});
+
+test("invalid settings and requests to change host capabilities are ignored", () => {
+  const state = run(lobby(2), MODES, publish()).state;
+  for (const [key, value] of [
+    ["selected", "unknown"], ["length", "standard"], ["triviaLevel", 1], ["bluffLevel", "easy"],
+    ["difficulty", "medium"], ["targetCount", 12], ["targetCount", "5"], ["twoPicks", 1],
+    ["busy", 0], ["trackCount", -1], ["trackCount", 0.5], ["trackCount", 501], ["canTwoPicks", null],
+  ]) {
+    assert(run(state, MODES, publish({ [key]: value })).state === state);
+    assertEqual(run(state, MODES, change(state, { key, value })).effects, []);
+  }
+  for (const request of [
+    null, [], { key: "busy", value: true }, { key: "trackCount", value: 20 }, { key: "canTwoPicks", value: false },
+    { key: "__proto__", value: true }, { key: "length", value: "short", extra: true }, { key: "length" },
+  ]) assertEqual(run(state, MODES, change(state, request)).effects, []);
+  const limited = run(state, MODES, publish({ canTwoPicks: false })).state;
+  assertEqual(run(limited, MODES, change(limited, { key: "twoPicks", value: true })).effects, []);
+});
+
+test("settings requests need the current lead and phase in an available lobby or final", () => {
+  const state = run(lobby(2), MODES, publish()).state;
+  const value = { key: "length", value: "short" };
+  const request = change(state, value);
+  const away = run(state, MODES, { type: "seatStatus", seatId: "s1", connected: false }).state;
+  const busy = run(state, MODES, publish({ busy: true })).state;
+  assertEqual(run(state, MODES, change(state, value, "s2")).effects, []);
+  for (const blocked of [away, busy, { ...state, paused: true }, lobby(2)]) {
+    assertEqual(run(blocked, MODES, request).effects, []);
+  }
+  const playing = run(state, MODES, show(["quiz", "trio"])).state;
+  const between = run(playing, MODES, { type: "skipMode" }).state;
+  for (const blocked of [playing, between]) {
+    assert(!("settings" in seatView(blocked, MODES, "s1")));
+    assert(run(blocked, MODES, publish()).state === blocked);
+    assertEqual(run(blocked, MODES, change(blocked, value)).effects, []);
+  }
+  const final = run(between, MODES, { type: "endShow" }, publish()).state;
+  assertEqual(final.stage, "final");
+  assertEqual(seatView(final, MODES, "s1").settings, SETTINGS);
+  assertEqual(run(final, MODES, request).effects, [], "stale lobby request");
+  assertEqual(run(final, MODES, change(final, value)).effects, [{ type: "changeSettings", ...value }]);
+});
+
 test("the start is not possible with fewer than 2 connected seats or without a playable mode", () => {
   const empty = createGame("ABCD", 1);
   assertEqual(hostView(empty, MODES).actions.start, false);
