@@ -46,7 +46,9 @@ window.YT = { Player: class {
     this.id = options.videoId;
     this.seconds = options.startSeconds;
     queueMicrotask(() => {
-      if (this.ids.slice(0, 7).includes(this.id)) this.events.onError({data: 150});
+      if (this.ids.slice(0, 7).includes(this.id) || (window.failFirst && this.loads.length === 1)) {
+        this.events.onError({data: 150});
+      }
       else this.state(1);
     });
   }
@@ -149,6 +151,68 @@ def smoke(browser, base):
     page.close()
 
 
+def host_round(browser, base):
+    context = browser.new_context(viewport={"width": 1280, "height": 720}, service_workers="block")
+    context.route("**/*", lambda r: r.continue_() if r.request.url.startswith(base + "/") else r.abort())
+    context.add_init_script(WATCH_POLICY + PLAYER + """
+      window.AudioContext = undefined;
+      HTMLMediaElement.prototype.play = () => Promise.resolve();
+    """)
+    page = context.new_page()
+    page.set_default_timeout(7000)
+    watch = Watch(page, "host")
+    page.goto(base + "/host/?demo=1&bots=3&speed=1")
+    page.click("#open-room")
+    page.check("input[name=game][value=music-year]")
+    page.click("#edit-songs")
+    page.click("[data-mix=custom]")
+    page.fill(".song-setup textarea", "\n".join(
+        f"199{i} https://youtu.be/fakevideo0{i}?t=23 Band {i} - Title {i}" for i in range(6)))
+    page.click("#add-songs")
+    expect(page.locator("#save-songs")).to_have_text("Use 5 tracks")
+    expect(page.locator("iframe")).to_have_count(0)
+    page.locator(".check-video").first.click()
+    expect(page.locator(".video-check")).to_contain_text("Playback started")
+    page.locator(".video-check button").click()
+    with page.expect_popup() as popup:
+        page.click("#setup-dj")
+    dj = popup.value
+    dj_watch = Watch(dj, "DJ")
+    dj.evaluate("window.failFirst = true")
+    dj.click("#dj-connect")
+    expect(page.locator("#setup-dj")).to_have_attribute("aria-pressed", "true")
+    page.click("#save-songs")
+    page.click("#start-game")
+    page.evaluate("window.__demo.setSpeed(4)")
+    page.wait_for_selector(".room[data-phase=identify]")
+    page.evaluate("window.__demo.setSpeed(0)")
+    assert page.evaluate("window.__demo.state().mode.data.index") == 0
+    assert page.evaluate("window.__demo.state().mode.data.playlist.length") == 5
+    expect(page.locator("iframe")).to_have_count(0)
+    expect(page.locator(".song-clue")).to_contain_text("Listen closely")
+    expect(dj.locator("iframe")).to_be_in_viewport(ratio=1)
+    loads = dj.evaluate("fakePlayer.loads")
+    assert len(loads) == 2 and loads[0]["videoId"] != loads[1]["videoId"], loads
+    assert loads[1]["startSeconds"] == 23 and loads[1]["endSeconds"] >= 60, loads
+    dj.click("#hold")
+    expect(dj.locator("#hold")).to_have_text("Resume game")
+    dj.click("#hold")
+    expect(dj.locator("#hold")).to_have_text("Hold for ad")
+    dj.click("#restart")
+    page.evaluate("window.__demo.setSpeed(5)")
+    page.wait_for_selector(".room[data-phase=input]")
+    page.evaluate("window.__demo.setSpeed(0)")
+    assert dj.evaluate("fakePlayer.loads.length") == 3
+    expect(page.locator(".song-clue")).to_contain_text("Listen closely")
+    dj.click("#skip")
+    page.wait_for_selector(".room[data-phase=reading]")
+    assert page.evaluate("window.__demo.state().mode.data.index") == 1
+    watch.check()
+    dj_watch.check()
+    context.close()
+    print("PASS  Preview, DJ pairing, reserve, two blind picks, pause, restart and skip")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--built", action="store_true", help="test the output of scripts/build.py")
@@ -160,6 +224,7 @@ def main():
             browser = playwright.chromium.launch(headless=True, args=["--mute-audio"])
             try:
                 smoke(browser, base)
+                host_round(browser, base)
             finally:
                 browser.close()
     finally:
