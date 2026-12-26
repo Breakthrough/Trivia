@@ -1,0 +1,138 @@
+import { assert, assertEqual, test } from "../harness.js";
+import { hostDefaults, saveDefaults } from "../../site/js/host/preferences.js";
+import { savedAvatar, savedNickname, saveNickname } from "../../site/js/shared/nickname.js";
+import { matchLibrary, tracksForSource } from "../../site/js/host/mix-library.js";
+import { selectMix } from "../../site/js/game/music-mixes.js";
+
+// A fresh module models a new tab, including an empty in-memory history.
+let instance = 0;
+const newTab = () => import("../../site/js/host/song-library.js?test=" + ++instance);
+
+function isolated(name, check) {
+  test(name, async () => {
+    const original = Object.getOwnPropertyDescriptor(window, "localStorage");
+    const values = new Map();
+    const storage = {
+      getItem: (key) => values.get(key) ?? null,
+      setItem: (key, value) => values.set(key, String(value)),
+      removeItem: (key) => values.delete(key),
+    };
+    Object.defineProperty(window, "localStorage", { configurable: true, value: storage });
+    try {
+      await check(values);
+    } finally {
+      if (original) Object.defineProperty(window, "localStorage", original);
+      else delete window.localStorage;
+    }
+  });
+}
+
+isolated("host and phone profiles stay separate and only safe host settings persist", (values) => {
+  const choices = { selected: "music-year", length: "short", triviaLevel: "easy", bluffLevel: "medium", decoyMode: "room" };
+  const host = { name: "Sam", avatar: "bolt" };
+  const state = { ...choices, host, rating: { adult: true }, room: "TEST", songs: { tracks: ["private"] } };
+  saveDefaults(state, { rating: state.rating });
+  assertEqual(values.size, 0);
+  saveNickname("Lee", "star");
+  saveDefaults(state, { host });
+  assertEqual(JSON.parse(values.get("studio.host.v1")), { ...choices, ...host });
+  assertEqual([savedNickname(), savedAvatar()], ["Lee", "star"]);
+  saveNickname("Alex");
+  assertEqual([savedNickname(), savedAvatar()], ["Alex", "star"]);
+  saveNickname("", "");
+  assertEqual([savedNickname(), savedAvatar()], ["", ""]);
+  assertEqual(hostDefaults(), { ...choices, host });
+});
+
+isolated("corrupt profiles and invalid game settings fall back to safe defaults", (values) => {
+  const defaults = hostDefaults();
+  values.set("quick.profile", "{");
+  values.set("studio.host.v1", JSON.stringify({ avatar: "unknown", name: 5, selected: "invalid", adult: true }));
+  assertEqual([savedNickname(), savedAvatar()], ["", ""]);
+  assertEqual(hostDefaults(), defaults);
+  values.set("studio.host.v1", "{");
+  assertEqual(hostDefaults(), defaults);
+});
+
+const first = { title: "Water Line", artist: "North", year: 1998 };
+const second = { title: "Under Glass", artist: "South", year: 2002 };
+const account = { title: "Sky Map", artist: "East", year: 2018, videoId: "private0001", youtubeAccount: true };
+
+isolated("saving game choices alone never opts a host into saving tracks", async (values) => {
+  const songs = await newTab();
+  const picks = { mix: "custom", targetCount: 15, guessMode: "both", difficulty: "hard" };
+  songs.savePicks({ ...picks, tracks: [first], dj: true, library: [first] });
+  const next = await newTab();
+  assertEqual(next.savedLibrary(), []);
+  assertEqual(next.savedPicks(), { ...picks, custom: false });
+  assert(![...values.values()].join("").includes(first.title));
+  assert(next.saveLibrary([first, { ...second, file: {} }, account]));
+  next.savePicks(picks);
+  const restored = await newTab();
+  assertEqual(restored.savedLibrary(), [first]);
+  assertEqual(restored.savedPicks(), { ...picks, custom: true });
+  assert(![...values.values()].join("").includes(account.videoId));
+});
+
+isolated("public imports expire on save and on reload without expiring pasted songs", async (values) => {
+  const expired = { ...second, videoId: "expired0001", publicUntil: Date.now() - 1 };
+  const current = { ...second, videoId: "current0001", publicUntil: Date.now() + 86400000, startSeconds: 8 };
+  const songs = await newTab();
+  assert(songs.saveLibrary([first, expired, current]));
+  const key = "studio.song-library.v1";
+  assertEqual(JSON.parse(values.get(key)), [first, current]);
+  values.set(key, JSON.stringify([first, expired]));
+  assertEqual((await newTab()).savedLibrary(), [first]);
+  assertEqual(JSON.parse(values.get(key)), [first]);
+});
+
+isolated("signed-in matches retain their tab-only history until disconnect", async () => {
+  const songs = await newTab();
+  const catalog = [{ id: "my-0001", title: account.title, artist: account.artist, year: account.year }];
+  const matches = matchLibrary(catalog, new Map(), [], [account]);
+  const [row] = tracksForSource(catalog, "videos", matches);
+  assert(row.youtubeAccount);
+  const normal = songs.songKey(first);
+  const privateKey = songs.songKey(row);
+  songs.rememberSongs([normal]);
+  songs.rememberSongs([privateKey], row.youtubeAccount);
+  assert(songs.recentSongs().has(privateKey));
+  assertEqual([...(await newTab()).recentSongs().keys()], [normal]);
+  songs.forgetAccountSongs();
+  assertEqual([...songs.recentSongs().keys()], [normal]);
+});
+
+isolated("mixed private and saved plays keep their actual order in this tab", async () => {
+  const songs = await newTab();
+  const [a, b, c] = [first, account, second].map(songs.songKey);
+  songs.rememberSongs([a]);
+  songs.rememberSongs([b], true);
+  songs.rememberSongs([c]);
+  const draw = () => songs.drawSongs([second, first, account], songs.recentSongs(), () => 0);
+  assertEqual(draw(), [first, account, second]);
+  songs.rememberSongs([a]);
+  assertEqual(draw(), [account, second, first]);
+  assertEqual([...(await newTab()).recentSongs().keys()], [c, a]);
+});
+
+isolated("reimporting a reordered list uses fresh tracks first, then oldest plays", async () => {
+  const songs = await newTab();
+  const [a, b] = [first, second].map(songs.songKey);
+  songs.rememberSongs([a, b, a]);
+  const duplicate = { ...first, id: "custom-3", artist: "NORTH", title: "Water-Line" };
+  const cover = { ...first, artist: "West" };
+  const fresh = await newTab();
+  const rows = fresh.drawSongs([first, second, duplicate, cover], fresh.recentSongs(), () => 0);
+  assertEqual(rows, [cover, second, first]);
+  assert(!fresh.recentSongs().has(fresh.songKey(cover)));
+  fresh.clearSongs();
+  assertEqual((await newTab()).recentSongs().size, 0);
+});
+
+test("Party Mix fills an exhausted genre's places with fresh songs before repeats", () => {
+  const tracks = ["rock", "modern", "modern", "oldies"].map((mix, i) => ({
+    id: "track-" + i, mix, tone: "family", artist: "Band " + i, title: "Song " + i, year: 2000,
+  }));
+  const draw = selectMix("party", tracks, { tone: "family", count: 3, used: ["track-0"], random: () => 0 });
+  assertEqual(draw.items.map((row) => row.id).sort(), ["track-1", "track-2", "track-3"]);
+});

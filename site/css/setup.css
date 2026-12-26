@@ -1,0 +1,120 @@
+/* The same three steps on the controller and the big screen. */
+.setup {
+  --space: max(.48rem, .76 * var(--u, .75rem));
+  --size: max(.94rem, 1.16 * var(--u, .8rem));
+  width: 100%; min-width: 0; text-align: left;
+  display: grid; gap: var(--space); font-size: var(--size);
+}
+.setup [hidden] { display: none; }
+.setup-nav, .setup-footer, .setup-options, .setup-row, .setup-review, .host-details {
+  display: flex; align-items: center; gap: var(--space);
+}
+.setup-nav { justify-content: center; gap: 0; }
+.setup-nav img { width: 3.1em; margin-right: .4em; }
+.setup-nav button {
+  background: transparent; border: 1px solid transparent; border-radius: 3em;
+  display: inline-flex; align-items: center; gap: .5em; font-weight: 750;
+  color: var(--muted); padding: .35em .9em; min-height: 2.25em; cursor: pointer;
+}
+.setup-nav b {
+  width: 1.45em; height: 1.45em; font-size: .9em; display: grid; place-items: center;
+  border-radius: 50%; color: var(--text); background: var(--panel);
+}
+.setup-nav [aria-current] { color: var(--accent); border-color: var(--accent); }
+.setup-nav [aria-current] b { background: var(--accent); color: var(--accent-ink); }
+.setup-picker { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space); }
+.setup-card, .setup-choice, .setup select, .host-details input, .host-details select {
+  border: 1px solid #697c9c; background: var(--panel); color: var(--text);
+  font: inherit; border-radius: .7em; position: relative; cursor: pointer;
+}
+.setup-card { padding: .42em; display: grid; text-align: center; gap: .24em; align-content: start; }
+.setup-card img { margin: auto; width: 100%; height: 4.3em; object-fit: contain; pointer-events: none; }
+.setup-card b { position: absolute; inset: .45em .6em auto auto; color: var(--muted); font-size: .82em; }
+.setup-card strong { display: block; font-size: 1.07em; line-height: 1.15; }
+.setup-card small { margin-top: .22em; font-size: .84em; display: block; line-height: 1.12; color: var(--muted); }
+.setup :is(.setup-card, .setup-choice):is([aria-pressed="true"],:has(input:checked)){
+  border-color: var(--accent); background: #312c26; box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent);
+}
+.setup-card:is([aria-pressed="true"],:has(input:checked))::before {
+  content: "\2713"; position: absolute; top: .28em; left: .48em; font-weight: 900;
+}
+.setup label input[type=radio] {
+  position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer;
+  z-index: 1; padding: 0; margin: 0;
+}
+.setup :is(label:has(input:focus-visible),button:focus-visible,select:focus-visible) {
+  outline: 3px solid var(--focus, white); outline-offset: 3px;
+}
+.setup button:hover:not(:disabled), .setup label:hover { border-color: var(--accent); }
+.setup-options { flex-wrap: wrap; justify-content: center; align-items: end; gap: var(--space) calc(1.5 * var(--space)); }
+.setup-group { min-width: 0; border: 0; padding: 0; margin: 0; }
+.setup-row { flex-wrap: wrap; gap: .27em; }
+.setup-group legend, .setup-mix { color: var(--muted); font-weight: 700; }
+.setup-group legend { padding: 0 0 .34em; }
+.setup-choice, .setup select, .host-details input, .host-details select {
+  padding: .58em .78em; min-height: 2.5em; display: inline-grid;
+  text-align: center; place-items: center; font-weight: 660; font-size: 1em; line-height: 1.12;
+}
+.setup select { display: block; margin-top: .34em; max-width: 14em; }
+.setup-choice:is([aria-pressed="true"],:has(input:checked)) { text-decoration: underline; text-underline-offset: .25em; }
+.setup-choice:has(input:disabled),.setup-choice:disabled { cursor: default; opacity: .49; }
+.setup-options > p, .setup-options > small { max-width: 36ch; align-self: center; }
+.setup-footer { padding-top: .12em; }
+.setup-summary { flex: 1; display: grid; gap: .12em; min-width: 0; line-height: 1.22; }
+.setup-summary strong { font-size: 1.1em; }
+.setup-summary span { color: var(--muted); font-size: .95em; }
+.setup .btn { font-size: 1em; min-height: 2.6em; padding: .6em 1em; }
+.setup .btn.setup-start { font-size: 1.1em; }
+.setup-review { justify-content: center; padding: var(--space); border-radius: 1em; background: var(--panel); }
+.setup-review img { width: 6.2em; height: 5.2em; object-fit: contain; }
+.setup-review strong { font-size: 1.3em; }
+.setup-review p { color: var(--muted); max-width: 42ch; }
+.host-details { --space: .65em; flex-wrap: wrap; font-size: var(--h-s); font-weight: 700; }
+.host-details input { text-align: left; flex: 1; min-width: 8em; cursor: text; }
+.host-details .btn { font-size: inherit; }
+.host-badge { display: inline-flex; width: 1.65em; height: 1.65em; vertical-align: middle; margin-right: .4em; }
+.host-badge .avatar-art { width: 100%; height: 100%; }
+.room-title .host-badge { font-size: .72em; }
+.room .lobby-address { color: inherit; display: block; text-decoration-thickness: .06em; text-underline-offset: .16em; }
+.room .lobby-join { padding-block: .8em; }
+.room .qr { height: min(16.8 * var(--u), 32vh); width: auto; aspect-ratio: 1; }
+.room .qr[hidden] { display: none; }
+.room .lobby-code { font-size: calc(6.7 * var(--u)); }
+.room .lobby-steps { gap: calc(.65 * var(--u)); }
+.room .lobby-local { font-size: max(.8rem, 1.08 * var(--u)); }
+.event-caption { position: absolute; bottom: 12%; left: 50%; transform: translateX(-50%); width: fit-content; max-width: 70%; pointer-events: none; }
+.event-caption:not(:empty) { padding: .45em .9em; color: #fff; font-size: var(--h-m); background: #070c18f5; border-radius: .6em; }
+.room.has-video .event-caption { left: 36%; max-width: 48%; }
+.controller .setup { --size: 1rem; gap: .9rem; }
+.controller .setup-picker { grid-template-columns: 1fr; gap: .45rem; }
+.controller .setup-card { display: flex; align-items: center; text-align: left; padding: .42rem .65rem; gap: .8rem; }
+.controller .setup-card img { width: 3.35em; height: 3.18em; margin: 0; }
+.controller .setup-card::before { top: 45%; left: auto; right: .78em; }
+.controller .setup-card strong { font-size: 1.06rem; }
+.controller .setup-options { flex-direction: column; align-items: stretch; gap: 1rem; }
+.controller .setup-row { gap: .4rem; }
+.controller .setup-mix select { width: 100%; max-width: none; }
+.controller .setup-choice { min-height: 2.85rem; flex: 1 0 auto; padding-inline: .6em; }
+.controller .setup-nav { font-size: clamp(.86rem, 4vw, 1rem); }
+.controller .setup-nav img { display: none; }
+.controller .setup-nav button { flex: 1; justify-content: center; min-height: 2.9rem; padding-inline: .25rem; gap: .36rem; }
+.controller .setup-footer { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .55rem; }
+.controller .setup-footer .btn { padding: .6em .36em; min-height: 2.9rem; }
+.controller .setup-summary, .controller .setup-start { grid-column: 1 / -1; }
+.controller .setup:not([data-setup="2"]) .setup-start { grid-column: auto; }
+.controller .setup-review { flex-wrap: wrap; }
+.controller .setup [id="lead-start"] { position: static; }
+@media (max-width: 64rem), (max-height: 620px) {
+  .room .lobby, .room .final { overflow-y: auto; grid-template-rows: auto; padding: .45rem; }
+  .room .lobby-join { min-height: max-content; }
+  .room .setup-card small { display: none; }
+  .room .setup-footer { flex-wrap: wrap; }
+}
+@media (max-width: 740px) {
+  .room .setup-picker { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .room .setup-card img { height: 3em; }
+  .room .lobby-join { gap: .55rem; }
+}
+@media (forced-colors:active) {
+  .setup :is(.setup-card, .setup-choice):is([aria-pressed="true"],:has(input:checked)) { outline: 2px solid Highlight; }
+}

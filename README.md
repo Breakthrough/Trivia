@@ -12,15 +12,27 @@ the controller. The site is static. It runs on GitHub Pages and needs no server 
    on 18+ mode and choose Cheeky or R-rated.
 2. Open a room. Each player scans the QR code or opens the
    [phone page](https://breakthrough.github.io/Trivia/) and enters the four letters.
-   Choose a nickname and an avatar.
-3. Choose a game and a length. Start when everyone has joined.
-4. At the final scores, choose any game and press Play again to keep the same players.
+   Choose a nickname and an avatar. Each device remembers its profile until you use Forget.
+   The optional host name and avatar are separate from the players.
+3. The host or current lead can choose a game, set options and review the setup. Start when
+   everyone has joined. The host controls sound, file selection, Google access and the DJ.
+4. At the final scores, choose **Play again** or select a new game and press **Start game**.
+   Everyone stays in the room. The next visit starts at the all-ages rating.
 
 | Game | Players | Short / Full | How to play |
 |---|---|---|---|
 | Rapid Fire | 2 to 10 | 6 / 10 questions | Answer fast. The fastest correct player spins the bonus wheel. |
 | Hogwash | 3 to 10 | 2 / 4 prompts | Write a convincing lie, then find the truth among the other players' lies. |
-| Guess the Year | 2 to 10 | 5 / 10 / 15 / 20 tracks | Identify the song, then pick the decade on Easy or the exact year on Hard. |
+| Music | 2 to 10 | 5 / 10 / 15 / 20 tracks | Choose Title, Year or Both. Easy asks for a decade and Hard asks for a year. |
+| Fine Line | 2 to 10 | 4 / 8 drawings | Sketch on your phone. The others watch the big screen and pick from six similar objects. |
+| Open Book | 3 to 10 | 4 / 6 prompts | Answer in private, then guess how a friend answered. |
+
+In Open Book, join the questionnaire or choose to guess only. Pass on any question.
+Blend fills gaps with house answers. Room only (5+) uses replies from the group.
+Written decoys (4+) invites the other players to write fakes and rewards convincing ones.
+A featured player can withdraw before the reveal. Only share what you are comfortable
+showing the group. A host reload returns this game and Fine Line to the lobby.
+Phone reconnects work while the host stays open.
 
 In Hogwash, choose **Medium** for familiar topics or **Hard** for surprising answers.
 Hard is the default. Both show six choices including the truth, expanding only when
@@ -34,23 +46,29 @@ Only the host plays audio. The host can
 mute the voice, pause, skip and save flagged questions. Keep the host tab open. The game
 uses a public relay and needs an internet connection. Avoid personal details in answers.
 
-For a headless test with three phones on one PC, run `uv run scripts/e2e/party.py`.
+For a headless test with three phones on one PC, run `uv run scripts/e2e/five_game.py`.
 The earlier [Rapid Fire host](https://breakthrough.github.io/Trivia/quick/host/) still works
 with its own [phone page](https://breakthrough.github.io/Trivia/quick/).
 
 ## Choose music
 
-**Guess the Year** has 150 title and artist clues. The default Party Mix draws evenly from
-Classic Rock, Rare Oldies and 2000s & Newer. Choose **Songs & audio** to pick one collection,
-change the length or switch to **Year only**. Each correct guess earns 1,000 points.
-With **Text clues** the artist is the clue. The catalog contains no song recordings.
+**Music** has 380 title and artist clues. Choose a genre or a decade from the 1950s
+through the 2020s. **Classic Rock** has 70 clues, enough for three different 20-track
+games in a row. Party Mix draws from rock, oldies and newer songs. The host prioritizes
+unplayed songs, then the oldest plays. Playback failures and unused reserves are skipped.
+Choose **Songs & audio** to switch sources. To return from a playlist, choose
+**Built-in mixes**, a category and **Text clues** or a matched source.
+
+**Title** works without a release year. **Both** asks for a title followed by a date.
+Each correct guess earns 1,000 points. With **Text clues**, the artist is the clue
+for a title. The catalog contains no song recordings.
 
 Choose **Match folder** to use your own audio with the built-in mixes. Pick a folder
 on the host and check the number of matches on each mix. Choose a mix with matches and
 leave **My audio** selected. Only those songs play. The host checks MP3 tags, filenames
 and artist folders locally. Reloading the room clears the folder selection.
 
-For **Blind listening**, choose your audio files on the host. The host reads MP3 tags and
+For **My audio files**, choose your audio files on the host. The host reads MP3 tags and
 filenames like `1983 Artist - Song.mp3`. Review the credits and fill in missing years
 before starting. The files stay on the host and need to be selected again after a reload.
 The first four choices pair each song with its artist. Players guess the date on the next
@@ -64,7 +82,9 @@ to play your own list. For a playlist address, use **Import from YouTube** below
 If your browser copied only plain text, paste one video link per line instead. A release
 year can go before each link. Check the years, add missing ones, edit any titles that give
 away an answer and click **Use tracks**. The host shuffles ready rows and can start with one.
-The draft stays in this tab. The host saves the current game locally for recovery.
+**Remember songs on this device** saves pasted rows and public imports. Imported public
+metadata expires after 30 days. Signed-in imports and their history stay in the current tab.
+Use **Forget saved library** to clear saved tracks and play history.
 
 ### Video playback
 
@@ -95,7 +115,7 @@ and public title metadata to match up to 25 entries at a time to the local catal
 Choose **Import next** for another batch. Fill in missing release years and preview
 the tracks. If the playlist is unavailable, copy individual song rows instead.
 
-For more detailed checks, expand **API key, private playlists & liked music**.
+For a key or country filter, expand **API key, country & OAuth options**.
 With a key or sign-in, the host can check up to 500 entries at once, screen for
 embedding restrictions and check release information in descriptions. An upload date
 can be decades later than a song's release. Dynamic radio links need individual videos.
@@ -109,9 +129,12 @@ can be decades later than a song's release. Dynamic radio links need individual 
    [web OAuth client](https://developers.google.com/identity/oauth2/web/guides/get-google-api-clientid)
    with JavaScript origin `https://breakthrough.github.io` or `http://localhost:8000` for
    development. Set up the consent screen and add testers while the app is in testing.
-   Enter the client ID in the host tab. Keep client secrets out of the game.
+   Enter the public client ID in the host tab and optionally remember it on this device.
+   A site owner can provide the ID in a `studio-youtube-client-id` meta tag on the host page.
+   Keep secrets out of the game. Google sign-in in another tab can simplify the account
+   chooser. The game still needs its own permission. Reconnect after the token expires.
 4. Choose **Connect YouTube**, grant read-only access, then pick a playlist or choose
-   **Import liked music**. This checks YouTube likes for music videos. It can differ from
+   **Music from YouTube Likes**. This checks YouTube likes for music videos. It can differ from
    YouTube Music's library. **Disconnect** clears the active sign-in and asks Google to
    revoke access. See the [privacy policy](https://breakthrough.github.io/Trivia/privacy/).
 
@@ -156,7 +179,6 @@ game sends no secret data.
 | Punchline | Write the funniest answer, then all players give medals. |
 | Saboteur | Answer as a group, while one secret player tries to make the group fail. |
 | Odd One Out | One player does not get the prompt and must hide that. |
-| Music Round | Watch a music clip, then answer a question about it. |
 
 ## Run the site on your computer
 

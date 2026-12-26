@@ -1,3 +1,4 @@
+import { browserStorage } from "../shared/storage.js";
 // The content packs. The host page loads the items of a pack and gives them to the engine with
 // the event "startShow". The engine stays pure: it does not load files and does not select items.
 //
@@ -88,7 +89,16 @@ function isAnyItem(item) {
 }
 
 /** The check of the items of each pack. @type {Object<string, (item: any) => boolean>} */
-const ITEM_CHECKS = { trivia: isTriviaItem, bluff: isBluffItem, "music-year": isMusicYearItem };
+const ITEM_CHECKS = {
+  trivia: isTriviaItem, bluff: isBluffItem, "music-year": isMusicYearItem,
+  draw: (item) => isAnyItem(item) && item.tone === "family" && isChoiceSet(item.words),
+  personal: (item) => isAnyItem(item) && item.tone === "family" && isText(item.prompt) && isChoiceSet(item.decoys),
+};
+
+function isChoiceSet(list) {
+  return Array.isArray(list) && list.length >= 6 && list.every(isText)
+    && new Set(list.map((s) => s.trim().toLowerCase())).size === list.length;
+}
 
 /**
  * Reads the items from the data of a pack file. It leaves out each item that is not complete
@@ -306,7 +316,7 @@ function readUsed(storage) {
  * @param {typeof fetch} [options.fetcher]
  * @returns {Promise<Object<string, any[]>>} The items for the event "startShow", by mode id.
  */
-export async function loadShowItems({ modeIds, modes, tone, length, lastIsFull = false, storage = localStorage, random = Math.random, fetcher, select = selectItems }) {
+export async function loadShowItems({ modeIds, modes, tone, length, lastIsFull = false, storage = browserStorage(), random = Math.random, fetcher, select = selectItems }) {
   const used = readUsed(storage);
   /** @type {Object<string, any[]>} */
   const result = {};
@@ -321,7 +331,9 @@ export async function loadShowItems({ modeIds, modes, tone, length, lastIsFull =
     if (selected.items.length === 0) {
       throw new PackError("empty", "The pack \"" + module.pack + "\" has no questions for this rating.");
     }
-    used[module.pack] = selected.used;
+    // Music history is handled at playback time. Never save the proposed
+    // list or its reserves here, especially for account imports.
+    if (module.pack !== "music-year") used[module.pack] = selected.used;
     result[id] = selected.items;
   }
   try {
@@ -342,6 +354,7 @@ export async function itemText(pack, itemId) {
   try {
     const item = (await loadPack(pack)).find((entry) => String(entry.id) === itemId);
     if (item && pack === "music-year") return item.title + " by " + item.artist;
+    if (item && pack === "draw") return item.words.join(", ");
     const text = item && (item.prompt || item.q);
     return typeof text === "string" ? text : "";
   } catch (error) {

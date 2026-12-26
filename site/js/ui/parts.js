@@ -89,27 +89,98 @@ export function RatingBadge(props) {
 
 /**
  * A button for an action that the person cannot undo. The first click arms the button and
- * changes its text. The second click does the action. The button disarms after some seconds.
- * @param {{ label: string, sure: string, onConfirm: () => void, class?: string, icon?: string, disabled?: boolean, id?: string }} props
+ * changes its text. The second click does the action. Pressing Escape or leaving the button
+ * cancels, and the button also disarms after some seconds.
+ * @param {{
+ *   label: any,
+ *   sure: any,
+ *   onConfirm: () => void,
+ *   class?: string,
+ *   icon?: string,
+ *   disabled?: boolean,
+ *   id?: string,
+ *   title?: string,
+ *   ariaLabel?: string,
+ *   sureLabel?: string,
+ *   buttonRef?: any,
+ * }} props
  */
 export function ArmButton(props) {
   const [armed, setArmed] = useState(false);
+  const [status, setStatus] = useState("");
+  const localRef = useRef(/** @type {HTMLButtonElement | null} */ (null));
+  const setRef = (node) => {
+    localRef.current = node;
+    if (typeof props.buttonRef === "function") props.buttonRef(node);
+    else if (props.buttonRef) props.buttonRef.current = node;
+  };
+  const confirmText = props.sureLabel || (typeof props.sure === "string" ? props.sure : "Confirm action.");
+
+  useEffect(() => {
+    if (props.disabled && armed) {
+      setArmed(false);
+      setStatus("");
+    }
+  }, [props.disabled, armed]);
+
   useEffect(() => {
     if (!armed) return undefined;
-    const timer = setTimeout(() => setArmed(false), 4000);
-    return () => clearTimeout(timer);
+    const timer = setTimeout(() => {
+      setArmed(false);
+      setStatus("Confirmation cancelled.");
+    }, 8000);
+    const onDocKeyDown = (event) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setArmed(false);
+      setStatus("Cancelled.");
+    };
+    document.addEventListener("keydown", onDocKeyDown);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("keydown", onDocKeyDown);
+    };
   }, [armed]);
+
   const click = () => {
-    if (!armed) return setArmed(true);
+    if (!armed) {
+      setArmed(true);
+      setStatus(confirmText + " Activate again to confirm, or press Escape to cancel.");
+      return undefined;
+    }
     setArmed(false);
+    setStatus("");
     return props.onConfirm();
   };
+
+  const keyDown = (event) => {
+    if (!armed || event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    setArmed(false);
+    setStatus("Cancelled.");
+  };
+
+  const blur = () => {
+    if (armed) {
+      setArmed(false);
+      setStatus("");
+    } else if (status) {
+      setStatus("");
+    }
+  };
+
   return html`
-    <button type="button" id=${props.id} class=${(props.class || "btn") + (armed ? " is-armed" : "")} disabled=${Boolean(props.disabled)}
-      onClick=${click} onBlur=${() => setArmed(false)}>
+    <button type="button" ref=${setRef} id=${props.id} title=${props.title || null}
+      aria-label=${armed ? props.sureLabel || null : props.ariaLabel || null}
+      class=${(props.class || "btn") + (armed ? " is-armed" : "")}
+      disabled=${Boolean(props.disabled)}
+      onClick=${click} onKeyDown=${keyDown} onBlur=${blur}>
       ${props.icon ? html`<${Icon} name=${props.icon} />` : null}
       <span>${armed ? props.sure : props.label}</span>
     </button>
+    <span class="sr-only" role="status" aria-live="polite" aria-atomic="true">${status}</span>
   `;
 }
 

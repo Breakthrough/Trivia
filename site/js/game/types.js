@@ -21,8 +21,13 @@
 
 /**
  * @typedef {Object} LeadSettings
- * Public game choices for the connected lead. Only the host supplies the last three fields.
- * @property {"rapid-fire" | "bluff" | "music-year"} selected
+ * Public game choices for the connected lead. Only the host supplies sources and availability.
+ * @property {"rapid-fire" | "bluff" | "music-year" | "open-book" | "draw"} selected
+ * @property {"room" | "blend" | "forge"} decoyMode
+ * @property {string} mix
+ * @property {string} source
+ * @property {boolean} canDate
+ * @property {boolean} canBoth
  * @property {Length} length
  * @property {"mixed" | "easy" | "medium" | "hard"} triviaLevel
  * @property {"medium" | "hard"} bluffLevel

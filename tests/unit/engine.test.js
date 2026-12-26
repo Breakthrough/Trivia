@@ -1289,6 +1289,7 @@ test("the lead asks the host page to start the show", () => {
 });
 
 const SETTINGS = {
+  decoyMode: "blend", mix: "party", canDate: true, canBoth: true, source: "text",
   selected: "rapid-fire", length: "full", triviaLevel: "mixed", bluffLevel: "hard",
   difficulty: "easy", targetCount: 10, guessMode: "year", canTwoPicks: true, trackCount: 0, busy: false,
 };
@@ -1320,6 +1321,7 @@ test("the lead asks for one change and the host publishes its decision", () => {
   const one = run(lobby(1), MODES, publish()).state;
   const choices = {
     selected: "music-year", length: "short", triviaLevel: "hard", bluffLevel: "medium",
+    mix: "rock", decoyMode: "forge",
     difficulty: "hard", targetCount: 15, guessMode: "title",
   };
   for (const [key, value] of Object.entries(choices)) {
@@ -1346,6 +1348,10 @@ test("invalid settings and requests to change host capabilities are ignored", ()
     { key: "__proto__", value: true }, { key: "length", value: "short", extra: true }, { key: "length" },
   ]) assertEqual(run(state, MODES, change(state, request)).effects, []);
   const limited = run(state, MODES, publish({ canTwoPicks: false })).state;
+  const imported = run(state, MODES, publish({ mix: "custom", trackCount: 12, canDate: false, canBoth: false })).state;
+  for (const [key, value] of [["guessMode", "year"], ["guessMode", "both"], ["mix", "custom"], ["mix", "party"]]) {
+    assertEqual(run(imported, MODES, change(imported, { key, value })).effects, []);
+  }
   for (const value of ["title", "both"]) {
     assertEqual(run(limited, MODES, change(limited, { key: "guessMode", value })).effects, []);
   }

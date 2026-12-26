@@ -1,3 +1,4 @@
+import { LAST_YEAR } from "../game/release-year.js";
 // Local to this host. Saved rows never include files, account imports, credentials or player state.
 import { shuffle } from "../game/random.js";
 
@@ -5,6 +6,7 @@ const LIBRARY = "studio.song-library.v1";
 const PICKS = "studio.song-picks.v1";
 const HISTORY = "studio.song-history.v1";
 const memory = new Map();
+let tabOrder = null;
 
 function read(key) {
   if (memory.has(key)) return memory.get(key);
@@ -24,16 +26,22 @@ function write(key, rows) {
 }
 
 function clean(rows) {
-  return rows.filter((row) => row && !row.youtubeAccount && !row.file &&
+  return rows.filter((row) => row && (row.publicUntil === undefined || row.publicUntil > Date.now()) && !row.youtubeAccount && !row.file &&
     typeof row.title === "string" && typeof row.artist === "string" &&
     (!row.videoId || /^[\w-]{11}$/.test(row.videoId))).slice(0, 500).map((row) => ({
+    ...(row.publicUntil ? { publicUntil: row.publicUntil } : {}),
     title: row.title.slice(0, 56), artist: row.artist.slice(0, 38),
-    year: Number.isInteger(+row.year) && +row.year > 0 && +row.year <= 2026 ? +row.year : null,
+    year: Number.isInteger(+row.year) && +row.year > 0 && +row.year <= LAST_YEAR ? +row.year : null,
     ...(row.videoId ? { videoId: row.videoId, startSeconds: Math.max(0, Number(row.startSeconds) || 0) } : {}),
   }));
 }
 
-export const savedLibrary = () => clean(read(LIBRARY));
+export function savedLibrary() {
+  const rows = read(LIBRARY);
+  const library = clean(rows);
+  if (library.length !== rows.length) write(LIBRARY, library);
+  return library;
+}
 export const saveLibrary = (rows) => {
   const library = clean(rows);
   if (!library.length) write(PICKS, []);
@@ -43,14 +51,14 @@ export const saveLibrary = (rows) => {
 // Only restore a playlist the host explicitly chose to remember. A DJ
 // window, file handles and account imports have to be reconnected.
 export function savePicks({ mix, targetCount, guessMode, difficulty }) {
-  if (!read(LIBRARY).length) return;
-  write(PICKS, [{ custom: mix === "custom", targetCount, guessMode, difficulty }]);
+  write(PICKS, [{ custom: mix === "custom" && read(LIBRARY).length > 0, mix, targetCount, guessMode, difficulty }]);
 }
 
 export function savedPicks() {
   const [picks] = read(PICKS);
-  if (!picks || !read(LIBRARY).length) return null;
+  if (!picks) return null;
   return {
+    mix: picks.mix,
     custom: picks.custom === true,
     targetCount: [5, 10, 15, 20].includes(picks.targetCount) ? picks.targetCount : 5,
     guessMode: ["year", "title", "both"].includes(picks.guessMode) ? picks.guessMode : "year",
@@ -72,19 +80,33 @@ export function songKey(row) {
 }
 
 export function recentSongs() {
-  return new Map(read(HISTORY).map((key, index) => [key, index]));
+  return new Map([...(tabOrder || read(HISTORY))].map((key, index) => [key, index]));
 }
 
-export function rememberSongs(keys) {
-  const queue = new Set(read(HISTORY));
+export function rememberSongs(keys, inTab = false) {
+  // Interleave durable and account plays in their real playback order.
+  // Only ordinary songs are promoted in the on-disk history.
+  const durable = new Set(read(HISTORY));
+  if (inTab && !tabOrder) tabOrder = new Set(durable);
   for (const key of keys) {
-    queue.delete(key);
-    queue.add(key);
+    if (tabOrder) {
+      tabOrder.delete(key);
+      tabOrder.add(key);
+    }
+    if (!inTab) {
+      durable.delete(key);
+      durable.add(key);
+    }
   }
-  write(HISTORY, [...queue].slice(-2000));
+  if (!inTab) write(HISTORY, [...durable].slice(-2000));
+}
+
+export function forgetAccountSongs() {
+  tabOrder = null;
 }
 
 export function clearSongs() {
+  forgetAccountSongs();
   write(HISTORY, []);
   write(PICKS, []);
   return write(LIBRARY, []);

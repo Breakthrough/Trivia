@@ -25,7 +25,7 @@
       video IDs from the visible YouTube player and ask YouTube for public titles and
       channels in batches of 25. For a public or unlisted link, it can also use
       a YouTube Data API key you supply. Use a key restricted to this site and the YouTube Data API.</p>
-    <p><strong>Connect YouTube</strong> loads Google's sign-in service. Google handles your password.
+    <p>When you opt in with a client ID, the host loads Google's sign-in service. Google handles your password.
       If you grant read-only access, Studio Live requests your playlist names and IDs so you can choose
       a playlist. Those names can appear on the host display. Importing liked music also reads
       the channel's likes playlist ID and checks up to 500 liked videos, including non-music videos,
@@ -51,15 +51,21 @@
       including the Limited Use requirements.</p>
 
     <h2>Storage and removal</h2>
-    <p>The host tab holds the import draft, API key, client ID and temporary access token in memory.
-      Reloading clears them. The host browser can save the current room, including selected game
-      tracks and video IDs, for recovery. Saved rooms more than 12 hours old cannot be resumed.
-      Browsers can also store settings, flagged questions and player seat details until cleared.
+    <p>The host tab holds the import draft, API key and temporary access token in memory.
+      Reloading clears them. You can choose to remember the public Google client ID on this
+      device and use Clear ID to forget it. The host browser can save a room for up to 12 hours
+      of recovery. A host reload during Fine Line, Open Book or a signed-in music round returns
+      to the lobby. The host keeps sketches, personal answers, account imports and their play
+      history in memory. Open Book can show submitted answers as choices to other players.
+      Avoid sensitive information in drawings, answers and names.</p>
+    <p>Browsers can store game settings, flagged questions and seat details. Use Forget on
+      the host or join screen to remove your saved profile. The adult setting resets on reload.
       Starting YouTube background music saves the link and shuffle setting on this device.
       Clear the link in Sound &amp; music to forget it.
       The host stores a play history to limit repeats. If you select Remember songs,
       this device also saves titles, artists, release years, start times and video IDs
-      from pasted rows and public links. Signed-in imports are excluded from this library.
+      from pasted rows and public links. Public imports expire in 30 days and are removed the next
+      time the library loads. Signed-in imports are excluded from this library.
       Use Forget saved library in Songs &amp; audio to clear the library and history.
       Audio files you select from your device stay on your computer.</p>
     <p>To stop access, open <strong>Songs &amp; audio</strong>, select <strong>YouTube links</strong>,

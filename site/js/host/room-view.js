@@ -1,9 +1,9 @@
 // The host screen of an open room: the lobby, the game, the end of the game, the host tools and
 // the pause. The layout has the same parts in all stages, so nothing moves when a phase changes.
 
-import { modeTitle, playableModes } from "../game/engine.js";
+import { playableModes } from "../game/engine.js";
 import { modes } from "../game/modes/index.js";
-import { mixFor } from "../game/music-mixes.js";
+import { Setup } from "../ui/setup.js";
 import { BUILD_ID } from "../shared/build.js";
 import { AvatarArt } from "../ui/avatar-art.js";
 import { Celebration } from "../ui/celebration.js";
@@ -54,11 +54,6 @@ import { RapidFireBody, rapidFireMarks, rapidFireNotes, rapidFireProgress } from
  * @property {string} text
  */
 
-/** One line for each game that the lobby can offer. @type {Object<string, string>} */
-const MODE_LINES = {
-  "rapid-fire": "Trivia & bonus spins",
-  bluff: "Bluff your friends",
-};
 
 /**
  * The picture of the QR code with the join link.
@@ -66,10 +61,13 @@ const MODE_LINES = {
  */
 function QrPicture(props) {
   const canvas = useRef(null);
+  const [failed, setFailed] = useState(false);
   useLayoutEffect(() => {
     drawQr(canvas.current, props.link);
+    setFailed(canvas.current.hidden);
   }, [props.link]);
-  return html`<canvas class="qr" ref=${canvas} role="img" aria-label="QR code with the join link"></canvas>`;
+  return html`<div class="join-code"><canvas class="qr" ref=${canvas} role="img" aria-label="QR code with the join link"></canvas>
+    ${failed && html`<p role="status">QR unavailable. Join with the code.</p>`}</div>`;
 }
 
 /**
@@ -77,82 +75,13 @@ function QrPicture(props) {
  * @param {{ screen: HostScreen, selected: string, length: string, triviaLevel: string, bluffLevel: string,
  *   songs: ReturnType<typeof import("./music-setup.js").songDefaults>, starting: boolean, actions: RoomActions }} props
  */
-function GamePicker(props) {
-  const { screen, actions } = props;
-  const game = screen.game;
-  const replay = game.stage === "final";
-  const rematch = replay && game.show?.modes[game.show.index]?.id === props.selected;
-  const playable = playableModes(/** @type {any} */ ({ seats: game.seats }), modes).map((module) => module.id);
-  const canStart = game.actions.start && playable.includes(props.selected) && !props.starting;
-  const selected = modes.find((module) => module.id === props.selected);
-  const trivia = selected.id === "rapid-fire";
-  const need = Math.max(2, selected.minPlayers);
-  const music = selected.id === "music-year";
-  const songs = props.songs;
-  const count = music ? Math.min(songs.targetCount, songs.tracks.length || Infinity) : 0;
-  return html`
-    <div class="picker">
-      <fieldset class="games" disabled=${props.starting}>
-        <legend class="sr-only">Game</legend>
-        ${modes.map((module) => html`
-          <label key=${module.id} class="game-card">
-            <input type="radio" name="game" value=${module.id} checked=${props.selected === module.id}
-              onChange=${() => actions.selectMode(module.id)} />
-            <span class="game-text">
-              <span class="game-title">${modeTitle(module, game.tone)} <small>${Math.max(2, module.minPlayers)}+ players</small></span>
-              <span class="game-line">${module.id === "music-year"
-                ? songs.mix === "custom" ? "YouTube links" : songs.mix === "audio" ? "Blind listening" : mixFor(songs.mix).label
-                : MODE_LINES[module.id] || ""}</span>
-            </span>
-          </label>`)}
-      </fieldset>
-      <div class=${"picker-row" + (music ? " music-row" : trivia ? " trivia-row" : "")}>
-        ${music ? html`
-          ${songs.guessMode === "title" ? html`<strong>Title only</strong>` : html`<fieldset class="length" disabled=${props.starting}>
-            <legend class="sr-only">Difficulty</legend>
-            ${["easy", "hard"].map((difficulty) => html`
-              <label key=${difficulty}>
-                <input type="radio" name="difficulty" value=${difficulty} checked=${songs.difficulty === difficulty}
-                  onChange=${() => actions.selectDifficulty(difficulty)} />
-                ${difficulty === "easy" ? "Easy (decade)" : "Hard (year)"}
-              </label>`)}
-          </fieldset>`}
-          <button type="button" class="btn" id="edit-songs" disabled=${props.starting} onClick=${actions.editSongs}>
-            Songs & audio (${count})${songs.guessMode === "both" ? " / Both" : ""}
-          </button>` : html`<fieldset class="length" disabled=${props.starting}>
-          <legend class=${trivia ? "" : "sr-only"}>${trivia ? "Questions" : "Game length"}</legend>
-          ${["short", "full"].map((length) => html`
-            <label key=${length}>
-              <input type="radio" name="length" value=${length} checked=${props.length === length}
-                onChange=${() => actions.selectLength(length)} />
-              ${length === "short" ? "Short" : "Full"} (${selected.itemCount(length)}${trivia || replay ? "" : " prompts"})
-            </label>`)}
-        </fieldset>`}
-        ${trivia ? html`<fieldset class="length" disabled=${props.starting}>
-          <legend>Difficulty</legend>
-          ${["mixed", "easy", "medium", "hard"].map((level) => html`
-            <label key=${level}>
-              <input type="radio" name="trivia-level" value=${level} checked=${props.triviaLevel === level}
-                onChange=${() => actions.selectTriviaLevel(level)} />
-              ${level[0].toUpperCase() + level.slice(1)}
-            </label>`)}
-        </fieldset>` : null}
-        ${selected.id === "bluff" ? html`<fieldset class="length" disabled=${props.starting}>
-          <legend class="sr-only">Hogwash difficulty</legend>
-          ${["medium", "hard"].map((level) => html`
-            <label key=${level}>
-              <input type="radio" name="bluff-level" value=${level} checked=${props.bluffLevel === level}
-                onChange=${() => actions.selectBluffLevel(level)} />
-              ${level === "hard" ? "Hard" : "Medium"}
-            </label>`)}
-        </fieldset>` : null}
-        <button type="button" class="btn btn-primary btn-big" id=${replay ? "play-again" : "start-game"}
-          disabled=${!canStart} onClick=${actions.start}>
-          ${props.starting ? "Loading..." : !canStart ? "Need " + need + " players" : rematch ? "Play again" : "Start game"}
-        </button>
-        ${replay ? html`<${ArmButton} class="btn" label="New room" sure="Close this room?" onConfirm=${actions.closeRoom} />` : null}
-      </div>
-    </div>`;
+function GamePicker({ screen, setup, actions }) {
+  const { game } = screen;
+  const playable = playableModes({ seats: game.seats }, modes).some((mode) => mode.id === setup.selected);
+  return html`<${Setup} settings=${setup} connected=${game.seats.filter((seat) => seat.connected).length}
+    tone=${game.tone} canStart=${game.actions.start && playable} change=${(key, value) => actions.changeSettings({ key, value })}
+    editSongs=${actions.editSongs} start=${actions.start} final=${game.stage === "final"}
+    previous=${game.show?.modes[game.show.index]?.id} />`;
 }
 
 /** @param {Parameters<typeof GamePicker>[0] & { site: string }} props */
@@ -169,14 +98,14 @@ function LobbyBody(props) {
             <span class="step-number" aria-hidden="true">1</span>
             <div>
               <p class="step-label">Scan the QR code or open</p>
-              <p class="lobby-address">${shortAddress(props.site)}</p>
+              <a class="lobby-address" href=${joinLink(props.site, screen.room)} target="_blank" rel="noopener">${shortAddress(props.site)}</a>
               ${local ? html`<p class="lobby-local">This address works only on this computer.</p>` : null}
             </div>
           </li>
           <li>
             <span class="step-number" aria-hidden="true">2</span>
             <div>
-              <p class="step-label">Enter the code if prompted</p>
+              <p class="step-label">Enter the code if prompted<span class="sr-only"> ${screen.room.split("").join(" ")}</span></p>
             </div>
           </li>
           <li class="lobby-code-row">
@@ -233,7 +162,7 @@ function FinalBody(props) {
         ${scored ? html`<span class="prize-cup" aria-hidden="true"></span>` : null}
         <div>
           <p class="eyebrow">Final ranking</p>
-          <h2 class="final-title">${title}</h2>
+          <h2 class="final-title" role="status">${title}<span class="sr-only"> ${winners.map((seat) => seat.name).join(", ")}</span></h2>
         </div>
       </div>
       <div class=${"winners" + (shown.length > 1 ? " is-tie" : "")}>
@@ -274,6 +203,7 @@ function Tools(props) {
   return html`
     <div class="tools">
       <div class="tools-row" role="group" aria-label="Host tools">
+        ${game.stage === "final" && html`<${ArmButton} class="tool" label="New room" sure="Close this room?" onConfirm=${actions.closeRoom} />`}
         ${playing
           ? html`
             ${game.paused
@@ -372,8 +302,9 @@ export function Room(props) {
 
   let title = "Join the game";
   let sub = screen.locked ? "The room is locked. No new player can join." : "Each player joins with a phone.";
+  if (game.stage === "lobby" && props.host?.name) title = props.host.name + "\u2019s room";
   if (game.stage === "playing" && game.mode) {
-    title = game.mode.view.titleOnly ? "Name the Song" : game.mode.view.twoPicks ? "Song & Date" : game.mode.title;
+    title = game.mode.view?.titleOnly ? "Name the Song" : game.mode.view?.twoPicks ? "Song & Date" : game.mode.title;
     sub = hasChoices ? rapidFireProgress(game) : "";
     if (isBluff) {
       const view = game.mode.view;
@@ -401,7 +332,7 @@ export function Room(props) {
       <div class="room-grid" inert=${game.paused}>
         <header class="room-head">
           <div class="room-title">
-            <h1>${title}</h1>
+            <h1>${game.stage === "lobby" && props.host?.name && html`<span class="host-badge"><${AvatarArt} id=${props.host.avatar} /></span>`}${title}</h1>
             <p class="room-sub">${sub}</p>
           </div>
           <div class="room-meta">
@@ -421,7 +352,8 @@ export function Room(props) {
         <footer class="room-tools">
           <${Tools} screen=${screen} flagCount=${props.flagCount} manage=${manage} onManage=${() => setManage(!manage)} actions=${actions} />
         </footer>
-        <div class="notice-slot" aria-live="polite">
+        <div class="event-caption" role="status">${props.caption}</div>
+        <div class="notice-slot">
           ${props.notice
             ? html`
               <div class=${"notice is-" + props.notice.kind} role=${props.notice.kind === "error" ? "alert" : "status"}>

@@ -281,6 +281,84 @@ def public_import(browser, base):
     print("PASS  Public link, consent, no playback, unavailable entry, catalog years and two batches")
 
 
+def private_import(browser, base):
+    """Exercise the host dialog against a synthetic identity service and a tiny private list."""
+    page = browser.new_page(viewport={"width": 1280, "height": 720}, service_workers="block")
+    watch = Watch(page, "private import")
+    page.set_default_timeout(6500)
+    page.add_init_script(WATCH_POLICY + """
+      window.AudioContext = undefined;
+      HTMLMediaElement.prototype.play = () => Promise.resolve();
+    """)
+    calls = []
+    fixture = "TESTLIST1234567"
+    song = "TESTSONG007"
+    identity = """
+      window.google = {accounts: {oauth2: {
+        initTokenClient({scope, callback}) {
+          if (scope !== 'https://www.googleapis.com/auth/youtube.readonly') throw Error('Unexpected scope');
+          return {requestAccessToken: () => callback({scope, access_token: 'test-only', expires_in: 3600})};
+        },
+        revoke(_, done) { window.fixtureDisconnected = true; done({successful: true}); }
+      }}};
+    """
+
+    def route(req):
+        url = req.request.url
+        if url.startswith(base + "/"):
+            return req.continue_()
+        if url == "https://accounts.google.com/gsi/client":
+            calls.append("identity")
+            return req.fulfill(content_type="application/javascript", body=identity)
+        if not url.startswith("https://youtube.googleapis.com/youtube/v3/"):
+            return req.abort()
+        method = url.split("?")[0].split("/")[-1]
+        calls.append(method)
+        data = {
+            "playlists": [{"id": fixture, "snippet": {"title": "Test account list"}}],
+            "playlistItems": [{"contentDetails": {"videoId": song}}],
+            "videos": [{"id": song, "snippet": {"title": "Test Artist - Fiction Fixture", "categoryId": "10",
+                        "channelTitle": "Test Artist - Topic"}, "contentDetails": {"duration": "PT3M"},
+                        "status": {"embeddable": True, "privacyStatus": "public"}}],
+        }
+        req.fulfill(json={"items": data[method]})
+
+    def editor():
+        page.click("#edit-songs")
+        page.click("[data-mix=custom]")
+        page.click(".yt-import > summary")
+
+    page.route("**/*", route)
+    page.goto(base + "/host/?demo=1&bots=3")
+    page.click("#open-room")
+    page.check("input[name=game][value=music-year]")
+    editor()
+    page.fill("#yt-client", "fixture.apps.googleusercontent.com")
+    assert calls == []
+    page.check("#yt-consent")
+    page.click("#yt-connect")
+    expect(page.locator("#yt-playlists")).to_have_value(fixture)
+    page.click("#yt-import-playlist")
+    expect(page.locator(".song-row")).to_have_count(1)
+    expect(page.locator(".song-row input").first).to_have_value("Fiction Fixture")
+    page.click("[data-guess=title]")
+    page.click("#keep-songs")
+    page.click("#save-songs")
+    expect(page.locator(".song-setup")).to_have_count(0)
+    assert calls == ["identity", "playlists", "playlistItems", "videos"], calls
+    for value in [fixture, song, "Fiction Fixture", "test-only", "fixture.apps.googleusercontent.com"]:
+        assert not page.evaluate("v => JSON.stringify(window.localStorage).includes(v)", value)
+    editor()
+    expect(page.locator(".song-row")).to_have_count(1)
+    page.click("#yt-disconnect")
+    expect(page.locator(".song-row")).to_have_count(0)
+    assert page.evaluate("window.fixtureDisconnected === true")
+    expect(page.locator("iframe")).to_have_count(0)
+    watch.check()
+    page.close()
+    print("PASS  Synthetic Google consent, owned list, Title without year, private storage and disconnect")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--built", action="store_true", help="test the output of scripts/build.py")
@@ -294,6 +372,7 @@ def main():
                 smoke(browser, base)
                 host_round(browser, base)
                 public_import(browser, base)
+                private_import(browser, base)
             finally:
                 browser.close()
     finally:

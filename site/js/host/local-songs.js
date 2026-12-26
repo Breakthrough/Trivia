@@ -1,3 +1,4 @@
+import { LAST_YEAR } from "../game/release-year.js";
 // Read only the text metadata of a local song. Leave missing dates for the host.
 const MAX_TAG = 256 * 1024;
 const MAX_TEXT = 2048;
@@ -14,7 +15,7 @@ function key(text) {
 function yearOf(text) {
   const date = /^(\d{4})(?:$|[-/T ])/.exec(text || "");
   const year = date && Number(date[1]);
-  return year >= 1000 && year <= 2026 ? year : null;
+  return year >= 1000 && year <= LAST_YEAR ? year : null;
 }
 
 function filenameInfo(name) {

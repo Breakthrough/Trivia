@@ -1,3 +1,4 @@
+import { LAST_YEAR } from "../game/release-year.js";
 // Read song metadata from the clipboard locally. Only the host supplies release years
 // outside the catalog. A date on a video page could just be the upload date.
 import { parseYouTubeLink } from "./youtube.js";
@@ -21,7 +22,10 @@ export function videoCredit(label, channel = "") {
     .replace(/\s+[-\u2013\u2014]\s+(?:\d{4} )?remaster(?:ed)?(?: \d{4})?$/i, "");
   const song = names(audio);
   const artist = topic?.[1] || song.artist || /^(.+)VEVO$/i.exec(channel)?.[1] || "";
-  return { artist: clean(artist), title: topic ? audio : song.title };
+  // A Topic channel normally supplies the artist separately. Keep edition
+  // labels such as "Blue - Radio Edit" unless the prefix is the artist too.
+  const prefixed = song.artist && song.artist.toLowerCase() === artist.toLowerCase();
+  return { artist: clean(artist), title: topic && !prefixed ? audio : song.title };
 }
 
 function videoLink(value) {
@@ -115,7 +119,7 @@ export function parseSongs(text, html, catalog = []) {
     if (row.videoId) row.artist = row.artist.replace(/\s+-\s+Topic$/i, "");
     const match = matchSong(row);
     const release = row.year ?? match?.year;
-    const year = Number.isInteger(release) && release >= 1000 && release <= 2026 ? release : null;
+    const year = Number.isInteger(release) && release >= 1000 && release <= LAST_YEAR ? release : null;
     if (!year && !row.videoId) continue;
     tracks.push({
       id: "paste-" + (tracks.length + 1),

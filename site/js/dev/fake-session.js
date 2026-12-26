@@ -1,3 +1,4 @@
+import { browserStorage } from "../shared/storage.js";
 // A session for development, for the tests and for screenshots.
 //
 // It has the interface of the real session (see net/session-types.js): openHostRoom() for the
@@ -270,7 +271,7 @@ function loadSaved(storage) {
  * @param {Storage} [storage]
  * @returns {{ room: string } | null}
  */
-export function savedHostRoom(storage = localStorage) {
+export function savedHostRoom(storage = browserStorage()) {
   const saved = loadSaved(storage);
   return saved ? { room: saved.room } : null;
 }
@@ -285,8 +286,8 @@ export async function openHostRoom(options = /** @type {any} */ ({})) {
   if (params.sim === "second-tab") {
     throw Object.assign(new Error("A different tab of this browser is the host already."), { code: "second-tab" });
   }
-  const storage = options.storage || localStorage;
-  if (options.fresh) storage.removeItem(HOST_KEY);
+  const storage = options.storage || browserStorage();
+  if (options.fresh) storage?.removeItem(HOST_KEY);
   const saved = options.fresh ? null : loadSaved(storage);
   const seed = makeSeed(params.seed);
   const core = createCore({
@@ -325,7 +326,7 @@ export async function openHostRoom(options = /** @type {any} */ ({})) {
   let saveTimer = 0;
   const save = () => {
     saveTimer = 0;
-    if (!closed) storage.setItem(HOST_KEY, saveState(core.state()));
+    if (!closed) storage?.setItem(HOST_KEY, saveState(core.state()));
   };
   const emit = () => {
     screen = makeScreen();
@@ -382,8 +383,8 @@ export async function openHostRoom(options = /** @type {any} */ ({})) {
       });
       clearTimeout(saveTimer);
       core.stop();
-      if (closeOptions && closeOptions.forget) storage.removeItem(HOST_KEY);
-      else storage.setItem(HOST_KEY, saveState(core.state()));
+      if (closeOptions && closeOptions.forget) storage?.removeItem(HOST_KEY);
+      else storage?.setItem(HOST_KEY, saveState(core.state()));
     },
   };
 

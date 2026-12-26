@@ -1,3 +1,4 @@
+import { browserStorage } from "../shared/storage.js";
 // The list of flagged questions on the host computer.
 //
 // The game adds a question to the list when the host or the lead skips or flags it.
@@ -26,7 +27,7 @@ const MAX_ENTRIES = 500;
  * @param {Storage} [storage] The storage to read. The default is the local storage of the browser.
  * @returns {FlagEntry[]} The entries, the oldest first. Empty when there is no valid list.
  */
-export function readFlags(storage = localStorage) {
+export function readFlags(storage = browserStorage()) {
   try {
     const entries = JSON.parse(storage.getItem(STORAGE_KEY) || "[]");
     return Array.isArray(entries) ? entries.filter(isFlagEntry) : [];
@@ -41,7 +42,7 @@ export function readFlags(storage = localStorage) {
  * @param {Storage} [storage]
  * @returns {FlagEntry[]} The new list.
  */
-export function addFlag(entry, storage = localStorage) {
+export function addFlag(entry, storage = browserStorage()) {
   if (!isFlagEntry(entry)) throw new TypeError("The flag entry is not complete.");
   const entries = [...readFlags(storage), entry].slice(-MAX_ENTRIES);
   storage.setItem(STORAGE_KEY, JSON.stringify(entries));
@@ -52,7 +53,7 @@ export function addFlag(entry, storage = localStorage) {
  * Removes all entries from the list of flagged questions.
  * @param {Storage} [storage]
  */
-export function clearFlags(storage = localStorage) {
+export function clearFlags(storage = browserStorage()) {
   storage.removeItem(STORAGE_KEY);
 }
 

@@ -138,3 +138,13 @@
   font-size: .9rem;
   color: #9dfff0;
 }
+
+.category-select { display: flex; align-items: center; flex-wrap: wrap; gap: .7rem; color: #e0efff; font-weight: 700; }
+.category-select select {
+  color: white; font: inherit; background: #121d39; padding: .55rem .7rem; min-height: 2.65rem;
+  border: 1px solid #8199be; border-radius: .5rem; flex: 1;
+}
+.song-row .missing-year { grid-column: 1 / -1; color: #ffd395; }
+.song-row input[aria-invalid=true] { border-color: #ffa969; }
+.song-setup .ready-count { color: #9cf8ea; }
+.song-setup .btn[aria-pressed=true] { text-decoration: underline; text-underline-offset: .24em; }

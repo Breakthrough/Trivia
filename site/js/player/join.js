@@ -2,7 +2,7 @@
 import { AVATARS } from "../shared/avatars.js";
 import { BUILD_ID } from "../shared/build.js";
 import { cleanRoomCode, isRoomCode } from "../shared/codes.js";
-import { savedNickname, saveNickname } from "../shared/nickname.js";
+import { savedAvatar, savedNickname, saveNickname } from "../shared/nickname.js";
 import { cleanText, LIMITS } from "../shared/protocol.js";
 import { AvatarArt, findAvatar } from "../ui/avatar-art.js";
 import { withLinks } from "../ui/format.js";
@@ -108,7 +108,7 @@ export function Closed({ reason, room, exit }) {
 export function JoinForm({ game, session, status, exit, onJoin }) {
   const [saved, setSaved] = useState(() => cleanText(savedNickname(), LIMITS.name));
   const [name, setName] = useState(saved);
-  const [chosen, setChosen] = useState("");
+  const [chosen, setChosen] = useState(() => AVATARS.find((a) => a.id === savedAvatar())?.id || "");
   const [joining, setJoining] = useState(false);
   const taken = new Set(game.seats.map((seat) => seat.avatar));
   const free = AVATARS.find((avatar) => !taken.has(avatar.id));
@@ -129,7 +129,8 @@ export function JoinForm({ game, session, status, exit, onJoin }) {
     session.join({ name: clean, avatar });
   }
   function forget() {
-    saveNickname("");
+    saveNickname("", "");
+    setChosen("");
     if (name === saved) setName("");
     setSaved("");
     document.getElementById("name")?.focus();
@@ -144,7 +145,7 @@ export function JoinForm({ game, session, status, exit, onJoin }) {
         <div class="join-head">
           <label for="name">Your nickname</label>
           ${saved ? html`<button class="btn btn-quiet" id="forget-name" type="button" disabled=${joining}
-            onClick=${forget} aria-label="Forget saved nickname">Forget</button>` : null}
+            onClick=${forget} aria-label="Forget saved nickname and avatar">Forget</button>` : null}
         </div>
         <input class="field" id="name" value=${name} autocapitalize="words" spellcheck="false" maxlength=${LIMITS.name}
           autocomplete="off" placeholder="Name on the big screen" onInput=${(event) => setName(event.currentTarget.value)} />

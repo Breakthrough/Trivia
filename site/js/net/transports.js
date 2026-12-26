@@ -8,14 +8,7 @@ const params = new URLSearchParams(location.search);
 const hub = params.get("hub") === "1" || (!crypto.subtle && location.protocol === "http:");
 const rtc = !hub && params.get("rtc") === "1";
 
-/** The browser can deny access to localStorage itself. The session also handles failed writes. */
-export function browserStorage() {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
+export { browserStorage } from "../shared/storage.js";
 
 /** Create one phone link for each path. A reload gives the phone a new page name. */
 export async function makeLinks(code) {

@@ -40,7 +40,7 @@ function Phone() {
           if (state === "refused") joining.current = false;
           if (state === "joined" && seat) {
             joining.current = false;
-            saveNickname(seat.name);
+            saveNickname(seat.name, seat.avatar);
           }
         }
         refresh((n) => n + 1);

@@ -39,7 +39,8 @@ export function matchLibrary(catalog, folder, files, videos) {
   for (const row of videos) {
     if (!row.videoId) continue;
     const song = lookup(row);
-    if (song && !links.has(song.id)) links.set(song.id, { videoId: row.videoId, startSeconds: row.startSeconds || 0 });
+    if (song && !links.has(song.id)) links.set(song.id, { videoId: row.videoId, startSeconds: row.startSeconds || 0,
+      ...(row.youtubeAccount ? { youtubeAccount: true } : {}) });
   }
   return { local, links };
 }

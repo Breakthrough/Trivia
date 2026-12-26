@@ -3,6 +3,7 @@
 // and does not touch the page or the network. types.js has the contract. docs/rules.md has the rules.
 
 import { SCORES_PHASE } from "./phases.js";
+import { mixes } from "./music-mixes.js";
 import { randomSource } from "./random.js";
 import { addPoints, modeWeight, ranks, weighted } from "./scoring.js";
 
@@ -359,7 +360,9 @@ function setTone(state, event) {
 // fields in a snapshot describe the host's current capabilities.
 /** @type {Record<string, (string | number | boolean)[]>} */
 const LEAD_CHOICES = {
-  selected: ["rapid-fire", "bluff", "music-year"],
+  selected: ["rapid-fire", "bluff", "music-year", "draw", "open-book"],
+  decoyMode: ["blend", "room", "forge"],
+  mix: [...mixes.map((mix) => mix.id), "custom", "audio"],
   length: ["short", "full"],
   triviaLevel: ["mixed", "easy", "medium", "hard"],
   bluffLevel: ["medium", "hard"],
@@ -379,7 +382,10 @@ function setSettings(state, input) {
   if ((state.stage !== "lobby" && state.stage !== "final") || !isRecord(input)) return null;
   const { canTwoPicks, trackCount, busy } = input;
   if (typeof canTwoPicks !== "boolean" || typeof busy !== "boolean" || !isCount(trackCount) || trackCount > 500) return null;
-  const settings = { canTwoPicks, trackCount, busy };
+  const { canDate, canBoth, source } = input;
+  if (typeof canDate !== "boolean" || typeof canBoth !== "boolean"
+      || !["text", "videos", "files", "dj"].includes(source)) return null;
+  const settings = { canTwoPicks, canDate, canBoth, source, trackCount, busy };
   for (const [key, choices] of Object.entries(LEAD_CHOICES)) {
     const value = input[key];
     if (!choices.includes(value)) return null;
@@ -959,7 +965,7 @@ function makeFlag(state, modes, reason) {
   const module = findMode(modes, state.mode.id);
   if (!module || typeof module.currentItem !== "function") return null;
   const item = module.currentItem(state.mode.data, makeContext(state, noRandom));
-  if (!item || (typeof item.id !== "string" && typeof item.id !== "number")) return null;
+  if (!item || item.privateSource || (typeof item.id !== "string" && typeof item.id !== "number")) return null;
   return { type: "flagItem", modeId: module.id, pack: module.pack, itemId: String(item.id), reason };
 }
 
@@ -992,7 +998,7 @@ function intent(state, event, modes, effects) {
   if (event.kind.startsWith("lead:")) {
     if (seat.id !== state.leadId) return null;
     if (event.kind === LEAD.start) {
-      if (findActions(state, modes).start) effects.push({ type: "request", name: "startShow" });
+      if (!state.settings?.busy && findActions(state, modes).start) effects.push({ type: "request", name: "startShow" });
       return null;
     }
     if (event.kind === LEAD.settings) {
@@ -1001,6 +1007,8 @@ function intent(state, event, modes, effects) {
       const { key, value } = event.value;
       if (typeof key !== "string" || !Object.hasOwn(LEAD_CHOICES, key) || !LEAD_CHOICES[key].includes(value)) return null;
       if (key === "guessMode" && value !== "year" && !state.settings.canTwoPicks) return null;
+      if (key === "guessMode" && (value === "year" && !state.settings.canDate || value === "both" && !state.settings.canBoth)) return null;
+      if (key === "mix" && (state.settings.trackCount || ["custom", "audio"].includes(value))) return null;
       effects.push({ type: "changeSettings", key, value });
       return null;
     }
@@ -1158,6 +1166,14 @@ export function seatView(state, modes, seatId) {
  */
 export function saveState(state) {
   const { settings, ...saved } = state;
+  // The room can be recovered after a host reload without ever writing
+  // personal answers, sketches or a signed-in playlist to disk.
+  if (["open-book", "draw"].includes(state.mode?.id)
+      || state.mode?.items?.some((item) => item.privateSource)
+      || state.queue?.["music-year"]?.some((item) => item.privateSource)) {
+    return JSON.stringify({ ...createGame(state.room, state.seed), tone: state.tone,
+      leadId: state.leadId, seats: state.seats.map((seat) => ({ ...seat, score: 0 })), phaseCount: state.phaseCount + 1 });
+  }
   return JSON.stringify(saved);
 }
 

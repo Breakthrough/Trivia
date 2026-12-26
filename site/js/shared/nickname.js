@@ -17,11 +17,20 @@ export function savedNickname() {
   return typeof name === "string" ? name : "";
 }
 
-/** An empty name forgets just the nickname. @param {string} name */
-export function saveNickname(name) {
+export function savedAvatar() {
+  const { avatar } = profile();
+  return typeof avatar === "string" ? avatar : "";
+}
+
+/** Preserve the Quick avatar for legacy callers. @param {string} name */
+export function saveNickname(name, avatar = undefined) {
   const saved = profile();
   if (name) saved.name = name;
   else delete saved.name;
+  if (avatar !== undefined) {
+    if (avatar) saved.avatar = avatar;
+    else delete saved.avatar;
+  }
   try {
     if (Object.keys(saved).length) localStorage.setItem(KEY, JSON.stringify(saved));
     else localStorage.removeItem(KEY);

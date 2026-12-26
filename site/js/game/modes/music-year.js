@@ -1,3 +1,4 @@
+import { LAST_YEAR } from "../release-year.js";
 // Guess the Year. The host handles optional playback. All phases run on the game clock.
 import { ALL_ANSWERED_MS, INTRO_SILENT_MS, allAnswered, scoresPhase } from "../phases.js";
 import { shuffle } from "../random.js";
@@ -18,7 +19,6 @@ export const IDENTIFY_MS = 14000;
 export const INPUT_MS = 20000;
 export const REVEAL_MS = 6000;
 export const BASE_POINTS = 1000;
-const LAST_YEAR = 2026;
 const TITLE = "Guess the Year";
 
 /** @typedef {import("../types.js").ModeContext} ModeContext */
@@ -246,7 +246,7 @@ function hostView(data, ctx) {
   const answers = ctx.phase?.name === "identify" ? data.songAnswers : data.answers;
   return {
     ...view,
-    ...(["identify", "input", "reveal"].includes(ctx.phase?.name) && item?.historyKey ? { historyKey: item.historyKey } : {}),
+    ...(["identify", "input", "reveal"].includes(ctx.phase?.name) && item?.historyKey ? { historyKey: item.historyKey, ...(item.historyInTab ? { historyInTab: true } : {}) } : {}),
     usesDj: data.playlist.slice(Math.max(0, data.index)).some((i) => ctx.items[i]?.videoId && ctx.items[i].blind === true),
     prepareVideo: ctx.phase?.name === "intro" && Boolean(ctx.items[data.playlist[0]]?.videoId),
     ...(playing && item?.videoId && data.media !== "text" ? {

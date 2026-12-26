@@ -9,35 +9,35 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia } = {
   panel.className = "sound-panel";
   panel.setAttribute("aria-labelledby", "sound-title");
   panel.innerHTML = `
-    <header><h2 id="sound-title">Sound &amp; music</h2><button id="sound-done">Done</button></header>
-    <label>Voice<input type="range" id="voice-level" min="0" max="100" value="65"><output></output></label>
-    <label>Effects<input type="range" id="sfx-level" aria-label="Sound effects" min="0" max="100" value="18"><output></output></label>
-    <label>Music<input type="range" id="music-level" min="0" max="100" value="8"><output></output></label>
-    <label>Clips<input type="range" id="clip-level" aria-label="Question clips" min="0" max="100"><output></output></label>
-    <label>Track<select id="theme-track" aria-label="Background track">
+    <header><h2 id="sound-title">Sound &amp; music</h2><button type="button" id="sound-done">Done</button></header>
+    <div class="sound-row"><label for="voice-level">Voice</label><input type="range" id="voice-level" min="0" max="100" value="65" aria-valuetext="65%"><output for="voice-level" aria-hidden="true"></output></div>
+    <div class="sound-row"><label for="sfx-level">Effects</label><input type="range" id="sfx-level" aria-label="Sound effects" min="0" max="100" value="18" aria-valuetext="18%"><output for="sfx-level" aria-hidden="true"></output></div>
+    <div class="sound-row"><label for="music-level">Music</label><input type="range" id="music-level" min="0" max="100" value="8" aria-valuetext="8%"><output for="music-level" aria-hidden="true"></output></div>
+    <div class="sound-row"><label for="clip-level">Clips</label><input type="range" id="clip-level" aria-label="Question clips" min="0" max="100" aria-valuetext="0%"><output for="clip-level" aria-hidden="true"></output></div>
+    <div class="sound-row"><label for="theme-track">Track</label><select id="theme-track" aria-label="Background track">
       <option value="studio-night">Studio Night</option>
       <option value="velvet-relay">Velvet Relay</option>
       <option value="neon-intermission">Neon Intermission</option>
-    </select></label>
-    <p id="sound-status" role="status"></p>
+    </select></div>
+    <p id="sound-status" role="status" aria-atomic="true"></p>
     <div class="sound-buttons">
-      <button id="play-theme">Play Studio Night</button>
-      <button id="stop-music" disabled>Stop music</button>
+      <button type="button" id="play-theme">Play Studio Night</button>
+      <button type="button" id="stop-music" disabled>Stop music</button>
     </div>
     <details>
       <summary>Use a YouTube video or playlist</summary>
       <label class="yt-setting"><input type="checkbox" id="yt-standard">Use standard YouTube for new videos</label>
       <p>Off uses privacy-enhanced mode. Standard mode may use your signed-in account. Ads and playback depend on YouTube.</p>
-      <button id="sound-dj" ${dj ? "" : "hidden"}>Open DJ player window</button>
+      <button type="button" id="sound-dj" ${dj ? "" : "hidden"}>Open DJ player window</button>
       <form>
         <input type="text" aria-label="Your YouTube video or playlist link" placeholder="Paste your YouTube link" required
           autocomplete="off" maxlength="2048">
         <button type="submit">Play</button>
       </form>
       <div class="sound-buttons">
-        <button id="yt-prev" disabled>Prev</button>
-        <button id="yt-next" disabled>Next</button>
-        <button id="yt-shuffle" aria-pressed="false">Shuffle</button>
+        <button type="button" id="yt-prev" disabled>Prev</button>
+        <button type="button" id="yt-next" disabled>Next</button>
+        <button type="button" id="yt-shuffle" aria-pressed="false">Shuffle</button>
       </div>
       <p id="yt-now"></p>
       <p>Play saves the link on this device. Clear the field to forget it.</p>
@@ -175,7 +175,9 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia } = {
     const key = "studio." + input.id;
     try { input.value = localStorage.getItem(key) ?? input.value; } catch { /* Storage is optional. */ }
     const update = () => {
-      input.nextElementSibling.textContent = input.value + "%";
+      const percent = input.value + "%";
+      input.nextElementSibling.textContent = percent;
+      input.setAttribute("aria-valuetext", percent);
       if (input === effects) {
         voice.setEffectsVolume?.(Number(input.value));
         return;
@@ -198,14 +200,42 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia } = {
     update();
   }
 
-  function open() {
-    if (!panel.open) panel.show();
+  let returnFocus = null;
+  let restoreOnClose = true;
+
+  function findTrigger(trigger) {
+    if (trigger instanceof HTMLElement && !panel.contains(trigger)) return trigger;
+    const fromEvent = trigger?.currentTarget || trigger?.target?.closest?.("button, [href], [tabindex]");
+    if (fromEvent instanceof HTMLElement && !panel.contains(fromEvent)) return fromEvent;
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active !== document.body && active !== document.documentElement && !panel.contains(active)) {
+      return active;
+    }
+    return document.getElementById("tool-sound");
+  }
+
+  function open(trigger) {
+    if (!panel.open) {
+      returnFocus = findTrigger(trigger);
+      restoreOnClose = true;
+      panel.show();
+    }
     updateTrack();
     clearInterval(statusTimer);
     statusTimer = setInterval(updateTrack, 900);
     find("#sound-done").focus();
   }
-  panel.addEventListener("close", () => clearInterval(statusTimer));
+  panel.addEventListener("close", () => {
+    clearInterval(statusTimer);
+    const shouldRestore = restoreOnClose;
+    restoreOnClose = true;
+    const target = returnFocus;
+    returnFocus = null;
+    if (!shouldRestore) return;
+    const usable = (el) => el instanceof HTMLElement && el.isConnected && !el.closest("[inert]") && !el.hasAttribute("disabled");
+    const candidate = usable(target) ? target : document.getElementById("tool-sound");
+    if (usable(candidate)) candidate.focus();
+  });
 
   function updateTrack() {
     const info = dock && background && !year ? dock.getTrackInfo() : null;
@@ -307,12 +337,23 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia } = {
     status.textContent = message;
   }
   stop();
-  find("#sound-done").onclick = () => panel.close();
+  find("#sound-done").onclick = () => {
+    restoreOnClose = true;
+    panel.close();
+  };
   document.addEventListener("keydown", (event) => {
-    if (panel.open && event.key === "Escape") panel.close();
+    if (panel.open && event.key === "Escape" && !event.defaultPrevented) {
+      event.preventDefault();
+      restoreOnClose = true;
+      panel.close();
+    }
   });
   document.addEventListener("pointerdown", (event) => {
-    if (panel.open && !panel.contains(event.target)) panel.close();
+    if (!panel.open || panel.contains(event.target)) return;
+    const hitInteractive = event.target instanceof Element
+      && Boolean(event.target.closest("button, a, input, select, textarea, summary, iframe, [tabindex]"));
+    restoreOnClose = !hitInteractive;
+    panel.close();
   });
   function activate() {
     // Called only by the main host's Open or Continue room button.
@@ -598,7 +639,7 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia } = {
     // The intro and scores can omit the file or video even in a round with media.
     const titleOnly = mode === "music-year" && !year && phase !== "intro" && (phase !== "scores" || trivia)
       && !view.blind && !view.fileKey && !view.videoId && !view.prepareVideo;
-    trivia = Boolean(playingGame && !game.paused && (mode === "rapid-fire" || mode === "bluff" || titleOnly));
+    trivia = Boolean(playingGame && !game.paused && (["rapid-fire", "bluff", "open-book", "draw"].includes(mode) || titleOnly));
     syncTheme();
     if (mode !== "music-year" || !playingGame) {
       skipTracks = false;
@@ -669,6 +710,7 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia } = {
   }
 
   function close() {
+    restoreOnClose = false;
     panel.close();
     activated = trivia = manual = false;
     skipTracks = false;

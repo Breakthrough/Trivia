@@ -4,7 +4,8 @@
   background: var(--accent-wash);
   border-color: var(--accent);
   font-size: var(--h-s);
-  height: calc(2.8 * var(--u));
+  min-height: max(44px, calc(2.8 * var(--u)));
+  height: auto;
   padding-inline: var(--u);
 }
 .sound-panel {
@@ -20,7 +21,7 @@
   font: 600 1rem/1.4 var(--font-body, system-ui);
   color: #f4f7ff;
   background: #151e30;
-  border: 2px solid #536783;
+  border: 2px solid #7c93b8;
   border-radius: 1.25rem;
   box-shadow: 0 1.4rem 5rem #0009;
 }
@@ -32,32 +33,59 @@
   justify-content: space-between;
   gap: 0.65rem;
 }
+.sound-buttons, .sound-panel form { flex-wrap: wrap; }
 .sound-panel h2 { font-size: 1.45rem; }
-.sound-panel label { display: grid; grid-template-columns: 4rem 1fr 3.4rem; gap: 0.5rem; align-items: center; }
+.sound-panel .sound-row {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr 3.4rem;
+  gap: 0.5rem;
+  align-items: center;
+}
+.sound-panel .sound-row label { cursor: pointer; }
 .sound-panel output { text-align: right; color: #ffd377; font-variant-numeric: tabular-nums; }
-.sound-panel input[type="range"] { width: 100%; min-width: 0; height: 2rem; cursor: pointer; accent-color: #ffc145; }
+.sound-panel input[type="range"] { width: 100%; min-width: 0; min-height: 2.75rem; height: 2.75rem; cursor: pointer; accent-color: #ffc145; }
 .sound-panel select { grid-column: 2 / -1; cursor: pointer; }
 .sound-panel button, .sound-panel select, .sound-panel input[type="text"] {
   min-width: 0;
-  min-height: 2.6rem;
-  border: 1px solid #566787;
+  min-height: 2.75rem;
+  border: 1.5px solid #8ea4c8;
   border-radius: 0.65rem;
   background: #273553;
   color: #fff;
   padding: 0.45rem 0.8rem;
   font: inherit;
 }
-.sound-panel button:hover { border-color: #ffc145; }
-.sound-panel .sound-buttons button, .sound-panel input[type="text"] { flex: 1; }
+.sound-panel button:hover:not(:disabled),
+.sound-panel select:hover,
+.sound-panel input[type="text"]:hover { border-color: #ffc145; }
+.sound-panel :focus-visible { outline: 3px solid var(--focus, #7cc4ff); outline-offset: 2px; }
+.sound-panel .sound-buttons button, .sound-panel input[type="text"] { flex: 1 1 6.5rem; }
 .sound-panel button:disabled { opacity: 0.5; }
-.sound-panel #play-theme { flex: 1.5; background: #ffc145; color: #221707; }
+.sound-panel #play-theme { flex: 1.5 1 10rem; background: #ffc145; border-color: #ffc145; color: #221707; }
 .sound-panel p { color: #c6d3ea; font-size: 0.9rem; font-weight: 400; }
-.sound-panel details { border-top: 1px solid #394862; padding-top: 0.85rem; }
-.sound-panel summary { cursor: pointer; }
-.sound-panel .yt-setting { display: flex; margin-block: .7rem .4rem; font-size: .9rem; }
-.sound-panel .yt-setting input { accent-color: #ffc145; }
-.sound-panel details p { margin-block: .5rem; overflow-wrap: anywhere; }
-.sound-panel [aria-pressed="true"] { color: #8bffeb; border-color: currentColor; }
+.sound-panel details { border-top: 1.5px solid #5f7494; padding-top: 0.85rem; }
+.sound-panel summary { cursor: pointer; min-height: 2.75rem; padding-block: 0.55rem; }
+.sound-panel .yt-setting { display: flex; align-items: center; gap: 0.55rem; min-height: 2.75rem; margin-block: 0.5rem 0.35rem; font-size: 0.9rem; cursor: pointer; }
+.sound-panel .yt-setting input { width: 1.35rem; height: 1.35rem; flex: none; accent-color: #ffc145; }
+.sound-panel details p { margin-block: 0.5rem; overflow-wrap: anywhere; }
+.sound-panel [aria-pressed="true"] {
+  color: #8bffeb;
+  background: #133c46;
+  border-width: 2px;
+  border-color: currentColor;
+  box-shadow: inset 0 -0.22em 0 currentColor;
+}
+.sound-panel [aria-pressed="true"]::before {
+  content: "";
+  display: inline-block;
+  width: 0.55em;
+  height: 0.3em;
+  margin-right: 0.45em;
+  vertical-align: 0.14em;
+  border: solid currentColor;
+  border-width: 0 0 0.16em 0.16em;
+  transform: rotate(-45deg);
+}
 .sound-panel form { margin-block: 0.75rem; }
 .sound-panel a { color: #9adfff; text-decoration: underline; }
 .music-dock {
@@ -82,7 +110,7 @@
   grid-template-areas: "rank art name line mark";
   column-gap: calc(0.4 * var(--u));
 }
-.has-video .seat-name, .has-video .seat-line, .has-video .seat-mark { align-self: center; }
+.has-video .seat-name, .has-video .seat-line, .has-video .seat-mark, .has-video .seat-tools { align-self: center; }
 .has-video .seat-art { width: calc(2.3 * var(--u)); height: calc(2.3 * var(--u)); }
 .has-video .seat-note, .has-video .seat-state { display: none; }
 .has-video.quick #app { padding-right: calc(var(--video-width) + 1.5rem); }
@@ -92,6 +120,45 @@
   .sound-panel[open] { gap: 0.55rem; padding: 0.85rem; }
   .sound-panel details { padding-top: 0.5rem; }
 }
+@media (max-width: 63.9375em), (max-height: 38.6875em) {
+  .has-video .room-board { padding-bottom: 0; }
+  .has-video .room-grid { padding-right: calc(var(--video-width) + 24px); }
+  .has-video .board { --gap: 0.5rem; }
+  .has-video .seat {
+    grid-template-columns: auto 2.5rem minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    grid-template-areas: "rank art name mark" "rank art line mark";
+    column-gap: 0.6rem;
+  }
+  .has-video .seat-art { width: 2.5rem; height: 2.5rem; }
+  .has-video .seat-name { align-self: end; }
+  .has-video .seat-line { align-self: start; }
+  .has-video .seat-mark, .has-video .seat-tools { align-self: center; }
+  .has-video .seat-note, .has-video .seat-state { display: inline; }
+}
+@media (max-width: 599px) {
+  .has-video .room-grid {
+    padding-right: var(--edge-x);
+    padding-bottom: calc(var(--video-height) + 24px);
+  }
+}
 @media (max-width: 700px) {
   .sound-panel { left: 50%; width: 92vw; }
+  .has-video .sound-panel {
+    left: 12px;
+    transform: translateY(-50%);
+    width: min(27rem, calc(100vw - var(--video-width) - 36px));
+  }
+}
+@media (max-width: 519px) {
+  .has-video .sound-panel {
+    inset: 12px auto auto 50%;
+    transform: translateX(-50%);
+    width: calc(100vw - 24px);
+    max-height: calc(100vh - var(--video-height) - 36px);
+  }
+}
+@media (forced-colors: active) {
+  .sound-panel { border-color: CanvasText; }
+  .sound-panel [aria-pressed="true"] { border-color: Highlight; outline: 2px solid Highlight; }
 }

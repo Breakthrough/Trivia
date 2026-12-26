@@ -373,8 +373,8 @@ def run_host(browser, base, out):
     page.click(".room-tools >> text=End show")
     page.click(".room-tools >> text=Really end?")
     run.see(".room[data-stage=final]")
-    page.click(".final >> text=New room")
-    page.click(".final >> text=Close this room?")
+    page.click(".room-tools >> text=New room")
+    page.click(".room-tools >> text=Close this room?")
     run.see("#open-room")
     run.expect(page.locator("#continue-room").count() == 0, "a closed room must not stay saved")
 
@@ -517,7 +517,7 @@ def main():
         process, base = start_server(args.built)
         with sync_playwright() as playwright:
             try:
-                browser = playwright.chromium.launch(headless=not args.headed)
+                browser = playwright.chromium.launch(headless=not args.headed, args=["--mute-audio"])
             except Exception as error:
                 sys.exit("Chromium did not start: %s\nInstall it with: uv run --with playwright python -m playwright install chromium" % error)
             try:

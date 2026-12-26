@@ -1,91 +1,281 @@
 // The identity and masked key survive closing the editor in this tab only.
 // Opening the editor, typing and choosing a playlist never contact Google.
-import { html, useLayoutEffect, useRef, useState } from "../ui/lib.js";
-import { createYouTubeClient, parseImportSource, publicTracks } from "./yt-api.js";
+// Optional public OAuth client ID comes from host HTML meta or opt-in host entry.
+import { html, useEffect, useLayoutEffect, useRef, useState } from "../ui/lib.js";
+import {
+  configuredClientId,
+  createYouTubeClient,
+  inspectImportSource,
+  publicTracks,
+  readRememberedClientId,
+  sanitizeClientId,
+  writeRememberedClientId,
+} from "./yt-api.js";
 import { YouTubeDock } from "./youtube.js";
 
 const client = createYouTubeClient();
+function publicImport(row) {
+  return { ...row, publicUntil: Date.now() + 30 * 86400000 };
+}
 let tabKey = "";
 let tabClientId = "";
+let tabRememberClient = null;
 let tabRegion = "";
+let tabLists = [];
+let tabSelected = "";
+let tabListSession = 0;
 const PAGE_SIZE = 25;
 
-function summary({ tracks, skipped, blocked, duplicates, limited }) {
+function summary({ tracks, skipped, blocked, duplicates, limited, nonMusic = 0, likes = false }, guessMode) {
   const missing = tracks.filter((song) => !song.year).length;
-  const other = skipped - blocked - duplicates;
-  return [
-    "Found " + tracks.length + (tracks.length === 1 ? " track." : " tracks."),
+  const other = Math.max(0, skipped - blocked - duplicates - nonMusic);
+  const parts = [
+    likes
+      ? "Checked YouTube Likes for music (approximate Liked Music): found " + tracks.length + (tracks.length === 1 ? " track." : " tracks.")
+      : "Found " + tracks.length + (tracks.length === 1 ? " track." : " tracks."),
+    nonMusic ? nonMusic + (nonMusic === 1 ? " non-music like skipped." : " non-music likes skipped.") : "",
     blocked ? blocked + " blocked or unavailable." : "",
     duplicates ? duplicates + " repeated." : "",
-    other ? other + " other entries skipped." : "",
-    limited ? "Only the first 500 entries were checked." : "",
-    missing ? "Fill in " + missing + (missing === 1 ? " missing year below." : " missing years below.") : "",
-    tracks.length ? "Check the years before playing." : "",
-  ].filter(Boolean).join(" ");
+    other ? other + (other === 1 ? " other entry skipped." : " other entries skipped.") : "",
+    limited ? (tracks.length + skipped >= 500
+      ? "Only the first 500 entries were checked."
+      : "Stopped at the safe paging limit for this sparse list.") : "",
+  ];
+  if (tracks.length) {
+    if (missing && guessMode === "title") {
+      parts.push("Review titles below. Release years are not needed for Title.");
+    } else if (missing) {
+      parts.push(missing + (missing === 1
+        ? " track has no release year yet (needed for Year or Both; Title can play without it)."
+        : " tracks have no release year yet (needed for Year or Both; Title can play without them)."));
+    } else {
+      parts.push(guessMode === "title" ? "Review titles before playing." : "Review credits and years before playing.");
+    }
+  } else if (likes) {
+    parts.push("No embeddable music videos matched in the checked YouTube Likes.");
+  }
+  return parts.filter(Boolean).join(" ");
 }
 
-export function YouTubeImport({ catalog, onTracks, onDisconnect, busy, setBusy, dialog }) {
+function sourceIssueMessage(reason) {
+  if (reason === "radio") {
+    return "Radio mixes change automatically and cannot be imported. Paste individual video links below.";
+  }
+  if (reason === "watch-later") {
+    return "Watch Later is private and unavailable through the YouTube API. Copy individual video links or move songs to a playlist.";
+  }
+  if (reason === "album-browse") {
+    return "Album browse links cannot be imported directly. Use the album's shareable playlist link instead.";
+  }
+  if (reason === "likes") {
+    return "Liked playlists are private. Connect YouTube above to import music from your YouTube Likes, or copy song rows below.";
+  }
+  if (reason === "multiple") {
+    return "Paste one playlist or video link here, or use Paste songs below for multiple links.";
+  }
+  return "Use a YouTube playlist or video link. For a radio mix, paste individual videos below.";
+}
+
+export function YouTubeImport({ catalog, onTracks, onDisconnect, busy, setBusy, dialog, guessMode }) {
+  const siteClientId = configuredClientId();
+  if (tabRememberClient === null) {
+    const saved = readRememberedClientId();
+    tabRememberClient = Boolean(saved);
+    if (saved && !tabClientId) tabClientId = saved;
+  }
+  const initialSession = client.session();
+  if (initialSession === 0 || tabListSession !== initialSession) {
+    tabLists = [];
+    tabSelected = "";
+    tabListSession = initialSession;
+  }
+
   const [consent, setConsent] = useState(false);
   const [source, setSource] = useState("");
   const [hasKey, setHasKey] = useState(Boolean(tabKey));
-  const [clientId, setClientId] = useState(tabClientId);
+  const [clientInput, setClientInput] = useState(tabClientId);
+  const [rememberClient, setRememberClient] = useState(tabRememberClient);
   const [region, setRegion] = useState(tabRegion);
-  const [lists, setLists] = useState([]);
-  const [selected, setSelected] = useState("");
+  const [lists, setLists] = useState(tabLists);
+  const [selected, setSelected] = useState(tabSelected);
   const [message, setMessage] = useState("");
   const [problem, setProblem] = useState(false);
   const [more, setMore] = useState([]);
+  const [signingIn, setSigningIn] = useState(false);
+  const [disconnecting, setDisconnecting] = useState(false);
+  const [popupHelp, setPopupHelp] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(
+    Boolean(tabKey) || (Boolean(tabRegion) && !/^[A-Z]{2}$/.test(tabRegion)) || (Boolean(siteClientId) && Boolean(tabClientId))
+  );
+  const [, setGisReady] = useState(client.ready());
+  const [, setAuthTick] = useState(0);
+
   const reader = useRef(null);
   const keyInput = useRef(null);
   const pending = useRef(null);
+  const opRef = useRef(0);
+  const mountedRef = useRef(true);
+
   const connected = client.connected();
+  const expired = client.expired();
+  const currentSession = client.session();
+  const visibleLists = connected && currentSession && tabListSession === currentSession ? lists : [];
+  const cleanCustomClientId = sanitizeClientId(clientInput);
+  const clientIdInvalid = Boolean(clientInput.trim()) && !cleanCustomClientId;
+  const activeClientId = cleanCustomClientId || siteClientId;
   const ready = consent && !busy;
   const validRegion = !region || /^[A-Z]{2}$/.test(region);
   const simple = !hasKey && !connected;
   const canImport = ready && (simple || validRegion);
 
-  useLayoutEffect(() => () => {
-    if (pending.current) {
-      pending.current.abort();
-      setBusy(false);
-    }
-  }, []);
+  function clearAccountUi() {
+    tabLists = [];
+    tabSelected = "";
+    tabListSession = 0;
+    setLists([]);
+    setSelected("");
+    setMore([]);
+    setPopupHelp(false);
+  }
 
-  async function run(status, action) {
-    if (busy || pending.current) return;
+  useLayoutEffect(() => {
+    mountedRef.current = true;
+    const onClose = () => {
+      opRef.current++;
+      if (pending.current) {
+        pending.current.abort();
+        pending.current = null;
+        setBusy(false);
+      }
+    };
+    dialog?.addEventListener?.("close", onClose);
+    return () => {
+      mountedRef.current = false;
+      dialog?.removeEventListener?.("close", onClose);
+      onClose();
+    };
+  }, [dialog]);
+
+  // Preload Google Identity Services only after explicit host consent and when a
+  // client ID is available so clicking Connect YouTube opens auth synchronously.
+  useEffect(() => {
+    if (!consent || connected || !activeClientId || clientIdInvalid) return;
+    if (client.ready()) {
+      setGisReady(true);
+      return;
+    }
+    let active = true;
+    client.prepare().then(() => {
+      if (active && mountedRef.current) setGisReady(true);
+    }).catch(() => {
+      // Wait to report load issues until the host clicks Connect YouTube.
+    });
+    return () => { active = false; };
+  }, [consent, connected, activeClientId]);
+
+  // Detect passive token expiry when the host returns to this tab.
+  useEffect(() => {
+    if (!connected) return;
+    const check = () => {
+      if (!client.connected() && mountedRef.current) {
+        clearAccountUi();
+        setAuthTick((n) => n + 1);
+      }
+    };
+    window.addEventListener("focus", check);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      window.removeEventListener("focus", check);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [connected]);
+
+  async function run(status, action, { mode = "task", force = false } = {}) {
+    if (!force && (busy || pending.current)) return;
+    if (force && pending.current) {
+      pending.current.abort();
+      pending.current = null;
+    }
+    const op = ++opRef.current;
     const controller = new AbortController();
     pending.current = controller;
     setBusy(true);
+    setSigningIn(mode === "auth");
+    setDisconnecting(mode === "disconnect");
     setProblem(false);
+    setPopupHelp(false);
     setMessage(status);
     try {
-      await action(controller.signal);
+      await action(controller.signal, op);
     } catch (error) {
-      if (!controller.signal.aborted) {
-        setProblem(true);
-        setMessage(error.message);
+      if (!mountedRef.current || opRef.current !== op || dialog?.open === false) return;
+      if (controller.signal.aborted && error?.code !== "cancelled") return;
+      if (error?.code === "expired") clearAccountUi();
+      if (["popup_blocked", "popup_closed", "popup_timeout", "interaction_required"].includes(error?.code)) {
+        setPopupHelp(true);
       }
+      setProblem(true);
+      setMessage(error?.message || "YouTube request failed.");
     } finally {
-      pending.current = null;
-      if (!controller.signal.aborted) setBusy(false);
+      if (pending.current === controller) pending.current = null;
+      if (mountedRef.current && opRef.current === op) {
+        setSigningIn(false);
+        setDisconnecting(false);
+        setBusy(false);
+      }
     }
+  }
+
+  function cancelPending() {
+    if (!pending.current) return;
+    const wasAuth = signingIn;
+    opRef.current++;
+    pending.current.abort();
+    pending.current = null;
+    setSigningIn(false);
+    setDisconnecting(false);
+    setBusy(false);
+    setProblem(false);
+    setPopupHelp(wasAuth);
+    setMessage(wasAuth
+      ? "Sign-in cancelled. Allow pop-ups and try again, or click Choose account."
+      : "Import cancelled.");
   }
 
   async function publicEntries(request, signal) {
     if (!request.listId) return [request];
     const slot = reader.current;
+    if (!slot) throw new Error("Could not open the playlist reader. Close and reopen Songs & audio and try again.");
     let dock;
     try {
       slot.hidden = false;
       slot.scrollIntoView({ block: "center" });
-      dock = await YouTubeDock.create(slot, { width: 480, height: 270, volume: 0, loadTimeoutMs: 10000 });
+      try {
+        dock = await YouTubeDock.create(slot, { width: 480, height: 270, volume: 0, loadTimeoutMs: 10000 });
+      } catch (error) {
+        if (signal.aborted) return [];
+        if (/already/i.test(error?.message || "")) {
+          throw new Error("Another YouTube player or preview is open. Stop background music in Sound & music or end the preview, then retry.");
+        }
+        throw new Error("Could not load YouTube to read that public playlist. Check your connection and try again, or paste individual rows below.");
+      }
       if (signal.aborted) return [];
       slot.scrollIntoView({ block: "center" });
-      const ids = await dock.readPlaylistIds(request.listId, signal);
-      if (!ids.length) throw new Error("No public entries");
+      let ids;
+      try {
+        ids = await dock.readPlaylistIds(request.listId, signal);
+      } catch (error) {
+        if (signal.aborted) return [];
+        if (/visible/i.test(error?.message || "")) {
+          throw new Error("Keep the playlist reader visible on screen and try again.");
+        }
+        throw new Error("YouTube did not share that playlist. Stop any open video or preview and retry, or paste individual rows below.");
+      }
+      if (signal.aborted) return [];
+      if (!ids.length) {
+        throw new Error("YouTube did not share any public videos from that playlist. If it is private or unlisted, connect YouTube or add an API key, or paste individual rows below.");
+      }
       return ids.slice(0, 500).map((videoId) => ({ videoId }));
-    } catch {
-      throw new Error("YouTube did not share that playlist. Stop any open video or preview and retry, or paste individual rows below.");
     } finally {
       dock?.destroy();
       slot.replaceChildren();
@@ -93,68 +283,156 @@ export function YouTubeImport({ catalog, onTracks, onDisconnect, busy, setBusy, 
     }
   }
 
-  async function readPublic(entries, signal) {
+  async function readPublic(entries, signal, op) {
     if (signal.aborted) return;
     const result = await publicTracks(entries.slice(0, PAGE_SIZE), {
-      catalog, signal, progress: (n, count) => setMessage("Checked " + n + " of " + count + " titles..."),
+      catalog, signal, progress: (n, count) => {
+        if (mountedRef.current && opRef.current === op) setMessage("Checked " + n + " of " + count + " titles...");
+      },
     });
-    if (signal.aborted || dialog?.open === false) return;
+    if (signal.aborted || !mountedRef.current || opRef.current !== op || dialog?.open === false) return;
     setMore(result.limited ? [] : entries.slice(PAGE_SIZE));
-    if (result.tracks.length) onTracks(result.tracks);
+    if (result.tracks.length) onTracks(result.tracks.map(publicImport));
     setProblem(!result.tracks.length);
+    if (!result.tracks.length) {
+      const reason = result.limited
+        ? "YouTube's request limit was reached. Try again later."
+        : result.networkErrors && result.networkErrors >= result.attempted
+          ? "Could not reach YouTube. Check your connection and try again."
+          : result.invalidResponses && result.invalidResponses + result.networkErrors >= result.attempted
+            ? "YouTube returned an unexpected response. Check your connection and try again."
+            : result.forbidden && result.forbidden >= result.attempted
+              ? "YouTube denied public metadata for these videos (403). Connect YouTube or paste song rows below."
+              : "No public titles found. These videos may be private or unavailable. Connect YouTube or paste individual song rows below.";
+      setMessage(reason);
+      return;
+    }
     const missing = result.tracks.filter((track) => !track.year).length;
-    setMessage((result.tracks.length ? "Read " + result.tracks.length + " titles. " : "No public titles found. ")
+    const yearNote = !missing ? ""
+      : guessMode === "title" ? "Release years are not needed for Title. "
+      : missing + (missing === 1
+        ? " track has no release year yet (needed for Year or Both; Title can play without it). "
+        : " tracks have no release year yet (needed for Year or Both; Title can play without them). ");
+    setMessage("Read " + result.tracks.length + (result.tracks.length === 1 ? " title. " : " titles. ")
       + (result.skipped ? result.skipped + " unavailable. " : "")
-      + (missing ? "Fill in " + missing + " missing release year" + (missing === 1 ? "" : "s") + " below. " : "")
+      + yearNote
       + (result.limited ? "YouTube's request limit was reached. Try again later."
-        : result.tracks.length ? "Check credits and use Check playable to preview." : "Try copying individual video rows."));
+        : "Check credits and use Check playable to preview."));
   }
 
-  function add(value) {
+  function add(value, { requireAuth = false } = {}) {
     if (!canImport) return;
-    const request = parseImportSource(value);
-    if (!request || (request.likes && !connected)) {
+    const { source: request, reason } = inspectImportSource(value);
+    if (!request) {
       setProblem(true);
-      setMessage(request?.likes ? "Liked Music is private. Copy song rows into Paste songs below, or connect your account under API key, private playlists & liked music."
-        : "Use a YouTube playlist or video link. For a radio mix, paste individual videos below.");
+      setMessage(sourceIssueMessage(reason));
+      return;
+    }
+    const live = client.connected();
+    if ((request.likes || requireAuth) && !live) {
+      if (client.expired()) clearAccountUi();
+      setProblem(true);
+      setMessage(client.expired()
+        ? "YouTube sign-in expired. Reconnect or disconnect above."
+        : request.likes
+          ? "Liked videos and Liked Music (LM) are private. Connect YouTube above to import music from your YouTube Likes, or copy song rows into Paste songs below."
+          : "Connect YouTube above to read your account playlists.");
       return;
     }
     setMore([]);
-    if (simple) {
-      run("Reading public playlist titles...", async (signal) => {
+    if (!hasKey && !live) {
+      run("Reading public playlist titles...", async (signal, op) => {
         const entries = await publicEntries(request, signal);
-        await readPublic(entries, signal);
+        if (signal.aborted || !entries.length) return;
+        await readPublic(entries, signal, op);
       });
       return;
     }
-    run("Checking video details and availability...", async (signal) => {
-      const result = await client.importSongs(request, { apiKey: tabKey, catalog, region, signal });
-      if (signal.aborted || dialog?.open === false) return;
+    const sessionId = live ? client.session() : 0;
+    const status = request.likes
+      ? "Checking YouTube Likes for music (approximate Liked Music)..."
+      : "Checking video details and availability...";
+    run(status, async (signal, op) => {
+      const result = await client.importSongs(request, {
+        apiKey: live ? "" : tabKey,
+        catalog,
+        region,
+        signal,
+        requireAuth: requireAuth || live,
+      });
+      if (signal.aborted || !mountedRef.current || opRef.current !== op || dialog?.open === false) return;
+      if (live && client.session() !== sessionId) return;
       if (result.tracks.length) {
-        onTracks(connected && onDisconnect ? result.tracks.map((row) => ({ ...row, youtubeAccount: true })) : result.tracks);
+        onTracks(live ? result.tracks.map((row) => ({ ...row, youtubeAccount: true })) : result.tracks.map(publicImport));
         if (value === source) setSource("");
       }
-      setMessage(summary(result));
+      setProblem(!result.tracks.length);
+      setMessage(summary(result, guessMode));
     });
+  }
+
+  function connectAccount(prompt = "", { force = false } = {}) {
+    if ((!force && !ready) || !consent || !activeClientId || clientIdInvalid) return;
+    if (client.expired()) {
+      clearAccountUi();
+      onDisconnect?.();
+    }
+    const status = prompt === "select_account"
+      ? "Choose a Google account in the pop-up..."
+      : "Waiting for Google sign-in...";
+    run(status, async (signal, op) => {
+      await client.connect(activeClientId, { prompt, signal });
+      if (signal.aborted || !mountedRef.current || opRef.current !== op || dialog?.open === false) {
+        if (client.connected()) await client.disconnect();
+        return;
+      }
+      setGisReady(true);
+      setSigningIn(false);
+      setMessage("Reading playlists...");
+      const sessionId = client.session();
+      const choices = await client.playlists({ signal });
+      if (signal.aborted || !mountedRef.current || opRef.current !== op || dialog?.open === false || client.session() !== sessionId) return;
+      tabLists = choices;
+      tabSelected = choices[0]?.id || "";
+      tabListSession = sessionId;
+      setLists(choices);
+      setSelected(tabSelected);
+      setMessage(choices.length
+        ? "Connected. Choose a playlist, import music from YouTube Likes, or paste a link."
+        : "Connected, but no playlists were found. You can import music from YouTube Likes or paste a link.");
+    }, { mode: "auth", force });
+  }
+
+  function switchAccount() {
+    if (!ready || !activeClientId || clientIdInvalid) return;
+    if (pending.current) {
+      pending.current.abort();
+      pending.current = null;
+    }
+    clearAccountUi();
+    client.disconnect().catch(() => false);
+    onDisconnect?.();
+    connectAccount("select_account", { force: true });
   }
 
   function browse() {
     if (!ready) return;
-    run(connected ? "Reading playlists..." : "Waiting for Google sign-in...", async (signal) => {
-      if (!connected) {
-        await client.connect(clientId);
-        if (signal.aborted || dialog?.open === false) {
-          await client.disconnect();
-          return;
-        }
-        setMessage("Reading playlists...");
-      }
+    if (!client.connected()) {
+      connectAccount("");
+      return;
+    }
+    const sessionId = client.session();
+    run("Reading playlists...", async (signal, op) => {
       const choices = await client.playlists({ signal });
-      if (signal.aborted) return;
+      if (signal.aborted || !mountedRef.current || opRef.current !== op || dialog?.open === false || client.session() !== sessionId) return;
+      tabLists = choices;
+      tabSelected = choices[0]?.id || "";
+      tabListSession = sessionId;
       setLists(choices);
-      setSelected(choices[0]?.id || "");
-      setMessage(choices.length ? "Choose a playlist or import music from your likes."
-        : "No playlists found. You can still import liked music or paste a link.");
+      setSelected(tabSelected);
+      setMessage(choices.length
+        ? "Choose a playlist or import music from YouTube Likes."
+        : "No playlists found. You can still import music from YouTube Likes or paste a link.");
     });
   }
 
@@ -164,29 +442,87 @@ export function YouTubeImport({ catalog, onTracks, onDisconnect, busy, setBusy, 
     setHasKey(false);
   }
 
+  function updateClientInput(raw) {
+    const clean = sanitizeClientId(raw);
+    tabClientId = raw.trim();
+    setClientInput(raw);
+    if (rememberClient) writeRememberedClientId(clean, true);
+  }
+
+  function toggleRememberClient(checked) {
+    if (checked) {
+      const saved = writeRememberedClientId(cleanCustomClientId, true);
+      if (!saved) {
+        tabRememberClient = false;
+        setRememberClient(false);
+        setProblem(true);
+        setMessage("Browser storage is unavailable. Your client ID stays in this tab only.");
+        return;
+      }
+      tabRememberClient = true;
+      setRememberClient(true);
+    } else {
+      tabRememberClient = false;
+      setRememberClient(false);
+      writeRememberedClientId("", false);
+    }
+  }
+
+  function clearCustomClient() {
+    tabClientId = "";
+    tabRememberClient = false;
+    setClientInput("");
+    setRememberClient(false);
+    writeRememberedClientId("", false);
+  }
+
   function disconnect() {
-    run("Disconnecting...", async () => {
+    if (disconnecting) return;
+    run("Disconnecting...", async (_signal, op) => {
       const revoking = client.disconnect();
-      setLists([]);
-      setSelected("");
+      clearAccountUi();
       setConsent(false);
       setSource("");
-      tabClientId = "";
-      setClientId("");
+      if (!rememberClient) {
+        tabClientId = "";
+        setClientInput("");
+      }
       forgetKey();
       onDisconnect?.();
       const revoked = await revoking;
+      if (!mountedRef.current || opRef.current !== op || dialog?.open === false) return;
       setProblem(!revoked);
       setMessage(revoked ? "YouTube disconnected." : "Disconnected here. Check access in your Google Account.");
-    });
+    }, { mode: "disconnect", force: true });
+  }
+
+  function renderClientIdControls(override) {
+    return html`
+      <div class="yt-client-config">
+        <div class="yt-row">
+          <label>${override ? "Custom Google OAuth client ID (optional override)" : "Google OAuth client ID"}
+            <input type="text" id="yt-client" value=${clientInput}
+              placeholder=${override ? "Leave empty to use site client ID" : "Enter a public web OAuth client ID"}
+              maxLength="256" autoComplete="off" spellcheck="false" disabled=${busy}
+              aria-invalid=${String(clientIdInvalid)}
+              onInput=${(event) => updateClientInput(event.currentTarget.value)} />
+          </label>
+          ${clientInput ? html`<button type="button" class="btn" disabled=${busy} onClick=${clearCustomClient}>Clear ID</button>` : null}
+        </div>
+        ${clientIdInvalid ? html`<p class="yt-error">Enter a valid Google OAuth client ID without spaces or placeholders.</p>` : null}
+        <label class="yt-check">
+          <input type="checkbox" id="yt-remember-client" checked=${rememberClient} disabled=${busy}
+            onChange=${(event) => toggleRememberClient(event.currentTarget.checked)} />
+          <span>Remember this public client ID on this device (optional)</span>
+        </label>
+      </div>
+    `;
   }
 
   return html`
     <details class="yt-import">
-      <summary>Import from YouTube <span>${connected ? "Connected" : simple ? "Public link" : "API key"}</span></summary>
+      <summary>Import from YouTube <span>${connected ? "Connected" : expired ? "Expired" : hasKey ? "API key" : "Public or sign-in"}</span></summary>
       <div class="yt-body">
-        <p>${simple ? "Paste a public playlist link to read up to 25 titles at a time. No key needed. Years come from the local catalog."
-          : "Check up to 500 entries for availability and release details."}</p>
         <label class="yt-agree">
           <input type="checkbox" id="yt-consent" checked=${consent} disabled=${busy}
             onChange=${(event) => setConsent(event.currentTarget.checked)} />
@@ -194,89 +530,121 @@ export function YouTubeImport({ catalog, onTracks, onDisconnect, busy, setBusy, 
             href="../privacy/" target="_blank" rel="noopener">privacy policy</a> and <a
             href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms</a>.</span>
         </label>
-        <div class="yt-row">
-          <label>Playlist or video link
-            <input type="text" id="yt-link" value=${source} placeholder="Paste a YouTube link" disabled=${busy}
-              maxLength="2048" autoComplete="off" spellcheck="false"
-              onInput=${(event) => {
-                setSource(event.currentTarget.value);
-                setMore([]);
-                setMessage("");
-              }} />
-          </label>
-          <button type="button" class="btn btn-primary" id="yt-import-link"
-            disabled=${!canImport || !source.trim()} onClick=${() => add(source)}>Import link</button>
-          ${simple && more.length ? html`<button type="button" id="yt-more" class="btn" disabled=${!canImport}
-            onClick=${() => run("Reading more titles...", (signal) => readPublic(more, signal))}>
-            Import next ${Math.min(more.length, PAGE_SIZE)}</button>` : null}
-        </div>
-        <div id="playlist-reader" ref=${reader} hidden></div>
-        ${message ? html`<p role="status" class=${problem ? "yt-error" : "yt-result"}>${message}</p>` : null}
-        <details class="yt-advanced" open=${connected || hasKey || client.expired()}>
-        <summary>API key, private playlists &amp; liked music</summary>
-        ${client.expired() ? html`<div class="yt-actions">
-          <p>Sign-in expired. Disconnect to remove imported account tracks from this game.</p>
-          <button type="button" class="btn" id="yt-disconnect" disabled=${busy} onClick=${disconnect}>Disconnect</button>
-        </div>` : null}
-        <div class="yt-row">
-          ${!connected ? html`
-            <label>YouTube Data API key
-              <input type="password" id="yt-key" ref=${keyInput} disabled=${busy} maxLength="256"
-                autoComplete="off" spellcheck="false" placeholder=${hasKey ? "Key set for this tab" : "Optional with sign-in"}
-                onInput=${(event) => {
-                  tabKey = event.currentTarget.value.trim();
-                  setHasKey(Boolean(tabKey));
-                }} onBlur=${(event) => { event.currentTarget.value = ""; }} />
-            </label>
-            ${hasKey ? html`<button type="button" class="btn" disabled=${busy} onClick=${forgetKey}>Clear key</button>` : null}
-          ` : null}
-          <label class="yt-country">Country (optional)
-            <input id="yt-region" value=${region} maxLength="2" placeholder="e.g. CA" autoComplete="off"
-              disabled=${busy} spellcheck="false" aria-invalid=${!validRegion}
-              onInput=${(event) => {
-                tabRegion = event.currentTarget.value.trim().toUpperCase();
-                setRegion(tabRegion);
-              }} />
-          </label>
-        </div>
-        ${!validRegion ? html`<p class="yt-error">Enter a two-letter country code or leave it empty.</p>` : null}
-        ${connected ? html`
-          ${lists.length ? html`
-            <div class="yt-row">
-              <label>Your playlists
-                <select id="yt-playlists" value=${selected} disabled=${busy}
-                  onChange=${(event) => setSelected(event.currentTarget.value)}>
-                  ${lists.map(({ id, title }) => html`<option value=${id} key=${id}>${title}</option>`)}
-                </select>
-              </label>
-              <button type="button" class="btn" id="yt-import-playlist" disabled=${!canImport || !selected}
-                onClick=${() => add(selected)}>Import playlist</button>
-            </div>
-          ` : null}
-          <div class="yt-actions">
-            <button type="button" class="btn" disabled=${!ready} onClick=${browse}>
-              ${lists.length ? "Refresh playlists" : "Show playlists"}
-            </button>
-            <button type="button" class="btn" id="yt-import-likes" disabled=${!canImport}
-              onClick=${() => add("likes")}>Import liked music</button>
-            <button type="button" class="btn" id="yt-disconnect" disabled=${busy} onClick=${disconnect}>Disconnect</button>
+
+        <div class=${"yt-account" + (connected ? " is-connected" : expired ? " is-expired" : "")}>
+          <div class="yt-account-head">
+            <strong>${connected ? "YouTube connected" : expired ? "YouTube sign-in expired" : "Connect YouTube account"}</strong>
+            <span class="yt-badge">${connected ? "Read-only" : expired ? "Reconnect needed" : siteClientId ? "Ready" : "Optional"}</span>
           </div>
-        ` : html`
+          ${connected ? html`
+            ${visibleLists.length ? html`
+              <div class="yt-row">
+                <label>Your playlists
+                  <select id="yt-playlists" value=${selected} disabled=${busy}
+                    onChange=${(event) => {
+                      tabSelected = event.currentTarget.value;
+                      setSelected(tabSelected);
+                    }}>
+                    ${visibleLists.map(({ id, title }) => html`<option value=${id} key=${id}>${title}</option>`)}
+                  </select>
+                </label>
+                <button type="button" class="btn btn-primary" id="yt-import-playlist" disabled=${!canImport || !selected}
+                  onClick=${() => add(selected, { requireAuth: true })}>Import playlist</button>
+              </div>
+            ` : null}
+            <div class="yt-actions">
+              <button type="button" class="btn" id="yt-refresh-playlists" disabled=${!ready} onClick=${browse}>
+                ${visibleLists.length ? "Refresh playlists" : "Show playlists"}
+              </button>
+              <button type="button" class="btn" id="yt-import-likes" disabled=${!canImport}
+                onClick=${() => add("likes", { requireAuth: true })}>Music from YouTube Likes</button>
+              ${activeClientId ? html`<button type="button" class="btn" id="yt-switch-account"
+                disabled=${!ready || clientIdInvalid} onClick=${switchAccount}>Choose account</button>` : null}
+              <button type="button" class="btn" id="yt-disconnect" disabled=${disconnecting}
+                onClick=${disconnect}>Disconnect</button>
+            </div>
+            <p class="yt-note">Music from YouTube Likes approximates YouTube Music Liked Music (LM) by checking up to 500 YouTube Likes for music videos and Topic tracks. Access stays in memory in this tab only.</p>
+          ` : html`
+            <p class="yt-note">${expired
+              ? "Your temporary token expired. Reconnect or disconnect to clear previously imported account tracks from this game."
+              : "Sign in with read-only access to import your playlists (up to 500 tracks) or approximate Liked Music from your YouTube Likes."}</p>
+            ${!siteClientId ? renderClientIdControls(false) : null}
+            <div class="yt-actions">
+              <button type="button" id="yt-connect" class="btn btn-primary"
+                disabled=${!ready || !activeClientId || clientIdInvalid}
+                onClick=${() => connectAccount("")}>${expired ? "Reconnect YouTube" : "Connect YouTube"}</button>
+              <button type="button" id="yt-choose-account" class="btn"
+                disabled=${!ready || !activeClientId || clientIdInvalid}
+                onClick=${() => connectAccount("select_account")}>Choose account</button>
+              ${signingIn ? html`<button type="button" id="yt-cancel-auth" class="btn"
+                onClick=${cancelPending}>Cancel sign-in</button>` : null}
+              ${expired ? html`<button type="button" class="btn" id="yt-disconnect" disabled=${disconnecting}
+                onClick=${disconnect}>Disconnect</button>` : null}
+            </div>
+            ${!consent && activeClientId && !clientIdInvalid ? html`<p class="yt-note">Check the permission box above to enable sign-in and link import.</p>` : null}
+            ${popupHelp ? html`<p class="yt-note yt-recovery">If the Google pop-up was blocked or closed, allow pop-ups for this site and click Connect YouTube or Choose account again.</p>` : null}
+          `}
+        </div>
+
+        <div class="yt-link-box">
+          <p class="yt-note">${simple
+            ? "Or paste a public playlist or video link (25 titles at a time, no key needed). Matching catalog songs get years; Title mode plays without dates."
+            : "Or paste a playlist or video link to check up to 500 entries for availability and release details."}</p>
           <div class="yt-row">
-            <label>Google OAuth client ID
-              <input type="text" id="yt-client" value=${clientId} placeholder="For read-only sign-in" maxLength="256"
-                autoComplete="off" spellcheck="false" disabled=${busy}
+            <label>Playlist or video link
+              <input type="text" id="yt-link" value=${source} placeholder="Paste a YouTube link" disabled=${busy}
+                maxLength="2048" autoComplete="off" spellcheck="false"
                 onInput=${(event) => {
-                  tabClientId = event.currentTarget.value.trim();
-                  setClientId(tabClientId);
+                  setSource(event.currentTarget.value);
+                  setMore([]);
+                  setMessage("");
                 }} />
             </label>
-            <button type="button" id="yt-connect" class="btn" disabled=${!ready || !clientId}
-              onClick=${browse}>Connect YouTube</button>
+            <button type="button" class="btn btn-primary" id="yt-import-link"
+              disabled=${!canImport || !source.trim()} onClick=${() => add(source)}>Import link</button>
+            ${simple && more.length ? html`<button type="button" id="yt-more" class="btn" disabled=${!canImport}
+              onClick=${() => run("Reading more titles...", (signal, op) => readPublic(more, signal, op))}>
+              Import next ${Math.min(more.length, PAGE_SIZE)}</button>` : null}
+            ${busy && !signingIn && !disconnecting ? html`<button type="button" id="yt-cancel-import" class="btn"
+              onClick=${cancelPending}>Cancel</button>` : null}
           </div>
-        `}
-        <p>${connected ? "Import liked music checks your liked videos for music. Disconnect to revoke access."
-          : "Restrict the key to this site's HTTP referrer. Connecting shows playlist names on this screen. Keys and sign-in stay in this tab."}</p>
+        </div>
+
+        <div id="playlist-reader" ref=${reader} hidden></div>
+        ${message ? html`<p role="status" class=${problem ? "yt-error" : "yt-result"}>${message}</p>` : null}
+
+        <details class="yt-advanced" open=${advancedOpen}
+          onToggle=${(event) => setAdvancedOpen(event.currentTarget.open)}>
+          <summary>API key, country &amp; OAuth options</summary>
+          <div class="yt-row">
+            ${!connected ? html`
+              <label>YouTube Data API key (optional)
+                <input type="password" id="yt-key" ref=${keyInput} disabled=${busy} maxLength="256"
+                  autoComplete="off" spellcheck="false" placeholder=${hasKey ? "Key set for this tab" : "For public or unlisted lists"}
+                  onInput=${(event) => {
+                    tabKey = event.currentTarget.value.trim();
+                    setHasKey(Boolean(tabKey));
+                  }} onBlur=${(event) => { event.currentTarget.value = ""; }} />
+              </label>
+              ${hasKey ? html`<button type="button" class="btn" disabled=${busy} onClick=${forgetKey}>Clear key</button>` : null}
+            ` : null}
+            <label class="yt-country">Country (optional)
+              <input id="yt-region" value=${region} maxLength="2" placeholder="e.g. CA" autoComplete="off"
+                disabled=${busy} spellcheck="false" aria-invalid=${String(!validRegion)}
+                onInput=${(event) => {
+                  tabRegion = event.currentTarget.value.trim().toUpperCase();
+                  setRegion(tabRegion);
+                }} />
+            </label>
+          </div>
+          ${!validRegion ? html`<p class="yt-error">Enter a two-letter country code or leave it empty.</p>` : null}
+          ${siteClientId && !connected ? html`
+            <p class="yt-note">A site Google OAuth client ID is configured on this host page.</p>
+            ${renderClientIdControls(true)}
+          ` : null}
+          <p class="yt-note">${connected
+            ? "Country filters availability locally. Disconnect revokes your temporary access token and removes imported account tracks."
+            : "Restrict any developer API key to this site's HTTP referrer and YouTube Data API v3. Access tokens and API keys stay in tab memory only."}</p>
         </details>
       </div>
     </details>

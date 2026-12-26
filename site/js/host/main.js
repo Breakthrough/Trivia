@@ -8,6 +8,7 @@
 // With "join=<address>" in the address, the join link uses that address of the site.
 
 import { keepAwake } from "../shared/wake.js";
+import { hostDefaults, saveDefaults } from "./preferences.js";
 import { PackError, itemText, loadPack, loadShowItems, selectBluffs, selectTrivia } from "../game/content.js";
 import { playableModes } from "../game/engine.js";
 import { modes } from "../game/modes/index.js";
@@ -78,10 +79,8 @@ const state = {
   rating: { adult: false, tone: "cheeky" },
   saved: null,
   screen: null,
-  selected: modes[0].id,
-  length: "full",
-  triviaLevel: "mixed",
-  bluffLevel: "hard",
+  ...hostDefaults(),
+  caption: "",
   songs: songDefaults(),
   starting: false,
   notice: null,
@@ -97,6 +96,7 @@ let redraw = () => {};
  */
 function set(patch) {
   Object.assign(state, patch);
+  saveDefaults(state, patch);
   if (patch.songs) savePicks(patch.songs);
   redraw();
   publishSettings();
@@ -120,11 +120,7 @@ function publishSettings() {
   queueMicrotask(() => {
     scheduled = false;
     if (!session || !["lobby", "final"].includes(state.screen?.game.stage)) return;
-    const { selected, length, triviaLevel, bluffLevel, songs } = state;
-    const { difficulty, targetCount, guessMode, tracks } = songs;
-    const canTwoPicks = !["custom", "audio"].includes(songs.mix) || Boolean(changeGuessMode(songs, "title"));
-    const settings = { selected, length, triviaLevel, bluffLevel, difficulty, targetCount, guessMode,
-      canTwoPicks, trackCount: tracks.length, busy: editingSongs() };
+    const settings = publicChoices();
     const key = JSON.stringify(settings);
     if (key === lastSettings) return;
     lastSettings = key;
@@ -132,9 +128,24 @@ function publishSettings() {
   });
 }
 
+function publicChoices() {
+  const { selected, length, triviaLevel, bluffLevel, decoyMode, songs } = state;
+  const { difficulty, targetCount, guessMode, tracks, mix } = songs;
+  const custom = ["custom", "audio"].includes(mix);
+  return { selected, length, triviaLevel, bluffLevel, decoyMode, difficulty, targetCount, guessMode,
+    canTwoPicks: !custom || Boolean(changeGuessMode(songs, "title")),
+    canDate: !custom || Boolean(changeGuessMode(songs, "year")),
+    canBoth: !custom || Boolean(changeGuessMode(songs, "both")),
+    trackCount: tracks.length, busy: editingSongs(), mix, source: songs.dj ? "dj"
+      : tracks.some((t) => t.videoId) ? "videos" : tracks.some((t) => t.fileKey) ? "files" : "text" };
+}
+
 function changeSettings({ key, value }) {
   if (editingSongs() || !["lobby", "final"].includes(state.screen?.game.stage)) return;
-  if (["selected", "length", "triviaLevel", "bluffLevel"].includes(key)) set({ [key]: value });
+  if (["selected", "length", "triviaLevel", "bluffLevel", "decoyMode"].includes(key)) set({ [key]: value });
+  if (key === "mix" && !state.songs.tracks.length && mixFor(value).id === value) {
+    set({ songs: { ...state.songs, mix: value } });
+  }
   if (key === "difficulty") set({ songs: { ...state.songs, difficulty: value } });
   if (key === "targetCount") set({ songs: { ...state.songs, targetCount: value, length: value === 5 ? "short" : "full" } });
   if (key === "guessMode") {
@@ -157,6 +168,7 @@ let noticeTimer = 0;
 const audio = createAudioDirector((event) => {
   if (session) session.dispatch(event);
 });
+audio.setEventCaption((caption) => set({ caption }));
 const dj = createDjBridge({
   onChange: (connected) => {
     const inRound = Boolean(session?.screen().game.mode?.view?.usesDj);
@@ -234,9 +246,10 @@ let lastSong = null;
 /** @param {HostScreen} screen */
 function showScreen(screen) {
   sound.syncGame(screen.game);
+  audio.syncEvents(screen.game);
   const game = screen.game;
   const song = game.mode?.view?.historyKey;
-  if (song && song !== lastSong) rememberSongs([song]);
+  if (song && song !== lastSong) rememberSongs([song], game.mode.view.historyInTab);
   lastSong = song;
   if (game.mode?.id === "bluff" && game.phase?.name === "lies") {
     const rows = game.mode.view.reveal;
@@ -287,7 +300,7 @@ async function openRoom(kind) {
     if (!first.resumed) next.dispatch({ type: "setTone", tone: toneOf(state.rating) });
     const show = first.game.show;
     set({ view: "room", busy: false, saved: null, reloaded: first.resumed,
-      selected: show?.modes[0]?.id || modes[0].id, length: show?.length || "full" });
+      selected: show?.modes[0]?.id || state.selected, length: show && show.modes[0]?.id !== "music-year" ? show.length : state.length });
   } catch (error) {
     const code = error && /** @type {any} */ (error).code;
     set({
@@ -335,6 +348,13 @@ async function startShow() {
   if (!game.actions.start) return;
   const playable = playableModes(/** @type {any} */ ({ seats: game.seats }), modes).map((module) => module.id);
   const modeId = state.selected;
+  if (modeId === "open-book") {
+    const need = { blend: 3, room: 5, forge: 4 }[state.decoyMode];
+    if (game.seats.filter((s) => s.connected).length < need) {
+      showNotice({ kind: "info", text: "This preset needs " + need + " players. Try Blend." });
+      return;
+    }
+  }
   const music = modeId === "music-year";
   const length = music ? state.songs.length : state.length;
   const videos = music && state.songs.tracks.some((song) => song.videoId);
@@ -360,9 +380,9 @@ async function startShow() {
         const history = recentSongs();
         const ordered = drawSongs(pool, history);
         const used = ordered.filter((row) => history.has(songKey(row))).map((row) => row.id);
-        const draw = selectMix(state.songs.mix, pool, { ...options, used: used.length ? used : options.used, count: limit });
+        const draw = selectMix(state.songs.mix, pool, { ...options, used, count: limit });
         if (videos) {
-          const extras = ordered.filter((song) => !draw.items.includes(song));
+          const extras = ordered.filter((song) => !draw.items.includes(song) && mixFor(state.songs.mix).accepts(song));
           draw.items.push(...extras.slice(0, limit * 2));
         }
         return draw;
@@ -371,6 +391,9 @@ async function startShow() {
     const items = music && ["custom", "audio"].includes(state.songs.mix)
       ? { [modeId]: drawSongs(state.songs.tracks).slice(0, videos ? limit * 3 : limit) }
       : await loadShowItems({ modeIds: [modeId], modes, tone: game.tone, length, select: selectors[modeId] });
+    if (modeId === "open-book") {
+      items[modeId] = items[modeId].map((row) => ({ ...row, decoyMode: state.decoyMode }));
+    }
     if (music) {
       const { mix, tracks, difficulty, guessMode } = state.songs;
       const askSong = guessMode !== "year";
@@ -379,7 +402,9 @@ async function startShow() {
       for (const [index, row] of items[modeId].entries()) {
         const { youtubeAccount, ...item } = row;
         item.targetCount = limit;
+        if (youtubeAccount || tracks.some((song) => song.youtubeAccount)) item.privateSource = true;
         item.historyKey = songKey(item);
+        if (youtubeAccount) item.historyInTab = true;
         if (item.videoId) item.blind = blind;
         const identify = askSong && item.title !== "YouTube video";
         let question = identify ? addSongChoices(item, pool) : item;
@@ -472,12 +497,8 @@ const actions = {
   },
   saveFlags,
   closeRoom,
+  changeSettings,
   dismissNotice: () => showNotice(null),
-  selectMode: (modeId) => set({ selected: modeId }),
-  selectLength: (length) => set({ length }),
-  selectTriviaLevel: (triviaLevel) => set({ triviaLevel }),
-  selectBluffLevel: (bluffLevel) => set({ bluffLevel }),
-  selectDifficulty: (difficulty) => set({ songs: { ...state.songs, difficulty } }),
   editSongs: () => editSongs(state.songs, (songs, matches) => {
     const files = new Map(songs.files.map((row, i) => ["audio-" + i, row.file]));
     for (const [id, file] of matches) files.set("mix-" + id, file);
@@ -498,10 +519,12 @@ function App() {
   }, []);
   if (state.view === "room" && state.screen) {
     return html`<${Room} screen=${state.screen} site=${SITE} selected=${state.selected} length=${state.length} songs=${state.songs} starting=${state.starting}
+      setup=${["lobby", "final"].includes(state.screen.game.stage) ? publicChoices() : null} host=${state.host} caption=${state.caption}
       triviaLevel=${state.triviaLevel} bluffLevel=${state.bluffLevel} reloaded=${state.reloaded}
       notice=${state.notice} flagCount=${state.flagCount} actions=${actions} />`;
   }
-  return html`<${StartScreen} rating=${state.rating} onRating=${(/** @type {RatingChoice} */ rating) => set({ rating })}
+  return html`<${StartScreen} host=${state.host} onHost=${(host) => set({ host })}
+    rating=${state.rating} onRating=${(/** @type {RatingChoice} */ rating) => set({ rating })}
     saved=${state.saved} busy=${state.busy} error=${state.error} onOpen=${() => openRoom("new")}
     onContinue=${() => openRoom("continue")} />`;
 }

@@ -7,55 +7,12 @@ import { Icon } from "../ui/icons.js";
 import { html, useEffect, useLayoutEffect, useState } from "../ui/lib.js";
 import { fitPhoneText } from "../ui/phone-type.js";
 import { ArmButton, RatingBadge, TimerBar } from "../ui/parts.js";
+import { Setup } from "../ui/setup.js";
 import { Bluff } from "./bluff.js";
 
 /** @typedef {import("../net/session-types.js").PlayerSession} PlayerSession */
 /** @typedef {import("../game/types.js").SeatView} SeatView */
 /** @typedef {{ game: SeatView, send: (kind: string, value?: unknown) => boolean, away: boolean }} Controls */
-
-/** Only the lead sees these controls. The selected values always come from the host. */
-function GameSettings({ settings, tone, send, away }) {
-  const music = settings.selected === "music-year";
-  const bluff = settings.selected === "bluff";
-  const target = settings.difficulty === "easy" ? "decade" : "year";
-  const count = Math.min(settings.targetCount, settings.trackCount || Infinity);
-  const choose = (key, label, choices, note = "") => html`
-    <fieldset key=${key}>
-      <legend>${label} ${note && html`<span>${note}</span>`}</legend>
-      <div class="lead-options">
-        ${choices.map(([value, title, art]) => html`
-          <button key=${value} type="button" name=${key} value=${String(value)} class="btn"
-            aria-pressed=${String(settings[key] === value)} disabled=${away || settings.busy}
-            onClick=${() => send("lead:settings", { key, value })}>
-            ${art && html`<span class=${art} aria-hidden="true"></span>`}
-            <span>${title}</span>
-          </button>`)}
-      </div>
-    </fieldset>`;
-  return html`
-    <div class="lead-settings">
-      ${choose("selected", "Game", [
-        ["rapid-fire", "Rapid Fire", "hero-rf"],
-        ["bluff", tone === "family" ? "Hogwash" : "Bulls**t", "hero-hw"],
-        ["music-year", "Guess the Year", "vinyl"],
-      ])}
-      ${music ? html`
-        ${settings.canTwoPicks
-          ? choose("guessMode", "What to guess", [["title", "Title"], ["year", "Year"], ["both", "Both"]])
-          : html`<p class="muted">Pick the ${target} only for this mix.</p>`}
-        ${settings.canTwoPicks && settings.guessMode === "title" ? null
-          : choose("difficulty", "Difficulty", [["easy", "Easy (decade)"], ["hard", "Hard (year)"]])}
-        ${choose("targetCount", "Tracks", [5, 10, 15, 20].map((size) => [size, size]),
-          settings.trackCount ? plural(count, "track", "tracks") + " from host" : "Built-in mix")}
-      ` : html`
-        ${bluff ? choose("bluffLevel", "Difficulty", [["medium", "Medium"], ["hard", "Hard"]])
-          : choose("triviaLevel", "Difficulty", [["mixed", "Mixed"], ["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]])}
-        ${choose("length", "Game length", bluff
-          ? [["short", "Short (2 prompts)"], ["full", "Full (4 prompts)"]]
-          : [["short", "Short (6 questions)"], ["full", "Full (10 questions)"]])}
-      `}
-    </div>`;
-}
 
 /** @param {Controls} props */
 function Lobby({ game, send, away }) {
@@ -67,7 +24,6 @@ function Lobby({ game, send, away }) {
   const winner = final && game.seat.rank === 1 && game.seats.some((seat) => seat.score !== 0);
   if (lead && game.settings) {
     const { settings } = game;
-    const need = settings.selected === "bluff" ? 3 : 2;
     return html`
       <section class="lobby lead-lobby">
         ${winner && html`<${Celebration} />`}
@@ -79,12 +35,9 @@ function Lobby({ game, send, away }) {
           </div>
           ${!final && html`<${RatingBadge} tone=${game.tone} />`}
         </div>
-        <${GameSettings} settings=${settings} tone=${game.tone} send=${send} away=${away} />
-        <button id="lead-start" class="btn btn-primary action"
-          disabled=${away || settings.busy || !game.can.start || count < need} onClick=${() => send("lead:start")}>
-          ${settings.busy ? "Please wait..." : count < need ? "Need " + need + " players to start"
-            : final ? "Start next game" : "Start game"} <${Icon} name="play" />
-        </button>
+        <${Setup} settings=${settings} tone=${game.tone} connected=${count} canStart=${game.can.start}
+          final=${final} previous=${game.show?.modes[game.show.index]?.id} away=${away}
+          change=${(key, value) => send("lead:settings", { key, value })} start=${() => send("lead:start")} />
       </section>`;
   }
   let line = lead ? "Start when everyone is ready." : "Watch the big screen for the next game.";

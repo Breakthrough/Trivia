@@ -1,8 +1,8 @@
 /* Optional playlist importer in the host's song editor. */
 #playlist-reader:not([hidden]) { display: grid; justify-items: center; min-height: 270px; }
 #playlist-reader iframe { max-width: 100%; }
-.yt-advanced { border-top: 1px solid #344c70; }
-.yt-advanced > :is(.yt-row, .yt-actions) { margin-block: .7rem; }
+.yt-advanced { border-top: 1px solid #344c70; padding-top: .35rem; }
+.yt-advanced > :is(.yt-row, .yt-actions, .yt-client-config, p) { margin-block: .65rem; }
 .yt-import {
   min-width: 0;
   background: #0d152a;
@@ -28,6 +28,40 @@
   grid-template-columns: minmax(0, 1fr);
   gap: .8rem;
   padding: 0 .9rem .9rem;
+}
+.yt-account {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .65rem;
+  padding: .75rem .85rem;
+  background: #111d38;
+  border: 1px solid #3f668c;
+  border-radius: .65rem;
+}
+.yt-account.is-connected { border-color: #54c9b2; background: #0f2234; }
+.yt-account.is-expired { border-color: #ffa969; background: #221a2a; }
+.yt-account-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+  color: #f5f8ff;
+}
+.yt-badge {
+  padding: .12rem .5rem;
+  border-radius: 999px;
+  border: 1px solid #4d7399;
+  background: #0b1429;
+  color: #92f6dc;
+  font-size: .78rem;
+  font-weight: 650;
+}
+.yt-account.is-expired .yt-badge { border-color: #ffa969; color: #ffd395; }
+.yt-client-config, .yt-link-box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .55rem;
 }
 .yt-row, .yt-actions { display: flex; flex-wrap: wrap; gap: .55rem; align-items: end; }
 .yt-row label {
@@ -58,8 +92,15 @@
 .yt-row input::placeholder { color: #96a6c4; }
 .yt-row input[aria-invalid="true"] { border-color: #ffa969; }
 .yt-agree { display: flex; align-items: center; gap: .65rem; font-size: .93rem; cursor: pointer; }
-.yt-agree input[type="checkbox"] { padding: 0; }
+.yt-check { display: flex; align-items: center; gap: .55rem; font-size: .86rem; color: #d5e5f6; cursor: pointer; }
+.yt-agree input[type="checkbox"], .yt-check input[type="checkbox"] { padding: 0; }
 .yt-body p { font-size: .88rem; }
+.yt-body .yt-note { color: #bdd0e6; font-size: .84rem; line-height: 1.4; }
+.yt-body .yt-recovery {
+  padding-left: .65rem;
+  border-left: 3px solid #ffa969;
+  color: #ffd395;
+}
 .yt-body .yt-result { color: #95f5d7; }
 .yt-body .yt-error { color: #ffd395; }
 @media (max-width: 520px) {
