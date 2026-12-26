@@ -1,5 +1,14 @@
 import { assert, assertEqual, test } from "../harness.js";
-import { parseSongs } from "../../site/js/host/playlist.js";
+import { editableSongLines, parseSongs } from "../../site/js/host/playlist.js";
+
+test("editable clipboard rows keep video ids through release year edits", () => {
+  const markup = '<a href="/watch?v=abcDEF12345&amp;t=15">Blue</a><a href="/channel/UC22">Artist</a>';
+  const line = editableSongLines("Blue", markup);
+  const text = "2002 " + line + "\n1990 " + editableSongLines("https://youtu.be/12345678901", "");
+  const { tracks } = parseSongs(text, "", []);
+  assertEqual(tracks.map((s) => [s.title, s.videoId, s.startSeconds, s.year]),
+    [["Blue", "abcDEF12345", 15, 2002], ["YouTube video", "12345678901", 0, 1990]]);
+});
 
 const catalog = [
   { title: "Sun & Moon", artist: "The Spaceports", year: 1998 },

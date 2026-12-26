@@ -20,7 +20,7 @@ the controller. The site is static. It runs on GitHub Pages and needs no server 
 |---|---|---|---|
 | Rapid Fire | 2 to 10 | 6 / 10 questions | Answer fast. The fastest correct player spins the bonus wheel. |
 | Hogwash | 3 to 10 | 2 / 4 prompts | Write a convincing lie, then find the truth among the other players' lies. |
-| Guess the Year | 2 to 10 | 5 / 10 tracks | Pick the decade on Easy or the exact release year on Hard. |
+| Guess the Year | 2 to 10 | 5 / 10 tracks | Identify the song, then pick the decade on Easy or the exact year on Hard. |
 
 Rapid Fire and Hogwash each have 60 voiced items across the ratings. Only the host plays audio. The host can
 mute the voice, pause, skip and save flagged questions. Keep the host tab open. The game
@@ -32,11 +32,18 @@ with its own [phone page](https://breakthrough.github.io/Trivia/quick/).
 
 ## Choose music
 
-**Guess the Year** starts with title and artist clues from a catalog of 60 singles. It includes
-an animated record and decorative equalizer. The catalog contains no recordings. Pick an era
-in **Songs & YouTube** or use all seven decades.
+**Guess the Year** has 110 title and artist clues. The default Party Mix draws evenly from
+Classic Rock, Rare Oldies and 2000s & Newer. Choose **Songs & audio** to pick one collection,
+change the length or switch to **Year only**. Each correct guess earns 1,000 points.
+In the built-in mixes the artist is the clue. The catalog contains no song recordings.
 
-For video rounds, open **Songs & YouTube** and select **My songs**. Copy song rows from
+For **Blind listening**, choose your audio files on the host. The host reads MP3 tags and
+filenames like `1983 Artist - Song.mp3`. Review the credits and fill in missing years
+before starting. The files stay on the host and need to be selected again after a reload.
+The first four choices pair each song with its artist. Players guess the date on the next
+screen. The visualizer is decorative. Both answers appear at the reveal.
+
+For video rounds, open **Songs & audio** and select **YouTube links**. Copy song rows from
 your YouTube Music likes or playlist and paste them into the box. Click **Add songs**.
 The host reads individual video links from the clipboard and tries to match the catalog.
 If your browser copied only plain text, paste one video link per line instead. A release
@@ -44,11 +51,14 @@ year can go before each link. Check the years, add missing ones, edit any titles
 away an answer and click **Use tracks**. The host shuffles ready rows and can start with one.
 The draft stays in this tab. The host saves the current game locally for recovery.
 
-Use your own embeddable videos or ones you have permission to play. The host window needs
+Use your own embeddable videos or ones you have permission to play. The player can reveal
+titles or dates, so these rounds only ask for the year or decade. The host window needs
 at least 900 by 540 pixels for the visible YouTube player. If a clip cannot play, check
 **Sound & music**, use the title clue or skip that question. The game has no access to your
 private account or recommendations. To play a shareable playlist in the background, paste
-its link in **Sound & music**. You can also play the original Studio Night soundtrack there.
+its link in **Sound & music**. Studio Night, the original background soundtrack, starts
+quietly in trivia and text rounds and ducks under narration. Choose **Stop music** to
+disable it or **Play Studio Night** to turn it back on.
 
 ## Connection test
 

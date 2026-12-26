@@ -8,9 +8,10 @@
 // With "join=<address>" in the address, the join link uses that address of the site.
 
 import { keepAwake } from "../shared/wake.js";
-import { PackError, itemText, loadShowItems } from "../game/content.js";
+import { PackError, itemText, loadPack, loadShowItems } from "../game/content.js";
 import { playableModes } from "../game/engine.js";
 import { modes } from "../game/modes/index.js";
+import { addSongChoices, mixFor, selectMix } from "../game/music-mixes.js";
 import { shuffle } from "../game/random.js";
 import { withLinks } from "../ui/format.js";
 import { html, render, useEffect, useState } from "../ui/lib.js";
@@ -164,6 +165,7 @@ function showScreen(screen) {
 async function openRoom(kind) {
   if (state.busy) return;
   audio.unlock();
+  sound.activate();
   set({ busy: true, error: null });
   try {
     const module = await getSessionModule();
@@ -245,8 +247,20 @@ async function startShow() {
   try {
     const items = music && state.songs.tracks.length
       ? { [modeId]: shuffle(state.songs.tracks, Math.random).slice(0, length === "short" ? 5 : 10) }
-      : await loadShowItems({ modeIds: [modeId], modes, tone: game.tone, length });
-    if (music) items[modeId] = items[modeId].map((item) => ({ ...item, difficulty: state.songs.difficulty }));
+      : await loadShowItems({ modeIds: [modeId], modes, tone: game.tone, length,
+        select: music ? (songs, options) => selectMix(state.songs.mix, songs, options) : undefined });
+    if (music) {
+      const { mix, tracks, difficulty, twoPicks } = state.songs;
+      const askSong = mix !== "custom" && twoPicks;
+      let pool = tracks;
+      if (askSong && tracks.length < 4) {
+        const catalog = await loadPack(modeId);
+        pool = tracks.length ? [...tracks, ...catalog] : catalog.filter(mixFor(mix).accepts);
+      }
+      items[modeId] = items[modeId].map((item) => ({
+        ...(askSong ? addSongChoices(item, pool) : item), difficulty,
+      }));
+    }
     if (session !== current) return;
     current.dispatch({ type: "startShow", modes: [modeId], length, lastIsFull: false, items });
   } catch (error) {
@@ -327,7 +341,10 @@ const actions = {
   selectMode: (modeId) => set({ selected: modeId }),
   selectLength: (length) => set({ length }),
   selectDifficulty: (difficulty) => set({ songs: { ...state.songs, difficulty } }),
-  editSongs: () => editSongs(state.songs, (songs) => set({ songs })),
+  editSongs: () => editSongs(state.songs, (songs) => {
+    sound.setFiles(new Map(songs.files.map((row, i) => ["audio-" + i, row.file])));
+    set({ songs });
+  }),
 };
 
 /** The page: the start screen, or the screen of the open room. */

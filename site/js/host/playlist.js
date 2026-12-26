@@ -73,6 +73,22 @@ function copiedVideos(html) {
   return songs;
 }
 
+// Rich copies of a playlist usually put the video IDs in markup and just
+// the song names in plain text. Make the links part of the editable draft.
+export function editableSongLines(text, html) {
+  if (!html || html.length > 3000000) return text;
+  if (text.split(/\r?\n/).some((line) => {
+    const row = readLine(clean(line));
+    return row?.year && row.videoId;
+  })) return text;
+  const rows = copiedVideos(html);
+  if (!rows.length) return text;
+  return rows.map(({ videoId, startSeconds, title, artist }) => {
+    const url = "https://youtu.be/" + videoId + (startSeconds ? "?t=" + startSeconds : "");
+    return [url, artist && title ? artist + " - " + title : title].filter(Boolean).join(" ");
+  }).join("\n");
+}
+
 /**
  * Read copied watch links or lines of [year] [video URL] Artist - Title.
  * Unmatched videos stay in the preview with a blank year for the host to complete.

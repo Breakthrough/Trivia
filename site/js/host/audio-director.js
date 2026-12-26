@@ -1,5 +1,6 @@
 // Host speech only. The engine owns the read time when a line cannot play.
 import { withBuild } from "../shared/build.js";
+import { voiceGain } from "./voice-gains.js";
 
 const AUDIO = new URL("../../audio/", import.meta.url);
 
@@ -104,11 +105,14 @@ export function createAudioDirector(dispatch) {
       } finally {
         clearTimeout(timeout);
       }
-      for (const buffer of buffers) {
+      for (const [index, buffer] of buffers.entries()) {
         if (ticket !== generation || context.state !== "running") return;
         const source = context.createBufferSource();
         source.buffer = buffer;
-        source.connect(output);
+        const trim = context.createGain();
+        trim.gain.value = voiceGain(effect.lines[index]);
+        source.connect(trim);
+        trim.connect(output);
         job.source = source;
         if (buffer === buffers[0]) onSpeech(true);
         await new Promise((resolve) => {
@@ -116,6 +120,7 @@ export function createAudioDirector(dispatch) {
           source.start();
         });
         source.disconnect();
+        trim.disconnect();
         job.source = null;
       }
       played = true;

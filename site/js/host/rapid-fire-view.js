@@ -47,7 +47,7 @@ export function rapidFireMarks(game) {
   const phase = game.phase && game.phase.name;
   if (!view || !phase) return marks;
   for (const seat of game.seats) {
-    if (phase === "input") {
+    if (phase === "input" || phase === "identify") {
       const done = view.answered.includes(seat.id);
       marks[seat.id] = done ? { kind: "done", label: "has answered" } : { kind: "wait", label: "has not answered" };
     } else if (phase === "scores") {
@@ -58,7 +58,8 @@ export function rapidFireMarks(game) {
     } else if (view.picks) {
       const pick = Object.prototype.hasOwnProperty.call(view.picks, seat.id) ? view.picks[seat.id] : null;
       const points = (view.points && view.points[seat.id]) || 0;
-      if (pick === null) marks[seat.id] = { kind: "none", label: "gave no answer" };
+      if (view.twoPicks && points > 0) marks[seat.id] = { kind: "good", text: formatChange(points), label: points + " points" };
+      else if (pick === null) marks[seat.id] = { kind: "none", label: "gave no answer" };
       else if (pick === view.correct) marks[seat.id] = { kind: "good", text: formatChange(points), label: "was right, " + points + " points" };
       else marks[seat.id] = { kind: "bad", label: "was wrong" };
     }
@@ -106,9 +107,9 @@ function Intro(props) {
       <span class="vinyl" aria-hidden="true"></span>
       <p class="eyebrow">${mode.view.difficulty === "easy" ? "Easy" : "Hard"} / ${plural(mode.view.count, "track", "tracks")}</p>
       <h2 class="intro-title">${mode.title}</h2>
-      <p class="intro-line">Pick the release ${mode.view.difficulty === "easy" ? "decade" : "year"}.</p>
+      <p class="intro-line">${mode.view.twoPicks ? "Name the song, then pick the " : "Pick the release "}${mode.view.difficulty === "easy" ? "decade" : "year"}.</p>
       <ul class="intro-rules">
-        <li>You have <strong>20 seconds</strong> to choose one of four answers.</li>
+        <li>${mode.view.twoPicks ? "14 seconds for the song. 20 for the date." : "You have 20 seconds to choose one of four answers."}</li>
         <li>Every correct guess earns <strong>1,000 points</strong>.</li>
       </ul>
     </section>`;
@@ -143,19 +144,28 @@ function Question(props) {
 
   let foot = "";
   const music = game.mode.id === "music-year";
+  const songPick = view.twoPicks && (phase === "reading" || phase === "identify");
+  const answering = phase === "input" || phase === "identify";
+  const title = music && (view.title || (view.blind ? "Listen closely" : view.artist));
+  const subtitle = view.title ? view.artist : songPick
+    ? (view.blind ? "Pick the song and artist" : "Which song did they record?")
+    : "Pick the release " + (view.difficulty === "easy" ? "decade" : "year");
   if (phase === "reading") foot = music ? "Get ready. Four choices coming up." : "Listen to the question. The answers come next.";
-  else if (phase === "input") foot = view.answered.length + " of " + plural(here, "player", "players") + " answered.";
+  else if (answering) foot = view.answered.length + " of " + plural(here, "player", "players") + " answered.";
+  else if (view.twoPicks && revealed) foot = "Song " + optionLetter(view.songCorrect) + "  /  "
+    + (view.difficulty === "easy" ? "Decade " : "Year ") + optionLetter(view.correct) + "  /  1,000 points each";
   else if (view.fact) foot = view.fact;
 
   return html`
     <section class="question" data-revealed=${revealed ? "true" : "false"}>
-      <${TimerBar} phase=${phase === "input" ? game.phase : null} paused=${game.paused} label="Time to answer" />
+      <${TimerBar} phase=${answering ? game.phase : null} paused=${game.paused} label="Time to answer" />
       ${music ? html`<div class="question-box song-clue">
         <span class="vinyl" aria-hidden="true"></span>
-        <div>
-          <p class="question-topic">${revealed ? "Released in " + view.year : question}</p>
-          <p class=${"question-text" + (view.title.length > 32 ? " is-long" : "")}>${view.title}</p>
-          <p class="artist">${view.artist || "Listen on the host screen"}</p>
+        <div class="song-details">
+          <p class="question-topic">${revealed ? "Released in " + view.year :
+            view.twoPicks ? (songPick ? "Pick 1 of 2 / Song" : "Pick 2 of 2 / Release date") : question}</p>
+          <p class=${"question-text" + (title.length > 24 ? " is-long" : "")}>${title}</p>
+          <p class=${"artist" + (subtitle?.length > 25 ? " is-long" : "")}>${subtitle}</p>
           <div class="levels" aria-hidden="true">${bars}</div>
         </div>
       </div>` : html`<div class="question-box">
@@ -168,7 +178,7 @@ function Question(props) {
           const isRight = revealed && index === view.correct;
           const pickers = revealed && view.picks ? game.seats.filter((seat) => view.picks[seat.id] === index) : [];
           const name = "option" + (view.options ? "" : " is-closed") + (isRight ? " is-right" : revealed ? " is-wrong" : "")
-            + (text.length > 34 ? " is-long" : "");
+            + (text.length > 34 ? " is-long" : "") + (text.length > 56 ? " is-extra-long" : "");
           return html`
             <li key=${index} class=${name}>
               <span class="option-letter" aria-hidden=${isRight ? "true" : null}>

@@ -1,16 +1,11 @@
 import { loadPack } from "../game/content.js";
+import { mixes, mixFor } from "../game/music-mixes.js";
 import { html, render, useEffect, useRef, useState } from "../ui/lib.js";
-import { parseSongs } from "./playlist.js";
-
-const mixes = [
-  ["all", "All decades", () => true],
-  ["classic", "60s & 70s", (year) => year < 1980],
-  ["retro", "80s & 90s", (year) => year >= 1980 && year < 2000],
-  ["modern", "2000 to today", (year) => year >= 2000],
-];
+import { editableSongLines, parseSongs } from "./playlist.js";
+import { readLocalSong } from "./local-songs.js";
 
 export function songDefaults() {
-  return { difficulty: "easy", length: "short", mix: "all", tracks: [], library: [] };
+  return { difficulty: "easy", length: "short", mix: "party", twoPicks: true, tracks: [], library: [], files: [] };
 }
 
 // Keep the draft on the host. Only selected clues enter the game. The YouTube
@@ -19,22 +14,28 @@ function Editor({ current, dialog, apply }) {
   const [catalog, setCatalog] = useState([]);
   const [mix, setMix] = useState(current.mix);
   const [length, setLength] = useState(current.length);
-  const [library, setLibrary] = useState(current.library);
+  const [videos, setVideos] = useState(current.library);
+  const [files, setFiles] = useState(current.files);
+  const [busy, setBusy] = useState(false);
+  const [review, setReview] = useState(false);
+  const [twoPicks, setTwoPicks] = useState(current.twoPicks);
   const [message, setMessage] = useState("");
   const input = useRef(null);
-  const clipboard = useRef("");
-  const custom = mix === "custom";
+  const audio = mix === "audio";
+  const custom = mix === "custom" || audio;
+  const library = audio ? files : videos;
+  const setLibrary = audio ? setFiles : setVideos;
   useEffect(() => {
     loadPack("music-year").then(setCatalog, () => setMessage("Could not load the built-in tracks. You can still add your own."));
   }, []);
   const ready = library.filter((track) => Number.isInteger(Number(track.year)) && track.year >= 1000 && track.year <= 2026 && track.title.trim());
-  const tracks = custom ? ready : mix === "all" ? [] : catalog.filter((song) => mixes.find(([id]) => id === mix)[2](song.year));
-  const count = Math.min(length === "short" ? 5 : 10, mix === "all" ? 60 : tracks.length);
+  const tracks = custom ? ready : catalog.filter(mixFor(mix).accepts);
+  const count = Math.min(length === "short" ? 5 : 10, tracks.length);
   const update = (index, field, value) => {
     setLibrary(library.map((row, i) => i === index ? { ...row, [field]: value } : row));
   };
   function add() {
-    const { tracks, skipped } = parseSongs(input.current.value, clipboard.current, catalog);
+    const { tracks, skipped } = parseSongs(input.current.value, "", catalog);
     const list = [...library];
     for (const track of tracks) {
       const duplicate = list.some((item) => track.videoId
@@ -46,48 +47,86 @@ function Editor({ current, dialog, apply }) {
     const added = list.length - library.length;
     if (added) {
       setLibrary(list);
-      input.current.value = clipboard.current = "";
+      input.current.value = "";
     }
     const ignored = tracks.length + skipped - added;
     setMessage(added ? "Added " + added + (ignored ? ". Skipped " + ignored + " duplicate or unsupported rows." : ".")
       : "No new songs found. Copy individual song links or rows, or include a year with Artist - Title.");
   }
+  async function addFiles(event) {
+    const picked = Array.from(event.target.files);
+    event.target.value = "";
+    if (!picked.length) return;
+    setBusy(true);
+    const list = [...files];
+    try {
+      for (const file of picked) {
+        if (list.length >= 250 || !dialog.open) break;
+        if (list.some((row) => row.file.name === file.name && row.file.size === file.size)) continue;
+        const info = await readLocalSong(file, catalog);
+        list.push({ file, title: info.title.slice(0, 56), artist: info.artist.slice(0, 38), year: info.year });
+      }
+      setFiles(list);
+      setMessage("Added " + (list.length - files.length) + " audio files. Check any missing release years before playing.");
+    } finally {
+      setBusy(false);
+    }
+  }
   function save() {
-    const selected = custom ? tracks.map((track, i) => ({ ...track, id: "custom-" + (i + 1), year: Number(track.year) })) : tracks;
-    apply({ ...current, mix, library, length, tracks: selected });
+    // File objects stay out of game snapshots, network messages and session storage.
+    const selected = custom ? tracks.map(({ file, ...track }, i) => ({
+      ...track, id: "custom-" + (i + 1), tone: "family", year: Number(track.year),
+      ...(file ? { fileKey: "audio-" + files.findIndex((row) => row.file === file) } : {}),
+    })) : [];
+    apply({ ...current, mix, twoPicks, library: videos, files, length, tracks: selected });
     dialog.close();
   }
   return html`
-    <header><h2 id="setup-title">Songs & YouTube</h2>
+    <header><h2 id="setup-title">Songs & audio</h2>
       <button class="btn" onClick=${() => dialog.close()}>Cancel</button></header>
-    <div class="mixes">
-      ${[...mixes, ["custom", "My songs"]].map(([id, label]) => html`
-        <button key=${id} class="btn" aria-pressed=${String(mix === id)} onClick=${() => {
+    <div class="mix-picker">
+      ${[...mixes, { id: "audio", label: "Blind listening" }, { id: "custom", label: "YouTube links" }].map(({ id, label }) => html`
+        <button key=${id} class="btn" data-mix=${id} disabled=${busy} aria-pressed=${String(mix === id)} onClick=${() => {
           setMix(id);
           setMessage("");
-          clipboard.current = "";
-        }}>${label}</button>`)}
+        }}><span class="mix-art" aria-hidden="true"></span>${label}</button>`)}
     </div>
     ${custom ? html`
-      <p>Copy song rows or individual video links from your YouTube Music likes or playlist. Paste them below and check the release years. Use Sound & music for background playback of an embeddable playlist.</p>
+      ${audio ? html`
+        <p>Choose audio from this computer. Files stay on this host. Players see a visualizer until the reveal. Set the music volume in Sound & music.</p>
+        <div class="paste-row">
+          <input aria-label="Choose audio files" type="file" id="local-songs" accept="audio/*" multiple disabled=${busy} onChange=${addFiles} />
+          ${files.length ? html`<button class="btn" onClick=${() => setReview(!review)}>${review ? "Hide credits" : "Review credits"}</button>` : null}
+        </div>` : html`
+      <p><strong>Possible spoilers.</strong> The visible YouTube player may show the title or date. This option asks only for the release year or decade. Copy individual song rows or video links from your likes or playlist.</p>
       <div class="paste-row">
         <textarea aria-label="Paste songs" rows="3" ref=${input} maxLength="100000" spellcheck="false"
           onPaste=${(event) => {
-            const rich = event.clipboardData?.getData("text/html") || "";
-            if (!rich || rich.length > 3000000) return;
+            const data = event.clipboardData;
+            if (!data) return;
+            const text = data.getData("text/plain");
+            const draft = editableSongLines(text, data.getData("text/html"));
+            if (!draft || (text === draft && !draft.includes("/watch?") && !draft.includes("youtu.be/"))) return;
             event.preventDefault();
-            clipboard.current = rich;
-            input.current.value = event.clipboardData.getData("text/plain").slice(0, 100000);
+            const box = input.current;
+            const before = box.value.slice(0, box.selectionStart);
+            const after = box.value.slice(box.selectionEnd);
+            const rows = (before && !before.endsWith("\n") ? "\n" : "") + draft.trim()
+              + (after && !after.startsWith("\n") ? "\n" : "");
+            if (before.length + rows.length + after.length > box.maxLength) {
+              setMessage("Add the current songs first, then paste a smaller selection.");
+              return;
+            }
+            box.setRangeText(rows, box.selectionStart, box.selectionEnd, "end");
           }}
-          onInput=${() => { clipboard.current = ""; }}
           placeholder="One song per line, e.g. 1976 ABBA - Dancing Queen or a year followed by a YouTube link"></textarea>
         <button class="btn" id="add-songs" onClick=${add}>Add songs</button>
-      </div>
+      </div>`}
       ${library.length ? html`
-        <div class="song-list">
+        ${!audio || review || ready.length !== library.length ? html`<div class="song-list">
           ${library.map((row, i) => html`
-            <div class="song-row" key=${i}>
-              <span title=${row.videoId || "Title clue"}>${row.videoId ? "Video" : "Text"} ${i + 1}</span>
+            <div class="song-row" key=${i} inert=${busy}>
+              <span>${audio ? "Track" : row.videoId ? "Video" : "Text"} ${i + 1}</span>
               <input aria-label=${"Song " + (i + 1)} value=${row.title} maxlength="56"
                 onInput=${(e) => update(i, "title", e.target.value)} />
               <input aria-label=${"Artist " + (i + 1)} value=${row.artist} placeholder="Artist" maxlength="38"
@@ -96,19 +135,26 @@ function Editor({ current, dialog, apply }) {
                 required value=${row.year ?? ""} onInput=${(e) => update(i, "year", e.target.value)} />
               <button class="btn" aria-label=${"Remove song " + (i + 1)} onClick=${() => setLibrary(library.filter((_, j) => i !== j))}>X</button>
             </div>`)}
-        </div>
+        </div>` : null}
         <p>${ready.length} of ${library.length} ready. Rows missing a title or valid year will be skipped.</p>` : null}
-      <p>Check the Music volume in Sound & music before playing. Use videos you have permission to play. Video rounds connect this screen to YouTube and may display titles. By playing them you agree to the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms</a>. See the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>.</p>
+      ${audio ? null : html`<p>Use videos you have permission to play. Video rounds connect this host to YouTube. By playing them you agree to the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms</a>. See the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>.</p>`}
     ` : html`
-      <p>Guess from the song title and artist with an animated record. These rounds have no song audio. Choose <strong>My songs</strong> to play your own videos.</p>`}
+      <p class="mix-info">${mix === "party" ? "A little of each. Classic Rock, Rare Oldies and 2000s & Newer in every game."
+        : mixFor(mix).label + " includes " + tracks.length + " songs."}</p>
+      <p>These mixes use text clues. Choose <strong>Blind listening</strong> to play your audio files.</p>`}
+    ${mix !== "custom" ? html`<div class="mixes">
+      <button class="btn" aria-pressed=${String(twoPicks)} onClick=${() => setTwoPicks(true)}>Song, then year</button>
+      <button class="btn" aria-pressed=${String(!twoPicks)} onClick=${() => setTwoPicks(false)}>Year only</button>
+      <span>${twoPicks ? "1,000 points per pick" : "1,000 points per track"}</span>
+    </div>` : null}
     ${message ? html`<p role="status">${message}</p>` : null}
     <footer>
       <div class="mixes">
         ${["short", "full"].map((id) => html`<button class="btn" aria-pressed=${String(length === id)}
           onClick=${() => setLength(id)}>${id === "short" ? "5 tracks" : "10 tracks"}</button>`)}
       </div>
-      <button class="btn btn-primary" id="save-songs" disabled=${!count} onClick=${save}>
-        ${count ? "Use " + count + (count === 1 ? " track" : " tracks") : "Add songs first"}
+      <button class="btn btn-primary" id="save-songs" disabled=${!count || busy} onClick=${save}>
+        ${count ? "Use " + count + (count === 1 ? " track" : " tracks") : custom ? "Add songs first" : "Loading songs..."}
       </button>
     </footer>`;
 }

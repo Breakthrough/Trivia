@@ -229,12 +229,13 @@ function readUsed(storage) {
  * @param {Tone} options.tone
  * @param {Length} options.length        The length of each mode.
  * @param {boolean} [options.lastIsFull] True when the last mode has the full length.
+ * @param {typeof selectItems} [options.select] A custom draw from the pack, using the same play history.
  * @param {Storage} [options.storage]    Where the ids of the used items are. The default is localStorage.
  * @param {() => number} [options.random]
  * @param {typeof fetch} [options.fetcher]
  * @returns {Promise<Object<string, any[]>>} The items for the event "startShow", by mode id.
  */
-export async function loadShowItems({ modeIds, modes, tone, length, lastIsFull = false, storage = localStorage, random = Math.random, fetcher }) {
+export async function loadShowItems({ modeIds, modes, tone, length, lastIsFull = false, storage = localStorage, random = Math.random, fetcher, select = selectItems }) {
   const used = readUsed(storage);
   /** @type {Object<string, any[]>} */
   const result = {};
@@ -245,7 +246,7 @@ export async function loadShowItems({ modeIds, modes, tone, length, lastIsFull =
     const isLast = index === modeIds.length - 1;
     const count = module.itemCount(lastIsFull && isLast ? "full" : length);
     const list = Array.isArray(used[module.pack]) ? used[module.pack].map(String) : [];
-    const selected = selectItems(items, { tone, count, used: list, random });
+    const selected = select(items, { tone, count, used: list, random });
     if (selected.items.length === 0) {
       throw new PackError("empty", "The pack \"" + module.pack + "\" has no questions for this rating.");
     }

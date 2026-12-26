@@ -45,7 +45,7 @@ PACKS = {
     "trivia.json": ("tr", ("id", "topic", "level", "tone", "q", "a", "w", "fact", "src"), "q", "a"),
     "bluff.json": ("bl", ("id", "topic", "tone", "prompt", "truth", "aliases", "lies", "fact", "src"), "prompt", "truth"),
     "years.json": ("yr", ("id", "topic", "tone", "q", "year", "fact", "src"), "q", "year"),
-    "music-year.json": ("my", ("id", "tone", "title", "artist", "year", "src"), "title", "year"),
+    "music-year.json": ("my", ("id", "tone", "title", "artist", "year", "mix", "src"), "title", "year"),
 }
 # For each key that holds a list of texts: the permitted numbers of texts.
 LISTS = {"w": (3, 3), "aliases": (0, 8), "lies": (5, 5)}
@@ -127,7 +127,7 @@ def is_text(value):
 def texts_of(name, item):
     """Returns all texts of an item that a player can see or type."""
     keys = PACKS[name][1]
-    return [text for key in keys if key not in ("id", "topic", "level", "tone", "src", "year")
+    return [text for key in keys if key not in ("id", "topic", "level", "tone", "src", "year", "mix")
             for text in (item[key] if isinstance(item[key], list) else [item[key]])]
 
 
@@ -180,6 +180,13 @@ def check_item(name, item):
         findings.append(f"the tone {item['tone']} does not exist")
     if "level" in keys and item["level"] not in LEVELS:
         findings.append(f"the level {item['level']} does not exist")
+    if "mix" in keys:
+        if item["mix"] not in ("rock", "oldies", "modern", "hits"):
+            findings.append("unknown music mix")
+        if (item["year"] >= 2000) != (item["mix"] == "modern"):
+            findings.append("songs released from 2000 onward belong in the modern mix")
+        if item["mix"] == "oldies" and item["year"] >= 1980:
+            findings.append("Rare Oldies must predate 1980")
 
     parts = urlsplit(item["src"])
     if parts.scheme != "https" or "." not in parts.netloc or re.search(r"[\s<>\"]", item["src"]):

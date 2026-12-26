@@ -183,16 +183,18 @@ function createCore(options) {
     if (state.mode.id === "bluff") return bluffBots(phase);
     if (state.mode.id !== "rapid-fire" && state.mode.id !== "music-year") return;
     const data = state.mode.data;
-    if (phase.name === "input") {
+    if (phase.name === "input" || phase.name === "identify") {
+      const identifying = phase.name === "identify";
+      const correct = identifying ? state.mode.items[data.playlist[data.index]].songCorrect : data.correct;
       for (const seat of state.seats) {
         const bot = bots.get(seat.id);
-        if (!bot || !seat.connected || Object.prototype.hasOwnProperty.call(data.answers, seat.id)) continue;
+        if (!bot || !seat.connected || Object.prototype.hasOwnProperty.call(identifying ? data.songAnswers : data.answers, seat.id)) continue;
         if (bot.phaseId !== phase.id) {
-          const wrong = (data.correct + 1 + Math.floor(random() * 3)) % 4;
+          const wrong = (correct + 1 + Math.floor(random() * 3)) % 4;
           bot.phaseId = phase.id;
           bot.atMs = options.firstAnswerMs + random() * 6000;
           // A bot sometimes gives no answer.
-          bot.option = random() < 0.06 ? null : random() < bot.skill ? data.correct : wrong;
+          bot.option = random() < 0.06 ? null : random() < bot.skill ? correct : wrong;
         }
         if (bot.option !== null && phase.elapsedMs >= bot.atMs) intent(seat.id, "answer", bot.option);
       }

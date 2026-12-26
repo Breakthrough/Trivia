@@ -6,6 +6,31 @@ import { PackError, isBluffItem, isItemForTone, isMusicYearItem, isTriviaItem, i
 import { createGame } from "../../site/js/game/engine.js";
 import { modes } from "../../site/js/game/modes/index.js";
 import { randomSource } from "../../site/js/game/random.js";
+import { addSongChoices, mixFor, selectMix } from "../../site/js/game/music-mixes.js";
+
+test("the guest mixes fill two full games without repeats and balance the party mix", async () => {
+  const songs = await loadPack("music-year");
+  const random = randomSource(44).random;
+  for (const id of ["rock", "oldies", "modern", "party", "all", "classic", "retro"]) {
+    let used = [];
+    for (let round = 0; round < 2; round++) {
+      const draw = selectMix(id, songs, { tone: "family", count: 10, used, random });
+      assertEqual(draw.items.length, 10);
+      assert(draw.items.every((song) => mixFor(id).accepts(song) && !used.includes(song.id)));
+      used = draw.used;
+      if (id === "party") {
+        for (const mix of ["rock", "oldies", "modern"]) {
+          assert(draw.items.filter((s) => s.mix === mix).length >= 3);
+        }
+      }
+      for (const item of draw.items) {
+        const prepared = addSongChoices(item, songs, random);
+        assertEqual(new Set(prepared.songOptions).size, 4);
+        assertEqual(prepared.songOptions[prepared.songCorrect], item.title);
+      }
+    }
+  }
+});
 
 const FIXTURE = new URL("../fixtures/trivia.json", import.meta.url).href;
 

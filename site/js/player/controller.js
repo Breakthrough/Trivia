@@ -36,7 +36,7 @@ function Lobby({ game, send, away }) {
       <p class="muted">${line}</p>
       ${lead ? html`
         <button id="lead-start" class="btn btn-primary action" disabled=${away || !game.can.start || count < 2}
-          onClick=${() => send("lead:start")}>${final ? "Play again" : "Start game"} <${Icon} name="play" /></button>
+          onClick=${() => send("lead:start")}>${final ? "Start next game" : "Start game"} <${Icon} name="play" /></button>
       ` : null}
     </section>`;
 }
@@ -49,12 +49,16 @@ function Question({ game, send, away }) {
   const revealed = view.correct !== null;
   const music = game.mode.id === "music-year";
   const target = view.difficulty === "easy" ? "decade" : "year";
-  const canAnswer = game.phase.name === "input" && !away && selected === null;
+  const songPick = view.twoPicks && ["reading", "identify"].includes(game.phase.name);
+  const answering = ["identify", "input"].includes(game.phase.name);
+  const canAnswer = answering && !away && selected === null;
   const pick = (index) => {
     if (canAnswer && send("answer", index)) setPending(index);
   };
-  let line = music ? "Pick the release " + target : "Choose one answer";
+  let line = songPick ? (view.blind ? "Pick the song and artist" : "Pick the song")
+    : music ? "Pick the release " + target : "Choose one answer";
   if (game.phase.name === "reading") line = "Get ready to answer";
+  else if (revealed && view.twoPicks) line = "Song +" + view.songPoints + " / " + (target === "year" ? "Year" : "Decade") + " +" + view.yearPoints;
   else if (revealed && view.answer === null) line = "Time's up";
   else if (revealed && view.answer !== view.correct) line = "Incorrect";
   else if (revealed) line = "Correct! " + formatChange(view.points) + " points";
@@ -63,13 +67,14 @@ function Question({ game, send, away }) {
   return html`
     <section class="play" aria-labelledby="question">
       <div class="progress">
-        <p class="eyebrow">${music ? "Track" : "Question"} ${view.number} / ${view.count}</p>
+        <p class="eyebrow">${music ? "Track" : "Question"} ${view.number} / ${view.count} ${view.twoPicks && !revealed ? (songPick ? " - Pick 1/2" : " - Pick 2/2") : ""}</p>
         ${view.streak >= 2 ? html`<span class="chip">${view.streak} in a row</span>` : null}
       </div>
       <h1 id="question" aria-live="polite">${music
-        ? [view.title, view.artist, revealed ? String(view.year) : ""].filter(Boolean).join(" / ") : view.question}</h1>
+        ? [view.title, view.artist, revealed ? String(view.year) : ""].filter(Boolean).join(" / ")
+          || (songPick ? "Listen closely" : view.question) : view.question}</h1>
       <p role="status" class="response">${line}</p>
-      <${TimerBar} phase=${game.phase.name === "input" ? game.phase : null} paused=${game.paused} label="Time to answer" />
+      <${TimerBar} phase=${answering ? game.phase : null} paused=${game.paused} label="Time to answer" />
       <div class="answers">
         ${[0, 1, 2, 3].map((index) => {
           const right = revealed && index === view.correct;
@@ -101,7 +106,7 @@ function Playing({ game, send, away }) {
       <span class="vinyl" aria-hidden="true"></span>
       <p class="eyebrow">${plural(view.count, "track", "tracks")}</p>
       <h1>${game.mode.title}</h1>
-      <p>Pick the release ${view.difficulty === "easy" ? "decade" : "year"}. Each hit earns 1,000 points.</p>
+      <p>${view.twoPicks ? "Name the song, then pick the " : "Pick the release "}${view.difficulty === "easy" ? "decade" : "year"}. Each hit earns 1,000 points.</p>
     </section>`;
   if (name === "intro") return html`
     <section class="centered">

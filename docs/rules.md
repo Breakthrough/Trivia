@@ -302,11 +302,11 @@ One player does not get the prompt. Pack: `oddone`. Minimum 3 players.
 
 ### Guess the Year
 
-Each track has four choices. Easy uses decades and Hard uses individual years. All players
-see the song title and artist or a custom clue. The host can add embeddable videos. The
-built-in pack contains only text.
+Each pick has four choices. Easy uses decades and Hard uses individual years. The built-in
+mixes use artist clues. Blind listening uses host audio and conceals the credits until reveal.
 
-- Allow four seconds to read the clue, followed by 20 seconds to answer. First tap counts.
+- Allow four seconds to read the clue, 14 seconds to identify the song, then 20 seconds
+  for the date. The first tap for each pick counts. Year only and YouTube skip the song pick.
 - Play a supplied video on the host from the chosen start time through the answer period.
   Stop when the round advances. A skipped question gives no points.
 - Reveal the original release year for six seconds. Every correct answer earns 1,000 points.

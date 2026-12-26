@@ -3,6 +3,7 @@
 
 import { modeTitle, playableModes } from "../game/engine.js";
 import { modes } from "../game/modes/index.js";
+import { mixFor } from "../game/music-mixes.js";
 import { BUILD_ID } from "../shared/build.js";
 import { AvatarArt } from "../ui/avatar-art.js";
 import { Celebration } from "../ui/celebration.js";
@@ -56,7 +57,6 @@ import { RapidFireBody, rapidFireMarks, rapidFireNotes, rapidFireProgress } from
 const MODE_LINES = {
   "rapid-fire": "Trivia & bonus spins",
   bluff: "Bluff your friends",
-  "music-year": "Song title clues",
 };
 
 /**
@@ -79,6 +79,7 @@ function GamePicker(props) {
   const { screen, actions } = props;
   const game = screen.game;
   const replay = game.stage === "final";
+  const rematch = replay && game.show?.modes[game.show.index]?.id === props.selected;
   const playable = playableModes(/** @type {any} */ ({ seats: game.seats }), modes).map((module) => module.id);
   const canStart = game.actions.start && playable.includes(props.selected) && !props.starting;
   const selected = modes.find((module) => module.id === props.selected);
@@ -97,8 +98,8 @@ function GamePicker(props) {
               onChange=${() => actions.selectMode(module.id)} />
             <span class="game-text">
               <span class="game-title">${modeTitle(module, game.tone)} <small>${Math.max(2, module.minPlayers)}+ players</small></span>
-              <span class="game-line">${module.id === "music-year" && songs.tracks.some((song) => song.videoId)
-                ? "YouTube clips"
+              <span class="game-line">${module.id === "music-year"
+                ? songs.mix === "custom" ? "YouTube links" : songs.mix === "audio" ? "Blind listening" : mixFor(songs.mix).label
                 : MODE_LINES[module.id] || ""}</span>
             </span>
           </label>`)}
@@ -115,7 +116,7 @@ function GamePicker(props) {
               </label>`)}
           </fieldset>
           <button type="button" class="btn" id="edit-songs" disabled=${props.starting} onClick=${actions.editSongs}>
-            Songs & YouTube (${count})
+            Songs & audio (${count})
           </button>` : html`<fieldset class="length" disabled=${props.starting}>
           <legend class="sr-only">Game length</legend>
           ${["short", "full"].map((length) => html`
@@ -127,7 +128,7 @@ function GamePicker(props) {
         </fieldset>`}
         <button type="button" class="btn btn-primary btn-big" id=${replay ? "play-again" : "start-game"}
           disabled=${!canStart} onClick=${actions.start}>
-          ${props.starting ? "Loading..." : !canStart ? "Need " + need + " players" : replay ? "Play again" : "Start the game"}
+          ${props.starting ? "Loading..." : !canStart ? "Need " + need + " players" : rematch ? "Play again" : "Start game"}
         </button>
         ${replay ? html`<${ArmButton} class="btn" label="New room" sure="Close this room?" onConfirm=${actions.closeRoom} />` : null}
       </div>
