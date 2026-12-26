@@ -136,7 +136,7 @@ class Watch:
         self.allowed = []
         page.on("pageerror", lambda error: self.errors.append("%s: page error: %s" % (name, error)))
         page.on("console", self.on_console)
-        page.on("requestfailed", lambda request: self.on_text("request failed: " + request.url))
+        page.on("requestfailed", lambda request: self.on_text("request failed: " + request.url + " " + str(request.failure)))
 
     def on_console(self, message):
         if message.type == "error":
@@ -378,7 +378,17 @@ def run_host(browser, base, out):
 
     # Let the restored start screen finish loading its art before navigating
     # away, so Chromium does not cancel in-flight SVG requests from this page.
-    page.wait_for_load_state("networkidle")
+    page.evaluate("""async () => {
+        // load_state can still describe the previous screen after a client-side change.
+        for (const hero of document.querySelectorAll(".start-cast span")) {
+            const art = getComputedStyle(hero).getPropertyValue("--art").trim();
+            if (!art.startsWith("url(")) continue;
+            const image = new Image();
+            image.src = art.slice(4, -1).replaceAll('"', "");
+            await image.decode();
+        }
+    }""")
+    run.watch.check()
     # A second tab of the same browser cannot be the host.
     run.open("/host/?demo=1&sim=second-tab")
     page.click("#open-room")

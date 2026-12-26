@@ -144,14 +144,21 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
   size.oninput = () => {
     resizePlayer();
     try { localStorage.setItem("studio.player-size", size.value); } catch { /* Session only. */ }
-    if (!playerOff() || remote) return;
+    if (remote) return;
+    if (!playerOff()) {
+      if (year?.active && year.waitingForSize) {
+        year.waitingForSize = false;
+        year.hint = "";
+        playQuestion();
+      } else if (status.textContent === offHint) status.textContent = "TV player ready.";
+      return;
+    }
     if (dock || loading) removeDock();
     if (background) background = null;
     if (year?.active && year.videoId && !year.blind) {
       clearTimeout(retry);
       year.started = false;
-      year.done = true;
-      if (year.waiting) media(year, "clipFailed");
+      year.waitingForSize = !year.done;
     }
     status.textContent = offHint;
   };
@@ -638,9 +645,10 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
     if (!item?.active || item.paused || item.done) return;
     if (item.fileKey) return playFile(item);
     if (!item.blind && playerOff()) {
-      item.done = true;
+      // Do not report a failed song here. That could instantly discard every
+      // reserve and skip the whole playlist while the size slider is at zero.
+      item.waitingForSize = true;
       playbackHint(offHint);
-      if (item.waiting) media(item, "clipFailed");
       return;
     }
     if ((loading || dock) && remote !== item.blind) removeDock();
