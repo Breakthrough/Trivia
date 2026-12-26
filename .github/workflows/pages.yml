@@ -47,9 +47,9 @@ jobs:
         run: |
           python -m pip install imageio-ffmpeg==0.8.2 numpy==2.5.5
           python tests/scripts/test_tts_generate.py
-      - name: Install the browser for the unit tests
+      - name: Install Chromium and the QR test tools
         run: |
-          python -m pip install playwright==1.66.1
+          python -m pip install playwright==1.66.1 pillow==13.0.0 zxing-cpp==3.2.2
           python -m playwright install --with-deps chromium
       - name: Run the unit tests and offline phone checks
         run: |
