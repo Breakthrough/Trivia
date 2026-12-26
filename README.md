@@ -24,7 +24,8 @@ the controller. The site is static. It runs on GitHub Pages and needs no server 
 
 In Hogwash, choose **Medium** for familiar topics and at least five choices or **Hard**
 for surprising answers and at least seven choices. Hard is the default. Voting starts
-right after writing. Each phone hides its owner's lie.
+right after writing. Each phone hides its owner's lie. Rapid Fire has 60 voiced
+questions. Hogwash has 65 active prompts across both difficulties and all ratings.
 
 Only the host plays audio. The host can
 mute the voice, pause, skip and save flagged questions. Keep the host tab open. The game

@@ -7,6 +7,18 @@ import { createGame } from "../../site/js/game/engine.js";
 import { modes } from "../../site/js/game/modes/index.js";
 import { randomSource } from "../../site/js/game/random.js";
 import { addSongChoices, mixFor, selectMix } from "../../site/js/game/music-mixes.js";
+import { findMatch } from "../../site/js/game/text-match.js";
+
+test("all seven house lies stay distinct under Hogwash typo and alias rules", async () => {
+  for (const item of await loadPack("bluff")) {
+    const seen = [item.truth, ...item.aliases];
+    assertEqual(item.lies.length, 7);
+    for (const lie of item.lies) {
+      assert(findMatch(lie, seen) < 0, item.id + " duplicates an answer with " + lie);
+      seen.push(lie);
+    }
+  }
+});
 
 test("Hogwash draws separate, age-appropriate games on each difficulty without early repeats", async () => {
   const pack = await loadPack("bluff");
@@ -16,6 +28,7 @@ test("Hogwash draws separate, age-appropriate games on each difficulty without e
   for (const level of ["medium", "hard", "medium", "hard"]) {
     const draw = selectBluffs(pack, { tone: "family", count: 4, used, random }, level);
     assertEqual(draw.items.length, 4);
+    if (!used.length) assert(Number(draw.items[0].id.slice(3)) >= 61);
     for (const item of draw.items) {
       assert(item.tone === "family" && item.difficulty === level && !played.has(item.id));
       assert(item.lies.length >= 7 && !["bl-0049", "bl-0058"].includes(item.id));

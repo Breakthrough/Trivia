@@ -1441,6 +1441,390 @@
       "ms": 5450,
       "text": "Another hobby also became a game. Getting a pet dog led Miyamoto to Nintendogs.",
       "hash": "4a74964ad178552c"
+    },
+    {
+      "id": "bluff.bl-0061.q.family.1",
+      "file": "bluff.bl-0061.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 8759,
+      "text": "In 1997, Tony Hawks hitchhiked 1,650 kilometres around Ireland with ____ in tow.",
+      "hash": "b6fc1d5ba7f2011d"
+    },
+    {
+      "id": "bluff.bl-0061.a.family.1",
+      "file": "bluff.bl-0061.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1739,
+      "text": "The truth is: a fridge.",
+      "hash": "748bec077d5d163e"
+    },
+    {
+      "id": "bluff.bl-0061.fact.family.1",
+      "file": "bluff.bl-0061.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6966,
+      "text": "He left Dublin in May and got back 24 days later. Guinness lists the trip as a world record.",
+      "hash": "9187281bc292dc12"
+    },
+    {
+      "id": "bluff.bl-0062.q.family.1",
+      "file": "bluff.bl-0062.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 8480,
+      "text": "In 1926, a Mississippi gift meant for the White House Thanksgiving table became a pet instead. It was ____.",
+      "hash": "9c75b012836eece3"
+    },
+    {
+      "id": "bluff.bl-0062.a.family.1",
+      "file": "bluff.bl-0062.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2124,
+      "text": "The truth is: a raccoon.",
+      "hash": "5eac94da4cf3b042"
+    },
+    {
+      "id": "bluff.bl-0062.fact.family.1",
+      "file": "bluff.bl-0062.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7586,
+      "text": "The Coolidges named her Rebecca. She could unscrew jar lids and even attended the White House Easter Egg Roll.",
+      "hash": "12e31eec2927f02a"
+    },
+    {
+      "id": "bluff.bl-0063.q.family.1",
+      "file": "bluff.bl-0063.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6755,
+      "text": "In 1965, astronaut John Young secretly tucked ____ into his spacesuit before launch.",
+      "hash": "96ebbee6a328cd72"
+    },
+    {
+      "id": "bluff.bl-0063.a.family.1",
+      "file": "bluff.bl-0063.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2567,
+      "text": "The truth is: a corned beef sandwich.",
+      "hash": "efec53e44364c9bb"
+    },
+    {
+      "id": "bluff.bl-0063.fact.family.1",
+      "file": "bluff.bl-0063.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5517,
+      "text": "His crewmate had to put it away when crumbs started floating around the capsule.",
+      "hash": "e4a33dcad791cb95"
+    },
+    {
+      "id": "bluff.bl-0064.q.family.1",
+      "file": "bluff.bl-0064.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 8138,
+      "text": "In 2021, Amsterdam's airport sent 20 ____ to work between two runways to stop birds gathering there.",
+      "hash": "eaa273670cbb7877"
+    },
+    {
+      "id": "bluff.bl-0064.a.family.1",
+      "file": "bluff.bl-0064.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1600,
+      "text": "The truth is: pigs.",
+      "hash": "67938f8aaa161475"
+    },
+    {
+      "id": "bluff.bl-0064.fact.family.1",
+      "file": "bluff.bl-0064.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 4508,
+      "text": "Their job was to eat leftover sugar beets before the birds could get to them.",
+      "hash": "793afea4c644cd83"
+    },
+    {
+      "id": "bluff.bl-0065.q.family.1",
+      "file": "bluff.bl-0065.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6709,
+      "text": "In 2022, engineers at Rice University made a tiny working robotic claw out of ____.",
+      "hash": "9f1d225d9f998c75"
+    },
+    {
+      "id": "bluff.bl-0065.a.family.1",
+      "file": "bluff.bl-0065.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1994,
+      "text": "The truth is: a dead spider.",
+      "hash": "d07a749cc1d6d738"
+    },
+    {
+      "id": "bluff.bl-0065.fact.family.1",
+      "file": "bluff.bl-0065.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5862,
+      "text": "A puff of air opened the legs. The claw could lift more than the spider's own weight.",
+      "hash": "fee61b7127207538"
+    },
+    {
+      "id": "bluff.bl-0066.q.family.1",
+      "file": "bluff.bl-0066.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7862,
+      "text": "In 1995, NASA delayed a shuttle launch after ____ punched holes in the foam around the fuel tank.",
+      "hash": "c106f7a3cb1e36d4"
+    },
+    {
+      "id": "bluff.bl-0066.a.family.1",
+      "file": "bluff.bl-0066.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1821,
+      "text": "The truth is: woodpeckers.",
+      "hash": "3136526d6cd27dec"
+    },
+    {
+      "id": "bluff.bl-0066.fact.family.1",
+      "file": "bluff.bl-0066.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7172,
+      "text": "The birds left about 71 holes. NASA had to roll Discovery back from the launch pad for repairs.",
+      "hash": "ed083c6ad689aa58"
+    },
+    {
+      "id": "bluff.bl-0067.q.family.1",
+      "file": "bluff.bl-0067.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7241,
+      "text": "In the 1930s, Londoners hung wire cages outside high apartment windows to make room for ____.",
+      "hash": "eefe3f74abcc1b26"
+    },
+    {
+      "id": "bluff.bl-0067.a.family.1",
+      "file": "bluff.bl-0067.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1520,
+      "text": "The truth is: babies.",
+      "hash": "a74fa6b6d5e3f40e"
+    },
+    {
+      "id": "bluff.bl-0067.fact.family.1",
+      "file": "bluff.bl-0067.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5862,
+      "text": "The Chelsea Baby Club gave the cages to families who lived high up and had no garden.",
+      "hash": "3a96f4a47d9b4a91"
+    },
+    {
+      "id": "bluff.bl-0068.q.family.1",
+      "file": "bluff.bl-0068.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5868,
+      "text": "To watch for pollution, a water intake in Warsaw tracks the movements of eight ____.",
+      "hash": "6240e29451025baf"
+    },
+    {
+      "id": "bluff.bl-0068.a.family.1",
+      "file": "bluff.bl-0068.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1527,
+      "text": "The truth is: mussels.",
+      "hash": "017557cdc3528a45"
+    },
+    {
+      "id": "bluff.bl-0068.fact.family.1",
+      "file": "bluff.bl-0068.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6520,
+      "text": "The mussels close their shells when the water turns bad. Sensors pick up the movement and trigger an alarm.",
+      "hash": "ef3f8e3e7323ed52"
+    },
+    {
+      "id": "bluff.bl-0069.q.family.1",
+      "file": "bluff.bl-0069.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 9468,
+      "text": "In 1963, the United States put 480 million tiny ____ in orbit to bounce radio signals back to Earth.",
+      "hash": "530a19589da36fcc"
+    },
+    {
+      "id": "bluff.bl-0069.a.family.1",
+      "file": "bluff.bl-0069.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2005,
+      "text": "The truth is: copper needles.",
+      "hash": "fe872dea1a3ce8bd"
+    },
+    {
+      "id": "bluff.bl-0069.fact.family.1",
+      "file": "bluff.bl-0069.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6966,
+      "text": "They were packed in a gel that evaporated in space. The needles spread into a ring around the planet.",
+      "hash": "c84be58326f1e15d"
+    },
+    {
+      "id": "bluff.bl-0070.q.family.1",
+      "file": "bluff.bl-0070.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7020,
+      "text": "In Great Dunmow, couples who swear they haven't regretted marriage for a year and a day can win ____.",
+      "hash": "98b9955ebd1b7eb0"
+    },
+    {
+      "id": "bluff.bl-0070.a.family.1",
+      "file": "bluff.bl-0070.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2082,
+      "text": "The truth is: a side of bacon.",
+      "hash": "665e02d6b5455bd8"
+    },
+    {
+      "id": "bluff.bl-0070.fact.family.1",
+      "file": "bluff.bl-0070.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6483,
+      "text": "They face a jury at the Dunmow Flitch Trials. The winners are carried through town in a chair.",
+      "hash": "37295a81b23ca737"
+    },
+    {
+      "id": "bluff.bl-0071.q.family.1",
+      "file": "bluff.bl-0071.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6830,
+      "text": "Every December in Oaxaca, Mexico, artists compete to turn giant ____ into elaborate carved scenes.",
+      "hash": "76998e8e4992b366"
+    },
+    {
+      "id": "bluff.bl-0071.a.family.1",
+      "file": "bluff.bl-0071.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1652,
+      "text": "The truth is: radishes.",
+      "hash": "e30324050c7be857"
+    },
+    {
+      "id": "bluff.bl-0071.fact.family.1",
+      "file": "bluff.bl-0071.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6759,
+      "text": "The radishes are grown especially for the event. They wilt so fast that the show lasts just hours.",
+      "hash": "29b7e5d8bd653564"
+    },
+    {
+      "id": "bluff.bl-0072.q.family.1",
+      "file": "bluff.bl-0072.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5241,
+      "text": "In 1930, Elm Farm Ollie made headlines as the first cow to ____.",
+      "hash": "1110a9f26202a107"
+    },
+    {
+      "id": "bluff.bl-0072.a.family.1",
+      "file": "bluff.bl-0072.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2273,
+      "text": "The truth is: fly in a plane.",
+      "hash": "2c37dc8ff90c85df"
+    },
+    {
+      "id": "bluff.bl-0072.fact.family.1",
+      "file": "bluff.bl-0072.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6207,
+      "text": "She was even milked in midair. Cartons of her milk floated down to the crowd by parachute.",
+      "hash": "c6d4939293658407"
+    },
+    {
+      "id": "bluff.bl-0073.q.family.1",
+      "file": "bluff.bl-0073.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7586,
+      "text": "In 2005, Snapple flooded part of New York City while trying to stand up a 25-foot ____.",
+      "hash": "610519f7d36e6e5d"
+    },
+    {
+      "id": "bluff.bl-0073.a.family.1",
+      "file": "bluff.bl-0073.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1953,
+      "text": "The truth is: popsicle.",
+      "hash": "7ce1202bfa17b9ac"
+    },
+    {
+      "id": "bluff.bl-0073.fact.family.1",
+      "file": "bluff.bl-0073.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7517,
+      "text": "The giant ice pop weighed 17 and a half tons. Firefighters had to hose the sticky mess off the street.",
+      "hash": "fe2357cae1301e55"
+    },
+    {
+      "id": "bluff.bl-0074.q.family.1",
+      "file": "bluff.bl-0074.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6828,
+      "text": "To protect butter makers, New Hampshire once required margarine sold in the state to be dyed ____.",
+      "hash": "e90e3f0ceeedce3b"
+    },
+    {
+      "id": "bluff.bl-0074.a.family.1",
+      "file": "bluff.bl-0074.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1980,
+      "text": "The truth is: pink.",
+      "hash": "1edcdde2de23958f"
+    },
+    {
+      "id": "bluff.bl-0074.fact.family.1",
+      "file": "bluff.bl-0074.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7414,
+      "text": "Vermont and South Dakota tried pink too. In 1898, the Supreme Court struck down the New Hampshire law.",
+      "hash": "0f9bb6fd33df8fea"
+    },
+    {
+      "id": "bluff.bl-0075.q.family.1",
+      "file": "bluff.bl-0075.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6552,
+      "text": "On the original Star Trek, some of Doctor McCoy's futuristic medical tools were actually ____.",
+      "hash": "785eabf0488ee367"
+    },
+    {
+      "id": "bluff.bl-0075.a.family.1",
+      "file": "bluff.bl-0075.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1944,
+      "text": "The truth is: salt shakers.",
+      "hash": "87bd422a23ccd379"
+    },
+    {
+      "id": "bluff.bl-0075.fact.family.1",
+      "file": "bluff.bl-0075.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7438,
+      "text": "They were bought for a scene with a salt-loving alien, but looked too strange to pass for ordinary salt shakers.",
+      "hash": "993c600538a749c6"
+    },
+    {
+      "id": "bluff.bl-0076.q.family.1",
+      "file": "bluff.bl-0076.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7586,
+      "text": "In 1783, the first hydrogen balloon landed near a French village. The startled locals ____.",
+      "hash": "08013c5f140584ec"
+    },
+    {
+      "id": "bluff.bl-0076.a.family.1",
+      "file": "bluff.bl-0076.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2897,
+      "text": "The truth is: attacked it with pitchforks.",
+      "hash": "040a0714a8d1715d"
+    },
+    {
+      "id": "bluff.bl-0076.fact.family.1",
+      "file": "bluff.bl-0076.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6828,
+      "text": "The balloon had flown about 15 miles from Paris in less than an hour. There was nobody aboard.",
+      "hash": "d29fa24ff715f897"
     }
   ]
 }

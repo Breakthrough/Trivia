@@ -208,7 +208,8 @@ export function selectItems(items, { tone, count, used, random }) {
 // Curated after reading the blanks and the answers together. A hard truth
 // should sound like a player's invention even when someone knows the subject.
 const HARD_BLUFFS = new Set([1, 5, 6, 7, 8, 9, 10, 16, 19, 22, 25, 28, 29, 31, 32, 34,
-  37, 39, 41, 42, 43, 44, 46, 52, 53, 54, 56]);
+  37, 39, 41, 42, 43, 44, 46, 52, 53, 54, 56,
+  61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 72, 75]);
 // Hold out prompts that give away the answer or need a more precise premise.
 const HELD_BLUFFS = new Set([3, 11, 13, 17, 20, 21, 23, 36, 38, 49, 58]);
 
@@ -217,7 +218,15 @@ export function selectBluffs(pack, options, level) {
     const number = Number(item.id.slice(3));
     return !HELD_BLUFFS.has(number) && HARD_BLUFFS.has(number) === (level === "hard");
   });
-  const draw = selectItems(pool, options);
+  // Let returning hosts hear fresh material in the very next game. Reserve
+  // one slot while the new batch has unseen prompts, respecting room ratings.
+  const recent = pool.filter((item) => Number(item.id.slice(3)) >= 61
+    && isItemForTone(item, options.tone) && !options.used.includes(item.id));
+  const first = options.count > 0 && recent.length ? shuffle(recent, options.random)[0] : null;
+  const draw = first ? selectItems(pool.filter((item) => item !== first), {
+    ...options, count: options.count - 1, used: [...options.used, first.id],
+  }) : selectItems(pool, options);
+  if (first) draw.items.unshift(first);
   return { ...draw, items: draw.items.map((item) => ({ ...item, difficulty: level })) };
 }
 
