@@ -213,7 +213,8 @@ export function selectTrivia(pack, options, level = "mixed") {
   const seen = new Set(options.used);
   const fresh = shuffle(eligible.filter((item) => !seen.has(String(item.id))), options.random);
   const items = [];
-  const recent = fresh.findIndex((item) => /^tr-\d+$/.test(item.id) && Number(item.id.slice(3)) >= 61);
+  const recent = fresh.findIndex((item) => /^tr-\d+$/.test(item.id) && Number(item.id.slice(3)) >= 61
+    && (level !== "mixed" || item.level === "easy"));
   if (recent >= 0 && options.count) items.push(...fresh.splice(recent, 1));
   function deal(list) {
     const topics = new Set(items.map((item) => item.topic));
@@ -221,8 +222,8 @@ export function selectTrivia(pack, options, level = "mixed") {
     while (items.length < options.count && list.length) {
       const desired = level === "mixed" ? levels[items.length % levels.length] : level;
       let index = list.findIndex((item) => item.level === desired && !topics.has(item.topic));
-      if (index < 0) index = list.findIndex((item) => !topics.has(item.topic));
       if (index < 0) index = list.findIndex((item) => item.level === desired);
+      if (index < 0) index = list.findIndex((item) => !topics.has(item.topic));
       const [item] = list.splice(Math.max(0, index), 1);
       topics.add(item.topic);
       items.push(item);
@@ -230,7 +231,12 @@ export function selectTrivia(pack, options, level = "mixed") {
   }
   deal(fresh);
   if (items.length < options.count) {
-    deal(shuffle(eligible.filter((item) => seen.has(String(item.id))), options.random));
+    // At a cycle boundary, refill from the oldest questions. Leave the
+    // previous game out of the draw whenever the selected pool allows it.
+    const old = new Map(eligible.map((item) => [String(item.id), item]));
+    const ordered = [...seen].map((id) => old.get(id)).filter(Boolean);
+    const take = Math.max(options.count - items.length, ordered.length - options.count);
+    deal(shuffle(ordered.slice(0, take), options.random));
     for (const item of eligible) seen.delete(String(item.id));
   }
   for (const item of items) seen.add(String(item.id));

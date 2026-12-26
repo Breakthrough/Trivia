@@ -228,7 +228,17 @@ test("Rapid Fire deals distinct family questions at each chosen level across rem
     assertEqual(new Set(ids(items)).size, 12);
     assert(items.every((item) => item.tone === "family" && (level === "mixed" || item.level === level)));
     assert(Number(items[0].id.slice(3)) >= 61);
+    if (level === "mixed") {
+      assertEqual(first.items.map((item) => item.level), ["easy", "medium", "hard", "easy", "medium", "hard"]);
+    }
     assertEqual(selectTrivia(pack, { ...options, count: 10 }, level).items.length, 10);
+    let last = { used: [], items: [] };
+    for (let round = 0; round < 6; round++) {
+      const next = selectTrivia(pack, { ...options, count: 10, used: last.used }, level);
+      assertEqual(next.items.length, 10);
+      assert(next.items.every((item) => !last.items.includes(item)));
+      last = next;
+    }
   }
 });
 
