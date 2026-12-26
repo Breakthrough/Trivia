@@ -7,6 +7,7 @@ import { AVATARS, isAvatarId } from "../shared/avatars.js";
 import { showBuild } from "../shared/build.js";
 import { cleanRoomCode, isRoomCode } from "../shared/codes.js";
 import { deriveRoomKeys } from "../shared/crypto.js";
+import { savedNickname, saveNickname } from "../shared/nickname.js";
 import { el, keepAwake, paint, playerTag } from "./dom.js";
 import { LETTERS, ordinal, signed, TONE_NAMES, wedgeText } from "./labels.js";
 import { cleanName, isSecret, makeSecret, NAME_MAX } from "./protocol.js";
@@ -71,12 +72,15 @@ function loadSeat() {
   avatar = isAvatarId(source.avatar) ? source.avatar : avatar;
   secret = saved && isSecret(saved.seat) ? saved.seat : "";
   wantsJoin = Boolean(secret && name && avatar);
+  // An automatic reclaim must not overwrite a later nickname or undo Forget.
+  savedThisSeat = wantsJoin;
 }
 
 function saveSeat() {
   savedThisSeat = true;
   writeJson("quick.seat." + code, { seat: secret, name, avatar });
   writeJson("quick.profile", { name, avatar });
+  form.forget.hidden = false;
 }
 
 // ---- The link --------------------------------------------------------------------------------
@@ -190,11 +194,20 @@ function buildForm() {
     },
   }), choice.id));
   const status = el("p.status", { role: "status" });
+  const forget = el("button.quiet-button", {
+    type: "button", id: "forget-name", textContent: "Forget saved name", hidden: !savedNickname(),
+    onclick: () => {
+      if (nameInput.value === cleanName(savedNickname())) nameInput.value = "";
+      saveNickname("");
+      forget.hidden = true;
+      nameInput.focus();
+    },
+  });
   const join = /** @type {HTMLButtonElement} */ (el("button.button.big-button", { type: "submit", id: "join", textContent: "Join" }));
   const element = el("form.join-form", { autocomplete: "off" },
     el("h1", { textContent: "Join the game" }),
     el("label", { htmlFor: "code", textContent: "Room code" }), codeInput,
-    el("label", { htmlFor: "name", textContent: "Your name" }), nameInput,
+    el("label", { htmlFor: "name", textContent: "Your name" }), nameInput, forget,
     el("p.label", { textContent: "Pick your picture" }),
     el("div.avatars", null, buttons),
     join, status);
@@ -238,7 +251,7 @@ function buildForm() {
     sendJoin();
     render();
   });
-  return { element, codeInput, nameInput, buttons, status, join };
+  return { element, codeInput, nameInput, buttons, status, join, forget };
 }
 
 function updateForm() {

@@ -2,7 +2,8 @@
 // a reload lets the session reclaim the seat.
 import { keepAwake } from "../shared/wake.js";
 import { cleanRoomCode, isRoomCode } from "../shared/codes.js";
-import { html, render, useEffect, useState } from "../ui/lib.js";
+import { saveNickname } from "../shared/nickname.js";
+import { html, render, useEffect, useRef, useState } from "../ui/lib.js";
 import { Controller } from "./controller.js";
 import { FindRoom, JoinForm, Waiting, Closed } from "./join.js";
 
@@ -24,12 +25,26 @@ function leave() {
 function Phone() {
   const [session, setSession] = useState(/** @type {PlayerSession | null} */ (null));
   const [failed, setFailed] = useState(false);
+  const joining = useRef(false);
   const [, refresh] = useState(0);
   useEffect(() => {
     const pending = params.get("demo") === "1" ? import("../dev/fake-session.js") : import("../net/player-room.js");
     pending.then(({ joinRoom }) => {
       const current = joinRoom({ room });
-      const redraw = () => refresh((n) => n + 1);
+      const redraw = () => {
+        // Only an explicit, accepted join changes the saved name. Reclaiming
+        // an older room must not overwrite a newer name or undo Forget.
+        if (joining.current) {
+          const state = current.status().state;
+          const seat = current.view()?.seat;
+          if (state === "refused") joining.current = false;
+          if (state === "joined" && seat) {
+            joining.current = false;
+            saveNickname(seat.name);
+          }
+        }
+        refresh((n) => n + 1);
+      };
       current.onStatus(redraw);
       current.onView(redraw);
       setSession(current);
@@ -49,7 +64,8 @@ function Phone() {
     return html`<${Waiting} room=${room} exit=${exit} />`;
   }
   if (!game.seat) {
-    return html`<${JoinForm} session=${session} game=${game} status=${status} exit=${exit} />`;
+    return html`<${JoinForm} session=${session} game=${game} status=${status} exit=${exit}
+      onJoin=${() => { joining.current = true; }} />`;
   }
   return html`<${Controller} session=${session} game=${game} away=${status.state !== "joined"} exit=${exit} />`;
 }

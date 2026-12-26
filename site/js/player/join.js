@@ -2,6 +2,7 @@
 import { AVATARS } from "../shared/avatars.js";
 import { BUILD_ID } from "../shared/build.js";
 import { cleanRoomCode, isRoomCode } from "../shared/codes.js";
+import { savedNickname, saveNickname } from "../shared/nickname.js";
 import { cleanText, LIMITS } from "../shared/protocol.js";
 import { AvatarArt, findAvatar } from "../ui/avatar-art.js";
 import { withLinks } from "../ui/format.js";
@@ -102,10 +103,11 @@ export function Closed({ reason, room, exit }) {
 
 /**
  * The host confirms the name and avatar. Keep the form open on a refusal.
- * @param {{ game: SeatView, session: PlayerSession, status: PlayerStatus, exit: () => void }} props
+ * @param {{ game: SeatView, session: PlayerSession, status: PlayerStatus, exit: () => void, onJoin: () => void }} props
  */
-export function JoinForm({ game, session, status, exit }) {
-  const [name, setName] = useState("");
+export function JoinForm({ game, session, status, exit, onJoin }) {
+  const [saved, setSaved] = useState(() => cleanText(savedNickname(), LIMITS.name));
+  const [name, setName] = useState(saved);
   const [chosen, setChosen] = useState("");
   const [joining, setJoining] = useState(false);
   const taken = new Set(game.seats.map((seat) => seat.avatar));
@@ -123,7 +125,14 @@ export function JoinForm({ game, session, status, exit }) {
     event.preventDefault();
     if (disabled) return;
     setJoining(true);
+    onJoin();
     session.join({ name: clean, avatar });
+  }
+  function forget() {
+    saveNickname("");
+    if (name === saved) setName("");
+    setSaved("");
+    document.getElementById("name")?.focus();
   }
   return html`
     <section class="phone join" data-screen="join">
@@ -132,7 +141,11 @@ export function JoinForm({ game, session, status, exit }) {
         <${RatingBadge} tone=${game.tone} />
       </header>
       <form class="stack" onSubmit=${submit}>
-        <label for="name">Your nickname</label>
+        <div class="join-head">
+          <label for="name">Your nickname</label>
+          ${saved ? html`<button class="btn btn-quiet" id="forget-name" type="button" disabled=${joining}
+            onClick=${forget} aria-label="Forget saved nickname">Forget</button>` : null}
+        </div>
         <input class="field" id="name" value=${name} autocapitalize="words" spellcheck="false" maxlength=${LIMITS.name}
           autocomplete="off" placeholder="Name on the big screen" onInput=${(event) => setName(event.currentTarget.value)} />
         <fieldset disabled=${joining}>
