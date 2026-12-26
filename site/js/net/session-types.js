@@ -114,7 +114,7 @@
  *   or the phase ends. Returns false when it could not send.
  * @property {(phaseId: number, kind: string) => boolean} [pending] True while the host has yet
  *   to acknowledge a pick, draft or consent. onView also fires when that acknowledgement arrives.
- * @property {() => void} leave Gives up the seat and stops the links.
+ * @property {() => Promise<void>} leave Gives up the seat and resolves after the links close.
  */
 
 /**

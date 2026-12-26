@@ -566,7 +566,7 @@ export function joinRoom(options) {
       core.intent(MY_SEAT, kind, value);
       return true;
     },
-    leave: () => {
+    leave: async () => {
       left = true;
       core.stop();
     },

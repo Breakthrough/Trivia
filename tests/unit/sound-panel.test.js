@@ -8,7 +8,7 @@ import { modes } from "../../site/js/game/modes/index.js";
 import { CLIP_WAIT_MS, LISTEN_MS } from "../../site/js/game/modes/music-year.js";
 import { INTRO_SILENT_MS } from "../../site/js/game/phases.js";
 
-async function withPanel(check) {
+async function withPanel(check, saved = {}) {
   const frame = document.createElement("iframe");
   const loaded = new Promise((resolve) => { frame.onload = resolve; });
   const module = new URL("../../site/js/host/sound-panel.js", import.meta.url);
@@ -18,8 +18,12 @@ async function withPanel(check) {
   try {
     await loaded;
     const win = frame.contentWindow;
-    Object.defineProperty(win, "localStorage", { value: { getItem: () => null } });
-    win.Audio = class { pause() {} };
+    Object.defineProperty(win, "localStorage", { value: { getItem: key => saved[key] ?? null } });
+    const beat = { playing: false };
+    win.Audio = class {
+      pause() { beat.playing = false; }
+      async play() { beat.playing = true; }
+    };
     const songs = Array.from({ length: 3 }, (_, i) => ({
       id: "id" + i, videoId: "sample0000" + i, title: "Track " + i, artist: "Artist", year: 2000,
       blind: true, targetCount: 1, tone: "family",
@@ -46,7 +50,13 @@ async function withPanel(check) {
       if (event) state = run(state, modes, event).state;
       panel.syncGame(view());
     }
-    const panel = win.createPanel({ onSpeech() {}, setVolume() {} }, () => {}, {
+    const voice = {
+      unlocks: 0, level: 0, onSpeech() {},
+      setVolume(level) { this.level = level; },
+      isEnabled() { return this.level > 0; },
+      setEnabled(enabled) { if (enabled) this.unlocks++; },
+    };
+    const panel = win.createPanel(voice, () => {}, {
       dj: player,
       onMedia(type, phaseId, key) {
         events.push(type);
@@ -56,11 +66,60 @@ async function withPanel(check) {
       },
     });
     const settle = () => new Promise((resolve) => requestAnimationFrame(resolve));
-    await check({ player, update, events, settle, game: () => state, doc: win.document });
+    await check({ panel, beat, voice, player, update, events, settle, game: () => state, doc: win.document });
   } finally {
     frame.remove();
   }
 }
+
+test("background mute leaves clips independent and raising voice from zero unlocks once", () =>
+  withPanel(({ doc, voice }) => {
+    assertEqual(doc.querySelector("#music-level").value, "0");
+    assertEqual(doc.querySelector("#clip-level").value, "8");
+    const slider = doc.querySelector("#voice-level");
+    for (const value of [20, 35]) {
+      slider.value = String(value);
+      slider.dispatchEvent(new Event("input"));
+    }
+    assertEqual([voice.level, voice.unlocks], [35, 1]);
+  }, { "studio.music-level": "0", "studio.voice-level": "0" }));
+
+test("an explicit clip mute survives a reload", () =>
+  withPanel(({ doc }) => {
+    assertEqual(doc.querySelector("#clip-level").value, "0");
+  }, { "studio.clip-level": "0" }));
+
+test("a clip check suspends the beat and releases it after failure or cancellation", () =>
+  withPanel(async ({ doc, panel, beat, settle }) => {
+    // The detached slot and fake API never load an external frame.
+    doc.defaultView.YT = { Player: class { constructor() { throw new Error("Unavailable"); } } };
+    doc.querySelector("#play-theme").click();
+    await settle();
+    assert(beat.playing);
+    const slot = doc.createElement("div");
+    const preview = () => panel.preview(slot, { videoId: "sample00001" }, () => {});
+    const close = preview();
+    assert(!beat.playing);
+    await settle();
+    assert(beat.playing);
+    close();
+    const cancel = preview();
+    assert(!beat.playing);
+    cancel();
+    assert(beat.playing);
+  }));
+
+test("a refused background video releases the dock and permits another attempt", () =>
+  withPanel(async ({ doc, player, settle }) => {
+    let released = 0;
+    player.startMusic = () => false;
+    player.destroy = () => released++;
+    doc.querySelector("form input").value = "sample00001";
+    doc.querySelector("form").requestSubmit();
+    await settle();
+    assertEqual(released, 1);
+    assert(/try again/i.test(doc.querySelector("#sound-status").textContent));
+  }));
 
 test("a player outage holds the clock and retries the same song without spending reserves", () =>
   withPanel(async ({ player, update, events, settle, game, doc }) => {

@@ -2,7 +2,7 @@
 import { assert, assertEqual, test } from "../harness.js";
 import { World, FakeStorage } from "../session-tools.js";
 import { ROOM_STORAGE_KEY } from "../../site/js/net/session-host.js";
-import { SEATS_STORAGE_KEY } from "../../site/js/net/session-player.js";
+import { LEAVE_DELAY_MS, SEATS_STORAGE_KEY } from "../../site/js/net/session-player.js";
 import { PROTOCOL_VERSION } from "../../site/js/shared/protocol.js";
 
 /** Gives the saved seat of a phone for the room "BCDF". */
@@ -330,11 +330,15 @@ test("leave gives up the seat", async () => {
   const world = new World();
   await world.openHost();
   const [first, second] = await world.seat(2);
-  first.session.leave();
+  let closed = false;
+  first.session.leave().then(() => { closed = true; });
   assertEqual(first.session.status().state, "closed");
   assertEqual(first.session.status().reason, "left");
   assertEqual(savedSeat(first), null);
-  await world.run(500);
+  await world.run(LEAVE_DELAY_MS - 1);
+  assert(!closed, "the page must wait for the last send before navigating");
+  await world.run(1);
+  assert(closed);
   assertEqual(first.links[0].state, "closed");
   assertEqual(world.host.screen().game.seats.map((seat) => seat.name), ["P2"]);
   assertEqual(second.session.view().seats.length, 1);

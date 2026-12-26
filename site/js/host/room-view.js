@@ -385,6 +385,7 @@ export function Room(props) {
     return () => observer.disconnect();
   }, [game.stage, game.phaseId, game.paused]);
   useLayoutEffect(() => {
+    if (game.stage !== "playing") setManage(false);
     if (game.paused) return;
     heading.current?.focus({ preventScroll: true });
     const frame = requestAnimationFrame(() => window.scrollTo(0, 0));

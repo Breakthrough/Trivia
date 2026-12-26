@@ -156,6 +156,19 @@
   .room .setup-summary { min-width: 12em; }
   .room .setup-choice { padding-inline: .58em; }
 }
+@media (min-width: 64em) and (min-height: 38.75em) and (max-width: 76em),
+       (min-width: 64em) and (min-height: 38.75em) and (max-height: 43em) {
+  .room .lobby { grid-template-rows: minmax(max-content, 1fr) auto; overflow-y: auto; padding: .25rem; }
+  .room .lobby-join { gap: 1rem; padding: .35rem 1rem; }
+  .room .qr { height: min(14 * var(--u), 24vh); }
+  .room .lobby-steps { gap: .25rem; }
+  .room .lobby-code { font-size: calc(5.2 * var(--u)); }
+  .room .lobby .step-label { font-size: calc(1.65 * var(--u)); }
+  .room .lobby-address { font-size: calc(2 * var(--u)); }
+  .room .setup-card small { display: none; }
+  .room .setup-choice { padding-inline: .55em; }
+  .room .setup-options { column-gap: .6rem; }
+}
 @media (max-width: 740px) {
   .room .setup-picker { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .room .setup-card .setup-art { height: 3em; }

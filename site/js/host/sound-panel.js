@@ -4,7 +4,7 @@ import { inspectYouTubeLink, YouTubeDock } from "./youtube.js";
 
 const MUTED_CLIPS = "Clips muted. Raise Clips in Sound & music to hear this track.";
 
-export function previewVideo(slot, track, report, { privacy, volume }, Dock = YouTubeDock) {
+export function previewVideo(slot, track, report, { privacy, volume, onClose }, Dock = YouTubeDock) {
   let active = true;
   let player;
   function close() {
@@ -13,6 +13,7 @@ export function previewVideo(slot, track, report, { privacy, volume }, Dock = Yo
     player?.destroy();
     Dock.cancelPending(slot);
     slot.replaceChildren();
+    onClose?.();
   }
   function fail(message) {
     if (!active) return;
@@ -35,8 +36,10 @@ export function previewVideo(slot, track, report, { privacy, volume }, Dock = Yo
     slot.scrollIntoView({ block: "center" });
     player.playClip({ videoId, startSeconds, endSeconds: startSeconds + 10 }, ({ ok, error }) => {
       if (!active) return;
-      if (ok) report("Preview finished. Check the title and release year.");
-      else if (error.kind === "hidden") fail("Keep the player visible and choose Check playable again.");
+      if (ok) {
+        close();
+        report("Preview finished. Check the title and release year.");
+      } else if (error.kind === "hidden") fail("Keep the player visible and choose Check playable again.");
       else if (error.kind === "timeout") fail("Preview timed out. Choose Check playable to try again.");
       else fail(error.message);
     }, { waitMs: 10000 });
@@ -54,7 +57,7 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
     <label class="yt-setting"><input type="checkbox" id="cohost" checked>Rae, guest co-host for scores and results</label>
     <div class="sound-row"><label for="sfx-level">Effects</label><input type="range" id="sfx-level" aria-label="Sound effects" min="0" max="100" value="18" aria-valuetext="18%"><output for="sfx-level" aria-hidden="true"></output></div>
     <div class="sound-row"><label for="music-level">Background music</label><input type="range" id="music-level" min="0" max="100" value="8" aria-valuetext="8%"><output for="music-level" aria-hidden="true"></output></div>
-    <div class="sound-row"><label for="clip-level">Clips</label><input type="range" id="clip-level" aria-label="Question clips" min="0" max="100" aria-valuetext="0%"><output for="clip-level" aria-hidden="true"></output></div>
+    <div class="sound-row"><label for="clip-level">Clips</label><input type="range" id="clip-level" aria-label="Question clips" min="0" max="100" value="8" aria-valuetext="8%"><output for="clip-level" aria-hidden="true"></output></div>
     <div class="sound-row"><label for="player-size">Player size</label><input type="range" id="player-size" min="0" max="100" step="1" value="100" aria-describedby="player-size-note"><output for="player-size" aria-hidden="true"></output></div>
     <p id="player-size-note">Lower-right video only. Set to 0% to turn it off.</p>
     <div class="sound-row"><label for="theme-track">Track</label><select id="theme-track" aria-label="Background track">
@@ -164,6 +167,7 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
   let statusTimer;
   let speaking = false;
   let previewTheme = false;
+  let checkingClip = false;
   let activated = false;
   let inShow = false;
   let scored = 0;
@@ -268,7 +272,6 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
     }
   }
   for (const input of [music, clips, narration, effects]) {
-    if (input === clips) input.value = String(Math.min(15, Number(music.value)));
     // Respect silent rooms on first use. A saved effects level takes precedence.
     if (input === effects && (!autoEnabled || music.value === "0")
         && (narration.value === "0" || voice.isEnabled?.() === false)) input.value = "0";
@@ -292,9 +295,10 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
       if (input === narration) {
         const amount = Number(narration.value);
         if (amount > 0) lastVoice = amount;
+        const unmuting = event && amount > 0 && !voice.isEnabled();
         voice.setVolume(amount);
         if (event) {
-          if (amount && !voice.isEnabled()) voice.setEnabled(true);
+          if (unmuting) voice.setEnabled(true);
           onVoiceChange?.();
         }
       }
@@ -483,7 +487,7 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
 
   function syncTheme(immediate = false) {
     const wanted = (previewTheme || (activated && inShow)) && canPlayTheme && !themeFailed && autoEnabled
-      && !document.hidden && Number(music.value) > 0 && !year?.active && !background && !fileUrl;
+      && !document.hidden && Number(music.value) > 0 && !year?.active && !background && !fileUrl && !checkingClip;
     theme.setPlaying(wanted, immediate || document.hidden || Number(music.value) === 0);
   }
 
@@ -534,7 +538,7 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
     const { link, reason } = inspectYouTubeLink(linkInput.value);
     if (!link) {
       status.textContent = ({
-        liked: "For likes, use Connect YouTube in Songs & audio.",
+        liked: "Likes are private. Add individual links in Songs & audio.",
         radio: "Radio mixes change automatically. Use a saved playlist or individual video.",
         "watch-later": "Watch Later is private. Use an embeddable playlist.",
         "album-browse": "Use the album's shareable playlist link.",
@@ -564,7 +568,15 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
       report("Stop the background video in Sound & music before previewing.");
       return;
     }
-    return previewVideo(slot, track, report, { privacy: !standard.checked, volume: Number(clips.value) });
+    checkingClip = true;
+    syncTheme(true);
+    return previewVideo(slot, track, report, {
+      privacy: !standard.checked, volume: Number(clips.value),
+      onClose() {
+        checkingClip = false;
+        syncTheme();
+      },
+    });
   }
 
   function djChanged(connected, inRound = false) {
@@ -594,6 +606,20 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
     if (!item || item !== year || !item.active || !item.mediaKey) return;
     if (item.paused) item.pending = type;
     else onMedia?.(type, item.phaseId, item.mediaKey);
+  }
+
+  function startBackground(resume = false) {
+    if (!dock || !background || year) return;
+    const started = resume && dock.getStatus().mode === "music" ? dock.play()
+      : (resume && dock.resumeMusic()) || dock.startMusic(background, { shuffle: shuffled() });
+    // A covered player can refuse to start. Release it so it cannot silence
+    // the rest of the show, and let the host retry when it is visible.
+    if (started === false) {
+      background = null;
+      removeDock();
+      syncTheme();
+      status.textContent = "Video could not start. Keep the player visible and try again.";
+    }
   }
 
   async function openDock(useDj = false) {
@@ -642,7 +668,7 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
       if (year?.fileKey) return;
       status.textContent = "Use the YouTube player to pause or continue.";
       if (year) playQuestion();
-      else if (background) dock.startMusic(background, { shuffle: shuffled() });
+      else if (background) startBackground();
     } catch {
       if (ticket !== generation) return;
       const message = "YouTube could not load. You can still play " + trackName() + ".";
@@ -774,9 +800,8 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
           dock?.setUpcoming?.("");
           dock?.stopClip();
           mix();
-          if (dock?.getStatus().mode === "music") dock.play();
-          else if (dock && !dock.resumeMusic()) dock.startMusic(background, { shuffle: shuffled() });
-          else if (!dock && !loading) openDock(Boolean(dj?.connected()));
+          if (dock) startBackground(true);
+          else if (!loading) openDock(Boolean(dj?.connected()));
         } else {
           removeDock();
           showAutoStatus();

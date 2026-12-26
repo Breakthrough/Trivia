@@ -257,7 +257,7 @@
 .phone-bluff h2 small { font-size: var(--text-s); color: var(--muted); font-weight: 500; }
 .phone-bluff .write { margin-block: auto; }
 .controller[data-phase="pick"] { height: 100vh; height: 100dvh; }
-[data-phase="pick"] .phone-bluff { gap: 0.5rem; min-height: 9rem; }
+[data-phase="pick"] .phone-bluff { gap: 0.5rem; min-height: min-content; }
 [data-phase="pick"] .phone-bluff h1 { font-size: 1.25rem; }
 .pick-list {
   display: flex;
@@ -309,4 +309,25 @@
   .play { gap: 0.2rem; }
   .play .timer { font-size: 1rem; }
   .play h1 { font-size: 1.1rem; }
+
+  /* Keep the wager and the lead controls outside the scrolling choices. */
+  [data-phase="pick"] .phone-bluff:has(.pick-list) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto minmax(min-content, 1fr) auto auto;
+    grid-template-areas: "timer heading" "prompt answers" "wager answers" "lock answers";
+    column-gap: .9rem;
+  }
+  .phone-bluff .progress { grid-area: timer; }
+  [data-phase="pick"] .phone-bluff h1 { grid-area: prompt; font-size: 1rem; }
+  .phone-bluff h2 { grid-area: heading; }
+  .phone-bluff .pick-list { grid-area: answers; contain: size; min-height: var(--touch); }
+  .phone-bluff .double { grid-area: wager; }
+  .phone-bluff #send-pick { grid-area: lock; }
+}
+
+@media (orientation: landscape) and (max-height: 350px) {
+  .controller[data-phase="pick"], [data-phase="pick"] .phone-bluff { --gap: .25rem; gap: var(--gap); }
+  .phone-bluff .double { line-height: 1.2; }
+  .phone-bluff .double strong { display: inline; }
 }

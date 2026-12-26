@@ -26,6 +26,7 @@ function Phone() {
   const [session, setSession] = useState(/** @type {PlayerSession | null} */ (null));
   const [failed, setFailed] = useState(false);
   const joining = useRef(false);
+  const leaving = useRef(false);
   const [, refresh] = useState(0);
   useEffect(() => {
     const pending = params.get("demo") === "1" ? import("../dev/fake-session.js") : import("../net/player-room.js");
@@ -53,8 +54,10 @@ function Phone() {
 
   const status = session && session.status();
   const game = session && session.view();
-  const exit = () => {
-    if (session) session.leave();
+  const exit = async () => {
+    if (leaving.current) return;
+    leaving.current = true;
+    if (session) await session.leave();
     leave();
   };
   if (failed || status?.state === "closed" || status?.reason === "version") {

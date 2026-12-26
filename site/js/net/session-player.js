@@ -278,12 +278,13 @@ class PlayerCore {
     return true;
   }
 
-  /** Gives up the seat and stops the links. */
+  /** Give up the seat immediately, then let the page navigate once the links close. */
   leave() {
-    if (this._stopped()) return;
-    if (this._seat && this._confirmed) this._sendAll({ type: "bye", k: this._seat.token, n: this._nextN() });
+    if (this._stopped()) return Promise.resolve();
+    const departing = this._confirmed && this._seat;
+    if (departing) this._sendAll({ type: "bye", k: departing.token, n: this._nextN() });
     this._forgetSeat();
-    this._stop("left", true);
+    return this._stop("left", Boolean(departing));
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -614,8 +615,9 @@ class PlayerCore {
    */
   _stop(reason, wait) {
     this._closedReason = reason;
-    this._halt(wait);
+    const closed = this._halt(wait);
     this._update();
+    return closed;
   }
 
   /**
@@ -631,13 +633,16 @@ class PlayerCore {
     const close = () => {
       for (const link of links) link.close();
     };
-    if (wait) {
+    if (!wait) {
+      close();
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => {
       this._clock.after(LEAVE_DELAY_MS, () => {
         close();
         this._update();
+        resolve();
       });
-    } else {
-      close();
-    }
+    });
   }
 }

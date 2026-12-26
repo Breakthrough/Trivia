@@ -821,6 +821,15 @@
   .room[data-stage="playing"] .room-meta { gap: .4rem; }
   .room[data-stage="playing"] .room-meta .tool { padding-inline: .45em; }
 }
+/* Compact TVs still use the two-column layout. Give the setup controls and
+   header a little more width and keep the saved-room actions above the footer. */
+@media (min-width: 64em) and (min-height: 38.75em) and (max-width: 76em),
+       (min-width: 64em) and (min-height: 38.75em) and (max-height: 43em) {
+  :root { --u: max(min(1vw, 1.7778vh), .68rem); --edge-x: calc(2 * var(--u)); }
+  .host-page .start-card { padding-block: var(--u); gap: calc(.6 * var(--u)); }
+  .start { grid-template-rows: minmax(min-content, 1fr) auto; overflow-y: auto; }
+  .room[data-stage="lobby"] .room-sub { font-size: var(--h-s); }
+}
 .bluff-options .long { font-size: calc(1.35 * var(--u)); }
 .bluff-options[data-compact="true"] { font-size: calc(1.45 * var(--u)); }
 .bluff-options[data-compact="true"] .long { font-size: calc(1.18 * var(--u)); }

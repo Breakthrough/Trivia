@@ -192,6 +192,16 @@ function Question(props) {
   `;
 }
 
+// Steal's face value is a limit. The engine reports the actual transfer,
+// including any cap or mode weight, even if the other player has since left.
+function wheelResult(wedge, wheel, victim) {
+  const gain = wheel.points[wheel.spinnerId];
+  if (wedge.kind === "steal" && gain) {
+    return plural(gain, "point", "points") + (victim ? " from " + victim.name : "") + ".";
+  }
+  return wedgeEffect(wedge);
+}
+
 /**
  * The automatic bonus spin and its result.
  * @param {{ game: HostView }} props
@@ -232,8 +242,8 @@ function WheelStage(props) {
           <div class=${"wheel-result" + (shown ? " is-shown" : "")} aria-live="polite">
             ${shown && wedge && html`
               <p class="wheel-result-title">${wedgeLabel(wedge)}</p>
-              <p class="wheel-result-text">${wedge.kind === "steal" && victim ? formatChange(gain) + " from " + victim.name
-                : wedge.kind === "double" ? formatChange(gain) + " bonus points!" : wedgeEffect(wedge)}</p>`}
+              <p class="wheel-result-text">${wedge.kind === "double" ? formatChange(gain) + " bonus points!"
+                : wheelResult(wedge, view.wheel, victim)}</p>`}
           </div>
         </div>
       </div>
@@ -249,14 +259,15 @@ function WheelStage(props) {
 function Scores(props) {
   const { game } = props;
   const view = /** @type {NonNullable<HostView["mode"]>} */ (game.mode).view;
-  const leaders = game.seats.filter((seat) => seat.rank === 1 && seat.score > 0);
+  const scored = game.seats.some((seat) => seat.score !== 0);
+  const leaders = scored ? game.seats.filter((seat) => seat.rank === 1) : [];
   const spinner = view.wheel ? findSeat(game, view.wheel.spinnerId) : null;
   const wedge = view.wheel ? view.wedges[view.wheel.wedge] : null;
   const victim = view.wheel ? findSeat(game, view.wheel.victimId) : null;
   const isLast = view.number >= view.count;
 
   let wheelLine = game.mode.id === "music-year" ? view.fact : "Nobody was right, so nobody spins the wheel.";
-  if (wedge && spinner) wheelLine = spinner.name + " spun " + wedgeLabel(wedge) + ": " + wedgeEffect(wedge, victim ? victim.name : null);
+  if (wedge && spinner) wheelLine = spinner.name + " spun " + wedgeLabel(wedge) + ". " + wheelResult(wedge, view.wheel, victim);
   else if (view.spinnerId) wheelLine = "";
 
   return html`

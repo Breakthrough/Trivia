@@ -170,7 +170,7 @@ export function JoinForm({ game, session, status, exit, onJoin }) {
         </button>
       </form>
       ${joining ? html`<button class="btn btn-quiet" type="button" id="cancel-join"
-        onClick=${() => { session.leave(); location.reload(); }}>Cancel join</button>` : null}
+        onClick=${async () => { await session.leave(); location.reload(); }}>Cancel join</button>` : null}
       <button class="btn btn-quiet" type="button" onClick=${exit}>Change room</button>
     </section>`;
 }
