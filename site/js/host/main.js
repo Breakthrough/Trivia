@@ -8,7 +8,7 @@
 // With "join=<address>" in the address, the join link uses that address of the site.
 
 import { keepAwake } from "../shared/wake.js";
-import { PackError, itemText, loadPack, loadShowItems } from "../game/content.js";
+import { PackError, itemText, loadPack, loadShowItems, selectBluffs } from "../game/content.js";
 import { playableModes } from "../game/engine.js";
 import { modes } from "../game/modes/index.js";
 import { addSongChoices, mixFor, selectMix } from "../game/music-mixes.js";
@@ -65,7 +65,7 @@ const SITE = siteAddress();
  * All that the page shows.
  * @type {{ view: "start" | "room", busy: boolean, error: string | null, rating: RatingChoice,
  *   saved: { room: string } | null, screen: HostScreen | null, selected: string, length: "short" | "full", starting: boolean,
- *   notice: Notice | null, flagCount: number, reloaded: boolean, songs: ReturnType<typeof songDefaults> }}
+ *   notice: Notice | null, flagCount: number, reloaded: boolean, bluffLevel: "medium" | "hard", songs: ReturnType<typeof songDefaults> }}
  */
 const state = {
   view: "start",
@@ -77,6 +77,7 @@ const state = {
   screen: null,
   selected: modes[0].id,
   length: "full",
+  bluffLevel: "hard",
   songs: songDefaults(),
   starting: false,
   notice: null,
@@ -249,18 +250,21 @@ async function startShow() {
       ? { [modeId]: shuffle(state.songs.tracks, Math.random).slice(0, length === "short" ? 5 : 10) }
       : await loadShowItems({ modeIds: [modeId], modes, tone: game.tone, length,
         select: music ? (songs, options) => selectMix(state.songs.mix,
-          state.songs.tracks.length ? state.songs.tracks : songs, options) : undefined });
+          state.songs.tracks.length ? state.songs.tracks : songs, options)
+          : modeId === "bluff" ? (pack, options) => selectBluffs(pack, options, state.bluffLevel) : undefined });
     if (music) {
       const { mix, tracks, difficulty, twoPicks } = state.songs;
       const askSong = mix !== "custom" && twoPicks && !tracks.some((song) => song.videoId);
-      let pool = tracks;
-      if (askSong) {
-        const catalog = await loadPack(modeId);
-        pool = mix === "audio" ? [...tracks, ...catalog] : catalog.filter(mixFor(mix).accepts);
+      const pool = askSong && mix !== "audio" ? (await loadPack(modeId)).filter(mixFor(mix).accepts) : tracks;
+      let fallback;
+      for (const [index, item] of items[modeId].entries()) {
+        let question = askSong ? addSongChoices(item, pool) : item;
+        if (askSong && mix === "audio" && !question.songOptions) {
+          fallback ??= [...tracks, ...await loadPack(modeId).catch(() => [])];
+          question = addSongChoices(item, fallback);
+        }
+        items[modeId][index] = { ...question, difficulty };
       }
-      items[modeId] = items[modeId].map((item) => ({
-        ...(askSong ? addSongChoices(item, pool) : item), difficulty,
-      }));
     }
     if (session !== current) return;
     current.dispatch({ type: "startShow", modes: [modeId], length, lastIsFull: false, items });
@@ -319,9 +323,6 @@ const actions = {
   resume: () => send("resume"),
   skipQuestion: () => send("skipQuestion"),
   flagItem: () => send("flagItem"),
-  removeAnswer: (answerId, phaseId) => {
-    if (session && session.screen().game.phaseId === phaseId) session.dispatch({ type: "removeAnswer", answerId, phaseId });
-  },
   skipMode: () => send("skipMode"),
   nextMode: () => send("nextMode"),
   endShow: () => {
@@ -341,6 +342,7 @@ const actions = {
   dismissNotice: () => showNotice(null),
   selectMode: (modeId) => set({ selected: modeId }),
   selectLength: (length) => set({ length }),
+  selectBluffLevel: (bluffLevel) => set({ bluffLevel }),
   selectDifficulty: (difficulty) => set({ songs: { ...state.songs, difficulty } }),
   editSongs: () => editSongs(state.songs, (songs, matches) => {
     const files = new Map(songs.files.map((row, i) => ["audio-" + i, row.file]));
@@ -362,7 +364,7 @@ function App() {
   }, []);
   if (state.view === "room" && state.screen) {
     return html`<${Room} screen=${state.screen} site=${SITE} selected=${state.selected} length=${state.length} songs=${state.songs} starting=${state.starting}
-      reloaded=${state.reloaded} notice=${state.notice} flagCount=${state.flagCount} actions=${actions} />`;
+      bluffLevel=${state.bluffLevel} reloaded=${state.reloaded} notice=${state.notice} flagCount=${state.flagCount} actions=${actions} />`;
   }
   return html`<${StartScreen} rating=${state.rating} onRating=${(/** @type {RatingChoice} */ rating) => set({ rating })}
     saved=${state.saved} busy=${state.busy} error=${state.error} onOpen=${() => openRoom("new")}

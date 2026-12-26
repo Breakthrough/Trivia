@@ -48,7 +48,7 @@ PACKS = {
     "music-year.json": ("my", ("id", "tone", "title", "artist", "year", "mix", "src"), "title", "year"),
 }
 # For each key that holds a list of texts: the permitted numbers of texts.
-LISTS = {"w": (3, 3), "aliases": (0, 8), "lies": (5, 5)}
+LISTS = {"w": (3, 3), "aliases": (0, 8), "lies": (7, 7)}
 # For each pack: the minimum number of family items. An All ages game needs this many items.
 LEAST_FAMILY = {"trivia.json": 30, "bluff.json": 12, "years.json": 20, "music-year.json": 12}
 

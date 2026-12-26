@@ -2,7 +2,7 @@
 # requires-python = ">=3.8"
 # dependencies = ["playwright"]
 # ///
-"""Exercise both bluff screens with nine or ten bots, including host removal.
+"""Exercise both bluff screens with nine or ten bots and direct voting.
 
 Run with uv run scripts/e2e/bluff_ui.py --built after building the site.
 The test uses the real packs in this checkout. It does not use a public relay.
@@ -29,21 +29,12 @@ def host(browser, base, out):
     page.wait_for_function("() => document.querySelectorAll('.seat[data-seat]').length === 10")
     run.shot("lobby", ".room")
     page.click("#start-game")
-    for phase in ("intro", "reading", "write", "review", "pick", "lies", "reveal", "scores"):
+    for phase in ("intro", "reading", "write", "pick", "lies", "reveal", "scores"):
         run.see(".room[data-phase=%s]" % phase)
         page.evaluate("window.__demo.setSpeed(0)")
         run.shot(phase, ".room")
-        if phase == "review":
-            run.expect(page.locator(".remove-answer").count() == 11, "ten lies and the truth must fit")
-            page.click("#tool-pause")
-            run.see(".cover .bluff-options")
-            run.shot("moderate", ".cover")
-            row = page.locator(".cover .bluff-options li").filter(has_text="involving 1 ducks")
-            row.locator(".remove-answer").click()
-            run.expect(row.count() == 0, "the removed lie must disappear")
-            page.click("#resume-game")
         if phase == "pick":
-            run.expect("involving 1 ducks" not in run.text(".bluff-options"), "the removed lie cannot be picked")
+            run.expect(page.locator(".bluff-options li").count() == 11, "ten lies and the truth must fit")
         if phase == "reveal":
             run.expect(run.text(".bluff-solution") != "", "the reveal must show the truth")
         page.evaluate("window.__demo.setSpeed(3)")
@@ -77,8 +68,6 @@ def phone(browser, base, out):
     run.see(".phone-bluff bdi")
     run.expect(run.text(".phone-bluff bdi") == lie, "a lie must display as plain text")
     page.evaluate("window.__demo.setSpeed(3)")
-    run.see(".controller[data-phase=review]")
-    run.shot("review", ".controller")
     run.see(".controller[data-phase=pick]")
     page.evaluate("window.__demo.setSpeed(1)")
     run.expect(lie not in run.text(".pick-list"), "a player cannot vote for their own lie")
@@ -107,7 +96,7 @@ def main():
     process, base = start_server(args.built)
     try:
         with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(headless=True)
+            browser = playwright.chromium.launch(headless=True, args=["--mute-audio"])
             try:
                 for part in (host, phone):
                     if args.only is None or args.only == part.__name__:

@@ -41,6 +41,7 @@ import { RapidFireBody, rapidFireMarks, rapidFireNotes, rapidFireProgress } from
  * @property {() => void} dismissNotice
  * @property {(modeId: string) => void} selectMode
  * @property {(length: "short" | "full") => void} selectLength
+ * @property {(level: "medium" | "hard") => void} selectBluffLevel
  * @property {(difficulty: "easy" | "hard") => void} selectDifficulty
  * @property {() => void} editSongs
  */
@@ -72,7 +73,7 @@ function QrPicture(props) {
 
 /**
  * Pick another game without closing the room or losing the seats.
- * @param {{ screen: HostScreen, selected: string, length: string, songs: ReturnType<typeof import("./music-setup.js").songDefaults>, starting: boolean, actions: RoomActions }} props
+ * @param {{ screen: HostScreen, selected: string, length: string, bluffLevel: string, songs: ReturnType<typeof import("./music-setup.js").songDefaults>, starting: boolean, actions: RoomActions }} props
  */
 function GamePicker(props) {
   const { screen, actions } = props;
@@ -125,6 +126,15 @@ function GamePicker(props) {
               ${length === "short" ? "Short" : "Full"} (${selected.itemCount(length)} ${unit})
             </label>`)}
         </fieldset>`}
+        ${selected.id === "bluff" ? html`<fieldset class="length" disabled=${props.starting}>
+          <legend class="sr-only">Hogwash difficulty</legend>
+          ${["medium", "hard"].map((level) => html`
+            <label key=${level}>
+              <input type="radio" name="bluff-level" value=${level} checked=${props.bluffLevel === level}
+                onChange=${() => actions.selectBluffLevel(level)} />
+              ${level === "hard" ? "Hard" : "Medium"}
+            </label>`)}
+        </fieldset>` : null}
         <button type="button" class="btn btn-primary btn-big" id=${replay ? "play-again" : "start-game"}
           disabled=${!canStart} onClick=${actions.start}>
           ${props.starting ? "Loading..." : !canStart ? "Need " + need + " players" : rematch ? "Play again" : "Start game"}

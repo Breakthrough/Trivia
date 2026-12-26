@@ -107,12 +107,24 @@ export function createWheel(box, wedges, selected, onLand) {
   let frame = 0;
   let landed = false;
   let origin = 0;
+  let pin = null;
+  let lastTick = -Infinity;
+  const cue = (detail) => box.dispatchEvent(new CustomEvent("wheel-sound", { bubbles: true, detail }));
 
-  function draw(elapsed) {
+  function draw(elapsed, paused = false) {
     const done = !resting && elapsed >= TURN_MS;
     const still = reduced.matches;
     const angle = done ? target : still ? 0 : travel(elapsed) * target;
     disc.setAttribute("transform", "rotate(" + angle + ")");
+    // Sound a passing peg, thinning the clicks at peak speed. Do not play
+    // missed clicks on a restore or when the display catches up after a pause.
+    const nextPin = Math.floor(angle / step + 0.5);
+    if (pin !== null && nextPin > pin && !done && !paused && elapsed - lastTick >= 78) {
+      cue("tick");
+      lastTick = elapsed;
+    }
+    const moving = pin !== null;
+    pin = nextPin;
     // Each pin raises the flapper, then releases it past the vertical.
     const offset = ((angle + step / 2) % step) - step / 2;
     const nearPin = step / 2 - Math.abs(offset);
@@ -125,6 +137,7 @@ export function createWheel(box, wedges, selected, onLand) {
     });
     if (!done || landed) return;
     landed = true;
+    if (moving && !paused) cue("land");
     slices.forEach((slice, index) => {
       if (index !== selected) slice.setAttribute("opacity", "0.58");
     });
@@ -147,7 +160,7 @@ export function createWheel(box, wedges, selected, onLand) {
     sync(elapsed, paused) {
       if (landed) return;
       origin = performance.now() - elapsed;
-      draw(elapsed);
+      draw(elapsed, paused);
       if (paused || landed || resting) {
         cancelAnimationFrame(frame);
         frame = 0;

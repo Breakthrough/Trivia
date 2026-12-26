@@ -2,11 +2,28 @@
 import { assert, assertEqual, assertThrows, test } from "../harness.js";
 import { join, run } from "../helpers.js";
 import { PackError, isBluffItem, isItemForTone, isMusicYearItem, isTriviaItem, itemText, loadPack, loadShowItems,
-  packUrl, readPack, selectItems } from "../../site/js/game/content.js";
+  packUrl, readPack, selectBluffs, selectItems } from "../../site/js/game/content.js";
 import { createGame } from "../../site/js/game/engine.js";
 import { modes } from "../../site/js/game/modes/index.js";
 import { randomSource } from "../../site/js/game/random.js";
 import { addSongChoices, mixFor, selectMix } from "../../site/js/game/music-mixes.js";
+
+test("Hogwash draws separate, age-appropriate games on each difficulty without early repeats", async () => {
+  const pack = await loadPack("bluff");
+  const random = randomSource(7).random;
+  const played = new Set();
+  let used = [];
+  for (const level of ["medium", "hard", "medium", "hard"]) {
+    const draw = selectBluffs(pack, { tone: "family", count: 4, used, random }, level);
+    assertEqual(draw.items.length, 4);
+    for (const item of draw.items) {
+      assert(item.tone === "family" && item.difficulty === level && !played.has(item.id));
+      assert(item.lies.length >= 7 && !["bl-0049", "bl-0058"].includes(item.id));
+      played.add(item.id);
+    }
+    used = draw.used;
+  }
+});
 
 test("a folder with a single genre can fill a party mix without repeated tracks", async () => {
   const songs = (await loadPack("music-year")).filter(mixFor("rock").accepts).slice(0, 7);

@@ -17,6 +17,15 @@ test("bluff needs three people and uses the right title, length and rating", () 
   assertEqual(start(3, []).stage, "final");
 });
 
+test("Medium goes directly to voting with five choices for three players", () => {
+  let state = toWrite(3, ITEMS.map((item) => ({ ...item, difficulty: "medium" })));
+  ["Paris", "London", "New York"].forEach((city, i) => { state = send(state, i + 1, "write", city); });
+  state = expire(state);
+  assertEqual(state.phase.name, "pick");
+  assertEqual(big(state).options.length, 5);
+  assertEqual(mine(state, 1).options.length, 4);
+});
+
 test("the narrator reads the prompt before writing and gives the answer only after the lies", () => {
   let state = start();
   assertEqual(state.phase.name, "intro");

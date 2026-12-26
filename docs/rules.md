@@ -147,16 +147,15 @@ Pack: `bluff`. Minimum 3 players.
 - Length: 4 prompts (short: 2).
 - **Write** (40 seconds): each player writes a lie that fills the blank. Sending a final
   answer locks it. At the deadline the last nonempty draft on each phone also counts.
-- **Review** (8 seconds): the screen shows shuffled answers without names. The host can
-  pause and remove a player answer. A house answer fills the gap if necessary.
-- **Pick** (25 seconds): the screen and the phones show the truth, the lies of the players and house
+- **Pick** (25 seconds) starts as soon as writing ends. The screen and the phones show the truth, the lies of the players and house
   lies, in random order. Each player picks the answer that they think is true. With the pick, a
   player can select **Double down**. Players can change their pick until they lock it.
   At timeout, the last selection the host received counts as a standard pick. Only an
   explicit lock can activate Double down.
   Writing and picking each end one second after every connected player who can act has done so.
-- The list has at least 5 answers. House lies fill the list. A player does not see their own lie in
-  the list on the phone.
+- Hard draws from the prompts with the most surprising answers and shows 7 to 11 choices.
+  The game adds at least three house lies when there is space. Medium uses more approachable
+  prompts and at least 5 choices. Players never see their own lie on their phone.
 - **Match rules:** the game compares answers without case, accents, punctuation, a leading "a",
   "an" or "the", and plural "s". It also accepts number words for numbers.
   - Typing errors: the game accepts one wrong, missing or extra letter in a word, when the typed

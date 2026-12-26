@@ -53,11 +53,13 @@ AudioNode.prototype.connect = function (target, ...args) {
   return connectNode.call(this, target, ...args);
 };
 window.speech = [];
+window.effectsPlayed = [];
 const startSource = AudioBufferSourceNode.prototype.start;
 AudioBufferSourceNode.prototype.start = function (...args) {
   const clip = { start: performance.now(), ms: this.buffer.duration * 1000 };
   this.addEventListener("ended", () => { clip.end = performance.now(); });
-  window.speech.push(clip);
+  if (args.length === 3) window.effectsPlayed.push({ offset: args[1], seconds: args[2] });
+  else window.speech.push(clip);
   return startSource.apply(this, args);
 };
 document.addEventListener("securitypolicyviolation", (event) => {
@@ -388,7 +390,7 @@ def main():
     passed = False
     try:
         with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(headless=True)
+            browser = playwright.chromium.launch(headless=True, args=["--mute-audio"])
             game = Game(browser, site, shots, items)
             try:
                 game.open()

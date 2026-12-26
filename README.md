@@ -22,7 +22,11 @@ the controller. The site is static. It runs on GitHub Pages and needs no server 
 | Hogwash | 3 to 10 | 2 / 4 prompts | Write a convincing lie, then find the truth among the other players' lies. |
 | Guess the Year | 2 to 10 | 5 / 10 tracks | Identify the song, then pick the decade on Easy or the exact year on Hard. |
 
-Rapid Fire and Hogwash each have 60 voiced items across the ratings. Only the host plays audio. The host can
+In Hogwash, choose **Medium** for familiar topics and at least five choices or **Hard**
+for surprising answers and at least seven choices. Hard is the default. Voting starts
+right after writing. Each phone hides its owner's lie.
+
+Only the host plays audio. The host can
 mute the voice, pause, skip and save flagged questions. Keep the host tab open. The game
 uses a public relay and needs an internet connection. Avoid personal details in answers.
 
@@ -178,8 +182,9 @@ Text with accents or symbols must use escapes, for example `\u00e9` in JSON and 
 
 ## Sound and music
 
-On the host, choose **Sound & music** to adjust **Voice**, **Music** and **Clips**.
-The defaults are 65% for narration and 8% for background music and question clips.
+On the host, choose **Sound & music** to adjust **Voice**, **Music**, **Clips** and **Effects**.
+The defaults are 65% for narration, 8% for background music and question clips, and 18%
+for short sound effects. Set **Effects** to zero to mute the cues and the wheel.
 The sliders remember your settings on this device. **Mute voice** stops just the narrator.
 
 - **Track** offers three original instrumentals made for this game with OpenAI Sound.

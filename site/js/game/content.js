@@ -205,6 +205,22 @@ export function selectItems(items, { tone, count, used, random }) {
   return { items: [...fresh, ...old], used: [...kept, ...old.map((item) => String(item.id))] };
 }
 
+// Curated after reading the blanks and the answers together. A hard truth
+// should sound like a player's invention even when someone knows the subject.
+const HARD_BLUFFS = new Set([1, 5, 6, 7, 8, 9, 10, 16, 19, 22, 25, 28, 29, 31, 32, 34,
+  37, 39, 41, 42, 43, 44, 46, 52, 53, 54, 56]);
+// Hold out prompts that give away the answer or need a more precise premise.
+const HELD_BLUFFS = new Set([3, 11, 13, 17, 20, 21, 23, 36, 38, 49, 58]);
+
+export function selectBluffs(pack, options, level) {
+  const pool = pack.filter((item) => {
+    const number = Number(item.id.slice(3));
+    return !HELD_BLUFFS.has(number) && HARD_BLUFFS.has(number) === (level === "hard");
+  });
+  const draw = selectItems(pool, options);
+  return { ...draw, items: draw.items.map((item) => ({ ...item, difficulty: level })) };
+}
+
 /**
  * Reads the ids of the used items of each pack.
  * @param {Storage} storage

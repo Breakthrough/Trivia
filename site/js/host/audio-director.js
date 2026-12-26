@@ -1,6 +1,7 @@
-// Host speech only. The engine owns the read time when a line cannot play.
+// Narration and short effects share a host audio device and have separate levels.
 import { withBuild } from "../shared/build.js";
 import { voiceGain } from "./voice-gains.js";
+import { createEffects } from "./effects.js";
 
 const AUDIO = new URL("../../audio/", import.meta.url);
 
@@ -37,6 +38,12 @@ export function createAudioDirector(dispatch) {
   let generation = 0;
   let queue = Promise.resolve();
   let active = null;
+  const effects = createEffects(load);
+
+  function speech(active) {
+    effects.duck(active && level > 0);
+    onSpeech(active);
+  }
 
   function getManifest(folder) {
     if (!manifests.has(folder)) {
@@ -51,7 +58,6 @@ export function createAudioDirector(dispatch) {
   }
 
   function unlock() {
-    if (!enabled) return;
     try {
       if (!context) {
         context = new AudioContext();
@@ -63,6 +69,8 @@ export function createAudioDirector(dispatch) {
         // A suspended audio device can take a moment to resume after a pause.
         ready = Promise.race([context.resume(), new Promise((resolve) => setTimeout(resolve, 1500))]).catch(() => {});
       }
+      effects.prepare(context);
+      if (!enabled) return;
       getManifest("");
       getManifest("bluff/");
     } catch {
@@ -77,7 +85,7 @@ export function createAudioDirector(dispatch) {
       active.request.abort();
       if (active.source) active.source.stop();
       active = null;
-      onSpeech(false);
+      speech(false);
     }
   }
 
@@ -114,7 +122,7 @@ export function createAudioDirector(dispatch) {
         source.connect(trim);
         trim.connect(output);
         job.source = source;
-        if (buffer === buffers[0]) onSpeech(true);
+        if (buffer === buffers[0]) speech(true);
         await new Promise((resolve) => {
           source.onended = resolve;
           source.start();
@@ -129,7 +137,7 @@ export function createAudioDirector(dispatch) {
     } finally {
       if (active === job) {
         active = null;
-        onSpeech(false);
+        speech(false);
       }
       if (ticket === generation && effect.phaseId !== null) {
         dispatch({ type: "narrationDone", phaseId: effect.phaseId, played });
@@ -139,6 +147,7 @@ export function createAudioDirector(dispatch) {
 
   return {
     unlock,
+    setEffectsVolume(value) { effects.setVolume(value, context); },
     setVolume(value) {
       level = Math.max(0, Math.min(100, value));
       if (output) output.gain.setTargetAtTime(level / 100, context.currentTime, 0.02);
@@ -157,7 +166,11 @@ export function createAudioDirector(dispatch) {
     },
     /** @param {import("../game/types.js").Effect} effect */
     handle(effect) {
-      if (effect.type === "stopVoice") stop();
+      if (effect.type === "sfx") effects.play(effect.name);
+      if (effect.type === "stopVoice") {
+        stop();
+        effects.stop();
+      }
       if (effect.type === "say") {
         const ticket = generation;
         queue = queue.then(() => speak(effect, ticket));

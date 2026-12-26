@@ -109,9 +109,10 @@ function write(data, event, ctx) {
 /** Fill out the ballot with distinct house lies from the pack. */
 function fill(options, data, ctx) {
   // The truth and up to ten distinct player lies take priority over house lies.
-  const target = Math.min(MAX_OPTIONS, Math.max(MIN_OPTIONS, options.length + MIN_HOUSE_LIES));
-  if (options.length >= target) return options;
   const item = currentItem(data, ctx);
+  const medium = item.difficulty === "medium";
+  const target = Math.min(MAX_OPTIONS, Math.max(medium ? 5 : MIN_OPTIONS, options.length + (medium ? 1 : MIN_HOUSE_LIES)));
+  if (options.length >= target) return options;
   const house = shuffle(item.lies, ctx.random);
   const list = options.slice();
   for (const text of house) {

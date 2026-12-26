@@ -82,11 +82,12 @@ def play(browser, base, out, local):
             for page, lie in zip(phones, lies):
                 page.fill("#lie", lie)
                 page.click("#send-lie")
-            phase("review")
-            shot(host, "bluffs")
             phase("pick")
+            shot(host, "bluffs")
+            assert host.locator(".bluff-options li").count() == 7
             for index, page in enumerate(phones):
                 page.wait_for_selector(".bluff-option")
+                assert page.locator(".bluff-option").count() == 6
                 assert lies[index] not in page.inner_text(".pick-list")
                 page.locator(".bluff-option").filter(has_text=lies[(index + 1) % 3]).click()
                 if index == 0:
@@ -106,7 +107,7 @@ def play(browser, base, out, local):
         phase("input")
         for page in phones:
             page.click("button.answer[data-option='1']")
-            assert page.evaluate("() => speech.length") == 0
+            assert page.evaluate("() => speech.length + effectsPlayed.length") == 0
         phase("reveal")
         assert host.evaluate("() => speech.filter(c => c.end).length") >= 7
         print("PASS: two voiced prompts, final scores and a voiced Rapid Fire question.", flush=True)
