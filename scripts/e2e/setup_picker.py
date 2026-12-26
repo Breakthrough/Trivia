@@ -106,6 +106,10 @@ def check_setup(party, out, folder):
     expect(host.locator("#start-game")).to_be_enabled()
     snap(host, "mix-tv")
     snap(lead, "mix-phone")
+    # Confirm the lead has received the intended starting screen between
+    # bursts. Start alone can also be enabled for an earlier One game reply.
+    mix_ready = lead.locator('.setup[data-setup="mix"][aria-busy="false"] #lead-start')
+    expect(mix_ready).to_be_enabled()
     # The last settings snapshot still contains all five games. No response
     # can arrive mid-task while the lead clears and switches away and back.
     lead.evaluate("""async () => {
@@ -117,11 +121,12 @@ def check_setup(party, out, folder):
     expect(host.locator('.setup-card[value="bluff"] em')).to_have_text("1")
     expect(host.locator('.setup-card[value="music-year"] em')).to_have_text("2")
     expect(host.locator('.setup-card[value="draw"] em')).to_have_text("3")
-    expect(lead.locator("#lead-start")).to_be_enabled()
+    expect(mix_ready).to_be_enabled()
     lead.click("#lineup-clear")
     expect(host.locator("#start-game")).to_be_disabled()
     lead.click("#choose-one")
     expect(host.locator("#choose-one")).to_have_attribute("aria-pressed", "true")
+    expect(lead.locator('.setup[aria-busy="false"] #choose-one[aria-pressed="true"]')).to_be_enabled()
     # Deliberately give Preact a microtask between clicks, without allowing
     # even one host response to arrive before the next tap.
     lead.evaluate("""async () => {
@@ -133,7 +138,7 @@ def check_setup(party, out, folder):
     expect(host.locator('.setup-card[value="bluff"] em')).to_have_text("1")
     expect(host.locator('.setup-card[value="music-year"] em')).to_have_text("2")
     expect(host.locator('.setup-card[value="draw"] em')).to_have_text("3")
-    expect(lead.locator("#lead-start")).to_be_enabled()
+    expect(mix_ready).to_be_enabled()
     lead.evaluate("""async () => {
       for (const key of ["#lineup-all", "#lineup-clear", "draw", "bluff", "draw", "rapid-fire"]) {
         document.querySelector(key.startsWith("#") ? key : '.setup-card[value="' + key + '"]').click();

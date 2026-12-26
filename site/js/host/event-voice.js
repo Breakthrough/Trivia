@@ -56,13 +56,15 @@ export function createEventVoice({ load, device, speech, effects }) {
 
   async function select(name) {
     const main = (await prepare())?.get(name);
-    const alternate = duet && guestTurn && (await guest)?.get(name);
+    const opening = name.startsWith("open");
+    const alternate = !opening && duet && guestTurn && (await guest)?.get(name);
     const pool = duet && alternate?.length ? alternate : main;
     if (!pool?.length) return null;
     const key = (pool === main ? "music/" : "cohost/") + name;
     const index = variants.get(key) ?? Math.floor(Math.random() * pool.length);
     variants.set(key, index);
-    return { clip: pool[index % pool.length], key, index };
+    const step = opening && pool.length > 1 ? 1 + Math.floor(Math.random() * (pool.length - 1)) : 1;
+    return { clip: pool[index % pool.length], key, next: (index + step) % pool.length };
   }
 
   async function decode(clip, signal) {
@@ -120,7 +122,7 @@ export function createEventVoice({ load, device, speech, effects }) {
     try {
       const choice = await select(name);
       if (!choice || active !== job) return;
-      const { index, key, clip } = choice;
+      const { next, key, clip } = choice;
       job.guest = key.startsWith("cohost/");
       if (job.guest && !duet) return;
       if (performance.now() + clip.ms > deadline) return;
@@ -143,7 +145,7 @@ export function createEventVoice({ load, device, speech, effects }) {
         completed = true;
         stop();
       };
-      variants.set(key, index + 1);
+      variants.set(key, next);
       guestTurn = !job.guest;
       speech(true);
       caption(job.guest ? "Rae \u00b7 " + clip.text : clip.text);
@@ -166,6 +168,8 @@ export function createEventVoice({ load, device, speech, effects }) {
       announcedPair = false;
     }
 
+    // Warm one welcome before the clock starts. A replay draws a different line.
+    if (changed && (game.stage === "lobby" || game.stage === "final")) warm("opener");
     if (game.stage === "lobby") {
       const count = game.seats.filter((seat) => seat.connected).length;
       if (before && before.leadId && game.leadId && before.leadId !== game.leadId) speak("captain");
@@ -198,7 +202,12 @@ export function createEventVoice({ load, device, speech, effects }) {
     if (music && changed && name === "reveal") previewScore(game);
     if (!changed && !((music || game.show?.cycles) && before?.paused && !completed)) return;
     if (name === "intro") {
-      speak(intro(id, view), remainingMs);
+      // Only the first game gets the show welcome. A later handoff keeps
+      // the normal instructions. Nothing is added to the four-second clock.
+      const starting = before?.stage === "lobby" || before?.stage === "final";
+      const cue = intro(id, view);
+      const greeting = !game.show?.cycles && cue ? "open" + cue : "opener";
+      speak(starting ? greeting : cue, remainingMs);
     } else if (name === "scores") {
       if (music && changed) effects.musicCue("score");
       if (before?.mode?.id === id) speak(game.mode.reaction, remainingMs);

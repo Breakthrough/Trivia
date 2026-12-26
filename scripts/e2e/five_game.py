@@ -242,7 +242,7 @@ class Party:
         if music:
             manifest = ROOT / "site" / "audio" / "music" / "manifest.json"
             clips = json.loads(manifest.read_text(encoding="utf-8"))["clips"]
-            intros = [clip["text"] for clip in clips if clip["id"].startswith("music.title.")]
+            intros = [clip["text"] for clip in clips if clip["id"].startswith("music.opentitle.")]
             self.host.wait_for_function(
                 "lines => lines.includes(document.querySelector('.event-caption')?.textContent.trim())",
                 arg=intros, timeout=4000)

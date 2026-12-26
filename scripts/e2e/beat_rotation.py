@@ -91,6 +91,7 @@ FIXTURE = r"""async () => {
   sound.activate();
   stage("lobby");
   return {options: Array.from(track.options, item => item.value), selected: track.value,
+          automatic: get("auto-music").checked,
           label: music.labels[0].textContent.trim(), music: music.value, clips: get("clip-level").value,
           percent: music.getAttribute("aria-valuetext")};
 }"""
@@ -118,7 +119,7 @@ def exercise(page):
 
     page.goto(BASE)
     ui = page.evaluate(FIXTURE)
-    assert ui["selected"] == "shuffle" and set(ui["options"]) == {"shuffle", *TRACKS}, ui
+    assert ui["automatic"] and ui["selected"] == "shuffle" and set(ui["options"]) == {"shuffle", *TRACKS}, ui
     assert ui["label"] == "Background music" and ui["music"] == "8" and ui["percent"] == "8%", ui
     first = step("show('rapid-fire', 'reading')", 0.08, fade=True)["track"]
     assert first in TRACKS, f"Unknown shuffle choice {first!r}"
@@ -193,7 +194,15 @@ def exercise(page):
     step("show('rapid-fire', 'reading')", 0.17)
     step("document.getElementById('stop-music').click()", 0)
     step("show('rapid-fire', 'scores'); stage('final'); stage('lobby'); show('draw', 'draw')", 0)
-    print("PASS  Explicit theme and independent volumes survive reload, manual stop persists")
+    page.reload()
+    assert not page.evaluate(FIXTURE)["automatic"], "Stop should leave automatic music unchecked"
+    step("show('bluff', 'write')", 0)
+    step("change('theme-track', 'shuffle'); document.getElementById('auto-music').click()", 0.17)
+    page.reload()
+    restored = page.evaluate(FIXTURE)
+    assert restored["automatic"] and restored["selected"] == "shuffle", restored
+    step("show('rapid-fire', 'intro')", 0.17)
+    print("PASS  Explicit theme, mute and automatic shuffle preferences survive reload")
 
 
 def main():

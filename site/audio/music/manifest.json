@@ -1033,6 +1033,166 @@
       "ms": 1793,
       "text": "And that wraps up our mix!",
       "hash": "7f9290d6a457a0ac"
+    },
+    {
+      "id": "music.opener.1",
+      "file": "music.opener.1.mp3",
+      "role": "narrator",
+      "ms": 3655,
+      "text": "Welcome to Party Line! Trivia for friends and family.",
+      "hash": "9937ebe51f27800a"
+    },
+    {
+      "id": "music.opener.2",
+      "file": "music.opener.2.mp3",
+      "role": "narrator",
+      "ms": 2544,
+      "text": "You're on Party Line! Let's mix things up.",
+      "hash": "946f3ea71de55363"
+    },
+    {
+      "id": "music.opener.3",
+      "file": "music.opener.3.mp3",
+      "role": "narrator",
+      "ms": 3310,
+      "text": "Welcome to Party Line! A little friendly trivia?",
+      "hash": "7d27bc5d73ac80ec"
+    },
+    {
+      "id": "music.opener.4",
+      "file": "music.opener.4.mp3",
+      "role": "narrator",
+      "ms": 2552,
+      "text": "Phones out! You're on the Party Line!",
+      "hash": "3768290faa077125"
+    },
+    {
+      "id": "music.opener.5",
+      "file": "music.opener.5.mp3",
+      "role": "narrator",
+      "ms": 3103,
+      "text": "Party Line! Who gets bragging rights tonight?",
+      "hash": "a243136e3ab4910d"
+    },
+    {
+      "id": "music.opener.6",
+      "file": "music.opener.6.mp3",
+      "role": "narrator",
+      "ms": 3172,
+      "text": "Welcome to Party Line! Let the guessing begin.",
+      "hash": "0eff7b188026c67c"
+    },
+    {
+      "id": "music.opener.7",
+      "file": "music.opener.7.mp3",
+      "role": "narrator",
+      "ms": 2621,
+      "text": "Hello, hello! Who's on the Party Line?",
+      "hash": "0410c485917a280b"
+    },
+    {
+      "id": "music.opener.8",
+      "file": "music.opener.8.mp3",
+      "role": "narrator",
+      "ms": 2766,
+      "text": "Party Line! One room, too many opinions.",
+      "hash": "13e4e778e40719cb"
+    },
+    {
+      "id": "music.opentitle.1",
+      "file": "music.opentitle.1.mp3",
+      "role": "narrator",
+      "ms": 2630,
+      "text": "Welcome to Party Line! Name that song.",
+      "hash": "0faf7defcccf66d3"
+    },
+    {
+      "id": "music.opentitle.2",
+      "file": "music.opentitle.2.mp3",
+      "role": "narrator",
+      "ms": 2690,
+      "text": "Party Line! Which song are you hearing?",
+      "hash": "a12ce063e68bc39c"
+    },
+    {
+      "id": "music.openboth.1",
+      "file": "music.openboth.1.mp3",
+      "role": "narrator",
+      "ms": 3172,
+      "text": "Party Line! Name the song, then pick the date.",
+      "hash": "353cfe489219d12f"
+    },
+    {
+      "id": "music.openboth.2",
+      "file": "music.openboth.2.mp3",
+      "role": "narrator",
+      "ms": 3174,
+      "text": "You're on Party Line! Song first, date second.",
+      "hash": "2ca036804d04f72b"
+    },
+    {
+      "id": "music.openyear.1",
+      "file": "music.openyear.1.mp3",
+      "role": "narrator",
+      "ms": 2532,
+      "text": "Party Line! What year did it come out?",
+      "hash": "639b12963c2fceb1"
+    },
+    {
+      "id": "music.openyear.2",
+      "file": "music.openyear.2.mp3",
+      "role": "narrator",
+      "ms": 2561,
+      "text": "Welcome to Party Line! Pick the year.",
+      "hash": "4a5fa0c28cbb3484"
+    },
+    {
+      "id": "music.opendecade.1",
+      "file": "music.opendecade.1.mp3",
+      "role": "narrator",
+      "ms": 2414,
+      "text": "Party Line! Which decade are we in?",
+      "hash": "b3aa210a2cff081a"
+    },
+    {
+      "id": "music.opendecade.2",
+      "file": "music.opendecade.2.mp3",
+      "role": "narrator",
+      "ms": 2705,
+      "text": "Welcome to Party Line! Pick the decade.",
+      "hash": "0edc38fc534f33a4"
+    },
+    {
+      "id": "music.opendraw.1",
+      "file": "music.opendraw.1.mp3",
+      "role": "narrator",
+      "ms": 2963,
+      "text": "Welcome to Party Line! Ready, set, sketch!",
+      "hash": "5ea31f1248903166"
+    },
+    {
+      "id": "music.opendraw.2",
+      "file": "music.opendraw.2.mp3",
+      "role": "narrator",
+      "ms": 2861,
+      "text": "Party Line! Let's see those drawing skills.",
+      "hash": "97d4008a0f7c40bf"
+    },
+    {
+      "id": "music.openbook.1",
+      "file": "music.openbook.1.mp3",
+      "role": "narrator",
+      "ms": 3034,
+      "text": "Party Line! How well do you know each other?",
+      "hash": "0ad9e59d8eca5901"
+    },
+    {
+      "id": "music.openbook.2",
+      "file": "music.openbook.2.mp3",
+      "role": "narrator",
+      "ms": 2900,
+      "text": "Welcome to Party Line! Who knows you best?",
+      "hash": "135485a3b31f9d7b"
     }
   ]
 }

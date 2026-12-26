@@ -60,8 +60,9 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
     <div class="sound-row"><label for="clip-level">Clips</label><input type="range" id="clip-level" aria-label="Question clips" min="0" max="100" value="8" aria-valuetext="8%"><output for="clip-level" aria-hidden="true"></output></div>
     <div class="sound-row"><label for="player-size">Player size</label><input type="range" id="player-size" min="0" max="100" step="1" value="100" aria-describedby="player-size-note"><output for="player-size" aria-hidden="true"></output></div>
     <p id="player-size-note">Lower-right video only. Set to 0% to turn it off.</p>
+    <label class="yt-setting"><input type="checkbox" id="auto-music" checked>Play background music during games</label>
     <div class="sound-row"><label for="theme-track">Track</label><select id="theme-track" aria-label="Background track">
-      <option value="shuffle">Shuffle every 5 questions</option>
+      <option value="shuffle" selected>Shuffle every 5 questions</option>
       ${themes.map(([id, label]) => `<option value="${id}">${label}</option>`).join("")}
     </select></div>
     <p id="sound-status" role="status" aria-atomic="true"></p>
@@ -175,8 +176,8 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
   let due = false;
   let canPlayTheme = true;
   let themeFailed = false;
-  let autoEnabled = true;
-  try { autoEnabled = localStorage.getItem("studio.auto-music") !== "off"; } catch { /* Storage is optional. */ }
+  const automatic = find("#auto-music");
+  try { automatic.checked = localStorage.getItem("studio.auto-music") !== "off"; } catch { /* Default on. */ }
   let background = null;
   let loading = false;
   let year = null;
@@ -273,7 +274,7 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
   }
   for (const input of [music, clips, narration, effects]) {
     // Respect silent rooms on first use. A saved effects level takes precedence.
-    if (input === effects && (!autoEnabled || music.value === "0")
+    if (input === effects && (!automatic.checked || music.value === "0")
         && (narration.value === "0" || voice.isEnabled?.() === false)) input.value = "0";
     const key = "studio." + input.id;
     try { input.value = localStorage.getItem(key) ?? input.value; } catch { /* Storage is optional. */ }
@@ -285,6 +286,7 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
         voice.setEffectsVolume?.(Number(input.value));
         return;
       }
+      if (input === music && event && !year?.active) showAutoStatus();
       if (input === clips && year?.active && !year.paused && !year.done) {
         if (input.value === "0") playbackHint(MUTED_CLIPS);
         else if (status.textContent === MUTED_CLIPS) {
@@ -477,24 +479,36 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
   }
 
   function showAutoStatus() {
-    if (activated && autoEnabled && !themeFailed && !background) {
+    if (activated && automatic.checked && !themeFailed && !background) {
       stopButton.disabled = false;
-      status.textContent = track.value === "shuffle" && !inShow && !previewTheme
-        ? "A new beat starts each game and every 5 questions. Stop music turns this off."
-        : trackName() + (inShow || previewTheme ? " plays between clips and under the narrator." : " is set for your next game.");
+      status.textContent = music.value === "0" ? "Raise Background music to hear the beat."
+        : track.value === "shuffle" && !inShow && !previewTheme
+          ? "A random beat starts each game and changes every 5 questions."
+          : trackName() + (inShow || previewTheme ? " plays between clips and under the narrator." : " is set for your next game.");
     }
   }
 
   function syncTheme(immediate = false) {
-    const wanted = (previewTheme || (activated && inShow)) && canPlayTheme && !themeFailed && autoEnabled
+    const wanted = (previewTheme || (activated && inShow)) && canPlayTheme && !themeFailed && automatic.checked
       && !document.hidden && Number(music.value) > 0 && !year?.active && !background && !fileUrl && !checkingClip;
     theme.setPlaying(wanted, immediate || document.hidden || Number(music.value) === 0);
   }
 
   function enableAuto(value) {
-    autoEnabled = value;
+    automatic.checked = value;
     try { localStorage.setItem("studio.auto-music", value ? "on" : "off"); } catch { /* Session only. */ }
   }
+  automatic.onchange = () => {
+    enableAuto(automatic.checked);
+    if (background) return;
+    if (automatic.checked) selectTheme();
+    else {
+      previewTheme = false;
+      syncTheme();
+      stopButton.disabled = true;
+      status.textContent = "Automatic background music is off.";
+    }
+  };
   stopButton.onclick = () => {
     enableAuto(false);
     previewTheme = false;
@@ -530,7 +544,7 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
   track.onchange = () => {
     try { localStorage.setItem("studio.theme-track", track.value); } catch { /* Session only. */ }
     selectTheme();
-    if (!autoEnabled || background) status.textContent = "Press Play to use " + trackName() + ".";
+    if (!automatic.checked || background) status.textContent = "Press Play to use " + trackName() + ".";
   };
 
   find("form").onsubmit = (event) => {
