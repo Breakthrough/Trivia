@@ -19,7 +19,7 @@ function Editor({ current, dialog, apply }) {
   const [videos, setVideos] = useState(current.library);
   const [files, setFiles] = useState(current.files);
   const [folder, setFolder] = useState(current.folder);
-  const [source, setSource] = useState(current.source);
+  const [preferredSource, setSource] = useState(current.source);
   const pickFolder = useRef(null);
   const [busy, setBusy] = useState(false);
   const [review, setReview] = useState(false);
@@ -35,6 +35,9 @@ function Editor({ current, dialog, apply }) {
   }, []);
   const ready = library.filter((track) => Number.isInteger(Number(track.year)) && track.year >= 1000 && track.year <= 2026 && track.title.trim());
   const matches = useMemo(() => matchLibrary(catalog, folder, files, videos), [catalog, folder, files, videos]);
+  // An edit or removal can leave a source with no matches in the entire catalog.
+  const source = preferredSource === "files" && matches.local.size ? "files"
+    : preferredSource === "videos" && matches.links.size ? "videos" : "text";
   const available = catalog.filter(mixFor(mix).accepts);
   const tracks = custom ? ready : tracksForSource(available, source, matches);
   const videoRound = mix === "custom" || (!custom && source === "videos");
@@ -181,7 +184,7 @@ function Editor({ current, dialog, apply }) {
         <button class="btn" id="match-folder" disabled=${busy || !catalog.length} onClick=${() => pickFolder.current.click()}>Match folder</button>
         ${folder.size ? html`<button class="btn" disabled=${busy} onClick=${() => {
           setFolder(new Map());
-          setSource("text");
+          if (source === "files") setSource("text");
           setMessage("");
         }}>Clear folder</button>` : null}
       </div>

@@ -1,26 +1,15 @@
 // Read song metadata from the clipboard locally. Only the host supplies release years
 // outside the catalog. A date on a video page could just be the upload date.
 import { parseYouTubeLink } from "./youtube.js";
+import { createCatalogMatcher } from "./local-songs.js";
 
 function clean(text) {
   return (text || "").replace(/\s+/g, " ").trim();
 }
 
-function key(text) {
-  return clean(text).normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-}
-
 function names(label) {
   const parts = /^(.+?)(?:\s+[-\u2013\u2014]\s+|\s*\|\s*)(.+)$/.exec(label);
   return parts ? { artist: parts[1], title: parts[2] } : { artist: "", title: label };
-}
-
-function matchSong(catalog, title, artist) {
-  const song = key(title.replace(/\s*[(\[](?:official\s+)?(?:music video|video|audio|lyrics?|lyric video)[)\]]$/i, ""));
-  if (!song) return null;
-  const singer = key(artist);
-  const matches = catalog.filter((item) => key(item.title) === song && (!singer || key(item.artist) === singer));
-  return matches.length === 1 ? matches[0] : null;
 }
 
 function videoLink(value) {
@@ -103,9 +92,10 @@ export function parseSongs(text, html, catalog = []) {
   // lists from editors that turn typed links into anchors automatically.
   const rows = videos.length && !lines.some((row) => row?.year && row.videoId) ? videos : lines;
   const tracks = [];
+  const matchSong = createCatalogMatcher(catalog);
   for (const row of rows) {
     if (!row) continue;
-    const match = matchSong(catalog, row.title, row.artist);
+    const match = matchSong(row);
     const release = row.year ?? match?.year;
     const year = Number.isInteger(release) && release >= 1000 && release <= 2026 ? release : null;
     if (!year && !row.videoId) continue;

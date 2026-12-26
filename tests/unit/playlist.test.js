@@ -43,6 +43,15 @@ test("the catalog supplies missing release years and preserves the host's correc
   assertEqual(skipped, 2);
 });
 
+test("video labels can omit guest credits without assigning years to covers or ambiguous titles", () => {
+  const songs = [...catalog, { title: "Blue", artist: "The Stars & Stripes featuring North", year: 2001 }];
+  const rows = ["Stars and Stripes - Blue (Official Music Video)", "The Stars & Stripes - Blue [Official Audio]",
+    "Cover Group - Blue (Video)", "Lost (Lyrics)", "Stars and Stripes - Blue (Live)"];
+  const { tracks } = parseSongs(rows.map((row) => url + " " + row).join("\n"), "", songs);
+  assertEqual(tracks.map((track) => track.year), [2001, 2001, null, null, null]);
+  assertEqual(tracks[0].artist, songs[3].artist);
+});
+
 test("bare video links wait for a year and unrelated or playlist-only links are skipped", () => {
   const { tracks, skipped } = parseSongs([url, "https://example.org/watch?v=abcDEF12345",
     "https://music.youtube.com/playlist?list=LL", "2027 Someone - Tomorrow", url].join("\n"));

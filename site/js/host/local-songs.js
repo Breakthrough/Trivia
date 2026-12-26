@@ -65,7 +65,8 @@ export function createCatalogMatcher(catalog) {
   }
 
   function lookup(title, artist) {
-    const name = mainCredit(withoutRemaster(title));
+    const label = title.replace(/\s*[(\[](?:official\s+)?(?:music video|video|audio|lyrics?|lyric video)[)\]]$/i, "");
+    const name = mainCredit(withoutRemaster(label));
     // Keep a real numeric title intact before trying a track number.
     const rows = songs.get(key(name)) || songs.get(key(withoutNumber(name)));
     if (!rows) return null;

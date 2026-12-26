@@ -2,6 +2,8 @@
 import { withBuild } from "../shared/build.js";
 import { parseYouTubeLink, YouTubeDock } from "./youtube.js";
 
+const MUTED_CLIPS = "Clips muted. Raise Clips in Sound & music to hear this track.";
+
 export function createSoundPanel(voice, hint = (text) => {}) {
   const panel = document.createElement("dialog");
   panel.className = "sound-panel";
@@ -132,6 +134,13 @@ export function createSoundPanel(voice, hint = (text) => {}) {
         voice.setEffectsVolume?.(Number(input.value));
         return;
       }
+      if (input === clips && year?.active && !year.paused && !year.done) {
+        if (input.value === "0") playbackHint(MUTED_CLIPS);
+        else if (status.textContent === MUTED_CLIPS) {
+          year.hint = "";
+          status.textContent = "Clip volume set to " + input.value + "%.";
+        }
+      }
       voice.setVolume(Number(narration.value));
       mix();
       syncTheme();
@@ -216,7 +225,9 @@ export function createSoundPanel(voice, hint = (text) => {}) {
         return;
       }
       await local.play();
-      if (url === fileUrl && !item.paused) status.textContent = "Question audio is playing.";
+      if (url !== fileUrl || item.paused) return;
+      if (clips.value === "0") playbackHint(MUTED_CLIPS);
+      else status.textContent = "Question audio is playing.";
     } catch (error) {
       if (url !== fileUrl || item.paused || error?.name === "AbortError") return;
       if (error?.name === "NotAllowedError") playbackHint("Pause and continue the game to allow audio.");
@@ -247,9 +258,13 @@ export function createSoundPanel(voice, hint = (text) => {}) {
   function activate() {
     // Called only by the main host's Open or Continue room button.
     activated = true;
-    if (autoEnabled && !manual) {
+    showAutoStatus();
+  }
+
+  function showAutoStatus() {
+    if (activated && autoEnabled && !manual) {
       stopButton.disabled = false;
-      status.textContent = trackName() + " will play quietly during trivia. Stop music turns this off.";
+      status.textContent = trackName() + " is set for trivia. Stop music turns this off.";
     }
   }
 
@@ -357,7 +372,8 @@ export function createSoundPanel(voice, hint = (text) => {}) {
             dock?.pause();
             return;
           }
-          if (muted) playbackHint("Unmute in the YouTube player.");
+          if (year?.active && clips.value === "0") playbackHint(MUTED_CLIPS);
+          else if (muted) playbackHint("Unmute in the YouTube player.");
           else status.textContent = "YouTube is playing.";
         },
         onError: ({ kind }) => {
@@ -441,7 +457,10 @@ export function createSoundPanel(voice, hint = (text) => {}) {
         mix();
         if (dock?.getStatus().mode === "music") dock.play();
         else if (dock && !dock.resumeMusic()) dock.startMusic(background);
-      } else stop();
+      } else {
+        stop();
+        showAutoStatus();
+      }
       syncTheme();
       return;
     }

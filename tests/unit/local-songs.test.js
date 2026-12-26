@@ -102,6 +102,16 @@ const songs = [
 ];
 const match = createCatalogMatcher(songs);
 
+test("mix matching handles media suffixes on existing video rows with abbreviated artist credits", () => {
+  const song = { ...songs[3], id: "sky" };
+  for (const suffix of ["(Official Video)", "(Official Music Video)", "[Official Audio]", "(Lyrics)", "(Lyric Video)"]) {
+    const video = { artist: "Comets", title: "Blue Sky " + suffix, videoId: "abcDEF12345", startSeconds: 13 };
+    const matches = matchLibrary([song], new Map(), [], [video]);
+    assertEqual(matches.links.get(song.id), { videoId: video.videoId, startSeconds: 13 });
+  }
+  assertEqual(match({ title: "Blue Sky (Official Audio)", artist: "Cover Band" }), null);
+});
+
 async function matchName(name, directory = "") {
   const file = new File([], name);
   if (directory) Object.defineProperty(file, "webkitRelativePath", { value: directory + "/" + name });
