@@ -5,7 +5,7 @@ import { deepFreeze, join } from "./helpers.js";
 export const ITEMS = Array.from({ length: 4 }, (_, index) => ({
   id: "bl-" + (index + 1), topic: "places", tone: "family",
   prompt: "The capital of Canada is ____.", truth: "Ottawa", aliases: ["Bytown"],
-  lies: ["London", "Toronto", "Montreal", "Edmonton", "Victoria"],
+  lies: ["London", "Toronto", "Montreal", "Edmonton", "Victoria", "Regina", "Vancouver"],
   fact: "It is on the Ottawa River.", src: "https://example.com/",
 }));
 

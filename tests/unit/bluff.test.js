@@ -30,12 +30,10 @@ test("the narrator reads the prompt before writing and gives the answer only aft
   state = apply(state, { type: "narrationDone", phaseId: state.phase.id });
   assertEqual([state.phase.name, state.phase.remainingMs], ["write", 40000]);
   state = expire(state);
-  assertEqual([state.phase.name, state.phase.remainingMs], ["review", 8000]);
-  state = expire(state);
   assertEqual([state.phase.name, state.phase.remainingMs], ["pick", 25000]);
   state = expire(state);
-  assertEqual([state.phase.name, state.phase.remainingMs], ["lies", 8000]);
-  assertEqual(big(state).reveal.length, 4);
+  assertEqual([state.phase.name, state.phase.remainingMs], ["lies", 12000]);
+  assertEqual(big(state).reveal.length, 6);
   assert(big(state).reveal.every((row) => !row.truth));
   state = expire(state);
   assertEqual(state.phase.name, "reveal");
@@ -78,11 +76,10 @@ test("the deadline adopts drafts including aliases, and ignores cleared drafts",
   state = expire(state);
   assert(mine(state, 1).matchedTruth);
   assert(mine(state, 2).submitted && !mine(state, 3).submitted);
-  assertEqual(mine(state, 2).options, []);
-  assertEqual(big(state).options.length, 5);
+  assert(!mine(state, 2).options.some((o) => o.text === "Thunder Bay"));
+  assertEqual(big(state).options.length, 7);
   assert(big(state).options.some((o) => o.text === "Thunder Bay"));
   assert(!big(state).options.some((o) => o.text === "Other" || o.text === "The Bytown"));
-  state = expire(state);
   assert(!mine(state, 1).canPick);
   assert(mine(state, 3).canPick);
   assert(vote(state, 1, "Ottawa", true) === state);
@@ -100,9 +97,9 @@ test("a merged lie hides from all authors and shares its points", () => {
   state = send(state, 4, "write", "ottowa");
   assert(mine(state, 4).matchedTruth);
   assertEqual(state.phase.remainingMs, 1000);
-  state = expire(expire(state));
+  state = expire(state);
   const options = big(state).options;
-  assertEqual(options.length, 5);
+  assertEqual(options.length, 7);
   assertEqual(options.filter((o) => o.text === "Toronto").length, 1);
   assertEqual(options.filter((o) => answersMatch(o.text, "desert")).length, 1);
   assert(options.every((o) => Object.keys(o).sort().join(",") === "id,text"));
@@ -116,15 +113,15 @@ test("a merged lie hides from all authors and shares its points", () => {
   state = vote(state, 3, "The Desert");
   state = expire(expire(state));
   const rows = big(state).reveal;
-  assertEqual(rows.map((row) => row.pickers.length), [0, 0, 1, 2, 0]);
-  assertEqual(rows[2].writers, ["s1", "s2"]);
-  assertEqual(rows[3].writers, ["s3"]);
-  assert(rows[4].truth);
+  assertEqual(rows.map((row) => row.pickers.length), [0, 0, 0, 0, 1, 2, 0]);
+  assertEqual(rows[4].writers, ["s1", "s2"]);
+  assertEqual(rows[5].writers, ["s3"]);
+  assert(rows[6].truth);
   assertEqual(big(state).changes, { s1: 500, s2: 500, s3: 1000, s4: 500 });
 });
 
 test("the last tapped bluff answer counts at timeout without locking or risking a penalty", () => {
-  let state = expire(expire(toWrite()));
+  let state = expire(toWrite());
   const house = big(state).options.find((row) => row.text !== "Ottawa");
   const truth = big(state).options.find((row) => row.text === "Ottawa");
   const other = mine(state, 2);
@@ -146,7 +143,7 @@ test("the last tapped bluff answer counts at timeout without locking or risking 
 });
 
 test("picks stay private until the reveal and can change during the pick", () => {
-  let state = expire(expire(toWrite()));
+  let state = expire(toWrite());
   const [house] = big(state).options.filter((row) => row.text !== "Ottawa");
   for (const value of [null, {}, { id: house.id }, { id: house.id, double: 1 }, { id: "missing", double: true }]) {
     assert(send(state, 1, "pick", value) === state);
@@ -169,7 +166,7 @@ test("picks stay private until the reveal and can change during the pick", () =>
   assertEqual(state.seats.map((seat) => seat.score), [0, 0, 0]);
   state = expire(state);
   assertEqual(state.seats.map((seat) => seat.score), [1500, 0, 1000]);
-  state = expire(expire(expire(expire(state))));
+  state = expire(expire(expire(state)));
   const wrong = big(state).options.find((o) => o.text !== "Ottawa");
   state = vote(state, 1, wrong.text, true);
   state = expire(expire(expire(state)));
@@ -177,35 +174,23 @@ test("picks stay private until the reveal and can change during the pick", () =>
   assertEqual(state.seats.map((seat) => seat.score), [1000, 0, 1000]);
 });
 
-test("the host can remove a merged lie during a pause and only before picking", () => {
-  let state = send(toWrite(), 1, "write", "Nonsense");
-  state = send(state, 2, "write", "The nonsense");
-  state = expire(state);
-  const options = big(state).options;
-  const answerId = options.find((o) => o.text === "Nonsense").id;
-  const remove = { type: "removeAnswer", phaseId: state.phase.id, answerId };
-  for (const other of options.filter((o) => o.id !== answerId)) {
-    assert(apply(state, { ...remove, answerId: other.id }) === state);
-  }
-  assert(apply(state, { ...remove, phaseId: state.phase.id - 1 }) === state);
-  state = apply(state, { type: "pause" });
-  state = apply(state, remove);
-  assert(state.paused && mine(state, 1).removed && mine(state, 2).removed);
-  assertEqual(big(state).options.length, 5);
-  assert(!big(state).options.some((o) => o.id === answerId || o.text === "Nonsense"));
-  assert(apply(state, remove) === state);
-  state = expire(apply(state, { type: "resume" }));
-  assert(mine(state, 1).canPick);
-  assert(apply(state, { ...remove, phaseId: state.phase.id }) === state);
-  state = expire(expire(expire(state)));
-  assertEqual(state.seats.map((seat) => seat.score), [0, 0, 0]);
-});
-
-test("after a reload in review the phones have the full pick time to return", () => {
-  const saved = saveState(expire(toWrite()));
-  let state = apply(loadState(saved, modes), { type: "resume" });
+test("a saved host review opens on a fresh vote with the existing ballot", () => {
+  // Old hosts saved a prepared ballot before the vote, possibly with a removed draft.
+  const saved = JSON.parse(saveState(expire(toWrite())));
+  const options = saved.mode.data.options;
+  saved.mode.data.drafts = { s1: "Berlin" };
+  saved.mode.data.submitted = ["s1"];
+  saved.mode.data.removed = ["s1"];
+  saved.mode.data.nextId = 9;
+  options[6].id = "o8";
+  Object.assign(saved.phase, { name: "review", totalMs: 8000, remainingMs: 100, elapsedMs: 7900 });
+  const loaded = loadState(JSON.stringify(saved), modes);
+  assert(loaded.paused && loaded.held);
+  assertEqual([loaded.phase.name, loaded.phase.id, loaded.phase.remainingMs], ["pick", saved.phase.id + 1, 25000]);
+  assertEqual(big(loaded).options.map((o) => o.text).sort(), options.map((o) => o.text).sort());
+  assertEqual(big(loaded).options.map((o) => o.id), ["o1", "o2", "o3", "o4", "o5", "o6", "o7"]);
+  let state = apply(loaded, { type: "resume" });
   assert(state.seats.every((seat) => !seat.connected));
-  state = expire(state);
   assertEqual([state.phase.name, state.phase.remainingMs], ["pick", 25000]);
   state = apply(state, { type: "tick", ms: 5000 });
   state = apply(state, { type: "seatStatus", seatId: "s1", connected: true });
@@ -214,32 +199,53 @@ test("after a reload in review the phones have the full pick time to return", ()
   assertEqual(mine(expire(expire(state)), 1).change, 1000);
 });
 
-test("moderation keeps review ids stable and shuffles replacements into the ballot", () => {
-  const positions = new Set();
-  for (let seed = 1; seed <= 10; seed++) {
-    let state = send(toWrite(3, ITEMS, seed), 1, "write", "Berlin");
-    state = expire(send(state, 2, "write", "Madrid"));
-    const before = big(state).options;
-    const answerId = before.find((o) => o.text === "Berlin").id;
-    state = apply(state, { type: "removeAnswer", answerId });
-    const review = big(state).options;
-    const kept = before.filter((o) => o.id !== answerId);
-    assertEqual(review.slice(0, kept.length), kept);
-    const replacement = review[kept.length].text;
-    state = expire(state);
-    const ballot = big(state).options;
-    assertEqual(ballot.map((o) => o.id), ["o1", "o2", "o3", "o4", "o5"]);
-    assertEqual(ballot.map((o) => o.text).sort(), review.map((o) => o.text).sort());
-    assertEqual(mine(state, 2).options, ballot.filter((o) => o.text !== "Madrid"));
-    positions.add(ballot.findIndex((o) => o.text === replacement));
+test("a reload during writing gives away seats the full voting time", () => {
+  let state = loadState(saveState(send(toWrite(), 1, "draft", "Madrid")), modes);
+  state = expire(apply(state, { type: "resume" }));
+  assertEqual([state.phase.name, state.phase.remainingMs], ["pick", 25000]);
+  assert(big(state).options.some((row) => row.text === "Madrid"));
+});
+
+test("Hogwash gives one sound cue at each action and result transition", () => {
+  let state = start();
+  for (const [phase, cue] of [["reading", null], ["write", "go"], ["pick", "go"], ["lies", "lies"],
+    ["reveal", "reveal"], ["scores", "scores"]]) {
+    const result = reduce(state, { type: "tick", ms: state.phase.remainingMs }, modes);
+    state = result.state;
+    assertEqual(state.phase.name, phase);
+    assertEqual(result.effects.filter((e) => e.type === "sfx"), cue ? [{ type: "sfx", name: cue }] : []);
+    if (phase === "reveal") {
+      const speech = result.effects.find((e) => e.type === "say");
+      assertEqual(speech.lines, ["bluff/bl-1/a", "bluff/bl-1/fact"]);
+      assertEqual(speech.phaseId, state.phase.id);
+    }
   }
-  assert(positions.size > 1, "the replacement lies must not always be last");
+});
+
+test("the ballot includes every player lie and at least three house lies when they fit", () => {
+  for (let count = 0; count <= 10; count++) {
+    let state = toWrite(10);
+    for (let i = 1; i <= count; i++) state = send(state, i, "write", "Town " + i);
+    const options = expire(state).mode.data.options;
+    assertEqual(options.length, Math.min(11, Math.max(7, count + 4)));
+    assertEqual(options.filter((o) => o.truth).length, 1);
+    for (let i = 1; i <= count; i++) assert(options.some((o) => o.writers.includes("s" + i)));
+    const house = options.filter((o) => !o.truth && !o.writers.length);
+    assert(house.length >= Math.min(3, 10 - count));
+  }
+});
+
+test("a short house list never pads the ballot with duplicates or truth aliases", () => {
+  const item = { ...ITEMS[0], lies: ["Ottawa", "Bytown", "London", "London", "Toronto"] };
+  const state = expire(send(toWrite(3, [item]), 1, "write", "Toronto"));
+  assertEqual(big(state).options.map((o) => o.text).sort(), ["London", "Ottawa", "Toronto"]);
+  assertEqual(mine(state, 1).options.length, 2);
 });
 
 test("all players who found the truth skip picking and a skip voids awards", () => {
   let state = toWrite();
   for (let i = 1; i <= 3; i++) state = send(state, i, "write", "Ottawa");
-  state = expire(expire(state));
+  state = expire(state);
   assertEqual(state.phase.remainingMs, 1000);
   state = expire(expire(state));
   assertEqual(big(state).changes, { s1: 500, s2: 500, s3: 500 });
@@ -257,7 +263,7 @@ test("the game waits only for connected players and ignores a removed seat", () 
   state = apply(state, { type: "seatLeft", seatId: "s3" });
   state = apply(state, { type: "seatStatus", seatId: "s4", connected: false });
   assertEqual(state.phase.remainingMs, 1000);
-  state = expire(expire(state));
+  state = expire(state);
   assert(!big(state).options.some((o) => o.text === "Warsaw"));
   state = vote(state, 1, "Madrid");
   state = vote(state, 2, "Ottawa");
@@ -276,7 +282,7 @@ test("the last mode scales the real score changes as well as the board", () => {
   assertEqual(state.mode.weight, 1.5);
   state = expire(expire(state));
   state = send(state, 1, "draft", "Berlin");
-  state = expire(expire(state));
+  state = expire(state);
   state = vote(state, 1, "Ottawa", true);
   state = vote(state, 2, "Berlin");
   state = expire(expire(expire(state)));
@@ -288,7 +294,7 @@ test("a game of ten saves and restores in every phase without losing private inp
   let state = start(10, ITEMS.slice(0, 1));
   const phases = [];
   while (state.stage === "playing") {
-    assert(phases.length <= 8);
+    assert(phases.length < 7);
     phases.push(state.phase.name);
     if (state.phase.name === "write") {
       for (let i = 1; i <= 10; i++) state = send(state, i, "write", "Town " + i);
@@ -305,19 +311,19 @@ test("a game of ten saves and restores in every phase without losing private inp
     assertEqual(big(loaded), big(state));
     state = expire(state);
   }
-  assertEqual(phases, ["intro", "reading", "write", "review", "pick", "lies", "reveal", "scores"]);
+  assertEqual(phases, ["intro", "reading", "write", "pick", "lies", "reveal", "scores"]);
   assertEqual(state.stage, "final");
 });
 
-test("the entire bluff pack produces at least five distinct options without any submissions", async () => {
+test("each pack item offers as many distinct house choices as the pack allows", async () => {
   const items = await (await fetch("/site/content/packs/bluff.json")).json();
   assert(items.length >= 30);
   const positions = new Set();
   for (const item of items) {
-    const state = expire(expire(toWrite(3, [item], positions.size + 5, "rated")));
+    const state = expire(toWrite(3, [item], positions.size + 5, "rated"));
     const options = big(state).options;
-    assertEqual(options.length, 5, item.id);
-    assertEqual(new Set(options.map((o) => o.id)).size, 5);
+    assertEqual(options.length, Math.min(7, item.lies.length + 1), item.id);
+    assertEqual(new Set(options.map((o) => o.id)).size, options.length);
     for (const option of options) {
       assertEqual(options.filter((other) => answersMatch(option.text, other.text)).length, 1, item.id);
     }

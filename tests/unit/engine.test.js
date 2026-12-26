@@ -58,7 +58,6 @@ const quiz = {
       const next = { ...data, log: [...data.log, "seats"] };
       return name === "input" && allAnswered(ctx.seats, data.answers) ? { data: next, endPhaseInMs: 1000 } : { data: next };
     }
-    if (event.type === "removeAnswer") return { data: { ...data, log: [...data.log, "remove:" + event.answerId] } };
 
     const next = { ...data, log: [...data.log, name + ":" + event.reason] };
     if (name === "intro") return ask(next, 0, ctx);
@@ -972,107 +971,6 @@ test("skipMode ends the mode and keeps the points", () => {
   assertEqual(result.effects[0], { type: "stopVoice" });
 });
 
-test("the host can remove an answer and the mode hears it", () => {
-  const state = inInput();
-  const removed = run(state, MODES, { type: "removeAnswer", answerId: "x7" }).state;
-  assertEqual(removed.mode.data.log, ["intro:narration", "remove:x7"]);
-  assert(run(lobby(2), MODES, { type: "removeAnswer", answerId: "x7" }).state.stage === "lobby");
-});
-
-/**
- * A mode for the tests of "removeAnswer". Its "vote" phase has a timer of 20 seconds. The id of the
- * answer says what the mode does: "next" starts the "result" phase, which waits for a clip, "last"
- * ends the mode, and "now" makes the timer end at once.
- */
-const wipe = {
-  ...quiz,
-  id: "wipe",
-  start: () => ({ data: { removed: [] }, phase: { name: "vote", timerMs: 20000 } }),
-  step(data, event) {
-    if (event.type === "phaseEnd") return { data, done: true };
-    if (event.type !== "removeAnswer") return { data };
-    const next = { removed: [...data.removed, event.answerId] };
-    if (event.answerId === "last") return { data: next, done: true };
-    if (event.answerId === "now") return { data: next, endPhaseInMs: 0 };
-    if (event.answerId !== "next") return { data: next };
-    return {
-      data: next,
-      phase: { name: "result", say: { role: "narrator", lines: ["wipe/result"] } },
-      effects: [{ type: "say", role: "announcer", lines: ["wipe/removed"], phaseId: null }, { type: "sfx", name: "pop" }],
-    };
-  },
-  currentItem: () => null,
-  hostView: (data) => data,
-  seatView: (data) => data,
-};
-
-const WIPE = [wipe, quiz];
-
-/** Starts a show with the mode "wipe" first and gives the state in its "vote" phase. */
-function inVote(modes = ["wipe", "quiz"]) {
-  return run(lobby(3), WIPE, show(modes)).state;
-}
-
-test("removeAnswer can carry the phase id, and the engine ignores an id that is not current", () => {
-  const state = inVote();
-  const stale = run(state, WIPE, { type: "removeAnswer", answerId: "a1", phaseId: state.phase.id - 1 });
-  assert(stale.state === state);
-  assertEqual(stale.effects, []);
-  for (const phaseId of [state.phase.id, null, undefined]) {
-    assertEqual(run(state, WIPE, { type: "removeAnswer", answerId: "a1", phaseId }).state.mode.data.removed, ["a1"]);
-  }
-  // A late click must not remove an answer with the same id in the next phase.
-  const click = { type: "removeAnswer", answerId: "next", phaseId: state.phase.id };
-  const twice = run(state, WIPE, click, click).state;
-  assertEqual([twice.phase.name, twice.mode.data.removed], ["result", ["next"]]);
-});
-
-test("removeAnswer gives the lines of the mode and of the new phase in this order", () => {
-  const state = inVote();
-  const result = run(state, WIPE, { type: "removeAnswer", answerId: "next" });
-  assertEqual(result.effects, [
-    { type: "say", role: "announcer", lines: ["wipe/removed"], phaseId: null },
-    { type: "sfx", name: "pop" },
-    { type: "say", role: "narrator", lines: ["wipe/result"], phaseId: state.phase.id + 1 },
-  ]);
-});
-
-test("removeAnswer in a paused game starts no voice before the game continues", () => {
-  const paused = run(inVote(), WIPE, { type: "pause" }).state;
-  const removed = run(paused, WIPE, { type: "removeAnswer", answerId: "next" });
-  assertEqual(removed.state.paused, true);
-  assertEqual(removed.state.phase.name, "result");
-  assertEqual(removed.effects, [{ type: "sfx", name: "pop" }], "a paused game gives no say effect");
-  assert(run(removed.state, WIPE, { type: "tick", ms: 60000 }).state === removed.state);
-  const resumed = run(removed.state, WIPE, { type: "resume" });
-  // The lines of the phase start now. The line that no phase waits for is lost.
-  assertEqual(resumed.effects, [{ type: "say", role: "narrator", lines: ["wipe/result"], phaseId: removed.state.phase.id }]);
-  assertEqual(resumed.state.phase.remainingMs, NARRATION_CAP_MS);
-});
-
-test("when removeAnswer ends the mode in a paused game, the pause ends", () => {
-  const paused = run(inVote(), WIPE, { type: "pause" }).state;
-  const result = run(paused, WIPE, { type: "removeAnswer", answerId: "last" });
-  assertEqual([result.state.stage, result.state.paused], ["between", false]);
-  assertEqual(ofType(result.effects, "say"), [{ type: "say", role: "announcer", lines: ["show/between"], phaseId: null }]);
-  assertEqual(hostView(result.state, WIPE).actions.nextMode, true);
-  // The same in the last mode of a show.
-  const last = run(run(inVote(["wipe"]), WIPE, { type: "pause" }).state, WIPE, { type: "removeAnswer", answerId: "last" });
-  assertEqual([last.state.stage, last.state.paused], ["final", false]);
-});
-
-test("a paused game does not end a phase when removeAnswer makes its timer 0", () => {
-  const paused = run(inVote(), WIPE, { type: "pause" }).state;
-  let state = run(paused, WIPE, { type: "removeAnswer", answerId: "now" }).state;
-  assertEqual([state.stage, state.paused, state.phase.name, state.phase.remainingMs], ["playing", true, "vote", 0]);
-  state = run(state, WIPE, { type: "resume" }).state;
-  assertEqual(state.phase.name, "vote");
-  // The first tick after the pause ends the phase.
-  assertEqual(run(state, WIPE, { type: "tick", ms: 0 }).state.stage, "between");
-  // A game that is not paused ends the phase at once.
-  assertEqual(run(inVote(), WIPE, { type: "removeAnswer", answerId: "now" }).state.stage, "between");
-});
-
 // Points --------------------------------------------------------------------------------------
 
 test("the players get the points when the mode gives them", () => {
@@ -1571,10 +1469,9 @@ test("a state of each stage loads again", () => {
     run(between, MODES, { type: "nextMode" }).state,
     playMode(inIntro(3, ["quiz"]), { s2: 2 }),
     inTiming(),
-    run(inVote(), WIPE, { type: "removeAnswer", answerId: "next" }).state,
   ];
   for (const state of states) {
-    const loaded = loadState(saveState(state), [...MODES, timing, wipe]);
+    const loaded = loadState(saveState(state), [...MODES, timing]);
     assert(loaded !== null, "the stage " + state.stage + " with the phase " + (state.phase && state.phase.name));
     assertEqual(loaded, { ...state, paused: true, held: true, seats: state.seats.map((seat) => ({ ...seat, connected: false })) });
   }
@@ -1639,8 +1536,7 @@ test("the hold ends when the show ends or the mode ends", () => {
   const loaded = reconnect(loadState(saveState(inInput(3, ["quiz", "trio"])), MODES));
   const final = run(loaded, MODES, { type: "endShow" }).state;
   assertEqual([final.stage, final.paused, final.held], ["final", false, false]);
-  const held = reconnect(loadState(saveState(inVote()), WIPE), WIPE);
-  const between = run(held, WIPE, { type: "removeAnswer", answerId: "last" }).state;
+  const between = run(loaded, MODES, { type: "resume" }, { type: "skipMode" }).state;
   assertEqual([between.stage, between.paused, between.held], ["between", false, false]);
 });
 

@@ -75,7 +75,7 @@ const ITEM_TONES = new Map([
 ]);
 
 /** The events of the host that can carry a phase id. See the type GameEvent. */
-const GUARDED_EVENTS = new Set(["pause", "resume", "skipQuestion", "skipMode", "nextMode", "flagItem", "removeAnswer"]);
+const GUARDED_EVENTS = new Set(["pause", "resume", "skipQuestion", "skipMode", "nextMode", "flagItem"]);
 
 /** The event that the engine does for each kind of lead intent. */
 const LEAD_EVENTS = new Map([
@@ -173,8 +173,6 @@ function handle(state, event, modes, effects) {
       return skipMode(state, modes, effects);
     case "flagItem":
       return flagItem(state, modes, effects);
-    case "removeAnswer":
-      return removeAnswer(state, event, modes, effects);
     case "endShow":
       return endShow(state, effects);
     default:
@@ -497,8 +495,6 @@ function sayLastMode(step, effects) {
 
 /**
  * Ends the current mode. The next stage is "between", or "final" after the last mode.
- * A mode can end while the game is paused, when the host removes an answer. The pause then ends,
- * because the pause is for a phase.
  * @param {GameState} state
  * @param {Effect[]} effects
  * @returns {GameState}
@@ -930,22 +926,6 @@ function flagItem(state, modes, effects) {
 }
 
 /**
- * The host removes an answer of a player from the screen. The mode knows the answer ids.
- * The host can do this while the game is paused. The mode can then start a new phase or end, but
- * the engine gives no "say" effect before the game continues.
- * @param {GameState} state
- * @param {Extract<GameEvent, { type: "removeAnswer" }>} event
- * @param {ModeModule[]} modes
- * @param {Effect[]} effects
- * @returns {GameState | null}
- */
-function removeAnswer(state, event, modes, effects) {
-  if (state.stage !== "playing" || !state.mode || typeof event.answerId !== "string") return null;
-  const next = callMode(state, modes, { type: "removeAnswer", answerId: event.answerId }, effects);
-  return next === state ? null : next;
-}
-
-/**
  * An input from a phone.
  * @param {GameState} state
  * @param {Extract<GameEvent, { type: "intent" }>} event
@@ -1301,8 +1281,13 @@ function readState(saved, modes) {
 export function loadState(text, modes) {
   if (!Array.isArray(modes)) throw new TypeError("loadState needs the list of mode modules.");
   try {
-    const state = readState(JSON.parse(text), modes);
+    let state = readState(JSON.parse(text), modes);
     if (!state) return null;
+    // A saved phase with no screen any more must advance before anyone sees the held game.
+    // Use its normal timer transition so it keeps the current question and gets a fresh phase id.
+    if (state.mode && state.phase && findMode(modes, state.mode.id)?.retiredPhases?.includes(state.phase.name)) {
+      state = callMode(state, modes, { type: "phaseEnd", reason: "timer" }, []);
+    }
     hostView(state, modes);
     seatView(state, modes, state.seats.length > 0 ? state.seats[0].id : "");
     return state;

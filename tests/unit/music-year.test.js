@@ -33,6 +33,18 @@ test("Guess the Year accepts one song and caps short and full games at five and 
   assertEqual(start([{ ...song, year: 2027 }]).stage, "final");
 });
 
+test("Guess the Year only cues the reveal during a track", () => {
+  for (const item of [song, pair]) {
+    let state = start([item]);
+    while (state.phase.name !== "scores") {
+      const next = run(state, modes, tick(state.phase.remainingMs));
+      state = next.state;
+      const cue = state.phase.name === "reveal" ? [{ type: "sfx", name: "reveal" }] : [];
+      assertEqual(ofType(next.effects, "sfx"), cue);
+    }
+  }
+});
+
 test("the host gets video details during play and phones see only the song and their own guess", () => {
   let state = start([video]);
   assertEqual(host(state).title, null);

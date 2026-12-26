@@ -17,9 +17,7 @@ import { answersMatch, findMatch } from "../text-match.js";
  * @property {Object<string, string>} drafts
  * @property {string[]} submitted
  * @property {string[]} matched
- * @property {string[]} removed
  * @property {Option[]} options
- * @property {number} nextId
  * @property {Object<string, Pick>} picks
  * @property {(Option & {pickers: string[]})[]} rows
  * @property {Object<string, number>} points The raw points before the mode weight.
@@ -27,12 +25,13 @@ import { answersMatch, findMatch } from "../text-match.js";
  */
 
 export const WRITE_MS = 40000;
-export const REVIEW_MS = 8000;
 export const PICK_MS = 25000;
 export const LIE_MS = 2000;
 export const REVEAL_MIN_MS = 4000;
 export const MAX_LIE_LENGTH = 40;
-const MIN_OPTIONS = 5;
+const MIN_OPTIONS = 7;
+const MAX_OPTIONS = 11;
+const MIN_HOUSE_LIES = 3;
 
 function own(map, key) {
   return Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined;
@@ -50,7 +49,7 @@ export function cleanLie(value) {
 /** @returns {Data} */
 function empty(index) {
   return {
-    index, drafts: {}, submitted: [], matched: [], removed: [], options: [], nextId: 1,
+    index, drafts: {}, submitted: [], matched: [], options: [],
     picks: {}, rows: [], points: {}, changes: null,
   };
 }
@@ -107,17 +106,16 @@ function write(data, event, ctx) {
   return event.kind === "draft" ? { data: next } : finished(submit(next, event.seatId, ctx), ctx);
 }
 
-/** Add only vetted house lies. A removed player lie must not come back as a house
- * lie unless the pack has too few other choices. In that case use the pack wording. */
+/** Fill out the ballot with distinct house lies from the pack. */
 function fill(options, data, ctx) {
-  if (options.length >= MIN_OPTIONS) return options;
+  // The truth and up to ten distinct player lies take priority over house lies.
+  const target = Math.min(MAX_OPTIONS, Math.max(MIN_OPTIONS, options.length + MIN_HOUSE_LIES));
+  if (options.length >= target) return options;
   const item = currentItem(data, ctx);
   const house = shuffle(item.lies, ctx.random);
-  const removed = data.removed.map((id) => own(data.drafts, id));
-  const candidates = house.filter((text) => findMatch(text, removed) < 0);
   const list = options.slice();
-  for (const text of [...candidates, ...house]) {
-    if (list.length >= MIN_OPTIONS) break;
+  for (const text of house) {
+    if (list.length >= target) break;
     if (findMatch(text, item.aliases || []) >= 0 || list.some((option) => answersMatch(text, option.text))) continue;
     list.push({ id: "", text, writers: [], truth: false });
   }
@@ -129,7 +127,7 @@ function shuffledOptions(options, ctx) {
   return shuffle(options, ctx.random).map((option, index) => ({ ...option, id: "o" + (index + 1) }));
 }
 
-function review(data, ctx) {
+function ballot(data, ctx) {
   let next = data;
   const item = currentItem(data, ctx);
   const choices = [{ id: "", text: item.truth, writers: [], truth: true }];
@@ -141,17 +139,17 @@ function review(data, ctx) {
     if (match) match.writers.push(id);
     else choices.push({ id: "", text, writers: [id], truth: false });
   }
-  const options = shuffledOptions(fill(choices, next, ctx), ctx);
-  return { data: { ...next, options, nextId: options.length + 1 }, phase: { name: "review", timerMs: REVIEW_MS } };
+  return { ...next, options: shuffledOptions(fill(choices, next, ctx), ctx) };
 }
 
-function removeAnswer(data, id, ctx) {
-  const target = data.options.find((option) => option.id === id);
-  if (!target || !target.writers.length) return { data };
-  const next = { ...data, removed: [...data.removed, ...target.writers] };
-  const kept = data.options.filter((option) => option !== target);
-  const options = fill(kept, next, ctx).map((option) => option.id ? option : { ...option, id: "o" + next.nextId++ });
-  return { data: { ...next, options } };
+function startPick(data, ctx) {
+  const connected = ctx.seats.filter((seat) => seat.connected);
+  const allMatched = connected.length > 0 && connected.every((seat) => data.matched.includes(seat.id));
+  return {
+    data,
+    phase: { name: "pick", timerMs: allMatched ? ALL_ANSWERED_MS : PICK_MS },
+    effects: [{ type: "sfx", name: "go" }],
+  };
 }
 
 function pick(data, event, ctx) {
@@ -194,6 +192,7 @@ function showLies(data, ctx) {
   return {
     data: { ...data, rows, points, changes },
     phase: { name: "lies", timerMs: (rows.length - 1) * LIE_MS },
+    effects: [{ type: "sfx", name: "lies" }],
   };
 }
 
@@ -203,7 +202,7 @@ function reveal(data, ctx) {
   const lines = [base + "a"];
   if (item.fact) lines.push(base + "fact");
   const text = [item.truth, item.fact].filter(Boolean).join(" ");
-  return { data, phase: revealPhase(lines, text, REVEAL_MIN_MS) };
+  return { data, phase: revealPhase(lines, text, REVEAL_MIN_MS), effects: [{ type: "sfx", name: "reveal" }] };
 }
 
 /**
@@ -216,24 +215,20 @@ function step(data, event, ctx) {
   const name = ctx.phase?.name;
   if (event.type === "phaseEnd") {
     if (event.reason === "skip" || name === "intro" || name === "scores") return nextPrompt(data, ctx);
-    if (name === "reading") return { data, phase: { name: "write", timerMs: WRITE_MS } };
-    if (name === "write") return review(data, ctx);
+    if (name === "reading") return { data, phase: { name: "write", timerMs: WRITE_MS }, effects: [{ type: "sfx", name: "go" }] };
+    if (name === "write") return startPick(ballot(data, ctx), ctx);
     if (name === "review") {
-      const connected = ctx.seats.filter((seat) => seat.connected);
-      const allMatched = connected.length > 0 && connected.every((seat) => data.matched.includes(seat.id));
-      // Keep ids stable during review. At the vote, shuffle again to hide the replacement house lies.
-      const next = data.removed.length ? { ...data, options: shuffledOptions(data.options, ctx) } : data;
-      return { data: next, phase: { name: "pick", timerMs: allMatched ? ALL_ANSWERED_MS : PICK_MS } };
+      // Older saves already have a complete ballot. Keep any removals and hide replacement ids.
+      return startPick({ ...data, options: shuffledOptions(data.options, ctx) }, ctx);
     }
     if (name === "pick") return showLies(data, ctx);
     if (name === "lies") return reveal(data, ctx);
-    if (name === "reveal") return { data, phase: scoresPhase(), points: data.points };
+    if (name === "reveal") return { data, phase: scoresPhase(), points: data.points, effects: [{ type: "sfx", name: "scores" }] };
   }
   if (event.type === "intent") {
     if (name === "write" && (event.kind === "draft" || event.kind === "write")) return write(data, event, ctx);
     if (name === "pick" && (event.kind === "pick" || event.kind === "hold")) return pick(data, event, ctx);
   }
-  if (name === "review" && event.type === "removeAnswer") return removeAnswer(data, event.answerId, ctx);
   if (event.type === "seatsChanged" && (name === "write" || name === "pick")) return finished(data, ctx);
   return { data };
 }
@@ -242,8 +237,7 @@ function commonView(data, ctx, seat) {
   const item = currentItem(data, ctx);
   const name = ctx.phase?.name;
   const revealed = name === "reveal" || name === "scores";
-  const listing = name === "pick" || (!seat && name === "review");
-  const options = listing ? data.options
+  const options = name === "pick" ? data.options
     .filter((option) => !seat || !option.writers.includes(seat.id))
     .map(({ id, text }) => ({ id, text })) : [];
   return {
@@ -276,7 +270,6 @@ function seatView(data, ctx, seat) {
     draft: own(data.drafts, seat.id) || "",
     submitted: data.submitted.includes(seat.id),
     matchedTruth,
-    removed: data.removed.includes(seat.id),
     canPick: name === "pick" && seat.connected && !matchedTruth,
     pick: name === "pick" ? lockedPick(data, seat.id) : own(data.picks, seat.id) || null,
     selection: own(data.picks, seat.id)?.id || "",
@@ -290,6 +283,7 @@ export const mode = {
   title: "Bulls**t",
   familyTitle: "Hogwash",
   version: 1,
+  retiredPhases: ["review"],
   minPlayers: 3,
   pack: "bluff",
   itemCount: (length) => length === "short" ? 2 : 4,

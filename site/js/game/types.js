@@ -133,7 +133,6 @@
  *   | { type: "skipQuestion", phaseId?: number | null }
  *   | { type: "skipMode", phaseId?: number | null }
  *   | { type: "flagItem", phaseId?: number | null }
- *   | { type: "removeAnswer", answerId: string, phaseId?: number | null }
  *   | { type: "endShow" }} GameEvent
  * All that can happen to a game. The engine ignores an event that is not possible in the current
  * state: it gives back the same state and no effects.
@@ -160,15 +159,11 @@
  *   the event then only ends the phase, and the engine gives no "flagItem" effect.
  * - In the stage "between", "skipMode" removes the mode that comes next.
  * - "flagItem" records the current pack item for a later review, without a skip.
- * - "removeAnswer": the host removes an answer of a player from the screen. The engine also does
- *   it while the game is paused. If the mode then starts a new phase, the engine gives the "say"
- *   effect of that phase when the game continues. If the mode then ends, the pause ends.
  * - "resume" continues a paused game. After a load, the state is paused and held: only this event
  *   of the host continues the game then, and the engine ignores the intent "lead:resume".
- * - "pause", "resume", "skipQuestion", "skipMode", "nextMode", "flagItem" and "removeAnswer" can
- *   carry the current phase id. The engine then ignores the event when the id is not current, so a
- *   second click on a button does not skip a second question, and a late click does not remove an
- *   answer of a later phase. Without the id, and with the id null, the engine does the event.
+ * - "pause", "resume", "skipQuestion", "skipMode", "nextMode" and "flagItem" can carry the
+ *   current phase id. A stale id prevents a second click from skipping another question.
+ *   Without the id, and with the id null, the engine does the event.
  */
 
 /**
@@ -236,8 +231,7 @@
 /**
  * @typedef {{ type: "intent", seatId: string, kind: string, value: any }
  *   | { type: "phaseEnd", reason: "timer" | "narration" | "silent" | "skip" }
- *   | { type: "seatsChanged" }
- *   | { type: "removeAnswer", answerId: string }} ModeEvent
+ *   | { type: "seatsChanged" }} ModeEvent
  * What a mode can get.
  * - "intent": an input from a connected seat in the current phase. The value comes from a phone, so
  *   the mode must check its type and its range.
@@ -245,7 +239,6 @@
  *   could not play and the silent time passed ("silent"), or the host skipped the question ("skip").
  *   The mode must start a new phase or set "done". If it does not, the engine ends the mode.
  * - "seatsChanged": a seat left, went away or came back. The engine also sends it after a pause.
- * - "removeAnswer": the host removes this answer. The mode can get it while the game is paused.
  */
 
 /**
@@ -282,6 +275,7 @@
  *                                           and it does not load a saved game with a different
  *                                           version.
  * @property {number} minPlayers
+ * @property {string[]} [retiredPhases] Saved phases that should finish on load via their timer transition.
  * @property {string} pack                   The name of the content pack.
  * @property {(length: Length) => number} itemCount  The number of pack items for a game of this length.
  * @property {(ctx: ModeContext) => ModeStep} start

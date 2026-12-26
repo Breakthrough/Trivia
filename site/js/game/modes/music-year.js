@@ -92,6 +92,7 @@ function reveal(data, ctx) {
   return {
     data: { ...data, result: { points, streaks } },
     phase: { name: "reveal", timerMs: REVEAL_MS },
+    effects: [{ type: "sfx", name: "reveal" }],
   };
 }
 
