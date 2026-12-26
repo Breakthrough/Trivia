@@ -226,6 +226,12 @@
 .tool.is-armed { color: var(--bad-ink); }
 .tools-state { flex: none; color: var(--muted); font-size: var(--h-xs); white-space: nowrap; }
 .tools-state.is-down { color: var(--bad); font-weight: 700; }
+.room[data-stage="playing"] .tools-state.is-down {
+  position: absolute;
+  bottom: calc(4.7 * var(--u));
+  left: var(--edge-x);
+  background: var(--stage);
+}
 
 /* A message for the host. It lies over the lower part of the main area and moves nothing. */
 .notice-slot {

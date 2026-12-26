@@ -231,8 +231,8 @@ function Tools(props) {
             ${game.paused
               ? tool("play", "Continue", actions.resume, game.actions.resume, "tool-pause")
               : tool("pause", "Pause", actions.pause, game.actions.pause, "tool-pause")}
-            ${tool("skip", "Skip question", actions.skipQuestion, game.actions.skipQuestion, "tool-skip")}
-            ${tool("flag", "Flag question", actions.flagItem, game.actions.flagItem, "tool-flag")}
+            ${tool("skip", "Skip", actions.skipQuestion, game.actions.skipQuestion, "tool-skip")}
+            ${tool("flag", "Flag", actions.flagItem, game.actions.flagItem, "tool-flag")}
             <${ArmButton} class="tool" icon="next" label="Skip game" sure="Really skip?" disabled=${!game.actions.skipMode}
               onConfirm=${actions.skipMode} />
             <${ArmButton} class="tool" icon="stop" label="End show" sure="Really end?" onConfirm=${actions.endShow} />
@@ -250,7 +250,7 @@ function Tools(props) {
           ${actions.voiceEnabled() ? "Mute voice" : "Enable voice"}
         </button>
         <button type="button" class="tool" id="tool-save-flags" disabled=${props.flagCount === 0} onClick=${actions.saveFlags}>
-          <${Icon} name="save" /><span>Save flagged questions (${props.flagCount})</span>
+          <${Icon} name="save" /><span>Save flags (${props.flagCount})</span>
         </button>
       </div>
       ${online

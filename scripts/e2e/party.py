@@ -29,6 +29,11 @@ def play(browser, base, out, local):
         page = browser.new_page(viewport={"width": 390, "height": 844} if phone else {"width": 1280, "height": 720},
                                 is_mobile=phone, has_touch=phone)
         page.add_init_script(REPORT_POLICY)
+        page.add_init_script("""
+          window.Audio = class extends Audio {
+            constructor() { super(); this.muted = true; window.theme = this; }
+          };
+        """)
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
         return page
@@ -52,6 +57,12 @@ def play(browser, base, out, local):
         qr = zxingcpp.read_barcode(Image.open(io.BytesIO(host.locator(".qr").screenshot())))
         assert qr and qr.text.startswith(base + "?") and parse_qs(urlsplit(qr.text).query)["room"] == [code]
         print("QR matched the displayed room.", flush=True)
+        host.click("#tool-sound")
+        host.fill("#music-level", "20")
+        host.fill("#voice-level", "48")
+        host.click("#play-theme")
+        host.wait_for_function("() => theme.currentTime > 0 && theme.muted && theme.volume === 0.2")
+        host.click("#sound-done")
         for page, name, avatar in zip(phones, ["Ann", "Ben", "Cal"], ["crown", "bolt", "star"]):
             page.goto(qr.text)
             page.fill("#name", name)
@@ -62,8 +73,10 @@ def play(browser, base, out, local):
         host.check("input[name=length][value=short]")
         shot(host, "lobby")
         host.click("#start-game")
+        host.wait_for_function("() => speech.length && theme.volume < 0.06")
         for number in (1, 2):
             phase("write")
+            host.wait_for_function("() => theme.volume === 0.2")
             assert host.evaluate("() => speech.filter(c => c.end).length") == 3 * number - 2
             lies = ["a tin of pears", "blue boots", "a flying piano"]
             for page, lie in zip(phones, lies):
@@ -117,7 +130,7 @@ if __name__ == "__main__":
     print(folder, flush=True)
     with nullcontext(args.site) if args.site else server(args) as url:
         with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(headless=True)
+            browser = playwright.chromium.launch(headless=True, args=["--mute-audio"])
             try:
                 play(browser, url.rstrip("/") + "/" if args.site else url.split("test/")[0], folder, not args.site)
             finally:
