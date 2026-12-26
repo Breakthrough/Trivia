@@ -3,6 +3,7 @@
 
 import { mode as rapidFire } from "./rapid-fire.js";
 import { mode as bluff } from "./bluff.js";
+import { mode as musicYear } from "./music-year.js";
 
 /** @type {import("../types.js").ModeModule[]} */
-export const modes = [rapidFire, bluff];
+export const modes = [rapidFire, bluff, musicYear];
