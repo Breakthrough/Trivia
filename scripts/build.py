@@ -88,7 +88,7 @@ def output_folder(source, target):
                 return out
         except (OSError, ValueError):
             pass
-    raise ValueError(f"Refusing to replace {out}. Choose an empty folder or a previous STUDIO LIVE build.")
+    raise ValueError(f"Refusing to replace {out}. Choose an empty folder or a previous PARTY LINE build.")
 
 
 def build(source, target):

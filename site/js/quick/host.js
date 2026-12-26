@@ -65,7 +65,7 @@ function showStart(problem) {
   });
   const button = el("button.button.start", { type: "submit", textContent: "Start a room" });
   const form = el("form.card.setup", { autocomplete: "off" },
-    el("p.eyebrow", { textContent: "STUDIO LIVE - 2 to 10 players" }),
+    el("p.eyebrow", { textContent: "PARTY LINE - 2 to 10 players" }),
     el("h1", { textContent: "Rapid Fire" }),
     el("fieldset", null,
       el("legend", { textContent: "Rating" }),

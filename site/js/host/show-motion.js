@@ -1,5 +1,5 @@
 // Lightweight one-shot broadcast motion cues for the host screen:
-// 1. A <=1s STUDIO LIVE animated logo opening on the first game start only, during the existing intro phase.
+// 1. A <=1s PARTY LINE animated logo opening on the first game start only, during the existing intro phase.
 // 2. Distinct SVG stage-seam transitions for mode changes in Mix/between and score interstitials.
 // Purely observational: zero delays, zero state machine changes, zero player entrances, and never blocks controls or choices.
 
@@ -146,7 +146,7 @@ export function stepMotionTracker(tracker, game, reduced) {
     return { action: "keep" };
   }
 
-  // 1. First game start only: <=1s STUDIO LIVE animated logo during the existing intro phase.
+  // 1. First game start only: <=1s PARTY LINE animated logo during the existing intro phase.
   if (!tracker.opened && prevStage === "lobby" && stage === "playing") {
     tracker.opened = true;
     if (modeId && KNOWN_MODES.has(modeId)) {
@@ -159,7 +159,7 @@ export function stepMotionTracker(tracker, game, reduced) {
         cue: {
           id: tracker.nextId++,
           kind: "logo",
-          variant: "studio-live",
+          variant: "party-line",
           fromMode: null,
           toMode: modeId,
           flip: false,
@@ -312,7 +312,7 @@ export function stepMotionTracker(tracker, game, reduced) {
   return { action: "clear" };
 }
 
-/** Original <=1s STUDIO LIVE animated broadcast crest logo. */
+/** Original <=1s PARTY LINE animated broadcast crest logo. */
 function LogoOpeningSvg() {
   return html`
     <svg class="sm-svg sm-logo" width="0" height="0" viewBox="0 0 640 220" aria-hidden="true" focusable="false">
@@ -374,26 +374,27 @@ function LogoOpeningSvg() {
         <g class="sm-logo-disc">
           <circle cx="108" cy="110" r="35" fill="#140f2b" stroke="#180e31" stroke-width="5.5"/>
           <circle cx="108" cy="110" r="28.5" fill="none" stroke="url(#sm-gold)" stroke-width="6.4"/>
-          <path d="M101 96 L126 110 L101 124 Z" fill="url(#sm-gold)" stroke="#180e31" stroke-width="3.4" stroke-linejoin="round"/>
+          <g transform="translate(84 86)">
+            <path d="M10 10 Q6 14 11 24 Q16 34 27 39 Q36 43 40 36 L41 33 Q42 31 39 30 L32 27 Q30 26 28 28 L26 30 Q20 27 18 21 L21 18 Q22 17 21 15 L18 9 Q17 6 14 8 Z" fill="url(#sm-gold)"/>
+            <path d="M28 9 Q38 10 39 20 M28 15 Q32 16 33 20" fill="none" stroke="#42f5e6" stroke-width="3" stroke-linecap="round"/>
+          </g>
           <path d="M87 95 A25 25 0 0 1 114 85" fill="none" stroke="#fff8db" stroke-width="2.3" stroke-linecap="round" opacity=".88"/>
           <path d="M138 98 A19 19 0 0 1 138 122" fill="none" stroke="#42f5e6" stroke-width="2.8" stroke-linecap="round" opacity=".88"/>
         </g>
         <g class="sm-logo-word" fill="none" stroke-linecap="round" stroke-linejoin="round">
           <g stroke="#180e31" stroke-width="14.2">
-            <path d="M194 92 C192 84 170 84 170 96 C170 108 195 108 195 123 C195 136 171 137 168 127"/>
-            <path d="M210 86 H238 M224 86 V134"/>
-            <path d="M253 86 V119 C253 138 281 138 281 119 V86"/>
-            <path d="M297 86 V134 H309 C329 134 329 86 309 86 Z"/>
-            <path d="M344 86 V134"/>
-            <ellipse cx="379" cy="110" rx="15" ry="24"/>
+            <path d="M170 134 V86 H187 C211 86 211 115 187 115 H170"/>
+            <path d="M214 134 L233 86 L252 134 M220 120 H246"/>
+            <path d="M268 134 V86 H286 C308 86 308 113 286 113 H268 M284 113 L301 134"/>
+            <path d="M314 86 H348 M331 86 V134"/>
+            <path d="M361 86 L378 111 L395 86 M378 111 V134"/>
           </g>
           <g stroke="#f6f8ff" stroke-width="8.2">
-            <path d="M194 92 C192 84 170 84 170 96 C170 108 195 108 195 123 C195 136 171 137 168 127"/>
-            <path d="M210 86 H238 M224 86 V134"/>
-            <path d="M253 86 V119 C253 138 281 138 281 119 V86"/>
-            <path d="M297 86 V134 H309 C329 134 329 86 309 86 Z"/>
-            <path d="M344 86 V134"/>
-            <ellipse cx="379" cy="110" rx="15" ry="24"/>
+            <path d="M170 134 V86 H187 C211 86 211 115 187 115 H170"/>
+            <path d="M214 134 L233 86 L252 134 M220 120 H246"/>
+            <path d="M268 134 V86 H286 C308 86 308 113 286 113 H268 M284 113 L301 134"/>
+            <path d="M314 86 H348 M331 86 V134"/>
+            <path d="M361 86 L378 111 L395 86 M378 111 V134"/>
           </g>
         </g>
         <g class="sm-logo-live">
@@ -404,7 +405,7 @@ function LogoOpeningSvg() {
           <g fill="none" stroke="#180e31" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M453 93 V127 H469"/>
             <path d="M482 93 V127"/>
-            <path d="M496 93 L508 127 L520 93"/>
+            <path d="M496 127 V93 L520 127 V93"/>
             <path d="M552 93 H533 V127 H552 M533 110 H548"/>
           </g>
         </g>

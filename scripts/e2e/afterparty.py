@@ -106,6 +106,7 @@ def check_card(page, kind, width, height):
     assert all(layout.values()), (kind, width, layout)
     accessible = dialog.locator("section").text_content()
     labels = canvas.evaluate("el => el.labels")
+    assert "P A R T Y" in labels and "LINE" in labels and any("PARTY LINE" in label for label in labels)
     for private in ("PRIVATE-", "BKTR"):
         assert private not in accessible and private not in " ".join(labels), private
     assert not dialog.locator("i").count(), "A player's name was interpreted as markup"
@@ -124,7 +125,7 @@ def check_card(page, kind, width, height):
     with page.expect_download() as pending:
         dialog.get_by_role("button", name="Save group card").click()
     download = pending.value
-    assert download.suggested_filename == "studio-live-afterparty.png"
+    assert download.suggested_filename == "party-line-afterparty.png"
     data = download.path().read_bytes()
     assert data.startswith(b"\x89PNG\r\n\x1a\n")
     size = struct.unpack(">II", data[16:24])

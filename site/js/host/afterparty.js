@@ -52,9 +52,9 @@ function printCard(canvas, standings, awards, narrow) {
     const h = 14 + Math.abs(Math.sin(i * 1.33) * Math.cos(i * .212)) * 82;
     rect(width - 42 - i * 13, 74 - h / 2, 8, h, colors[Math.floor(i / 6)], 4);
   }
-  text("S T U D I O", 30, 40, 19, "#ffffff", 114);
-  rect(155, 25, 65, 30, "#fc527c", 7);
-  text("LIVE", 187, 40, 19, "#ffffff", 52, "center");
+  text("P A R T Y", 30, 40, 19, "#ffffff", 100);
+  rect(134, 25, 65, 30, "#fc527c", 7);
+  text("LINE", 166, 40, 19, "#ffffff", 52, "center");
   text("AFTERPARTY", 26, 90, 58, colors[0], 362, "left", 950);
   const boardWidth = narrow || !awards.length ? width - 60 : left - 40;
   text("FINAL STANDINGS", 30, 148, 16, "#bcc9ec", 230);
@@ -87,7 +87,7 @@ function printCard(canvas, standings, awards, narrow) {
       20, "#fff", column - 8));
     y += h;
   });
-  text("STUDIO LIVE    /    GAME NIGHT", 30, height - 31, 14, "#99abd6", width - 140);
+  text("PARTY LINE    /    GAME NIGHT", 30, height - 31, 14, "#99abd6", width - 140);
   text(standings.length + " PLAYERS", width - 30, height - 31, 14, "#99abd6", 90, "right");
 }
 
@@ -105,7 +105,7 @@ function Card({ seats, awards, onClose }) {
   }, [seats, awards]);
   function save() {
     const link = document.createElement("a");
-    link.download = "studio-live-afterparty.png";
+    link.download = "party-line-afterparty.png";
     link.href = canvas.current.toDataURL("image/png");
     link.click();
   }

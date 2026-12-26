@@ -1,4 +1,4 @@
-# STUDIO LIVE
+# PARTY LINE
 
 A party game suite for 2 to 10 players. One big screen shows the game, and each player uses a phone as
 the controller. The site is static. It runs on GitHub Pages and needs no server of its own.

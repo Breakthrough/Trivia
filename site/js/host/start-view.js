@@ -46,7 +46,7 @@ export function StartScreen(props) {
       </div>
       <main class="start-card" aria-busy=${props.busy ? "true" : null}>
         <p class="eyebrow">Party games \u00b7 2 to 10 players</p>
-        <h1 class="start-title">STUDIO <span>LIVE</span></h1>
+        <h1 class="start-title">PARTY <span>LINE</span></h1>
         <p class="start-line">Open a room on the big screen. Each player joins with a phone.</p>
 
         <div class="host-details">

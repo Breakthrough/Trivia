@@ -32,7 +32,7 @@ export function FindRoom() {
             <span class="hero-rf"></span>
             <span class="hero-hw"></span>
           </div>
-          <h1>STUDIO <span>LIVE</span></h1>
+          <h1>PARTY <span>LINE</span></h1>
           <p class="muted">One big screen. Two to ten players.</p>
         </header>
         <form class="stack" onSubmit=${submit}>
