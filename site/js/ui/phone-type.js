@@ -37,7 +37,12 @@ export function fitPhoneText() {
     // Grow only while words stay whole. The CSS fallback still wraps a very
     // long name or player submission that cannot fit at the minimum size.
     label.style.overflowWrap = "normal";
+    // scrollWidth and clientWidth round to whole pixels. Even a fraction
+    // of a pixel can push the last letter onto a line of its own.
+    const text = document.createRange();
+    text.selectNodeContents(label);
     enlarge(label, 36, () => label.scrollHeight <= slots[i] && label.scrollWidth <= label.clientWidth
+      && text.getBoundingClientRect().width <= label.getBoundingClientRect().width
       && listFits() && document.body.scrollHeight <= bottom);
     label.style.removeProperty("overflow-wrap");
   });

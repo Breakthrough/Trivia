@@ -53,6 +53,8 @@ SETUP = """async ([choices, quick]) => {
   const seat = {id:"me",name:"Max",rank:1,avatar:"star",score:0,connected:true};
   const other = {...seat,id:"other",name:"Guest",avatar:"ace"};
   const app = document.querySelector("#app");
+  // Match player/main.js before mounting the real controller.
+  if (!quick) app.textContent = "";
   const {Controller} = await import("/js/player/controller.js");
   const {html, render} = await import("/js/ui/lib.js");
   window.calls = [];
@@ -94,6 +96,35 @@ SETUP = """async ([choices, quick]) => {
     button.click();
   };
 }"""
+
+
+def check_choice_layout(page):
+    """Wait for the first timer number. Check the last button and whole words."""
+    start = page.viewport_size
+    page.emulate_media(reduced_motion="reduce")
+    for w, h in [(320, 568), (360, 740)]:
+        page.set_viewport_size({"width": w, "height": h})
+        page.clock.run_for(50)
+        for question, label in [
+            ("Who traditionally sings out the winning numbers in Spain's Christmas lottery?", "Schoolchildren"),
+            ("Wrestlers in sturdy shorts grapple in a ring of sawdust. Which country calls this sport Schwingen?",
+             "Liechtenstein")
+        ]:
+            page.evaluate("""([question, label]) => fresh('rapid-fire', 'input',
+                {question, options: ['One', 'Two', 'Three', label]})""", [question, label])
+            page.clock.run_for(80)
+            answer = page.locator(".answer-text").last
+            result = answer.evaluate("""el => {
+                const text = document.createRange();
+                text.selectNodeContents(el);
+                return [text.getClientRects().length, el.parentElement.getBoundingClientRect().bottom,
+                        document.documentElement.scrollWidth];
+            }""")
+            assert result[0] == 1 and result[1] <= h + 1 and result[2] <= w + 1, (w, h, label, result)
+    page.set_viewport_size(start)
+    page.emulate_media(reduced_motion="no-preference")
+    page.clock.run_for(50)
+    print("PASS  Whole answers and four visible buttons on small phones with reduced motion")
 
 
 def check(page, quick=False):
@@ -213,6 +244,7 @@ def check(page, quick=False):
         print("PASS  Quick removal, explicit rejoin, Forget, late view and reload")
         return
 
+    check_choice_layout(page)
     for mode, phase, fields in [
         ("rapid-fire", "input", {}),
         ("music-year", "input", {"titleOnly": True}),

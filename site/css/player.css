@@ -196,9 +196,13 @@
   text-wrap: balance;
 }
 .response { font-weight: 700; text-align: center; color: var(--muted); }
-.play .timer { font-size: 1.25rem; }
-.answers { display: grid; gap: 0.6rem; grid-auto-rows: 1fr; }
+/* The first number mounts after the choices are sized. Reserve its line
+   so it cannot push the last button below the bottom edge. */
+.play .timer { font-size: 1.25rem; line-height: 1.2; min-height: 1.2em; }
+/* The grid must stay at phone width while measuring unbroken answer text. */
+.answers { display: grid; gap: 0.6rem; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; }
 .answer {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -297,7 +301,7 @@
 @media (orientation: landscape) and (max-height: 540px) {
   .controller { width: min(100%, 60rem); }
   .controller .centered > .avatar-art { display: none; }
-  .answers { grid-template-columns: 1fr 1fr; }
+  .answers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .play { gap: 0.2rem; }
   .play .timer { font-size: 1rem; }
   .play h1 { font-size: 1.1rem; }

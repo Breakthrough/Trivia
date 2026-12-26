@@ -230,7 +230,9 @@ button:disabled { cursor: not-allowed; }
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
+    /* Even a sub-millisecond transition can make WebKit report the old
+       font size while the phone is fitting a question and its choices. */
+    transition: none !important;
     scroll-behavior: auto !important;
   }
 }
