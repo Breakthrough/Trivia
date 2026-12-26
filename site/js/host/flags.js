@@ -86,7 +86,8 @@ export function saveFlagsFile(entries = readFlags()) {
   document.body.append(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  // Let WebKit start the download before releasing the in-memory file.
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
   return name;
 }
 

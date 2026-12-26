@@ -122,7 +122,9 @@ function textFrame(data) {
   const bigEndian = data[0] === 1 && data[1] === 0xfe && data[2] === 0xff;
   try {
     const decoder = new TextDecoder(bigEndian ? "utf-16be" : encoding, { fatal: true });
-    return clean(decoder.decode(data.subarray(1)).split("\0", 1)[0]);
+    // A few tag writers pad a UTF-16 frame with one extra zero byte.
+    const padded = (data[0] === 1 || data[0] === 2) && data.length % 2 === 0 && data[data.length - 1] === 0;
+    return clean(decoder.decode(data.subarray(1, padded ? -1 : undefined)).split("\0", 1)[0]);
   } catch {
     return "";
   }
@@ -135,24 +137,42 @@ async function mp3Tags(file) {
       || (version !== 3 && version !== 4) || (header[5] & 0x80)) return {};
   const size = sizeAt(header, 6, true);
   if (size < 10) return {};
-  const bytes = new Uint8Array(await file.slice(10, 10 + Math.min(size, MAX_TAG)).arrayBuffer());
+  // Read small windows and jump over artwork. A large cover near the front
+  // of the tag should not hide the following title, artist and release date.
+  let start = 0;
+  let bytes = new Uint8Array();
+  let budget = MAX_TAG;
+  async function read(at, length) {
+    if (at < start || at + length > start + bytes.length) {
+      const count = Math.min(size - at, budget, 8192);
+      if (length > count) return null;
+      start = at;
+      bytes = new Uint8Array(await file.slice(10 + at, 10 + at + count).arrayBuffer());
+      budget -= count;
+      if (bytes.length < length) return null;
+    }
+    return bytes.subarray(at - start, at - start + length);
+  }
   let offset = 0;
   if (header[5] & 0x40) {
+    const extended = await read(0, 4);
+    if (!extended) return {};
     // Version 3 leaves the size field itself out of the extended header size.
-    if (bytes.length < 4) return {};
-    offset = sizeAt(bytes, 0, version === 4) + (version === 3 ? 4 : 0);
+    offset = sizeAt(extended, 0, version === 4) + (version === 3 ? 4 : 0);
     if (offset < 6) return {};
   }
   const tags = {};
-  while (offset + 10 <= bytes.length && bytes[offset]) {
-    const id = String.fromCharCode(...bytes.subarray(offset, offset + 4));
-    const length = sizeAt(bytes, offset + 4, version === 4);
-    const flags = bytes[offset + 9];
+  while (offset + 10 <= size) {
+    const frame = await read(offset, 10);
+    if (!frame || !frame[0]) break;
+    const id = String.fromCharCode(...frame.subarray(0, 4));
+    const length = sizeAt(frame, 4, version === 4);
     offset += 10;
-    if (length <= 0 || offset + length > bytes.length) break;
-    // Skip pictures and frames that would require extra decoding.
-    if (!flags && FIELDS.has(id) && length <= MAX_TEXT && !tags[id]) {
-      tags[id] = textFrame(bytes.subarray(offset, offset + length));
+    if (length <= 0 || offset + length > size) break;
+    if (!frame[9] && FIELDS.has(id) && length <= MAX_TEXT && !tags[id]) {
+      const data = await read(offset, length);
+      if (!data) break;
+      tags[id] = textFrame(data);
     }
     offset += length;
   }

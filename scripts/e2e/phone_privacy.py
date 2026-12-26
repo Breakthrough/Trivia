@@ -18,9 +18,34 @@ CHOICES = ["Hidden lion", "Hidden tiger", "Hidden horse", "Hidden duck"]
 
 CHANNEL = """
 export function createRelayLink() {
-  return {state:"open", onState(fn){}, onMessage(fn){window.receive = fn;},
-          send(data){if(data.t==="intent") {calls.push([data.kind,data.value]);packets.push(data);} return true;},
-          open(){}, close(){}};
+  window.joins = [];
+  window.leaves = [];
+  return {state:"open", onState(fn){window.reopen = () => fn("open");}, onMessage(fn){window.receive = fn;},
+          send(data){
+            if(data.t==="intent") {calls.push([data.kind,data.value]);packets.push(data);}
+            if(data.t==="join") joins.push(data);
+            if(data.t==="leave") leaves.push(data);
+            return true;
+          },
+          open(){reopen();}, close(){}};
+}
+"""
+
+HOST_CHANNEL = """
+export function createRelayHost() {
+  return {
+    onState(fn) { this.state = fn; }, open() { this.state("open"); },
+    onLink(add) {
+      window.seat = (name, avatar, reclaim=false) => {
+        const link = { state:"open", out:[], send(m){this.out.push(m);return true;},
+          onMessage(fn){this.receive=fn;}, onState(fn){this.change=fn;},
+          disconnect(){this.state="closed";this.change(this.state);} };
+        add(link);
+        link.receive({t:"join",seat:name.repeat(32),name,avatar,reclaim});
+        return link;
+      };
+    }
+  };
 }
 """
 
@@ -57,6 +82,7 @@ SETUP = """async ([choices, quick]) => {
     draw(away);
   };
   window.remount = () => {render(null, app);draw();};
+  window.lobby = () => receive({t:"view",view:{...game,phaseId:++phaseId,stage:"lobby",phase:null,mode:null}});
   window.echo = (ack, answer, locked, paused = false) => receive({
     t:"view",answerAck:ack,view:{...game,paused,phase:{...game.phase,locked,remainingMs:locked ? 0 : 250},
       mode:{...game.mode,view:{...game.mode.view,answer}}}
@@ -165,6 +191,26 @@ def check(page, quick=False):
         js("update({}, {remainingMs:1200}, true); update()")
         choose(1)
         print("PASS  Quick preview, replacement, privacy, stale replies, delayed pause, cutoff and reveal")
+        js("lobby(); reopen()")
+        assert js("joins.at(-1).reclaim")
+        js("receive({t:'refused',reason:'removed'}); lobby(); reopen()")
+        assert js("!localStorage.getItem('quick.seat.BLFF')")
+        assert "host removed" in page.inner_text("#app") and page.locator("#join").is_visible()
+        count = js("joins.length")
+        wait(3000)
+        assert js("joins.length") == count
+        js("tap('[data-avatar=bolt]'); tap('#join'); lobby()")
+        assert js("!joins.at(-1).reclaim && joins.at(-1).seat!==joins[0].seat")
+        assert js("localStorage.getItem('quick.profile') && localStorage.getItem('quick.seat.BLFF')")
+        js("tap('button.quiet-button'); tap('#forget-name'); lobby(); reopen()")
+        assert js("leaves.at(-1).seat===joins.at(-1).seat && !localStorage.getItem('quick.profile') && !localStorage.getItem('quick.seat.BLFF')")
+        assert page.input_value("#name") == "" and not page.locator(".avatar[aria-pressed=true]").count()
+        assert js("joins.length") == count + 1
+        page.reload()
+        js("async () => {await import('/js/quick/phone.js')}")
+        wait(3500)
+        assert js("joins.length") == 0 and page.input_value("#name") == ""
+        print("PASS  Quick removal, explicit rejoin, Forget, late view and reload")
         return
 
     for mode, phase, fields in [
@@ -204,6 +250,24 @@ def check(page, quick=False):
         wait(1910)
         covered(False)
     print("PASS  Rapid Fire, Music Title, Year and both picks, Fine Line and local countdown")
+
+    js("fresh('draw','draw',{role:'draw',target:0,ack:0,open:false})")
+    wait(100)
+    assert "guesses open" in page.inner_text("#app")
+    js("""() => {
+      const canvas = document.querySelector("canvas");
+      canvas.setPointerCapture = () => { throw Error("capture unavailable"); };
+      for (const pointerId of [1,2]) {
+        canvas.dispatchEvent(new PointerEvent("pointerdown",{pointerId}));
+        document.body.dispatchEvent(new PointerEvent("pointerup",{pointerId,bubbles:true}));
+      }
+    }""")
+    js("tap('#fl-undo'); update({open:true})")
+    assert page.locator("#fl-undo").is_enabled(), "second stroke blocked after capture failure"
+    js("tap('#fl-clear')")
+    js("tap('#fl-clear')")
+    assert page.locator("#fl-undo").is_disabled() and "guesses open" not in page.inner_text("#app")
+    print("PASS  Fine Line outside release after capture failure and Clear after guesses open")
 
     options = [{"id": f"a{i}", "text": text} for i, text in enumerate(CHOICES, 1)]
     for mode, phase, option, button in [
@@ -288,6 +352,11 @@ def check(page, quick=False):
         js("update({draft:'Ol'}, {locked:true,remainingMs:0})")
         wait(500)
         assert js("start => calls.slice(start)", start) == [["draft", "Ottawa"]], cutoff
+        covered(False, "Ottawa", sending=True)
+        js("window.unacked='draft'; update({draft:'Ottawa'})")
+        covered(False, "Ottawa", sending=True)
+        js("window.unacked=null; update()")
+        covered(False, "Ottawa")
 
     # A draft can be cleared before the first edit has reached the host.
     js("fresh('bluff','write',{draft:''})")
@@ -298,6 +367,7 @@ def check(page, quick=False):
     js("update({}, {locked:true,remainingMs:0})")
     wait(500)
     assert js("start => calls.slice(start)", start) == [["draft", "Hidden draft"], ["draft", ""]]
+    assert "Time's up" in page.inner_text("#app")
 
     js("fresh('bluff','write',{draft:''})")
     start = js("calls.length")
@@ -342,10 +412,86 @@ def check(page, quick=False):
     js("fresh('open-book','guess',{role:'subject',mine:'Hidden secret',canWithdraw:true})")
     assert "Hidden secret" not in page.locator("#app").inner_html()
     assert page.locator("#ob-withdraw").is_enabled()
-    js("fresh('open-book','consent',{consent:null}); tap('#ob-in')")
+    js("window.unacked='consent'; fresh('open-book','consent',{consent:null}); tap('#ob-in')")
     wait(1200)
-    assert page.locator("#ob-out").is_enabled()
+    assert page.locator("#ob-out").is_enabled() and "Sending..." in page.inner_text("#app")
+    js("update({consent:false},{},true); update(); tap('#ob-out')")
+    assert js("calls.at(-1)") == ["consent", False]
+    js("window.unacked=null; update({consent:false})")
+    assert js("document.querySelector('#ob-out').getAttribute('aria-pressed')==='true'")
+    js("update({consent:true})")
+    assert js("document.querySelector('#ob-in').getAttribute('aria-pressed')==='true'")
+    js("""window.spot = (phase,number=1) => fresh('open-book',phase,
+          {role:'subject',subjectId:'me',canWithdraw:true,decoyMode:'forge',number});
+          spot('reading'); tap('#ob-withdraw')""")
+    js("spot('forge'); spot('guess')")
+    assert "Tap again" in page.inner_text("#ob-withdraw")
+    count = js("calls.length")
+    js("tap('#ob-withdraw')")
+    assert js("calls.length") == count + 1 and js("calls.at(-1)[0]") == "withdraw"
+    js("spot('reading'); tap('#ob-withdraw')")
+    js("spot('forge',2)")
+    assert "Tap again" not in page.inner_text("#ob-withdraw")
     print("PASS  Votes, prior selections, drafts, private submissions, withdrawal and consent")
+    js("""async () => {
+      const {html, render} = await import("/js/ui/lib.js");
+      const {JoinForm} = await import("/js/player/join.js");
+      const session = {join(){}, leave(){sessionStorage.cancelled="yes";}};
+      localStorage.setItem("quick.profile",JSON.stringify({avatar:"star"}));
+      const game = {room:"BLFF",seats:[],can:{join:true},tone:"family"};
+      window.form = (state,key=1) => render(html`<${JoinForm} key=${key} game=${game} session=${session}
+        status=${{state}} onJoin=${()=>{}} />`,document.querySelector("#app"));
+      form("ready");
+    }""")
+    js("tap('#forget-name')")
+    assert js("!localStorage.getItem('quick.profile')")
+    js("localStorage.setItem('quick.profile',JSON.stringify({name:'Sam',avatar:'star'})); form('ready',2)")
+    assert page.input_value("#name") == "Sam"
+    js("tap('#join'); form('away',2)")
+    wait(200)
+    assert page.locator("#name").is_disabled() and page.locator("#cancel-join").is_enabled()
+    assert page.locator("#forget-name").is_disabled()
+    with page.expect_navigation():
+        js("tap('#cancel-join')")
+    assert js("sessionStorage.cancelled") == "yes"
+    print("PASS  Avatar-only Forget, pending join interruption and explicit cancellation")
+
+
+def check_quick_host(page):
+    """Real Quick host and engine. Substitute the relay and both audio devices."""
+    def module(path, body):
+        page.route(BASE + path, lambda route: route.fulfill(content_type="text/javascript", body=body))
+
+    module("js/net/relay-link.js", HOST_CHANNEL)
+    module("js/host/audio-director.js", """
+        export function createAudioDirector() {
+          return {unlock(){},handle(){},isEnabled(){return true;},setEnabled(){}};
+        }""")
+    module("js/host/sound-panel.js", """
+        export function createSoundPanel() {
+          window.activationCount=0;
+          return {open(){},activate(){activationCount++;},syncGame(view){window.synced=view;}};
+        }""")
+    js = page.evaluate
+    page.goto(BASE + "quick/host/")
+    page.wait_for_function("!!document.querySelector('button.start')", polling=50)
+    js("document.querySelector('button.start').click()")
+    page.wait_for_function("window.synced?.stage==='lobby'", polling=50)
+    assert js("activationCount>0")
+    js("window.a=seat('a','star'); a.disconnect()")
+    page.clock.run_for(3200)
+    js("document.querySelector('#players button').click()")
+    assert js("!synced.seats.length && !JSON.parse(localStorage['quick.host']).seats.length")
+    page.reload()
+    page.wait_for_function("window.synced?.stage==='lobby'", polling=50)
+    assert js("seat('a','star',true).out.at(-1).reason==='removed' && !synced.seats.length")
+    js("seat('b','star'); seat('c','ace'); document.querySelector('#start-game').click()")
+    assert js("activationCount>0 && synced.stage==='playing' && !synced.paused")
+    js("Array.from(document.querySelectorAll('#controls button')).find(b=>b.textContent==='Pause').click()")
+    assert js("synced.paused")
+    js("document.querySelector('#continue').click()")
+    assert js("activationCount>1 && !synced.paused")
+    print("PASS  Quick host removal across reload, stale reclaim refusal and background sound lifecycle")
 
 
 def main():
@@ -359,10 +505,12 @@ def main():
             route.abort()
         elif path == "/":
             route.fulfill(content_type="text/html", body=html)
+        elif path == "/quick/host/":
+            route.fulfill(path=SITE / "quick/host/index.html")
         elif path == "/js/net/relay-link.js":
             route.fulfill(content_type="text/javascript", body=CHANNEL)
         elif path == "/js/shared/crypto.js":
-            route.fulfill(content_type="text/javascript", body="export async function deriveRoomKeys(){return {}}")
+            route.fulfill(content_type="text/javascript", body="export async function deriveRoomKeys(code){return {code}}")
         else:
             route.fulfill(path=SITE / path.lstrip("/"))
 
@@ -379,6 +527,8 @@ def main():
             html = html.replace('<script type="module"', '<script type="application/json"').replace("../", "/")
             page.goto(BASE + "?join=BLFF")
             check(page, quick)
+            if quick:
+                check_quick_host(page)
             assert not errors, errors
             page.close()
         browser.close()

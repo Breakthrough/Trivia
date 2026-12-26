@@ -22,6 +22,7 @@ function send(type, detail = {}) {
 function release() {
   const old = current;
   current = null;
+  YouTubeDock.cancelPending(mount);
   old?.player?.destroy();
   mount.replaceChildren();
   mount.hidden = true;
@@ -50,7 +51,7 @@ function disconnect(message) {
 }
 
 function controls(clip, music) {
-  byId("hold").disabled = !clip;
+  byId("hold").disabled = !clip && !current?.held;
   byId("restart").disabled = byId("skip").disabled = !clip || current?.held;
   byId("hold").textContent = current?.held ? "Resume game" : "Hold for ad";
   byId("next").disabled = !music;
@@ -140,15 +141,16 @@ function command(entry, { action, args, seq }) {
       player.playClip(clip, (value) => {
         if (entry !== current || seq !== entry.seq) return;
         report(entry, "done", { value });
+        // Hold pauses the host clock, not playback. Keep Resume available
+        // even if the clip finishes or fails while the clock is held.
         entry.clip = null;
-        entry.held = false;
         refresh(entry);
       }, settings);
       break;
     }
     case "pause":
     case "play":
-      if (entry.clip) entry.held = action === "pause";
+      if (entry.clip || entry.held) entry.held = action === "pause";
       player[action]();
       break;
     case "startMusic":
@@ -214,8 +216,8 @@ byId("next").onclick = () => {
 };
 for (const action of ["skip", "restart", "hold"]) {
   byId(action).onclick = () => {
-    if (!current?.clip) return;
-    const resume = action === "hold" && current.held;
+    const resume = action === "hold" && current?.held;
+    if (!current?.clip && !resume) return;
     if (action === "hold") current.held = !current.held;
     report(current, "action", { action: resume ? "resume" : action });
     refresh(current);

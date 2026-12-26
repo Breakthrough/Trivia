@@ -108,9 +108,8 @@ export function forgetAccountSongs() {
 
 export function clearSongs() {
   forgetAccountSongs();
-  write(HISTORY, []);
-  write(PICKS, []);
-  return write(LIBRARY, []);
+  // Attempt all three removals even if the browser blocks one of them.
+  return [HISTORY, PICKS, LIBRARY].map((key) => write(key, [])).every(Boolean);
 }
 
 // Only the tracks reaching the answer screen move to the end. A stopped game

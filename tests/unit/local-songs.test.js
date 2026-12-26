@@ -74,6 +74,26 @@ test("ID3v2.4 reads dates and UTF-16 text after a large unrelated frame", async 
   assertEqual(await readLocalSong(file), { title: "AB", artist: "CD", year: 1993 });
 });
 
+test("a large picture can precede odd-padded UTF-16 credit tags without reading the whole file", async () => {
+  for (const version of [3, 4]) {
+    const n = 1024 * 1024;
+    const picture = new Uint8Array([65, 80, 73, 67, ...size(n, version === 4 ? 7 : 8), 0, 0]);
+    const fields = taggedFile(version, [
+      ["TIT2", [1, 0xff, 0xfe, 65, 0, 66, 0, 0]],
+      ["TPE1", [2, 0, 67, 0, 68, 0, 0, 0]], ["TYER", "1985"],
+    ]).slice(10);
+    const head = new Uint8Array([73, 68, 51, version, 0, 0, ...size(n + 10 + fields.size, 7)]);
+    const file = new Blob([head, picture, new Uint8Array(n), fields]);
+    let total = 0;
+    const found = await readLocalSong({ name: "untitled.mp3", slice(from, to) {
+      total += to - from;
+      return file.slice(from, to);
+    } });
+    assertEqual(found, { title: "AB", artist: "CD", year: 1985 });
+    assert(total < 32 * 1024);
+  }
+});
+
 test("partial metadata keeps valid hints and skips malformed text and future years", async () => {
   const file = taggedFile(4, [["TIT2", [3, 0xff]], ["TPE1", "Edited"], ["TDRC", "2120"]], "1979 Band - Track.mp3");
   assertEqual(await readLocalSong(file), { title: "Track", artist: "Edited", year: 1979 });

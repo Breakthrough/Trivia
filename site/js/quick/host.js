@@ -19,6 +19,17 @@ const root = document.documentElement;
 let room = null;
 const audio = createAudioDirector((event) => room?.dispatch(event));
 const sound = createSoundPanel(audio, undefined, { onVoiceChange: () => { if (room) render(true); } });
+
+function activateSound() {
+  audio.unlock();
+  sound.activate();
+}
+
+function resume() {
+  sound.activate();
+  room?.resume();
+}
+
 /** @type {any[]} */
 let items = [];
 /** The key of the screen that the page shows now. */
@@ -77,6 +88,7 @@ function showStart(problem) {
     }
     const data = new FormData(/** @type {HTMLFormElement} */ (form));
     audio.setEnabled(data.has("voice"));
+    activateSound();
     const settings = {
       voice: audio.isEnabled(),
       tone: adult.checked ? String(data.get("rating")) : "family",
@@ -106,6 +118,7 @@ async function openRoom(code, settings, saved) {
 function render(force) {
   if (!room) return;
   const view = room.view();
+  sound.syncGame(view);
   const key = JSON.stringify([view, room.relayOpen], (name, value) => (name === "remainingMs" ? undefined : value));
   if (force === true || key !== shownKey) {
     shownKey = key;
@@ -127,12 +140,12 @@ function screen(view) {
       relayOpen: current.relayOpen,
       settings: current.settings,
       count: MODE.itemCount(current.settings.length),
-      onStart: () => { audio.unlock(); current.startGame(); },
+      onStart: () => { activateSound(); current.startGame(); },
       onRemove: (seatId) => current.removeSeat(seatId),
     });
   }
   if (view.stage === "final") return finalScreen(view);
-  return el("div.stack", null, view.paused ? pausedBanner(() => current.resume()) : null, phaseScreen(view),
+  return el("div.stack", null, view.paused ? pausedBanner(resume) : null, phaseScreen(view),
     current.relayOpen ? null : el("p.warning", { textContent: "Connecting to the relay..." }));
 }
 
@@ -166,7 +179,7 @@ function showControls(view) {
       current.save();
       render(true);
     }),
-    view.paused ? control("Continue", () => current.resume()) : control("Pause", () => current.pause(), !view.actions.pause),
+    view.paused ? control("Continue", resume) : control("Pause", () => current.pause(), !view.actions.pause),
     control("Skip question", () => current.dispatch({ type: "skipQuestion", phaseId: view.phaseId }), !view.actions.skipQuestion),
     control("Flag question", () => current.dispatch({ type: "flagItem", phaseId: view.phaseId }), !view.actions.flagItem),
     control("Save flagged questions (" + flags + ")", () => saveFlagsFile(), flags === 0),

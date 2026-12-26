@@ -8,7 +8,7 @@ import { html, useEffect, useLayoutEffect, useRef, useState } from "../ui/lib.js
 import { ArmButton, TimerBar, useClock } from "../ui/parts.js";
 
 /** @typedef {import("../game/types.js").SeatView} SeatView */
-/** @typedef {{ game: SeatView, send: (kind: string, value?: unknown) => boolean, away: boolean }} Props */
+/** @typedef {{ game: SeatView, send: (kind: string, value?: unknown) => boolean, away: boolean, receipt?: {pending: (kind: string) => boolean} }} Props */
 
 const MAX_LENGTH = 40;
 
@@ -58,15 +58,20 @@ function SpotHead({ game, timed, label }) {
 }
 
 /** The choice to join the spotlights. No choice in time means guess only. @param {Props} props */
-function Consent({ game, send, away }) {
+function Consent({ game, send, away, receipt }) {
   const view = game.mode.view;
-  const [choice, setChoice] = useState(view.consent);
+  const [requested, setRequested] = useState(null);
+  const pending = receipt?.pending("consent");
+  // A pause can unmount this screen while the request is still pending.
+  // Leave both choices available until the host confirms the current one.
+  const choice = pending ? requested?.value : view.consent;
   const choose = (value) => {
-    if (choice !== value && send("consent", value)) setChoice(value);
+    if (choice !== value && send("consent", value)) setRequested({ value });
   };
   let status = "No choice in time means Guess only.";
   if (choice === true) status = "You're in. You can change this until the timer ends.";
   if (choice === false) status = "Guess only. You can change this until the timer ends.";
+  if (pending) status = "Sending...";
   return html`
     <section class="ob ob-consent" aria-labelledby="ob-consent-title">
       <div class="progress">
@@ -435,7 +440,7 @@ function Closed({ game }) {
 }
 
 /** @param {Props} props */
-export function OpenBook({ game, send, away }) {
+export function OpenBook({ game, send, away, receipt }) {
   const view = game.mode.view;
   const phase = game.phase.name;
   if (phase === "intro") return html`
@@ -445,7 +450,7 @@ export function OpenBook({ game, send, away }) {
       <h1>${game.mode.title}</h1>
       <p>Answer in private. Then find the real answers of your friends.</p>
     </section>`;
-  if (phase === "consent") return html`<${Consent} game=${game} send=${send} away=${away} />`;
+  if (phase === "consent") return html`<${Consent} game=${game} send=${send} away=${away} receipt=${receipt} />`;
   if (phase === "answers") {
     if (!view.consent) return html`
       <section class="centered" role="status">

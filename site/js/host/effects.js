@@ -90,7 +90,7 @@ export function createEffects(load) {
       level = Math.max(0, Math.min(100, value)) / 100;
       if (!level) stop();
       if (output) output.gain.setTargetAtTime(gain(), context.currentTime, 0.015);
-      if (device && !context) prepare(device);
+      if (device && !buffer) prepare(device);
     },
     duck(active) {
       speaking = active;

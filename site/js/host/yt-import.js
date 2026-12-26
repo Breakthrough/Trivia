@@ -14,6 +14,14 @@ import {
 import { YouTubeDock } from "./youtube.js";
 
 const client = createYouTubeClient();
+// Revocation can outlive the editor that started it. A reopened editor must
+// also wait before asking Google for a new token for the same account.
+let revoking = null;
+function disconnectClient() {
+  revoking ??= client.disconnect().finally(() => { revoking = null; });
+  return revoking;
+}
+
 function publicImport(row) {
   return { ...row, publicUntil: Date.now() + 30 * 86400000 };
 }
@@ -107,7 +115,6 @@ export function YouTubeImport({ catalog, onTracks, onDisconnect, busy, setBusy, 
   const [advancedOpen, setAdvancedOpen] = useState(
     Boolean(tabKey) || (Boolean(tabRegion) && !/^[A-Z]{2}$/.test(tabRegion)) || (Boolean(siteClientId) && Boolean(tabClientId))
   );
-  const [, setGisReady] = useState(client.ready());
   const [, setAuthTick] = useState(0);
 
   const reader = useRef(null);
@@ -155,23 +162,6 @@ export function YouTubeImport({ catalog, onTracks, onDisconnect, busy, setBusy, 
       onClose();
     };
   }, [dialog]);
-
-  // Preload Google Identity Services only after explicit host consent and when a
-  // client ID is available so clicking Connect YouTube opens auth synchronously.
-  useEffect(() => {
-    if (!consent || connected || !activeClientId || clientIdInvalid) return;
-    if (client.ready()) {
-      setGisReady(true);
-      return;
-    }
-    let active = true;
-    client.prepare().then(() => {
-      if (active && mountedRef.current) setGisReady(true);
-    }).catch(() => {
-      // Wait to report load issues until the host clicks Connect YouTube.
-    });
-    return () => { active = false; };
-  }, [consent, connected, activeClientId]);
 
   // Detect passive token expiry when the host returns to this tab.
   useEffect(() => {
@@ -247,6 +237,12 @@ export function YouTubeImport({ catalog, onTracks, onDisconnect, busy, setBusy, 
     const slot = reader.current;
     if (!slot) throw new Error("Could not open the playlist reader. Close and reopen Songs & audio and try again.");
     let dock;
+    const cancel = () => {
+      YouTubeDock.cancelPending(slot);
+      dock?.destroy();
+      slot.hidden = true;
+    };
+    signal.addEventListener("abort", cancel, { once: true });
     try {
       slot.hidden = false;
       slot.scrollIntoView({ block: "center" });
@@ -277,9 +273,9 @@ export function YouTubeImport({ catalog, onTracks, onDisconnect, busy, setBusy, 
       }
       return ids.slice(0, 500).map((videoId) => ({ videoId }));
     } finally {
+      signal.removeEventListener("abort", cancel);
       dock?.destroy();
-      slot.replaceChildren();
-      slot.hidden = true;
+      if (!signal.aborted) slot.hidden = true;
     }
   }
 
@@ -371,22 +367,38 @@ export function YouTubeImport({ catalog, onTracks, onDisconnect, busy, setBusy, 
     });
   }
 
-  function connectAccount(prompt = "", { force = false } = {}) {
-    if ((!force && !ready) || !consent || !activeClientId || clientIdInvalid) return;
-    if (client.expired()) {
+  // The public import checkbox never loads Google Identity Services. Only an
+  // explicit sign-in action may start loading the script or opening a popup.
+  function connectAccount(prompt = "", switching = false) {
+    if (!ready || pending.current || !activeClientId || clientIdInvalid) return;
+    const previous = switching ? disconnectClient() : revoking;
+    if (switching || client.expired()) {
       clearAccountUi();
       onDisconnect?.();
     }
     const status = prompt === "select_account"
       ? "Choose a Google account in the pop-up..."
       : "Waiting for Google sign-in...";
-    run(status, async (signal, op) => {
+    run(previous ? "Disconnecting the previous account..." : status, async (signal, op) => {
+      if (previous) {
+        const revoked = await previous;
+        if (signal.aborted || !mountedRef.current || opRef.current !== op || dialog?.open === false) return;
+        if (!revoked) {
+          setProblem(true);
+          setMessage("Disconnected here. Check access in your Google Account before signing in again.");
+          return;
+        }
+        if (navigator.userActivation?.isActive === false) {
+          setMessage("Disconnected. Click Choose account to continue.");
+          return;
+        }
+        setMessage(status);
+      }
       await client.connect(activeClientId, { prompt, signal });
       if (signal.aborted || !mountedRef.current || opRef.current !== op || dialog?.open === false) {
-        if (client.connected()) await client.disconnect();
+        if (client.connected()) await disconnectClient();
         return;
       }
-      setGisReady(true);
       setSigningIn(false);
       setMessage("Reading playlists...");
       const sessionId = client.session();
@@ -400,19 +412,7 @@ export function YouTubeImport({ catalog, onTracks, onDisconnect, busy, setBusy, 
       setMessage(choices.length
         ? "Connected. Choose a playlist, import music from YouTube Likes, or paste a link."
         : "Connected, but no playlists were found. You can import music from YouTube Likes or paste a link.");
-    }, { mode: "auth", force });
-  }
-
-  function switchAccount() {
-    if (!ready || !activeClientId || clientIdInvalid) return;
-    if (pending.current) {
-      pending.current.abort();
-      pending.current = null;
-    }
-    clearAccountUi();
-    client.disconnect().catch(() => false);
-    onDisconnect?.();
-    connectAccount("select_account", { force: true });
+    }, { mode: "auth" });
   }
 
   function browse() {
@@ -479,7 +479,7 @@ export function YouTubeImport({ catalog, onTracks, onDisconnect, busy, setBusy, 
   function disconnect() {
     if (disconnecting) return;
     run("Disconnecting...", async (_signal, op) => {
-      const revoking = client.disconnect();
+      const pendingRevoke = disconnectClient();
       clearAccountUi();
       setConsent(false);
       setSource("");
@@ -489,7 +489,7 @@ export function YouTubeImport({ catalog, onTracks, onDisconnect, busy, setBusy, 
       }
       forgetKey();
       onDisconnect?.();
-      const revoked = await revoking;
+      const revoked = await pendingRevoke;
       if (!mountedRef.current || opRef.current !== op || dialog?.open === false) return;
       setProblem(!revoked);
       setMessage(revoked ? "YouTube disconnected." : "Disconnected here. Check access in your Google Account.");
@@ -559,7 +559,7 @@ export function YouTubeImport({ catalog, onTracks, onDisconnect, busy, setBusy, 
               <button type="button" class="btn" id="yt-import-likes" disabled=${!canImport}
                 onClick=${() => add("likes", { requireAuth: true })}>Music from YouTube Likes</button>
               ${activeClientId ? html`<button type="button" class="btn" id="yt-switch-account"
-                disabled=${!ready || clientIdInvalid} onClick=${switchAccount}>Choose account</button>` : null}
+                disabled=${!ready || clientIdInvalid} onClick=${() => connectAccount("select_account", true)}>Choose account</button>` : null}
               <button type="button" class="btn" id="yt-disconnect" disabled=${disconnecting}
                 onClick=${disconnect}>Disconnect</button>
             </div>

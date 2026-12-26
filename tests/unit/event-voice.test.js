@@ -103,6 +103,26 @@ test("event captions follow speech and stop on pause, with a quiet round between
   voice.stop();
 });
 
+test("the second arrival gets a ready cue only when a Rapid Fire pair can play", async () => {
+  const clips = [1, 2].map((n) => ({ id: "music.join." + n, role: "narrator",
+    ms: 500, text: n === 1 ? "Welcome" : "Two players", file: "music.join." + n + ".mp3" }));
+  const load = async () => ({ json: async () => ({ clips }), arrayBuffer: async () => new ArrayBuffer(0) });
+  const node = () => ({ gain: {}, connect() {}, disconnect() {}, start() {}, stop() {} });
+  const device = () => ({ context: { createBufferSource: node, createGain: node, decodeAudioData: async () => ({ duration: 0.5 }) } });
+  for (const selected of ["rapid-fire", "bluff", "mix"]) {
+    const lines = [];
+    const voice = createEventVoice({ load, device, speech() {}, effects: {} });
+    voice.setCaption((s) => { if (s) lines.push(s); });
+    for (const size of [0, 1, 2, 3]) {
+      voice.sync({ room: "TEST", stage: "lobby", settings: { selected },
+        seats: Array.from({ length: size }, () => ({ connected: true })) });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      voice.stop();
+    }
+    assertEqual(lines, selected === "rapid-fire" ? ["Welcome", "Two players"] : ["Welcome"]);
+  }
+});
+
 test("Mix calls the next game, including after a mode's own last question", () => {
   const game = snapshot({ number: 1, count: 1 });
   const call = (nextId, number = 1) => scorePacing({ ...game,

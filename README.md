@@ -50,7 +50,10 @@ Written decoys (4+) invites the other players to write fakes and rewards convinc
 A featured player can withdraw before the reveal. Only share what you are comfortable
 showing the group. A host reload returns Open Book, Fine Line, and Music games using
 local files or imported songs to the lobby. A library you choose to remember stays available.
-This also applies to a Mix with private or unsaved material in progress.
+This also applies to a Mix with those rounds in progress or private songs queued.
+In an otherwise recoverable Mix, Hogwash writing with saved answers restarts with a
+fresh 40 seconds. An unfinished vote with player lies is skipped. Closed votes keep
+their points. Standalone Hogwash can save drafts and ballots for recovery.
 Phone reconnects work while the host stays open.
 
 In Hogwash, choose **Medium** for familiar topics or **Hard** for surprising answers.
@@ -109,7 +112,8 @@ year can go before each link. Check the years, add missing ones, edit any titles
 away an answer and click **Use tracks**. The host shuffles ready rows and can start with one.
 **Remember songs on this device** saves pasted rows and public imports. Imported public
 metadata expires after 30 days. Signed-in imports and their history stay in the current tab.
-Use **Forget saved library** to clear saved tracks and play history.
+Use **Forget saved library and history** to clear saved tracks, music choices and play
+history, including built-in mixes. The open draft stays available until you close the tab.
 
 ### Video playback
 
@@ -118,10 +122,11 @@ the visible player work without an API key. **Check playable** previews one clip
 background video first. Only the host plays sound.
 
 - **TV player** shows the player on the host screen. It may give away a title or date.
-  These rounds ask only for the year or decade. Use a window at least 900 by 540 pixels.
+  Title, Year and Both work here. Choose Year to avoid a title spoiler affecting the first pick.
+  The lower-right player can be resized in **Sound & music**. Tiny sizes make controls hard to use.
 - **Open DJ player window** in **Songs & audio** opens a separate player on the same
   computer. Move it to the laptop display, click **Connect** there and keep it visible.
-  Show the game window on the TV. Choose **Song, then year** for two picks. Add the title
+  Show the game window on the TV. Choose **Both** for two picks. Add the title
   and artist to your videos so players can identify them. The DJ can pause, restart or
   skip a clip. Closing the DJ during a blind clip pauses play. Reopen it in **Sound & music**.
 - In **Sound & music**, paste a background playlist or video link and choose **Play**.

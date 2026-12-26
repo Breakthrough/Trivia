@@ -5,7 +5,7 @@
 // it answers the "say" effects, and it keeps the list of flagged questions.
 //
 // With "demo=1" in the address, the page uses the fake session of dev/fake-session.js.
-// With "join=<address>" in the address, the join link uses that address of the site.
+// A loopback host can point phones to its LAN address with "join=<address>".
 
 import { keepAwake } from "../shared/wake.js";
 import { hostDefaults, restoredPicks, saveDefaults } from "./preferences.js";
@@ -15,7 +15,7 @@ import { modes } from "../game/modes/index.js";
 import { addSongChoices, mixes, mixFor, selectMix, textClue } from "../game/music-mixes.js";
 import { minimumPlayers, selectedGames, validLineup } from "../game/show-options.js";
 import { drawSongs, recentSongs, rememberSongs, savePicks, songKey } from "./song-library.js";
-import { withLinks } from "../ui/format.js";
+import { phoneSite } from "../ui/format.js";
 import { html, render, useEffect, useState } from "../ui/lib.js";
 import { createAudioDirector } from "./audio-director.js";
 import { createSoundPanel } from "./sound-panel.js";
@@ -47,23 +47,7 @@ function loadSessionModule() {
   return DEMO ? import("../dev/fake-session.js") : import("../net/host-room.js");
 }
 
-/**
- * @returns {string} The address of the start page of the site, which the phones open.
- */
-function siteAddress() {
-  const given = params.get("join");
-  if (given) {
-    try {
-      const url = new URL(given);
-      if (url.protocol === "https:" || url.protocol === "http:") return withLinks(url, params);
-    } catch (error) {
-      // The address is not correct. The page uses its own address.
-    }
-  }
-  return withLinks(new URL("../", location.href), params);
-}
-
-const SITE = siteAddress();
+const SITE = phoneSite(location.href);
 
 /**
  * All that the page shows.
@@ -278,7 +262,7 @@ function showScreen(screen) {
   const missing = track?.usesDj && !game.paused && !dj.connected();
   const audible = missing ? { ...game, paused: true } : game;
   sound.syncGame(audible);
-  audio.syncEvents(audible);
+  audio.syncEvents(audible.stage === "lobby" ? { ...audible, settings: { selected: state.selected } } : audible);
   if (missing) {
     const current = session;
     queueMicrotask(() => {

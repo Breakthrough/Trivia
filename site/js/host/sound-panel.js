@@ -311,6 +311,7 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
     dock = null;
     remote = false;
     updateTrack();
+    YouTubeDock.cancelPending(mount);
     mount.replaceChildren();
     mount.hidden = true;
     document.body.classList.remove("has-video");
@@ -370,7 +371,8 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
     local.onended = () => finish();
     try {
       mix();
-      if (local.volume > targetLevel(clips) / 100) {
+      // Some media elements round volume to a 32-bit float.
+      if (local.volume > targetLevel(clips) / 100 + 0.001) {
         finish("This browser cannot lower the clip volume. Skip this track.");
         return;
       }
@@ -533,6 +535,7 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
     return () => {
       active = false;
       player?.destroy();
+      YouTubeDock.cancelPending(slot);
       slot.replaceChildren();
     };
   }

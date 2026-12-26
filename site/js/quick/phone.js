@@ -7,7 +7,7 @@ import { AVATARS, isAvatarId } from "../shared/avatars.js";
 import { showBuild } from "../shared/build.js";
 import { cleanRoomCode, isRoomCode } from "../shared/codes.js";
 import { deriveRoomKeys } from "../shared/crypto.js";
-import { savedNickname, saveNickname } from "../shared/nickname.js";
+import { savedAvatar, savedNickname, saveNickname } from "../shared/nickname.js";
 import { el, keepAwake, paint, playerTag } from "./dom.js";
 import { LETTERS, ordinal, signed, TONE_NAMES, wedgeText } from "./labels.js";
 import { cleanName, isSecret, makeSecret, NAME_MAX } from "./protocol.js";
@@ -116,6 +116,7 @@ function loadSeat() {
   wantsJoin = Boolean(secret && name && avatar);
   // An automatic reclaim must not overwrite a later nickname or undo Forget.
   savedThisSeat = wantsJoin;
+  if (secret) form.forget.hidden = false;
 }
 
 function saveSeat() {
@@ -123,6 +124,21 @@ function saveSeat() {
   writeJson("quick.seat." + code, { seat: secret, name, avatar });
   writeJson("quick.profile", { name, avatar });
   form.forget.hidden = false;
+}
+
+/** Stop retrying this seat, even if a final view arrives after removal. */
+function dropSeat() {
+  try {
+    const key = "quick.seat." + code;
+    if (readJson(key)?.seat === secret) localStorage.removeItem(key);
+  } catch {
+    // The form still works when storage is blocked.
+  }
+  wantsJoin = savedThisSeat = false;
+  secret = name = avatar = refused = formError = "";
+  view = pending = answerState = null;
+  clearTimeout(deadlineTimer);
+  clearTimeout(previewTimer);
 }
 
 // ---- The link --------------------------------------------------------------------------------
@@ -146,27 +162,30 @@ async function connect() {
   }
   if (linkCode !== wanted) return;
   link = createRelayLink({ keys, name: makePeerName(), log: (text) => console.debug(text) });
-  link.onState((state) => {
+  const current = link;
+  current.onState((state) => {
+    if (current !== link) return;
     if (state === "open" && wantsJoin) {
       sendJoin();
       if (pending) pending.at = -RESEND_MS;
     }
     render();
   });
-  link.onMessage(receive);
-  link.open();
+  current.onMessage(message => { if (current === link) receive(message); });
+  current.open();
   render();
 }
 
 function sendJoin() {
   if (!link || link.state !== "open") return;
   joinSentAt = performance.now();
-  link.send({ t: "join", seat: secret, name, avatar });
+  link.send({ t: "join", seat: secret, name, avatar, reclaim: savedThisSeat });
 }
 
 function receive(message) {
   if (!message || typeof message !== "object") return;
   if (message.t === "view" && message.view && Array.isArray(message.view.seats)) {
+    if (message.view.seat && !secret) return;
     if (view && message.view.phaseId < view.phaseId) return;
     // A guest update with no ack can be the first sign a rejoin was lost.
     if (message.view.seat && answerState && message.view.phaseId === answerState.phase && message.answerAck < answerState.ack) return;
@@ -181,7 +200,13 @@ function receive(message) {
     }
     repair();
     render();
-  } else if (message.t === "refused") {
+  } else if (message.t === "refused" && secret) {
+    if (message.reason === "removed") {
+      dropSeat();
+      formError = "The host removed this seat. Join again to request a new one.";
+      render();
+      return;
+    }
     refused = String(message.reason);
     if (refused === "avatar" || refused === "name") {
       wantsJoin = false;
@@ -256,11 +281,14 @@ function buildForm() {
   }), choice.id));
   const status = el("p.status", { role: "status" });
   const forget = el("button.quiet-button", {
-    type: "button", id: "forget-name", textContent: "Forget saved name", hidden: !savedNickname(),
+    type: "button", id: "forget-name", textContent: "Forget saved name, picture and seat", hidden: !savedNickname() && !savedAvatar(),
     onclick: () => {
-      if (nameInput.value === cleanName(savedNickname())) nameInput.value = "";
-      saveNickname("");
+      if (nameInput.value === name || nameInput.value === cleanName(savedNickname())) nameInput.value = "";
+      if (secret && link?.state === "open") link.send({ t: "leave", seat: secret });
+      dropSeat();
+      saveNickname("", "");
       forget.hidden = true;
+      render();
       nameInput.focus();
     },
   });
@@ -286,6 +314,7 @@ function buildForm() {
       if (isRoomCode(code)) {
         const saved = readJson("quick.seat." + code);
         secret = isSecret(saved?.seat) ? saved.seat : "";
+        if (secret) forget.hidden = false;
         connect();
       }
     }

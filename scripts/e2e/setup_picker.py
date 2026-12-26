@@ -68,8 +68,13 @@ def check_setup(party, out):
     host.click("[data-category=era-1990]")
     expect(lead.locator("button[name=difficulty][value=easy]")).to_be_disabled()
     expect(host.locator("input[name=difficulty][value=hard]")).to_be_checked()
+    # Hosts who only play the built-in catalog can clear their history too.
+    host.evaluate("""() => localStorage.setItem("studio.song-history.v1", JSON.stringify(["example"]))""")
     host.click("#edit-songs")
     expect(lead.locator("#lead-start")).to_be_disabled()
+    host.click("#forget-songs")
+    expect(host.locator(".song-setup [role=status]")).to_contain_text("play history cleared")
+    assert host.evaluate("localStorage.getItem('studio.song-history.v1')") is None
     host.click('.song-setup [data-group="0"]')
     host.click(".song-setup [data-category=rock]")
     snap(host, "editor")

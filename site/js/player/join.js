@@ -106,9 +106,9 @@ export function Closed({ reason, room, exit }) {
  * @param {{ game: SeatView, session: PlayerSession, status: PlayerStatus, exit: () => void, onJoin: () => void }} props
  */
 export function JoinForm({ game, session, status, exit, onJoin }) {
-  const [saved, setSaved] = useState(() => cleanText(savedNickname(), LIMITS.name));
-  const [name, setName] = useState(saved);
-  const [chosen, setChosen] = useState(() => AVATARS.find((a) => a.id === savedAvatar())?.id || "");
+  const [saved, setSaved] = useState(() => ({ name: cleanText(savedNickname(), LIMITS.name), avatar: savedAvatar() }));
+  const [name, setName] = useState(saved.name);
+  const [chosen, setChosen] = useState(() => AVATARS.find((a) => a.id === saved.avatar)?.id || "");
   const [joining, setJoining] = useState(false);
   const taken = new Set(game.seats.map((seat) => seat.avatar));
   const free = AVATARS.find((avatar) => !taken.has(avatar.id));
@@ -119,7 +119,8 @@ export function JoinForm({ game, session, status, exit, onJoin }) {
   const notice = status.state === "away" ? "Reconnecting..." : MESSAGES[blocked || reason];
   const disabled = !clean || !avatar || joining || status.state === "away" || blocked;
   useEffect(() => {
-    if (status.state === "refused" || status.state === "away") setJoining(false);
+    // A temporary disconnect still has a pending join that will retry.
+    if (status.state === "refused") setJoining(false);
   }, [status]);
   function submit(event) {
     event.preventDefault();
@@ -131,8 +132,8 @@ export function JoinForm({ game, session, status, exit, onJoin }) {
   function forget() {
     saveNickname("", "");
     setChosen("");
-    if (name === saved) setName("");
-    setSaved("");
+    if (name === saved.name) setName("");
+    setSaved({ name: "", avatar: "" });
     document.getElementById("name")?.focus();
   }
   return html`
@@ -144,10 +145,10 @@ export function JoinForm({ game, session, status, exit, onJoin }) {
       <form class="stack" onSubmit=${submit}>
         <div class="join-head">
           <label for="name">Your nickname</label>
-          ${saved ? html`<button class="btn btn-quiet" id="forget-name" type="button" disabled=${joining}
+          ${saved.name || saved.avatar ? html`<button class="btn btn-quiet" id="forget-name" type="button" disabled=${joining}
             onClick=${forget} aria-label="Forget saved nickname and avatar">Forget</button>` : null}
         </div>
-        <input class="field" id="name" value=${name} autocapitalize="words" spellcheck="false" maxlength=${LIMITS.name}
+        <input class="field" id="name" value=${name} disabled=${joining} autocapitalize="words" spellcheck="false" maxlength=${LIMITS.name}
           autocomplete="off" placeholder="Name on the big screen" onInput=${(event) => setName(event.currentTarget.value)} />
         <fieldset disabled=${joining}>
           <legend>Choose an avatar <span>${findAvatar(avatar)?.name}</span></legend>
@@ -168,6 +169,8 @@ export function JoinForm({ game, session, status, exit, onJoin }) {
           ${joining ? "Joining..." : "Join game"}
         </button>
       </form>
+      ${joining ? html`<button class="btn btn-quiet" type="button" id="cancel-join"
+        onClick=${() => { session.leave(); location.reload(); }}>Cancel join</button>` : null}
       <button class="btn btn-quiet" type="button" onClick=${exit}>Change room</button>
     </section>`;
 }

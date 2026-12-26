@@ -94,6 +94,33 @@ export function wedgeEffect(wedge, victim = null) {
 }
 
 /**
+ * Keep the QR and the printed address on the host's own installation.
+ * Only a local developer opening the host on loopback needs a LAN override.
+ * @param {string} host
+ */
+export function phoneSite(host) {
+  const page = new URL(host);
+  const params = page.searchParams;
+  const site = new URL("../", page);
+  if (["localhost", "127.0.0.1", "[::1]"].includes(page.hostname) && params.get("join")) {
+    try {
+      const lan = new URL(params.get("join"));
+      const privateV4 = /^(?:10\.\d+|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d+\.\d+$/;
+      if (["https:", "http:"].includes(lan.protocol) && privateV4.test(lan.hostname)
+          && !lan.username && !lan.password) {
+        site.protocol = lan.protocol;
+        site.host = lan.host;
+        site.port = lan.port;
+        site.pathname = lan.pathname;
+      }
+    } catch {
+      // Fall back to this installation when the override is incomplete.
+    }
+  }
+  return withLinks(site, params);
+}
+
+/**
  * Makes the join link of a room.
  * @param {string} site The address of the start page of the site, for example "https://example.org/game/".
  * @param {string} room The room code.

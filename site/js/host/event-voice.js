@@ -34,6 +34,7 @@ export function createEventVoice({ load, device, speech, effects }) {
   let manifest = null;
   let caption = () => {};
   let greeted = false;
+  let announcedPair = false;
   const variants = new Map();
   const prepared = new Map();
   let completed = false;
@@ -147,14 +148,22 @@ export function createEventVoice({ load, device, speech, effects }) {
     if (changed) completed = false;
     if (changed || game?.paused) stop();
     if (!game || game.paused || document.hidden) return;
-    if (!before) greeted = false;
+    if (!before) {
+      greeted = false;
+      announcedPair = false;
+    }
 
     if (game.stage === "lobby") {
       const count = game.seats.filter((seat) => seat.connected).length;
       if (before && before.leadId && game.leadId && before.leadId !== game.leadId) speak("captain");
-      else if (!greeted && before && count >= 1 && game.seats.length > before.seats.length) {
+      else if (before && count >= 1 && game.seats.length > before.seats.length) {
+        // A pair is enough to start Rapid Fire. The first greeting may
+        // already have played before the second phone took a seat.
+        if (!announcedPair && count === 2 && game.seats.length === 2 && game.settings?.selected === "rapid-fire") {
+          announcedPair = true;
+          speak("join", null);
+        } else if (!greeted) speak("welcome", null);
         greeted = true;
-        speak(count === 2 && game.seats.length === 2 && game.settings?.selected === "rapid-fire" ? "join" : "welcome", null);
       }
       return;
     }

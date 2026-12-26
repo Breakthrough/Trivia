@@ -412,7 +412,7 @@
   .ob.ob-consent h1 { font-size: 1.6rem; }
   .ob-terms { gap: 0.35rem; font-size: var(--text-s); }
   .ob-consent-btn { padding-block: 0.7rem; }
-  .ob-step { height: 2.5rem; }
+  .ob-step { height: max(44px, 2.5rem); }
   .ob.ob-sheet h1 { font-size: 1.25rem; }
   .ob-mine { padding: 0.55rem 0.75rem; }
   .ob-mine bdi { font-size: 1.3rem; }

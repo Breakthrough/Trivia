@@ -52,7 +52,7 @@ class FakePlayer {
     this.cues = [];
     this.pauses = 0;
     this.resumes = 0;
-    queueMicrotask(events.onReady);
+    if (!FakePlayer.deferReady) queueMicrotask(events.onReady);
   }
   state(data) { this.events.onStateChange({ data }); }
   error(data) { this.events.onError({ data }); }
@@ -74,7 +74,7 @@ class FakePlayer {
   pauseVideo() { this.pauses++; this.state(2); }
   playVideo() { this.resumes++; this.state(1); }
   stopVideo() { this.state(-1); }
-  destroy() {}
+  destroy() { this.destroyed = true; }
 }
 
 async function withDock(check) {
@@ -100,6 +100,46 @@ async function withDock(check) {
     else window.YT = previous;
   }
 }
+
+test("cancelling an opening player immediately frees just its own slot and ignores late callbacks", async () => {
+  const previous = window.YT;
+  window.YT = { Player: FakePlayer };
+  const panel = document.createElement("div");
+  const slot = document.createElement("div");
+  const other = document.createElement("div");
+  panel.append(slot);
+  let dock;
+  try {
+    const early = YouTubeDock.create(slot).catch((error) => error.name);
+    YouTubeDock.cancelPending(panel);
+    FakePlayer.deferReady = true;
+    const loading = YouTubeDock.create(slot).catch((error) => error.name);
+    assertEqual(await early, "AbortError");
+    assertEqual(slot.childElementCount, 1);
+    const stale = player;
+    YouTubeDock.cancelPending(other);
+    assert(!stale.destroyed);
+    assert(await YouTubeDock.create(other).then(() => false, (error) => /already/.test(error.message)));
+    YouTubeDock.cancelPending(panel);
+    assert(stale.destroyed);
+    assertEqual(slot.childElementCount, 0);
+    FakePlayer.deferReady = false;
+    dock = await YouTubeDock.create(other);
+    assertEqual(await loading, "AbortError");
+    stale.events.onReady();
+    stale.error(150);
+    YouTubeDock.cancelPending(other);
+    assert(!player.destroyed);
+    assert(await YouTubeDock.create(slot).then(() => false, (error) => /already/.test(error.message)));
+  } finally {
+    FakePlayer.deferReady = false;
+    YouTubeDock.cancelPending(panel);
+    YouTubeDock.cancelPending(other);
+    dock?.destroy();
+    if (previous === undefined) delete window.YT;
+    else window.YT = previous;
+  }
+});
 
 test("a playlist cues once, skips blocked clusters, then exhausts without a loop", () => withDock((dock, errors) => {
   assert(dock.startMusic(playlist));
@@ -185,6 +225,28 @@ test("a clip signals readiness once for the expected playing video near its star
   assertEqual(done.length, 1);
   assert(done[0].ok);
   assertEqual(errors, []);
+}));
+
+test("an out-of-range clip fails once on its own end without waiting for the game timeout", () => withDock((dock, errors, ready) => {
+  const done = [];
+  const clip = { videoId: ids[3], startSeconds: 30, endSeconds: 80 };
+  dock.playClip(clip, (result) => done.push(result), { waitMs: null });
+  player.state(0); // Earlier track ended, but the requested range is valid.
+  player.id = ids[1];
+  player.getDuration = () => 29;
+  player.state(0); // An unrelated short video.
+  assertEqual(done, []);
+  player.id = clip.videoId;
+  player.seconds = 29; // Within the two-second ready tolerance, but before the requested seek.
+  player.state(1);
+  player.state(0);
+  player.state(0);
+  assertEqual(ready, []);
+  assertEqual(errors, ["invalid"]);
+  assertEqual(done.length, 1);
+  assert(!done[0].ok && done[0].error.skip);
+  assertEqual(done[0].videoId, clip.videoId);
+  assertEqual(dock.getStatus().mode, "idle");
 }));
 
 test("a late player event cannot restart the dock after closing", () => withDock((dock, errors, ready) => {

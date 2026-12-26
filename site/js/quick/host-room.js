@@ -248,9 +248,18 @@ export class HostRoom {
   /** @param {string} seatId */
   removeSeat(seatId) {
     const owner = this.owners.get(seatId);
-    if (owner) owner.seatId = owner.secret = owner.lastKey = null;
+    if (owner) {
+      clearTimeout(owner.awayTimer);
+      owner.seatId = owner.secret = owner.lastKey = null;
+    }
     this.owners.delete(seatId);
+    this.answerAcks.delete(seatId);
+    // A saved seat can be removed before its phone has reconnected.
+    for (const [secret, id] of this.seatIds) {
+      if (id === seatId) this.seatIds.delete(secret);
+    }
     this.dispatch({ type: "seatLeft", seatId });
+    if (owner?.link.state === "open") owner.link.send({ t: "refused", reason: "removed" });
   }
 
   /** Goes back to the lobby with the same players. */
@@ -309,6 +318,7 @@ export class HostRoom {
     if (this.closed || !message || typeof message !== "object") return;
     if (message.t === "join") this.join(peer, message);
     else if (message.t === "intent") this.intent(peer, message);
+    else if (message.t === "leave" && this.owns(peer) && message.seat === peer.secret) this.removeSeat(peer.seatId);
   }
 
   join(peer, message) {
@@ -318,7 +328,12 @@ export class HostRoom {
       peer.link.send({ t: "refused", reason: "name" });
       return;
     }
-    const seatId = this.seatIds.get(message.seat) || "p" + makeSecret().slice(0, 12);
+    const saved = this.seatIds.get(message.seat);
+    if (message.reclaim && (!saved || !this.state.seats.some(seat => seat.id === saved))) {
+      peer.link.send({ t: "refused", reason: "removed" });
+      return;
+    }
+    const seatId = saved || "p" + makeSecret().slice(0, 12);
 
     // The link holds the seat before the event, so the view that the event sends is for this seat.
     if (peer.seatId && peer.seatId !== seatId && this.owns(peer)) {

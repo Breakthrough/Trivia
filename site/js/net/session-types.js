@@ -113,7 +113,7 @@
  *   session adds the phase id of the current view and retries until the host confirms
  *   or the phase ends. Returns false when it could not send.
  * @property {(phaseId: number, kind: string) => boolean} [pending] True while the host has yet
- *   to acknowledge a pick. onView also fires when that acknowledgement arrives.
+ *   to acknowledge a pick, draft or consent. onView also fires when that acknowledgement arrives.
  * @property {() => void} leave Gives up the seat and stops the links.
  */
 

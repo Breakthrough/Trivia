@@ -2,7 +2,7 @@
 import { assert, assertEqual, test } from "../harness.js";
 import { leftAt, syncAnchor } from "../../site/js/ui/clock.js";
 import {
-  formatChange, formatPoints, joinLink, optionLetter, ordinal, plural, ratingOf, shortAddress, wedgeEffect, wedgeLabel,
+  formatChange, formatPoints, joinLink, optionLetter, ordinal, phoneSite, plural, ratingOf, shortAddress, wedgeEffect, wedgeLabel,
 } from "../../site/js/ui/format.js";
 
 test("a local countdown never adds time or goes below zero", () => {
@@ -61,6 +61,16 @@ test("a join link carries only the room and the explicit link choices", () => {
   assertEqual(joinLink("https://example.org/?rtc=1", "BKTR"), "https://example.org/?room=BKTR&rtc=1");
   assertEqual(shortAddress(site), "example.org/Trivia");
   assertEqual(shortAddress("http://localhost:8000/index.html"), "http://localhost:8000");
+});
+
+test("the QR uses the hosted game path and supports local LAN development", () => {
+  const root = "https://example.org/Trivia/";
+  const override = "join=http://192.168.1.8:8070/game/";
+  assertEqual(phoneSite(root + "host/?" + override + "&rtc=1"), root + "?rtc=1");
+  assertEqual(phoneSite("http://localhost:7000/host/?" + override + "&hub=1"), "http://192.168.1.8:8070/game/?hub=1");
+  assertEqual(phoneSite("http://[::1]:8000/host/?join=http://10.1.2.3/"), "http://10.1.2.3/");
+  assertEqual(phoneSite("http://127.0.0.1/host/?join=missing"), "http://127.0.0.1/");
+  assertEqual(phoneSite("http://localhost/host/?join=https://example.org/"), "http://localhost/");
 });
 
 test("wheel labels distinguish every outcome and identify a steal", () => {

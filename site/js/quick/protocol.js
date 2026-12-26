@@ -1,9 +1,10 @@
 // The messages between a phone and the host of the quick game.
 //
-//   Phone to host: { t: "join", seat, name, avatar }          each time the link opens
+//   Phone to host: { t: "join", seat, name, avatar, reclaim }  automatic reclaims require a known seat
+//                  { t: "leave", seat }                        forget this seat
 //                  { t: "intent", seat, phaseId, kind, value }
 //   Host to phone: { t: "view", view }
-//                  { t: "refused", reason }                   "avatar", "name", "playing" or "full"
+//                  { t: "refused", reason }                   "avatar", "name", "playing", "full" or "removed"
 //
 // "seat" is a secret text that the phone keeps. The host gives each secret a seat id of the engine.
 // Thus a view never shows the secret of a different phone, and a phone cannot act for that seat.

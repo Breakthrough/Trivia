@@ -25,7 +25,7 @@ function entry(id, name, view) {
 export function PrivatePlay({ game, send, away, screen: Screen, receipt }) {
   const { id, view } = game.mode;
   const item = entry(id, game.phase.name, view);
-  if (!item) return html`<${Screen} game=${game} send=${send} away=${away} />`;
+  if (!item) return html`<${Screen} game=${game} send=${send} away=${away} receipt=${receipt} />`;
   return html`<${Entry} game=${game} send=${send} away=${away} screen=${Screen} receipt=${receipt}
     kind=${item[0]} confirmed=${item[1]} />`;
 }
@@ -101,12 +101,16 @@ function Entry({ game, send, away, screen: Screen, kind, confirmed, receipt }) {
   const change = editable && !closed && !away;
   const revising = editing && change;
   const now = { ...phase, remainingMs: closed ? 0 : Math.ceil(left()) };
-  const picked = submission.picked || (closed && vote && Boolean(view.selection));
+  // At zero the host takes the last nonempty Hogwash draft. Don't acknowledge
+  // an older echo while the last edit (including a clear) is still on its way.
+  const autoDraft = closed && draft && !submission.picked;
+  const saving = autoDraft && (draft.value !== view.draft || submission.pending?.("draft"));
+  const picked = submission.picked || (closed && vote && Boolean(view.selection)) || (autoDraft && Boolean(view.draft));
   if (closed || (picked && !revising && (!showing || vote))) {
     const option = showing && vote ? view.options.find(item => item.id === preview.value.id) : null;
     return html`
       <section class="centered answer-saved">
-        <h1 role="status">${sending ? "Sending..." : picked ? "Answer saved" : "Time's up"}</h1>
+        <h1 role="status">${sending || saving ? "Sending..." : picked ? "Answer saved" : "Time's up"}</h1>
         ${option ? html`<bdi>${option.text}</bdi>` : null}
         <${TimerBar} phase=${now} paused=${false} />
         ${picked && change ? html`

@@ -44,6 +44,7 @@ export const RESEND_MS = 1200;
 // attempt falls within 250-750 ms, inside the host's one-second grace.
 const PICK_RETRY_MS = 250;
 const PICKS = new Set(["answer", "pick", "guess", "hold"]);
+const RECEIPTS = new Set([...PICKS, "draft", "consent"]);
 const SUBMISSIONS = new Set(["write", "submit", "forge", "withdraw", "hold"]);
 
 /** Only a withdrawal can cross a phase boundary, and only within the same spotlight.
@@ -154,7 +155,7 @@ export function createPlayerSession(deps) {
     onView: (handler) => core.viewHandlers.add(handler),
     join: (player) => core.join(player),
     intent: (kind, value) => core.intent(kind, value),
-    pending: (phaseId, kind) => PICKS.has(kind) && core._pending.some(item => item.phaseId === phaseId && item.kind === kind),
+    pending: (phaseId, kind) => RECEIPTS.has(kind) && core._pending.some(item => item.phaseId === phaseId && item.kind === kind),
     leave: () => core.leave(),
   };
 }
@@ -254,7 +255,7 @@ class PlayerCore {
       // Retain only the latest edit to each field. An Open Book sheet can
       // have multiple drafts, whereas Hogwash has just one text field.
       this._pending = this._pending.filter(old => old.kind !== "draft" || old.value?.index !== item.value?.index);
-    } else if (kind === "hold" || kind === "withdraw") {
+    } else if (kind === "hold" || kind === "withdraw" || kind === "consent") {
       this._pending = this._pending.filter(old => old.kind !== kind);
     } else if (kind === "write" || kind === "forge" || kind === "submit") {
       this._pending = this._pending.filter(old => old.kind !== "draft");
@@ -397,8 +398,8 @@ class PlayerCore {
         this._pending = this._pending.filter((item) => {
           if (item.i > message.i) return true;
           // A -> B -> A can leave the host view unchanged. Refresh the phone
-          // when the latest pick is acknowledged, even without a new view.
-          if (PICKS.has(item.kind)) fresh = this.view;
+          // when the latest input is acknowledged, even without a new view.
+          if (RECEIPTS.has(item.kind)) fresh = this.view;
           // An ack confirms delivery even if the host already left reading.
           // Wait for the new view before deciding that a withdrawal is done.
           if (item.kind !== "withdraw") return false;

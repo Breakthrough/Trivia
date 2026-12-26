@@ -25,7 +25,12 @@ METERS = """
 localStorage.setItem("studio.auto-music", "off");
 localStorage.setItem("studio.music-level", "0");
 localStorage.setItem("studio.sfx-level", "0");
-localStorage.setItem("studio.clip-level", "25");
+// 30% can round slightly above 0.3 on a float-backed media element.
+localStorage.setItem("studio.clip-level", "30");
+const vol = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "volume");
+Object.defineProperty(HTMLMediaElement.prototype, "volume", {
+  ...vol, set(value) { vol.set.call(this, Math.fround(value)); },
+});
 window.meters = [];
 const connectOutput = AudioNode.prototype.connect;
 AudioNode.prototype.connect = function (target, ...args) {

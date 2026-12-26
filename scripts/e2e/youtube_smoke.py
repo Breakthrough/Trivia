@@ -36,7 +36,8 @@ window.YT = { Player: class {
     this.cues = [];
     this.loads = [];
     this.ids = Array.from({ length: 9 }, (_, n) => 'sample0000' + n);
-    queueMicrotask(events.onReady);
+    if (window.deferReady) window.lateReady = events.onReady;
+    else queueMicrotask(events.onReady);
   }
   state(data) { this.events.onStateChange({ data }); }
   cuePlaylist({ list }) { this.cues.push(list); queueMicrotask(() => this.state(5)); }
@@ -151,6 +152,42 @@ def smoke(browser, base):
     page.close()
 
 
+def pending_dj(browser, base):
+    """Replacing an opening DJ player must not wait out its ready timeout."""
+    context = browser.new_context(service_workers="block")
+    context.route("**/*", lambda r: r.continue_() if r.request.url.startswith(base + "/") else r.abort())
+    context.add_init_script(WATCH_POLICY + PLAYER)
+    page = context.new_page()
+    watch = Watch(page, "pending DJ host")
+    page.route(base + "/", lambda r: r.fulfill(content_type="text/html", body="<!doctype html><title>DJ test</title>"))
+    page.goto(base + "/")
+    with page.expect_popup() as popup:
+        page.evaluate("""async () => {
+          const {createDjBridge} = await import("/js/host/dj-bridge.js");
+          window.bridge = createDjBridge();
+          bridge.open();
+        }""")
+    dj = popup.value
+    dj_watch = Watch(dj, "pending DJ")
+    dj.evaluate("window.deferReady = true")
+    dj.click("#dj-connect")
+    page.wait_for_function("bridge.connected()")
+    page.evaluate("() => { bridge.createDock().catch(() => window.cancelled = true); }")
+    expect(dj.locator("#player iframe")).to_have_count(1)
+    dj.evaluate("window.deferReady = false")
+    page.evaluate("() => { bridge.createDock().then(dock => window.replacement = dock); }")
+    page.wait_for_function("window.cancelled && window.replacement", timeout=3000)
+    dj.evaluate("window.lateReady()")
+    expect(dj.locator("#player iframe")).to_have_count(1)
+    assert page.evaluate("replacement.getView().ok")
+    assert dj.evaluate("fakePlayer.loads.length === 0")
+    watch.check()
+    dj_watch.check()
+    page.evaluate("bridge.close()")
+    context.close()
+    print("PASS  Replacing a loading DJ player releases the first iframe immediately")
+
+
 def host_round(browser, base, mixed=False):
     context = browser.new_context(viewport={"width": 1280, "height": 720}, service_workers="block")
     context.route("**/*", lambda r: r.continue_() if r.request.url.startswith(base + "/") else r.abort())
@@ -171,8 +208,16 @@ def host_round(browser, base, mixed=False):
     page.click("#add-songs")
     expect(page.locator("#save-songs")).to_have_text("Use 5 tracks")
     expect(page.locator("iframe")).to_have_count(0)
+    page.evaluate("window.deferReady = true")
+    page.locator(".check-video").first.click()
+    expect(page.locator(".video-check iframe")).to_have_count(1)
+    page.locator(".video-check button").click()
+    expect(page.locator("iframe")).to_have_count(0)
+    page.evaluate("window.deferReady = false")
     page.locator(".check-video").first.click()
     expect(page.locator(".video-check")).to_contain_text("Playback started")
+    page.evaluate("window.lateReady()")
+    expect(page.locator(".video-check iframe")).to_have_count(1)
     page.locator(".video-check button").click()
     with page.expect_popup() as popup:
         page.click("#setup-dj")
@@ -257,10 +302,25 @@ def host_round(browser, base, mixed=False):
     page.click("#resume-game")
     expect(new_dj.locator("#mode")).to_have_text("Question clip")
     expect(page.locator("iframe")).to_have_count(0)
+    new_dj.set_viewport_size({"width": 320, "height": 800})
+    expect(new_dj.locator("iframe")).to_be_in_viewport(ratio=1)
+    assert new_dj.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    box = new_dj.locator("iframe").bounding_box()
+    assert box["width"] >= 200 and box["height"] >= 200
+    new_dj.click("#hold")
+    expect(page.locator(".room")).to_have_attribute("data-paused", "true")
+    new_dj.evaluate("fakePlayer.state(0)")
+    expect(new_dj.locator("#mode")).to_have_text("On standby")
+    expect(new_dj.locator("#hold")).to_have_text("Resume game")
+    expect(new_dj.locator("#skip")).to_be_disabled()
+    expect(new_dj.locator("#restart")).to_be_disabled()
+    new_dj.click("#hold")
+    expect(page.locator(".room")).not_to_have_attribute("data-paused", "true")
+    expect(new_dj.locator("#hold")).to_be_disabled()
     watch.check()
     reconnected.check()
     context.close()
-    print("PASS  Preview, DJ pairing, reserve, two blind picks, pause, restart, skip and reconnect")
+    print("PASS  Preview cancellation, DJ pairing, reserve, blind picks, restart, skip, reconnect and narrow DJ resume after clip end")
 
 
 def public_import(browser, base):
@@ -273,11 +333,15 @@ def public_import(browser, base):
       HTMLMediaElement.prototype.play = () => Promise.resolve();
       window.YT.Player.prototype.loadVideoById = () => window.unexpectedPlay = true;
       window.YT.Player.prototype.playVideo = () => window.unexpectedPlay = true;
+      localStorage.setItem("studio.yt-client-id.v1", "fixture.apps.googleusercontent.com");
     """)
     requests = []
 
     def route(req):
         url = req.request.url
+        if url.split("?")[0] == base + "/content/packs/music-year.json":
+            return req.fulfill(json=[{"id": "my-9999", "artist": "Test Band", "title": "Amber Fixture",
+                                      "year": 1981, "mix": "rock", "tone": "family", "src": "https://example.invalid/a"}])
         if url.startswith(base + "/"):
             return req.continue_()
         requests.append(url)
@@ -285,7 +349,7 @@ def public_import(browser, base):
             index = len(requests)
             if index == 2:
                 return req.fulfill(json={"error": "Unavailable"})
-            return req.fulfill(json={"title": "Rush - Tom Sawyer" if index == 1 else "Band - Song " + str(index),
+            return req.fulfill(json={"title": "Test Band - Amber Fixture" if index == 1 else "Band - Song " + str(index),
                                      "author_name": "Studio", "html": "<iframe></iframe>"})
         req.abort()
 
@@ -299,7 +363,15 @@ def public_import(browser, base):
     page.fill("#yt-link", "https://music.youtube.com/playlist?list=PLsample12345678")
     expect(page.locator("#yt-import-link")).to_be_disabled()
     assert not requests
+    expect(page.locator("#yt-client")).to_have_value("fixture.apps.googleusercontent.com")
     page.check("#yt-consent")
+    page.evaluate("window.deferReady = true")
+    page.click("#yt-import-link")
+    expect(page.locator("#playlist-reader iframe")).to_have_count(1)
+    page.click("#yt-cancel-import")
+    expect(page.locator("#playlist-reader iframe")).to_have_count(0)
+    assert not requests
+    page.evaluate("window.deferReady = false")
     page.click("#yt-import-link")
     expect(page.locator(".song-row")).to_have_count(24)
     expect(page.locator("#yt-more")).to_have_text("Import next 2")
@@ -308,10 +380,12 @@ def public_import(browser, base):
     page.click("#yt-more")
     expect(page.locator(".song-row")).to_have_count(26)
     expect(page.locator("iframe")).to_have_count(0)
+    page.evaluate("window.lateReady()")
     assert len(requests) == 27 and not page.evaluate("Boolean(window.unexpectedPlay)")
+    assert all(url.startswith("https://www.youtube.com/oembed?") for url in requests)
     watch.check()
     page.close()
-    print("PASS  Public link, consent, no playback, unavailable entry, catalog years and two batches")
+    print("PASS  Public imports avoid sign-in, cancel a pending player and match catalog years across two batches")
 
 
 def private_import(browser, base):
@@ -327,12 +401,20 @@ def private_import(browser, base):
     fixture = "TESTLIST1234567"
     song = "TESTSONG007"
     identity = """
+      window.prompts = [];
       window.google = {accounts: {oauth2: {
         initTokenClient({scope, callback}) {
           if (scope !== 'https://www.googleapis.com/auth/youtube.readonly') throw Error('Unexpected scope');
-          return {requestAccessToken: () => callback({scope, access_token: 'test-only', expires_in: 3600})};
+          return {requestAccessToken: ({prompt}) => {
+            window.prompts.push(prompt);
+            callback({scope, access_token: 'test-only', expires_in: 3600});
+          }};
         },
-        revoke(_, done) { window.fixtureDisconnected = true; done({successful: true}); }
+        revoke(_, done) {
+          window.fixtureDisconnected = true;
+          if (window.delayRevoke) window.completeRevoke = done;
+          else done({successful: true});
+        }
       }}};
     """
 
@@ -383,13 +465,32 @@ def private_import(browser, base):
         assert not page.evaluate("v => JSON.stringify(window.localStorage).includes(v)", value)
     editor()
     expect(page.locator(".song-row")).to_have_count(1)
+    page.check("#yt-consent")
+    page.evaluate("window.delayRevoke = true")
+    page.click("#yt-switch-account")
+    expect(page.locator(".song-row")).to_have_count(0)
+    expect(page.locator("#yt-connect")).to_be_disabled()
+    assert page.evaluate("window.prompts.length === 1 && typeof completeRevoke === 'function'")
+    page.evaluate("completeRevoke({successful: true})")
+    expect(page.locator("#yt-playlists")).to_have_value(fixture)
+    assert page.evaluate("window.prompts") == ["", "select_account"]
+    page.click("#yt-switch-account")
+    page.evaluate("completeRevoke({successful: false})")
+    expect(page.locator(".yt-import .yt-error")).to_contain_text("Check access")
+    expect(page.locator("#yt-connect")).to_be_enabled()
+    assert page.evaluate("window.prompts") == ["", "select_account"]
+    page.click("#yt-connect")
+    expect(page.locator("#yt-playlists")).to_have_value(fixture)
+    page.click("#yt-import-playlist")
+    expect(page.locator(".song-row")).to_have_count(1)
+    page.evaluate("window.delayRevoke = window.fixtureDisconnected = false")
     page.click("#yt-disconnect")
     expect(page.locator(".song-row")).to_have_count(0)
     assert page.evaluate("window.fixtureDisconnected === true")
     expect(page.locator("iframe")).to_have_count(0)
     watch.check()
     page.close()
-    print("PASS  Synthetic Google consent, owned list, Title without year, private storage and disconnect")
+    print("PASS  Synthetic consent, private list, Title without year, delayed revocation before switch and disconnect")
 
 
 def editor_sources(browser, base):
@@ -506,6 +607,7 @@ def main():
             browser = playwright.chromium.launch(headless=True, args=["--mute-audio"])
             try:
                 smoke(browser, base)
+                pending_dj(browser, base)
                 host_round(browser, base)
                 host_round(browser, base, mixed=True)
                 public_import(browser, base)

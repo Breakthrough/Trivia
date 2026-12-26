@@ -69,6 +69,31 @@ async function spotlight(decoyMode, prompts = ["Any hobby?"]) {
   return { world, subject, guesser };
 }
 
+test("only the latest Open Book consent retries and clears its sending status", async () => {
+  const world = new World();
+  await world.openHost();
+  const [phone] = await world.seat(3);
+  const items = [{ id: "q", tone: "family", prompt: "Any hobby?", decoyMode: "forge", decoys: ["Reading", "Drawing", "Writing"] }];
+  world.host.dispatch({ type: "startShow", modes: ["open-book"], length: "short", lastIsFull: false,
+    answerGrace: true, items: { "open-book": items } });
+  await world.runToPhase("consent");
+  await world.run(300);
+  const { session, links: [link] } = phone;
+  const phase = session.view().phaseId;
+  link.lossy = true;
+  assert(session.intent("consent", true));
+  assert(session.intent("consent", false));
+  const [first, last] = sent(link, "consent");
+  link.take({ type: "ack", i: first.i });
+  assert(session.pending(phase, "consent"));
+  link.lossy = false;
+  await world.run(1900);
+  assertEqual(sent(link, "consent").slice(2).map(p => p.i), [last.i]);
+  assert(!session.pending(phase, "consent"));
+  assertEqual(session.view().mode.view.consent, false);
+  world.host.close();
+});
+
 for (const [mode, from, to] of [
   ["blend", "reading", "guess"], ["forge", "reading", "forge"], ["forge", "forge", "guess"],
 ]) {
@@ -163,9 +188,12 @@ test("only the latest Hogwash draft and hold retry inside grace", async () => {
   link.lossy = true;
   for (const value of ["O", "Ott", "Ottaw", "Ottawa"]) assert(writer.session.intent("draft", value));
   const last = sent(link, "draft").at(-1);
+  link.take({ type: "ack", i: sent(link, "draft")[2].i });
+  assert(writer.session.pending(last.phaseId, "draft"));
   link.lossy = false;
   await world.run(920);
   assert(world.host.screen().game.phase.locked);
+  assert(!writer.session.pending(last.phaseId, "draft"));
   assertEqual(sent(link, "draft").slice(4).map(p => p.i), [last.i]);
   await world.runToPhase("pick");
   await world.run(300);

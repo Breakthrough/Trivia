@@ -342,8 +342,10 @@ export class YouTubeDock {
    */
   #clip = null;
   #onPageVisibility = () => this.#followView();
-  /** True while the page has a player. The policy permits one player that starts playback by itself. */
-  static #inUse = false;
+  /** One player per page, including the time spent waiting for the API or iframe.
+   * @type {YouTubeDock | { mount: HTMLElement, cancel: () => void } | null}
+   */
+  static #inUse = null;
 
   /**
    * Do not call the constructor. Use YouTubeDock.create().
@@ -361,6 +363,14 @@ export class YouTubeDock {
     this.#dialogs.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
   }
 
+  /** Release only a pending player in the panel being closed, even before API load.
+   * @param {HTMLElement} container The slot or its parent.
+   */
+  static cancelPending(container) {
+    const owner = YouTubeDock.#inUse;
+    if (owner && "mount" in owner && container.contains(owner.mount)) owner.cancel();
+  }
+
   /**
    * Loads the IFrame Player API and puts the player into the page.
    * The mount element must be in view at all times, and no element may cover it.
@@ -370,25 +380,56 @@ export class YouTubeDock {
    */
   static async create(mount, options = {}) {
     if (YouTubeDock.#inUse) throw new Error("The page has a YouTube player already.");
-    YouTubeDock.#inUse = true;
-    try {
-      return await YouTubeDock.#build(mount, options);
-    } catch (error) {
-      YouTubeDock.#inUse = false;
-      throw error;
-    }
+    const timeoutMs = options.loadTimeoutMs ?? 20000;
+    return new Promise((resolve, reject) => {
+      /** @type {YTPlayer | undefined} */
+      let player;
+      /** @type {HTMLIFrameElement | undefined} */
+      let frame;
+      /** @type {ReturnType<typeof setTimeout> | undefined} */
+      let timer;
+      /** @type {YouTubeDock | null} */
+      let dock = null;
+      const pending = {
+        mount,
+        cancel: () => fail(new DOMException("Player opening cancelled.", "AbortError")),
+      };
+      // A late timeout or API callback must never release a newer player.
+      const fail = (/** @type {Error} */ error) => {
+        if (YouTubeDock.#inUse !== pending) return;
+        YouTubeDock.#inUse = null;
+        clearTimeout(timer);
+        try { player?.destroy(); } catch { /* Some pending players have no usable API yet. */ }
+        frame?.remove();
+        reject(error);
+      };
+      YouTubeDock.#inUse = pending;
+      loadYouTubeApi(timeoutMs).then((YT) => {
+        if (YouTubeDock.#inUse !== pending) return;
+        frame = YouTubeDock.#createFrame(options);
+        mount.append(frame);
+        timer = setTimeout(() => fail(new Error("The YouTube player did not get ready in time.")), timeoutMs);
+        player = new YT.Player(frame, {
+          events: {
+            onReady: () => {
+              if (YouTubeDock.#inUse !== pending || !player || !frame) return;
+              if (!mount.contains(frame)) return pending.cancel();
+              clearTimeout(timer);
+              dock = new YouTubeDock(player, frame, options);
+              YouTubeDock.#inUse = dock;
+              resolve(dock);
+            },
+            onStateChange: (/** @type {{ data: number }} */ event) => dock && dock.#handleState(event.data),
+            onError: (/** @type {{ data: number }} */ event) => dock && dock.#handleError(event.data),
+            onAutoplayBlocked: () => dock && dock.#handleAutoplayBlocked(),
+          },
+        });
+      }).catch(fail);
+    });
   }
 
-  /**
-   * Does the work of create().
-   * @param {HTMLElement} mount The element that gets the player.
-   * @param {DockOptions} options The options.
-   * @returns {Promise<YouTubeDock>} The dock, when the player is ready.
-   */
-  static async #build(mount, options) {
-    const timeoutMs = options.loadTimeoutMs ?? 20000;
-    const YT = await loadYouTubeApi(timeoutMs);
-
+  /** @param {DockOptions} options The options. */
+  static #createFrame(options) {
     const frame = document.createElement("iframe");
     frame.width = String(Math.max(MIN_PLAYER_SIDE, Math.round(options.width ?? DEFAULT_PLAYER_WIDTH)));
     frame.height = String(Math.max(MIN_PLAYER_SIDE, Math.round(options.height ?? DEFAULT_PLAYER_HEIGHT)));
@@ -401,31 +442,7 @@ export class YouTubeDock {
     frame.style.display = "block";
     const query = new URLSearchParams({ enablejsapi: "1", origin: window.location.origin, playsinline: "1" });
     frame.src = `${options.privacy === false ? PLAYER_HOST : PRIVACY_HOST}/embed/?${query}`;
-    mount.append(frame);
-
-    return new Promise((resolve, reject) => {
-      /** @type {YouTubeDock | null} */
-      let dock = null;
-      let expired = false;
-      const timer = setTimeout(() => {
-        expired = true;
-        frame.remove();
-        reject(new Error("The YouTube player did not get ready in time."));
-      }, timeoutMs);
-      const player = new YT.Player(frame, {
-        events: {
-          onReady: () => {
-            if (expired || dock) return;
-            clearTimeout(timer);
-            dock = new YouTubeDock(player, frame, options);
-            resolve(dock);
-          },
-          onStateChange: (/** @type {{ data: number }} */ event) => dock && dock.#handleState(event.data),
-          onError: (/** @type {{ data: number }} */ event) => dock && dock.#handleError(event.data),
-          onAutoplayBlocked: () => dock && dock.#handleAutoplayBlocked(),
-        },
-      });
-    });
+    return frame;
   }
 
   // A fresh, visible player can enumerate a supplied playlist without playing it.
@@ -708,9 +725,12 @@ export class YouTubeDock {
     this.#endClip("stopped", "The game removed the player.");
     this.#music = null;
     this.#mode = "idle";
-    this.#player.destroy();
-    this.#frame.remove();
-    YouTubeDock.#inUse = false;
+    try {
+      this.#player.destroy();
+    } finally {
+      this.#frame.remove();
+      if (YouTubeDock.#inUse === this) YouTubeDock.#inUse = null;
+    }
   }
 
   /**
@@ -772,9 +792,21 @@ export class YouTubeDock {
     if (state === "playing" && !this.#clip?.started) {
       this.#readyTimer ??= setInterval(() => this.#checkReady(), 200);
       this.#checkReady();
-    } else if (state === "ended" && this.#clip?.started) {
-      this.#endClip(null);
+    } else if (state === "ended" && this.#clip) {
+      if (this.#clip.started) return this.#endClip(null);
+      // An ad or the previous track can also send "ended" while loading.
+      const { videoId, startSeconds } = this.#clip.clip;
+      if (this.#videoId() === videoId && this.#pastEnd(startSeconds)) {
+        this.#endClip({ kind: "invalid", code: null, videoId, skip: true,
+          message: "This video ends before the requested clip starts." });
+      }
     }
+  }
+
+  /** Zero is the API's "not loaded yet" duration. @param {number} startSeconds */
+  #pastEnd(startSeconds) {
+    const duration = this.#player.getDuration?.() ?? 0;
+    return duration > 0 && startSeconds >= duration;
   }
 
   #checkReady() {
@@ -783,6 +815,7 @@ export class YouTubeDock {
     const { videoId, startSeconds } = current.clip;
     const seconds = this.#player.getCurrentTime();
     if (this.#videoId() !== videoId || !Number.isFinite(seconds)
+        || this.#pastEnd(startSeconds)
         || seconds < Math.max(0, startSeconds - 2) || !this.getView().ok) return;
     current.started = true;
     clearInterval(this.#readyTimer);

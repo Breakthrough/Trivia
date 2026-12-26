@@ -84,7 +84,9 @@ function Editor({ current, dialog, apply, dj, preview }) {
   const library = audio ? files : videos;
   const setLibrary = audio ? setFiles : setVideos;
   useEffect(() => {
-    loadPack("music-year").then(setCatalog, () => setMessage("Could not load the built-in tracks. You can still add your own."));
+    loadPack("music-year").then(
+      rows => { if (dialog.open) setCatalog(rows); },
+      () => { if (dialog.open) setMessage("Could not load the built-in tracks. You can still add your own."); });
     const timer = setInterval(() => setPaired(dj.connected()), 400);
     return () => clearInterval(timer);
   }, []);
@@ -184,14 +186,16 @@ function Editor({ current, dialog, apply, dj, preview }) {
         if (list.length >= 250 || !dialog.open) break;
         if (list.some((row) => row.file.name === file.name && row.file.size === file.size)) continue;
         const info = await readLocalSong(file, catalog);
+        if (!dialog.open) return;
         list.push({ file, title: info.title.slice(0, TITLE_LIMIT), artist: info.artist.slice(0, ARTIST_LIMIT), year: info.year });
       }
+      if (!dialog.open) return;
       setFiles(list);
       if (list.some((row) => !row.year || !row.title.trim())) setReview(true);
       if (matchLibrary(catalog, folder, list, videos).local.size) setSource("files");
       setMessage("Added " + (list.length - files.length) + " audio files. Check any missing release years before playing.");
     } finally {
-      setBusy(false);
+      if (dialog.open) setBusy(false);
     }
   }
   async function addFolder(event) {
@@ -284,12 +288,6 @@ function Editor({ current, dialog, apply, dj, preview }) {
             rememberSongs(ready.filter((row) => row.youtubeAccount).map(songKey), true);
             setHistory(recentSongs());
           }}>Mark listed songs played</button>
-          <button class="btn" id="forget-songs" disabled=${busy} onClick=${() => {
-            clearSongs();
-            setKeep(false);
-            setHistory(recentSongs());
-            setMessage("Saved library and play history cleared. This draft is still open.");
-          }}>Forget saved library</button>
           <span>${ready.filter((song) => !history.has(songKey(song))).length} unplayed. Oldest plays return first.</span>
         </div>
         <p>When enabled, Use tracks saves pasted songs and public links. Public imports expire after 30 days. Signed-in imports stay in this tab. Reloading the host ends the round.</p>` : null}
@@ -360,6 +358,16 @@ function Editor({ current, dialog, apply, dj, preview }) {
       <span>${guessMode === "both" ? "Title first, then the date. 1,000 per pick."
         : guessMode === "title" ? "Guess the song for 1,000 points." : "Guess the decade or year for 1,000 points."}</span>
     </div>
+    ${keep || history.size || savedPicks() ? html`<div class="mixes">
+      <button class="btn" id="forget-songs" disabled=${busy} onClick=${() => {
+        const cleared = clearSongs();
+        setKeep(false);
+        setHistory(recentSongs());
+        setMessage(cleared
+          ? "Saved library, song settings and play history cleared. This draft is still open."
+          : "Cleared for this tab. To finish, clear this site's data in your browser settings.");
+      }}>Forget saved library and history</button>
+    </div>` : null}
     ${message ? html`<p role="status">${message}</p>` : null}
     <footer>
       <div class="mixes">

@@ -370,7 +370,7 @@ function Easel({ game, send, away }) {
       try {
         element.setPointerCapture(event.pointerId);
       } catch {
-        // The pointer is gone. The stroke ends with the next event.
+        // The window listeners below also catch a release off the canvas.
       }
     };
     const move = (event) => {
@@ -394,18 +394,26 @@ function Easel({ game, send, away }) {
       pen.up();
       refresh();
     };
+    const blur = () => {
+      if (active === null) return;
+      active = null;
+      pen.up();
+      refresh();
+    };
     const quiet = (event) => event.preventDefault();
     element.addEventListener("pointerdown", down);
     element.addEventListener("pointermove", move);
-    element.addEventListener("pointerup", up);
-    element.addEventListener("pointercancel", up);
+    window.addEventListener("pointerup", up, true);
+    window.addEventListener("pointercancel", up, true);
+    window.addEventListener("blur", blur);
     element.addEventListener("lostpointercapture", up);
     element.addEventListener("contextmenu", quiet);
     return () => {
       element.removeEventListener("pointerdown", down);
       element.removeEventListener("pointermove", move);
-      element.removeEventListener("pointerup", up);
-      element.removeEventListener("pointercancel", up);
+      window.removeEventListener("pointerup", up, true);
+      window.removeEventListener("pointercancel", up, true);
+      window.removeEventListener("blur", blur);
       element.removeEventListener("lostpointercapture", up);
       element.removeEventListener("contextmenu", quiet);
       pen.up();
@@ -423,7 +431,7 @@ function Easel({ game, send, away }) {
   else if (!blank) note = "";
   let status = answered + " of " + Math.max(guessers, answered) + " guessed";
   if (pen.full) status = "The paper is full. Undo a line to draw more.";
-  else if (blank && synced) status = "The guesses open with your first line.";
+  else if (blank && synced && !view.open) status = "The guesses open with your first line.";
   return html`
     <section class="fl-phone fl-draw">
       <${Progress} game=${game} timed=${true} />

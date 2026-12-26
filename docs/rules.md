@@ -75,9 +75,13 @@ Each question goes through these phases. A mode can add phases of its own.
   items. A skip in the `scores` phase records no item, because the question is complete. The host or
   the lead can also flag the current item without a skip, also in the `scores` phase. The host
   screen can save the list as a JSON file for a later review of the packs.
-- After a reload of the host screen, the game is paused, and all seats are away until their phones
-  connect again. The host must select "Continue". The lead cannot continue the game from the phone
-  then.
+- After the host recovers a game, players reconnect and the host selects Continue.
+  A round with sketches, personal responses or private music returns to the lobby on a reload.
+  This includes those active or parked rounds in a Mix and queued private music.
+- For a recoverable Mix with player-written lies, the host discards the text on reload.
+  Writing starts over on the same question with 40 seconds. An unfinished vote scores
+  nothing and the game moves on. A completed vote counts once, even during the reveal.
+  A standalone Hogwash game restores its drafts and votes.
 
 ### Points
 
@@ -159,6 +163,8 @@ Pack: `bluff`. Minimum 3 players.
   only to reach six choices. Players never see their own lie on their phone.
 - **Match rules:** the game compares answers without case, accents, punctuation, a leading "a",
   "an" or "the", and plural "s". It also accepts number words for numbers.
+  - In ordinary phrases, "against a wall" and "against the wall" can match. A change
+    to an internal article requires the other words to match without typos or word joins.
   - Typing errors: the game accepts one wrong, missing or extra letter in a word, when the typed
     word and the correct word each have 5 letters or more. The game counts the letters with the
     plural "s", so "Paris" has 5 letters. An answer can have one such letter in total.
@@ -325,13 +331,14 @@ One player does not get the prompt. Pack: `oddone`. Minimum 3 players.
 ### Music
 
 Choose 5, 10, 15 or 20 tracks, up to the number available. Each pick has four choices.
-Title asks for the song. Date asks for the decade or the exact year. Both asks for
+Title asks for the song. Year asks for the decade or the exact year. Both asks for
 the title and then the date. The built-in
 mixes use artist clues. Blind listening uses host audio and conceals the credits until reveal.
 
 - Allow four seconds to read the clue, 14 seconds to identify the song, then 20 seconds
-  for the date. The last confirmed tap in each phase counts. Date only and the TV video player
-  skip the song pick. A connected DJ window allows both picks for a video with credits.
+  for the date. The last confirmed tap in each phase counts. Year skips the song pick.
+  Videos with titles can use either or both picks. The visible TV player may show the title
+  or date. Place the DJ window on another screen to keep those details off the TV.
 - For video, wait up to 45 seconds for the selected clip to start. Allow 2.5 seconds to
   listen before offering choices. Play through both picks and stop at the reveal.
   If a video fails before voting, try a spare without using up a question. Without a

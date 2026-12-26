@@ -40,6 +40,7 @@ export function createAudioDirector(dispatch) {
   let queue = Promise.resolve();
   let active = null;
   let narrators = 0;
+  const waiting = new Set();
   const effects = createEffects(load);
   const events = createEventVoice({
     load, speech, effects,
@@ -88,6 +89,7 @@ export function createAudioDirector(dispatch) {
   function stop() {
     events.stop();
     narrators = 0;
+    waiting.clear();
     generation += 1;
     queue = Promise.resolve();
     if (active) {
@@ -99,12 +101,11 @@ export function createAudioDirector(dispatch) {
   }
 
   function silence() {
-    events.stop();
-    // A queued line that has not started will take the text path in speak().
-    if (!active) return;
-    const phaseId = active.phaseId;
+    // Muting cancels the entire queue. Release any phase waiting on a
+    // queued line as well as the one currently playing.
+    const phases = [...waiting];
     stop();
-    if (typeof phaseId === "number") dispatch({ type: "narrationDone", phaseId, played: false });
+    for (const phaseId of phases) dispatch({ type: "narrationDone", phaseId, played: false });
   }
 
   async function speak(effect, ticket) {
@@ -161,7 +162,7 @@ export function createAudioDirector(dispatch) {
         if (job.speaking) speech(false);
       }
       if (ticket === generation && effect.role === "narrator") narrators -= 1;
-      if (ticket === generation && effect.phaseId !== null) {
+      if (ticket === generation && waiting.delete(effect.phaseId)) {
         dispatch({ type: "narrationDone", phaseId: effect.phaseId, played });
       }
     }
@@ -195,6 +196,7 @@ export function createAudioDirector(dispatch) {
       }
       if (effect.type === "say") {
         const ticket = generation;
+        if (typeof effect.phaseId === "number") waiting.add(effect.phaseId);
         if (effect.role === "narrator") {
           events.stop();
           narrators += 1;

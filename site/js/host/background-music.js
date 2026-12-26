@@ -92,7 +92,12 @@ export function createBackgroundMusic(onError) {
       // Some browsers ignore volume. Stay silent there instead of playing loud.
       if (audio.volume > level * envelope + 0.001) return fail();
       await audio.play();
-      if (generation !== ticket || !requested) return;
+      // A pending play can resolve after Stop. Never interrupt a newer
+      // request or the tail of a fade on this same audio element.
+      if (generation !== ticket || !requested) {
+        if (!requested && !envelope) audio.pause();
+        return;
+      }
       if (selected !== recent[recent.length - 1]) {
         recent = [...recent.filter((id) => id !== selected), selected];
         try { localStorage.setItem("studio.beats", JSON.stringify(recent)); } catch { /* optional */ }
