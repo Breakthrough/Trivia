@@ -30,7 +30,7 @@ test("Hogwash draws separate, age-appropriate games on each difficulty without e
   for (const level of ["medium", "hard", "medium", "hard"]) {
     const draw = selectBluffs(pack, { tone: "family", count: 4, used, random }, level);
     assertEqual(draw.items.length, 4);
-    if (!used.length) assert(Number(draw.items[0].id.slice(3)) >= 61);
+    assert(Number(draw.items[0].id.slice(3)) >= 128);
     for (const item of draw.items) {
       assert(item.tone === "family" && item.difficulty === level && !played.has(item.id));
       assert(item.lies.length >= 7 && !["bl-0049", "bl-0058"].includes(item.id));

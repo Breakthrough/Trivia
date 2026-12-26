@@ -60,7 +60,7 @@ In Hogwash, choose **Medium** for familiar topics or **Hard** for surprising ans
 Hard is the default. Both show six choices including the truth, expanding only when
 players write more than five distinct lies. Voting starts right after writing.
 Each phone hides its owner's lie. A missed Double Down costs
-500 points, even below zero. Hogwash has 116 active prompts across both difficulties
+500 points, even below zero. Hogwash has 139 active prompts across both difficulties
 and all ratings. Rapid Fire has 148 voiced questions. Choose Mixed, Easy, Medium or
 Hard in the lobby or at the final scores.
 

@@ -265,7 +265,8 @@ const HARD_BLUFFS = new Set([1, 5, 6, 7, 8, 9, 10, 16, 19, 22, 25, 28, 29, 31, 3
   37, 39, 41, 42, 43, 44, 46, 52, 53, 54, 56,
   61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 72, 75, 77, 78, 79, 80, 81, 82, 83, 84,
   90, 92, 93, 94, 96, 99, 100, 101, 105, 107, 108,
-  110, 111, 112, 113, 114, 115, 116, 118, 119, 120, 121, 122, 123, 125, 126, 127]);
+  110, 111, 112, 113, 114, 115, 116, 118, 119, 120, 121, 122, 123, 125, 126, 127,
+  129, 130, 134, 136, 137, 141, 142, 143, 144, 145, 148, 150]);
 // Hold out prompts that give away the answer or need a more precise premise.
 const HELD_BLUFFS = new Set([3, 11, 13, 17, 20, 21, 23, 36, 38, 49, 58]);
 
@@ -279,8 +280,7 @@ export function selectBluffs(pack, options, level) {
   // one slot while the new batch has unseen prompts, respecting room ratings.
   const recent = pool.filter((item) => numberOf(item) >= 61
     && isItemForTone(item, options.tone) && !options.used.includes(String(item.id)));
-  const current = recent.filter((item) => numberOf(item) >= 89);
-  const newest = current.length ? current : recent.filter((item) => numberOf(item) >= 77);
+  const newest = recent.filter((item) => numberOf(item) >= 128);
   const first = options.count > 0 && recent.length ? shuffle(newest.length ? newest : recent, options.random)[0] : null;
   const draw = first ? selectItems(pool.filter((item) => item !== first), {
     ...options, count: options.count - 1, used: [...options.used, String(first.id)],

@@ -25,3 +25,10 @@ The source link on each entry in `site/content/packs/music-year.json` documents
 the credited recording. The year is its first commercial release, including
 an earlier album appearance where verified. Different recordings of a song can
 have different release years.
+
+## Public question data
+
+Some new questions and Hogwash prompts draw on [Open Quiz Bank 1.0.1](https://github.com/tamino-martinius/node-open-quiz-bank/tree/39cebcf62f5685ee4baf7a92698e6d14f0e52d73/src/data/en)
+by tamino-martinius and contributors. The English question data has its own
+[CC0 1.0 dedication](https://github.com/tamino-martinius/node-open-quiz-bank/blob/39cebcf62f5685ee4baf7a92698e6d14f0e52d73/src/data/LICENSE).
+The game packs link to separate references for the individual answers.
