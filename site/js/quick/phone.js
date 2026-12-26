@@ -17,6 +17,7 @@ const root = document.documentElement;
 
 /** The phone sends a join or an input again when the host does not confirm it in this time. */
 const RESEND_MS = 2500;
+const PICK_RETRY_MS = 250;
 
 let code = cleanRoomCode(new URLSearchParams(location.search).get("join"));
 if (!isRoomCode(code)) code = "";
@@ -44,6 +45,40 @@ let formError = "";
 /** The last input that the phone sent: { phaseId, kind, value, at }. @type {any} */
 let pending = null;
 let shownKey = "";
+let answerState = null;
+let previewTimer = 0;
+let deadlineTimer = 0;
+let lastAnswerId = 0;
+
+function timeLeft() {
+  const passed = view.paused ? 0 : performance.now() - viewAt;
+  return Math.max(0, view.phase.remainingMs - passed);
+}
+
+function closed() {
+  return view.phase.locked === true || answerState.closed || timeLeft() <= 0;
+}
+
+function syncAnswer(ack) {
+  clearTimeout(deadlineTimer);
+  if (view.phase?.name !== "input" || !view.seat) {
+    answerState = null;
+    return;
+  }
+  if (answerState?.phase !== view.phaseId) {
+    answerState = { phase: view.phaseId, saved: Boolean(sentNow("answer")), until: 0,
+      editing: false, closed: false, closedAt: null, ack: 0 };
+  }
+  if (Number.isSafeInteger(ack) && ack > 0) {
+    answerState.ack = ack;
+    lastAnswerId = Math.max(lastAnswerId, ack);
+  }
+  if (view.mode.view.answer != null) answerState.saved = true;
+  const sent = sentNow("answer");
+  // A previous answer can have the same value as a later change back.
+  if (sent) sent.confirmed = view.mode.view.answer === sent.value && (!Number.isSafeInteger(ack) || ack >= sent.i);
+  if (!view.paused && !answerState.closed) deadlineTimer = setTimeout(render, Math.ceil(timeLeft()));
+}
 
 // ---- Storage ---------------------------------------------------------------------------------
 
@@ -125,9 +160,12 @@ function sendJoin() {
 function receive(message) {
   if (!message || typeof message !== "object") return;
   if (message.t === "view" && message.view && Array.isArray(message.view.seats)) {
+    if (view && message.view.phaseId < view.phaseId) return;
+    if (answerState && message.view.phaseId === answerState.phase && message.answerAck < answerState.ack) return;
     if (pending && view?.paused && !message.view.paused) pending.at = -RESEND_MS;
     view = message.view;
     viewAt = performance.now();
+    syncAnswer(message.answerAck);
     if (view.seat) {
       refused = "";
       if (view.stage === "playing") wantsJoin = true;
@@ -147,8 +185,22 @@ function receive(message) {
 
 function sendIntent(kind, value) {
   if (!view || view.paused) return;
-  const sent = link?.state === "open" && link.send({ t: "intent", seat: secret, phaseId: view.phaseId, kind, value });
-  if (sent || kind !== "lead:start") pending = { phaseId: view.phaseId, kind, value, at: sent ? performance.now() : -RESEND_MS };
+  if (kind === "answer") {
+    if (!answerState || closed() || (answerState.saved && !view.mode.view.canChange)) return;
+    answerState.saved = true;
+    answerState.editing = false;
+    answerState.until = performance.now() + 1000;
+    clearTimeout(previewTimer);
+    const state = answerState;
+    previewTimer = setTimeout(() => { state.until = 0; render(); }, 1000);
+  }
+  const intent = { phaseId: view.phaseId, kind, value };
+  if (kind === "answer") {
+    lastAnswerId = Math.max(Date.now(), lastAnswerId + 1);
+    intent.i = lastAnswerId;
+  }
+  const sent = link?.state === "open" && link.send({ t: "intent", seat: secret, ...intent });
+  if (sent || kind !== "lead:start") pending = { ...intent, at: sent ? performance.now() : -RESEND_MS };
   render();
 }
 
@@ -163,12 +215,14 @@ function repair() {
   const now = performance.now();
   if (wantsJoin && !view.seat && (view.can.join || !refused) && now - joinSentAt > RESEND_MS) sendJoin();
   if (!view.seat || view.paused) return;
-  if (!pending || pending.phaseId !== view.phaseId || now - pending.at < RESEND_MS || !view.mode) return;
-  const unanswered = pending.kind === "answer" && view.phase.name === "input" && view.mode.view.answer === null;
-  if (unanswered) {
-    pending.at = now;
-    link.send({ t: "intent", seat: secret, phaseId: pending.phaseId, kind: pending.kind, value: pending.value });
-  }
+  const item = sentNow("answer");
+  if (!item || item.confirmed || !answerState || !view.mode) return;
+  const editable = view.mode.view.canChange;
+  if (now - item.at < (editable ? PICK_RETRY_MS : RESEND_MS)) return;
+  // Only a previously submitted tap can be retried while the UI is closed.
+  if (closed() && (!editable || (answerState.closedAt !== null && now - answerState.closedAt >= 1000))) return;
+  item.at = now;
+  link.send({ t: "intent", seat: secret, phaseId: item.phaseId, kind: item.kind, value: item.value, i: item.i });
 }
 
 // ---- The form --------------------------------------------------------------------------------
@@ -287,8 +341,7 @@ function countdown() {
 function updateCountdown() {
   const element = app.querySelector("[data-countdown]");
   if (!element || !view || !view.phase || view.phase.remainingMs === null) return;
-  const passed = view.paused ? 0 : performance.now() - viewAt;
-  element.textContent = String(Math.max(0, Math.ceil((view.phase.remainingMs - passed) / 1000)));
+  element.textContent = String(answerState?.closed ? 0 : Math.ceil(timeLeft() / 1000));
 }
 
 function note(title, text) {
@@ -323,14 +376,34 @@ function questionScreen(data) {
 }
 
 function answerButtons(data) {
-  const sent = sentNow("answer");
-  const chosen = data.answer !== null ? data.answer : sent ? sent.value : null;
+  const phase = view.phaseId;
+  const chosen = answerState.editing ? null : sentNow("answer")?.value ?? data.answer;
   return el("div.stack", null,
     el("div.answers", null, data.options.map((text, index) =>
       el("button.answer.o" + index + (chosen === index ? ".chosen" : ""), {
-        type: "button", "data-option": index, disabled: chosen !== null || view.paused, onclick: () => sendIntent("answer", index),
+        type: "button", "data-option": index, disabled: view.paused || chosen === index || (chosen !== null && !data.canChange),
+        onclick: () => { if (phase === view?.phaseId) sendIntent("answer", index); },
       }, el("span.letter", { textContent: LETTERS[index] }), el("span.text", { textContent: text })))),
-    chosen !== null ? el("p.sent", { textContent: data.answer === null ? "Sending..." : "Answer locked in" }) : null);
+    chosen !== null ? el("p.sent", { textContent: sentNow("answer")?.confirmed ? "Answer saved" : "Sending..." }) : null);
+}
+
+function answerScreen(data) {
+  const state = answerState;
+  if (!state.closed && (!state.saved || state.editing || state.until > performance.now())) {
+    return el("div.stack", null, countdown(), questionScreen(data), answerButtons(data));
+  }
+  const change = state.saved && data.canChange && !state.closed && !view.paused && link?.state === "open";
+  const sending = sentNow("answer") && !pending.confirmed;
+  return el("div.stack", null, countdown(),
+    el("h2.center", { role: "status", textContent: sending ? "Sending..." : state.saved ? "Answer saved" : "Time's up" }),
+    change ? el("button.button.big-button", {
+      type: "button", id: "change-answer", textContent: "Change answer",
+      onclick: () => {
+        if (answerState !== state || view.paused || closed()) return;
+        state.editing = true;
+        render();
+      },
+    }) : el("p.muted.center", { textContent: "Watch the big screen." }));
 }
 
 function revealScreen(data) {
@@ -395,7 +468,7 @@ function gameScreen(screen) {
     return intro;
   }
   if (screen === "reading") return el("div.stack", null, questionScreen(data), el("p.muted.center", { textContent: "Read the question..." }));
-  if (screen === "input") return el("div.stack", null, countdown(), questionScreen(data), answerButtons(data));
+  if (screen === "input") return answerScreen(data);
   if (screen === "reveal") return revealScreen(data);
   if (screen === "spin" || screen === "wheel") return note(data.isSpinner ? "You were fastest!" : "Bonus wheel",
     "Watch the big screen for the result.");
@@ -415,8 +488,16 @@ function render() {
     return;
   }
   const online = Boolean(link && link.state === "open");
+  if (screen === "input" && answerState) {
+    if (closed()) {
+      answerState.closed = true;
+      answerState.closedAt ??= performance.now();
+    }
+    if (!online || view.paused || answerState.closed || performance.now() >= answerState.until) answerState.until = 0;
+    if (!online || view.paused || answerState.closed) answerState.editing = false;
+  }
   const sent = pending ? [pending.phaseId, pending.kind, pending.value, performance.now() - pending.at < RESEND_MS] : null;
-  const key = JSON.stringify([screen, online, refused, sent, view], (field, value) => (field === "remainingMs" ? undefined : value));
+  const key = JSON.stringify([screen, online, refused, sent, answerState, view], (field, value) => (field === "remainingMs" ? undefined : value));
   if (key !== shownKey) {
     shownKey = key;
     const seat = view && view.seat;

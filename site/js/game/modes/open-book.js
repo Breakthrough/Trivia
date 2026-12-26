@@ -453,7 +453,7 @@ function writeFake(data, event, ctx) {
   return lock ? finished(next, ctx) : { data: next };
 }
 
-/** A tap counts at the deadline. A lock is final and lets the phase end early. */
+/** A confirmed guess beats a tentative tap. Only another confirmation can replace it. */
 function pick(data, event, ctx) {
   const spot = data.spot;
   const { seatId, value } = event;
@@ -461,8 +461,8 @@ function pick(data, event, ctx) {
   const choice = spot.choices.find((row) => row.id === value.id);
   if (!choice || hiddenFrom(spot, choice, seatId)) return { data };
   const before = own(spot.picks, seatId);
-  if (before && !before.held) return { data };
   const held = event.kind === "hold";
+  if (before && !before.held && (!ctx.answerGrace || held || before.id === choice.id)) return { data };
   if (held && before && before.id === choice.id) return { data };
   const vote = held ? { id: choice.id, held: true } : { id: choice.id };
   return finished({ ...data, spot: { ...spot, picks: { ...spot.picks, [seatId]: vote } } }, ctx);
@@ -633,6 +633,7 @@ function seatView(data, ctx, seat) {
       ? spot.choices.filter((choice) => !hiddenFrom(spot, choice, seat.id)).map(({ id, text }) => ({ id, text }))
       : [],
     canGuess: guessing && seat.connected,
+    ...(ctx.answerGrace && guessing ? { canChange: true } : {}),
     selection: vote ? vote.id : "",
     locked: automatic || (Boolean(vote) && !vote.held),
     right: Boolean(truthRow) && truthRow.pickers.includes(seat.id),
@@ -652,6 +653,7 @@ export const mode = {
   itemCount: (length) => (length === "short" ? 4 : 6),
   start,
   step,
+  betweenTurns: (data, seats) => prune({ ...data, spot: null }, { seats }),
   currentItem,
   hostView,
   seatView,

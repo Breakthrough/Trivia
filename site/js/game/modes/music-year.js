@@ -49,7 +49,7 @@ function start(ctx) {
     if (knownYear || (item.titleOnly === true && item.year == null)) playlist.push(index);
   }
   const requested = ctx.items.find((item) => item.videoId && Number.isInteger(item.targetCount) && item.targetCount > 0)?.targetCount;
-  const limit = trackLimit(ctx.length, ctx.items);
+  const limit = ctx.cycles ?? trackLimit(ctx.length, ctx.items);
   const reserves = playlist.splice(Math.min(requested ?? limit, limit));
   const data = {
     playlist, reserves, mediaKey: null, media: null, index: -1, options: [], correct: -1,
@@ -197,7 +197,7 @@ function step(data, event, ctx) {
   if (event.type === "intent" && event.kind === "answer") {
     const { seatId, value } = event;
     if (!Number.isInteger(value) || value < 0 || value >= data.options.length) return { data };
-    if (Object.hasOwn(answers, seatId)) return { data };
+    if (Object.hasOwn(answers, seatId) && (!ctx.answerGrace || answers[seatId] === value)) return { data };
     answers = { ...answers, [seatId]: value };
     data = { ...data, [field]: answers };
   } else if (event.type !== "seatsChanged") {
@@ -254,6 +254,7 @@ function hostView(data, ctx) {
     ...(counted && item?.historyKey ? { historyKey: item.historyKey, ...(item.historyInTab ? { historyInTab: true } : {}) } : {}),
     usesDj: data.playlist.slice(Math.max(0, data.index)).some((i) => ctx.items[i]?.videoId && ctx.items[i].blind === true),
     prepareVideo: ctx.phase?.name === "intro" && Boolean(ctx.items[data.playlist[0]]?.videoId),
+    nextHasMedia: Boolean(ctx.items[data.playlist[data.index + 1]]?.videoId || ctx.items[data.playlist[data.index + 1]]?.fileKey),
     ...(playing && item?.videoId && data.media !== "text" ? {
       videoId: item.videoId, startSeconds: item.startSeconds ?? 0, mediaKey: data.mediaKey ?? item.id,
       waitingForClip: data.media === "waiting",
@@ -278,6 +279,7 @@ function seatView(data, ctx, seat) {
   return {
     ...view,
     answer: ctx.phase?.name === "identify" ? songAnswer : inputAnswer,
+    ...(ctx.answerGrace && ["identify", "input"].includes(ctx.phase?.name) ? { canChange: true } : {}),
     ...(view.twoPicks ? { songAnswer } : {}),
     ...(view.twoPicks && data.result ? {
       songPoints: songAnswer === view.songCorrect ? weighted(BASE_POINTS, ctx.weight) : 0,

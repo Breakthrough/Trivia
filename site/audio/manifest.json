@@ -2401,6 +2401,1158 @@
       "ms": 5530,
       "text": "Microsoft asked for a tiny piece of music. Eno made dozens of versions on a Mac.",
       "hash": "9e1ccf47ddeb7bf5"
+    },
+    {
+      "id": "trivia.tr-0101.q.family.1",
+      "file": "trivia.tr-0101.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4690,
+      "text": "Picture the Canadian flag. How many points does the maple leaf have?",
+      "hash": "3aceb04fc5111eab"
+    },
+    {
+      "id": "trivia.tr-0101.a.family.1",
+      "file": "trivia.tr-0101.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1802,
+      "text": "The answer is: Eleven.",
+      "hash": "f630c5e1a2c6a556"
+    },
+    {
+      "id": "trivia.tr-0101.fact.family.1",
+      "file": "trivia.tr-0101.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5896,
+      "text": "The original leaf had thirteen points. It was hard to make out when the flag flapped in the wind.",
+      "hash": "b09495a2e6fe7d1e"
+    },
+    {
+      "id": "trivia.tr-0102.q.family.1",
+      "file": "trivia.tr-0102.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7310,
+      "text": "Whose name did the NHL cross out on the Stanley Cup after the Edmonton Oilers won in 1984?",
+      "hash": "aa6fdcd957a78de6"
+    },
+    {
+      "id": "trivia.tr-0102.a.family.1",
+      "file": "trivia.tr-0102.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2360,
+      "text": "The answer is: The owner's father.",
+      "hash": "ab303c3b3dc39190"
+    },
+    {
+      "id": "trivia.tr-0102.fact.family.1",
+      "file": "trivia.tr-0102.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5862,
+      "text": "Basil Pocklington had no official role with the team. Sixteen X marks cover his name.",
+      "hash": "1dd9391047bfb15f"
+    },
+    {
+      "id": "trivia.tr-0103.q.family.1",
+      "file": "trivia.tr-0103.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7720,
+      "text": "Sable Island, Nova Scotia, has more than 350 shipwrecks off its shores. What animals roam its dunes?",
+      "hash": "dcd8af8a673923cb"
+    },
+    {
+      "id": "trivia.tr-0103.a.family.1",
+      "file": "trivia.tr-0103.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1704,
+      "text": "The answer is: Horses.",
+      "hash": "65e4e5a53806a67e"
+    },
+    {
+      "id": "trivia.tr-0103.fact.family.1",
+      "file": "trivia.tr-0103.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6473,
+      "text": "The island is a thin crescent of sand about 290 kilometres southeast of Halifax.",
+      "hash": "25d3fdb96026ff8b"
+    },
+    {
+      "id": "trivia.tr-0104.q.family.1",
+      "file": "trivia.tr-0104.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5586,
+      "text": "Which storybook character owes part of his name to the Canadian city of Winnipeg?",
+      "hash": "ff1784ddbcab8d4e"
+    },
+    {
+      "id": "trivia.tr-0104.a.family.1",
+      "file": "trivia.tr-0104.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2150,
+      "text": "The answer is: Winnie-the-Pooh.",
+      "hash": "9408adcf1b46b96a"
+    },
+    {
+      "id": "trivia.tr-0104.fact.family.1",
+      "file": "trivia.tr-0104.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7448,
+      "text": "Harry Colebourn named a real bear Winnie after his home city. A statue at London Zoo shows the two together.",
+      "hash": "0ac7911ef169a926"
+    },
+    {
+      "id": "trivia.tr-0105.q.family.1",
+      "file": "trivia.tr-0105.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7931,
+      "text": "In 1889, which inventor brought a gift to Gustave Eiffel's private apartment atop the Eiffel Tower?",
+      "hash": "75cbbcadc81e3b6a"
+    },
+    {
+      "id": "trivia.tr-0105.a.family.1",
+      "file": "trivia.tr-0105.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2011,
+      "text": "The answer is: Thomas Edison.",
+      "hash": "90005492ef02a2f5"
+    },
+    {
+      "id": "trivia.tr-0105.fact.family.1",
+      "file": "trivia.tr-0105.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6000,
+      "text": "The gift was a phonograph. Some of the wax cylinders Eiffel recorded on it still exist.",
+      "hash": "5eb91a1b3b23c986"
+    },
+    {
+      "id": "trivia.tr-0106.q.family.1",
+      "file": "trivia.tr-0106.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5877,
+      "text": "What tiny gems are hidden in the walls of buildings in the German town of N\u00f6rdlingen?",
+      "hash": "74c4fa54b36c8e39"
+    },
+    {
+      "id": "trivia.tr-0106.a.family.1",
+      "file": "trivia.tr-0106.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1792,
+      "text": "The answer is: Diamonds.",
+      "hash": "ee854e8da536b44b"
+    },
+    {
+      "id": "trivia.tr-0106.fact.family.1",
+      "file": "trivia.tr-0106.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7793,
+      "text": "An asteroid struck the area about 15 million years ago. The impact created millions of microscopic diamonds.",
+      "hash": "acbb2014ea36be15"
+    },
+    {
+      "id": "trivia.tr-0107.q.family.1",
+      "file": "trivia.tr-0107.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4350,
+      "text": "Which city's Changi Airport has a 40-metre indoor waterfall?",
+      "hash": "4c0757cfd0c4e3cc"
+    },
+    {
+      "id": "trivia.tr-0107.a.family.1",
+      "file": "trivia.tr-0107.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1780,
+      "text": "The answer is: Singapore.",
+      "hash": "b8aa7870954f6b5d"
+    },
+    {
+      "id": "trivia.tr-0107.fact.family.1",
+      "file": "trivia.tr-0107.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7655,
+      "text": "The Rain Vortex drops seven storeys into the basement. At night the water doubles as a screen for a light show.",
+      "hash": "f2334d7c58e40c03"
+    },
+    {
+      "id": "trivia.tr-0108.q.family.1",
+      "file": "trivia.tr-0108.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6966,
+      "text": "In the Azores, cooks bury a pot of meat and vegetables in the ground near Furnas Lake. What heats it?",
+      "hash": "3539bed06002d7db"
+    },
+    {
+      "id": "trivia.tr-0108.a.family.1",
+      "file": "trivia.tr-0108.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2648,
+      "text": "The answer is: Volcanic steam.",
+      "hash": "39a19cda0c355eeb"
+    },
+    {
+      "id": "trivia.tr-0108.fact.family.1",
+      "file": "trivia.tr-0108.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5379,
+      "text": "The dish cooks for about six hours. All the liquid comes from the ingredients themselves.",
+      "hash": "9de1cfb8d879823d"
+    },
+    {
+      "id": "trivia.tr-0109.q.family.1",
+      "file": "trivia.tr-0109.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7034,
+      "text": "A reflective layer in an Arctic reindeer's eyes is gold in summer. What colour does it turn in winter?",
+      "hash": "e02435a42b7be6bc"
+    },
+    {
+      "id": "trivia.tr-0109.a.family.1",
+      "file": "trivia.tr-0109.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1861,
+      "text": "The answer is: Deep blue.",
+      "hash": "c42d93420093d958"
+    },
+    {
+      "id": "trivia.tr-0109.fact.family.1",
+      "file": "trivia.tr-0109.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6759,
+      "text": "The winter switch helps the retina pick up faint light. The trade-off is a slightly blurrier view.",
+      "hash": "9b5ee84322714ff8"
+    },
+    {
+      "id": "trivia.tr-0110.q.family.1",
+      "file": "trivia.tr-0110.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6026,
+      "text": "A diving sea otter has both paws free. Where can it stash the clams it has already caught?",
+      "hash": "e94fe0c5fddc5127"
+    },
+    {
+      "id": "trivia.tr-0110.a.family.1",
+      "file": "trivia.tr-0110.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2493,
+      "text": "The answer is: Under its front legs.",
+      "hash": "00301bdbfce72e81"
+    },
+    {
+      "id": "trivia.tr-0110.fact.family.1",
+      "file": "trivia.tr-0110.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7414,
+      "text": "A fold of loose skin under each forearm makes a handy pocket. The otter can use a rock to crack open dinner.",
+      "hash": "1790f5d97281162a"
+    },
+    {
+      "id": "trivia.tr-0111.q.family.1",
+      "file": "trivia.tr-0111.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6690,
+      "text": "At the zoo, a binturong might remind you of a trip to the cinema. Which snack does it smell like?",
+      "hash": "a12ae9075b3e9ff6"
+    },
+    {
+      "id": "trivia.tr-0111.a.family.1",
+      "file": "trivia.tr-0111.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2613,
+      "text": "The answer is: Buttered popcorn.",
+      "hash": "4b059b92775af078"
+    },
+    {
+      "id": "trivia.tr-0111.fact.family.1",
+      "file": "trivia.tr-0111.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5498,
+      "text": "The same compound that gives fresh popcorn its aroma turns up in the animal's pee.",
+      "hash": "7d152e988660c6fe"
+    },
+    {
+      "id": "trivia.tr-0112.q.family.1",
+      "file": "trivia.tr-0112.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6483,
+      "text": "Hoatzin chicks have an extra set of claws to help them climb trees. Where do these claws grow?",
+      "hash": "fd68c8911e271f97"
+    },
+    {
+      "id": "trivia.tr-0112.a.family.1",
+      "file": "trivia.tr-0112.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2069,
+      "text": "The answer is: On their wings.",
+      "hash": "3b61ff434c02f0e2"
+    },
+    {
+      "id": "trivia.tr-0112.fact.family.1",
+      "file": "trivia.tr-0112.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7308,
+      "text": "If a snake approaches, the chicks can dive into the water below the nest. The wing claws disappear as they grow.",
+      "hash": "b49f0c0008137243"
+    },
+    {
+      "id": "trivia.tr-0113.q.family.1",
+      "file": "trivia.tr-0113.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6069,
+      "text": "A single giant crater makes a moon of Saturn look like the Death Star. Which moon is it?",
+      "hash": "17171aafe58c2c78"
+    },
+    {
+      "id": "trivia.tr-0113.a.family.1",
+      "file": "trivia.tr-0113.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1560,
+      "text": "The answer is: Mimas.",
+      "hash": "ace42de774fa8113"
+    },
+    {
+      "id": "trivia.tr-0113.fact.family.1",
+      "file": "trivia.tr-0113.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6473,
+      "text": "Herschel crater spans a third of the moon's face. The impact may have cracked the far side, too.",
+      "hash": "d39b922f0ea5e5ff"
+    },
+    {
+      "id": "trivia.tr-0114.q.family.1",
+      "file": "trivia.tr-0114.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6483,
+      "text": "On Earth a candle flame looks like a teardrop. In still air in orbit, what shape does it take?",
+      "hash": "e18e3c77decd9401"
+    },
+    {
+      "id": "trivia.tr-0114.a.family.1",
+      "file": "trivia.tr-0114.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2363,
+      "text": "The answer is: A sphere.",
+      "hash": "1c4984b6f48165c9"
+    },
+    {
+      "id": "trivia.tr-0114.fact.family.1",
+      "file": "trivia.tr-0114.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6759,
+      "text": "Here on Earth, rising hot air stretches the flame. In microgravity the flame burns blue and round.",
+      "hash": "f602beff1be0b8c6"
+    },
+    {
+      "id": "trivia.tr-0115.q.family.1",
+      "file": "trivia.tr-0115.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5655,
+      "text": "Which drink glows blue under a black light thanks to an ingredient called quinine?",
+      "hash": "545a2e0889965d36"
+    },
+    {
+      "id": "trivia.tr-0115.a.family.1",
+      "file": "trivia.tr-0115.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1932,
+      "text": "The answer is: Tonic water.",
+      "hash": "419d10278ed532ff"
+    },
+    {
+      "id": "trivia.tr-0115.fact.family.1",
+      "file": "trivia.tr-0115.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5155,
+      "text": "Quinine absorbs ultraviolet light and gives some of that energy back as visible light.",
+      "hash": "c43ba8c95b2d168b"
+    },
+    {
+      "id": "trivia.tr-0116.q.family.1",
+      "file": "trivia.tr-0116.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7172,
+      "text": "What souvenir from the Wright brothers' first powered plane hitched a ride to Mars on a NASA helicopter?",
+      "hash": "7bc1b187af6010c2"
+    },
+    {
+      "id": "trivia.tr-0116.a.family.1",
+      "file": "trivia.tr-0116.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1874,
+      "text": "The answer is: Wing fabric.",
+      "hash": "571307581923b967"
+    },
+    {
+      "id": "trivia.tr-0116.fact.family.1",
+      "file": "trivia.tr-0116.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7586,
+      "text": "NASA wrapped the fabric around a cable under the solar panel. Another scrap flew to the Moon on Apollo 11.",
+      "hash": "b5fdfcf83aa54d5f"
+    },
+    {
+      "id": "trivia.tr-0117.q.family.1",
+      "file": "trivia.tr-0117.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5793,
+      "text": "Which toy grew out of a US Navy project to keep equipment in place on rocking ships?",
+      "hash": "2bf7cebcefd12967"
+    },
+    {
+      "id": "trivia.tr-0117.a.family.1",
+      "file": "trivia.tr-0117.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1800,
+      "text": "The answer is: The Slinky.",
+      "hash": "9da4d0e09c1bbc93"
+    },
+    {
+      "id": "trivia.tr-0117.fact.family.1",
+      "file": "trivia.tr-0117.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6344,
+      "text": "Engineer Richard James dropped a coil of wire and watched it tumble end over end across the floor.",
+      "hash": "bd3c444ada39d5d6"
+    },
+    {
+      "id": "trivia.tr-0118.q.family.1",
+      "file": "trivia.tr-0118.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5508,
+      "text": "Shake an Etch A Sketch and a fine metal powder coats the screen. Which metal is it?",
+      "hash": "4a7a81acd1ce0949"
+    },
+    {
+      "id": "trivia.tr-0118.a.family.1",
+      "file": "trivia.tr-0118.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1885,
+      "text": "The answer is: Aluminum.",
+      "hash": "bb0ba913cee4e3e9"
+    },
+    {
+      "id": "trivia.tr-0118.fact.family.1",
+      "file": "trivia.tr-0118.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6414,
+      "text": "Static electricity helps the powder and tiny plastic beads cling to the inside of the screen.",
+      "hash": "f4fa73b76854ed48"
+    },
+    {
+      "id": "trivia.tr-0119.q.family.1",
+      "file": "trivia.tr-0119.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4049,
+      "text": "What was the outer case of the first computer mouse made of?",
+      "hash": "272e1ce77739d814"
+    },
+    {
+      "id": "trivia.tr-0119.a.family.1",
+      "file": "trivia.tr-0119.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1382,
+      "text": "The answer is: Wood.",
+      "hash": "1ef802d4248959a8"
+    },
+    {
+      "id": "trivia.tr-0119.fact.family.1",
+      "file": "trivia.tr-0119.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7026,
+      "text": "The 1964 prototype had just one button and two wheels that turned at right angles to each other.",
+      "hash": "1c38d0551e3020fc"
+    },
+    {
+      "id": "trivia.tr-0120.q.family.1",
+      "file": "trivia.tr-0120.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5955,
+      "text": "Ask a classic Magic 8 Ball a yes-or-no question. How many different replies can it give?",
+      "hash": "cfdec44738c4633e"
+    },
+    {
+      "id": "trivia.tr-0120.a.family.1",
+      "file": "trivia.tr-0120.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1536,
+      "text": "The answer is: Twenty.",
+      "hash": "a75bd3e606d7550b"
+    },
+    {
+      "id": "trivia.tr-0120.fact.family.1",
+      "file": "trivia.tr-0120.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6207,
+      "text": "A twenty-sided die floats inside the ball. Each triangular face carries a different reply.",
+      "hash": "f15fdba63fec713d"
+    },
+    {
+      "id": "trivia.tr-0121.q.family.1",
+      "file": "trivia.tr-0121.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7120,
+      "text": "When the first iPod went on sale in 2001, how many songs did Apple say it could hold at most?",
+      "hash": "a812430fb256c74e"
+    },
+    {
+      "id": "trivia.tr-0121.a.family.1",
+      "file": "trivia.tr-0121.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1948,
+      "text": "The answer is: 1,000.",
+      "hash": "2d18fb23b6c5209f"
+    },
+    {
+      "id": "trivia.tr-0121.fact.family.1",
+      "file": "trivia.tr-0121.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 4276,
+      "text": "The box included a CD so you could install iTunes on your Mac.",
+      "hash": "495eb420dbbffbc6"
+    },
+    {
+      "id": "trivia.tr-0122.q.family.1",
+      "file": "trivia.tr-0122.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7103,
+      "text": "A few days into its trial at a California tavern, the first coin-operated Pong machine broke down. Why?",
+      "hash": "0b292ad64e2cc38d"
+    },
+    {
+      "id": "trivia.tr-0122.a.family.1",
+      "file": "trivia.tr-0122.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2771,
+      "text": "The answer is: Too many coins jammed it.",
+      "hash": "ff84a7e3b23732b2"
+    },
+    {
+      "id": "trivia.tr-0122.fact.family.1",
+      "file": "trivia.tr-0122.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7034,
+      "text": "Players queued up to try Pong at a tavern in Sunnyvale, California, leaving the pinball machines idle.",
+      "hash": "a2bc1dd1b708db37"
+    },
+    {
+      "id": "trivia.tr-0123.q.family.1",
+      "file": "trivia.tr-0123.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7034,
+      "text": "Before the squid kids of Splatoon, Nintendo tested ink battles with shapes that looked like what food?",
+      "hash": "2d4a3c082d6e804a"
+    },
+    {
+      "id": "trivia.tr-0123.a.family.1",
+      "file": "trivia.tr-0123.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2443,
+      "text": "The answer is: Blocks of tofu.",
+      "hash": "11041258f1a2686b"
+    },
+    {
+      "id": "trivia.tr-0123.fact.family.1",
+      "file": "trivia.tr-0123.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5241,
+      "text": "One block was black and the other was white. They fought for turf in a maze.",
+      "hash": "3c1d401e7291c37b"
+    },
+    {
+      "id": "trivia.tr-0124.q.family.1",
+      "file": "trivia.tr-0124.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5517,
+      "text": "Which racing game gave Lucas Ord\u00f3\u00f1ez a shot at driving a real race car in Dubai?",
+      "hash": "e8f3707ab7d23767"
+    },
+    {
+      "id": "trivia.tr-0124.a.family.1",
+      "file": "trivia.tr-0124.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2234,
+      "text": "The answer is: Gran Turismo.",
+      "hash": "ef00448806d31cd0"
+    },
+    {
+      "id": "trivia.tr-0124.fact.family.1",
+      "file": "trivia.tr-0124.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7108,
+      "text": "Three years after winning the 2008 gaming contest, his team finished second in its class at Le Mans.",
+      "hash": "318a0dce930280ad"
+    },
+    {
+      "id": "trivia.tr-0125.q.family.1",
+      "file": "trivia.tr-0125.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7320,
+      "text": "A French team won a Sea of Thieves treasure hunt in 2018. What did London goldsmiths make for the winners?",
+      "hash": "8ed2884fbd4312b3"
+    },
+    {
+      "id": "trivia.tr-0125.a.family.1",
+      "file": "trivia.tr-0125.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2320,
+      "text": "The answer is: Four gold bananas.",
+      "hash": "9fc524ff0f0ded10"
+    },
+    {
+      "id": "trivia.tr-0125.fact.family.1",
+      "file": "trivia.tr-0125.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6720,
+      "text": "The prize copied a snack that restores health in the game. More than 10,000 players signed up for the hunt.",
+      "hash": "0c70d84de2dbfb3c"
+    },
+    {
+      "id": "trivia.tr-0126.q.family.1",
+      "file": "trivia.tr-0126.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5732,
+      "text": "In Minecraft, what can you wear to look an Enderman in the eye without making it angry?",
+      "hash": "87ccc0f914a1c142"
+    },
+    {
+      "id": "trivia.tr-0126.a.family.1",
+      "file": "trivia.tr-0126.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2207,
+      "text": "The answer is: A carved pumpkin.",
+      "hash": "32b32939e2e58823"
+    },
+    {
+      "id": "trivia.tr-0126.fact.family.1",
+      "file": "trivia.tr-0126.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 4744,
+      "text": "Around Halloween, even the zombies and skeletons can show up wearing pumpkins.",
+      "hash": "ee3b67e36c090201"
+    },
+    {
+      "id": "trivia.tr-0127.q.family.1",
+      "file": "trivia.tr-0127.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4779,
+      "text": "Look closely at an Oscar statuette. What is the golden figure holding?",
+      "hash": "c6296c7c9d66352b"
+    },
+    {
+      "id": "trivia.tr-0127.a.family.1",
+      "file": "trivia.tr-0127.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1810,
+      "text": "The answer is: A sword.",
+      "hash": "645b8a8cf21c8b11"
+    },
+    {
+      "id": "trivia.tr-0127.fact.family.1",
+      "file": "trivia.tr-0127.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6838,
+      "text": "The knight stands on a film reel. Its five spokes represent the original five branches of the Academy.",
+      "hash": "e23163b8bdac8735"
+    },
+    {
+      "id": "trivia.tr-0128.q.family.1",
+      "file": "trivia.tr-0128.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6485,
+      "text": "In an early draft of Toy Story, what theme did the pizza restaurant have before it became Pizza Planet?",
+      "hash": "3153212f4ea6314c"
+    },
+    {
+      "id": "trivia.tr-0128.a.family.1",
+      "file": "trivia.tr-0128.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2006,
+      "text": "The answer is: Mini golf.",
+      "hash": "0bab91f44ee7d712"
+    },
+    {
+      "id": "trivia.tr-0128.fact.family.1",
+      "file": "trivia.tr-0128.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7241,
+      "text": "Pixar switched to a space theme so Buzz could mistake the restaurant for a spaceport and try to get home.",
+      "hash": "81f371186979f169"
+    },
+    {
+      "id": "trivia.tr-0129.q.family.1",
+      "file": "trivia.tr-0129.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6138,
+      "text": "Ian Fleming borrowed the name James Bond from a real scientist. What did that Bond study?",
+      "hash": "81fc053610471bf2"
+    },
+    {
+      "id": "trivia.tr-0129.a.family.1",
+      "file": "trivia.tr-0129.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1521,
+      "text": "The answer is: Birds.",
+      "hash": "608fc6b2b51d6f0d"
+    },
+    {
+      "id": "trivia.tr-0129.fact.family.1",
+      "file": "trivia.tr-0129.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 4966,
+      "text": "The real James Bond wrote a field guide called Birds of the West Indies.",
+      "hash": "61d53cac8ef4d6d3"
+    },
+    {
+      "id": "trivia.tr-0130.q.family.1",
+      "file": "trivia.tr-0130.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6344,
+      "text": "Which band does Jeopardy use as an example of a name that counts as a question all on its own?",
+      "hash": "791918de1961706a"
+    },
+    {
+      "id": "trivia.tr-0130.a.family.1",
+      "file": "trivia.tr-0130.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1596,
+      "text": "The answer is: The Who.",
+      "hash": "618409601a161304"
+    },
+    {
+      "id": "trivia.tr-0130.fact.family.1",
+      "file": "trivia.tr-0130.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 9167,
+      "text": "Julann Griffin suggested giving players the answer. Her first example was 5,280, the number of feet in a mile.",
+      "hash": "672671d49e9bded9"
+    },
+    {
+      "id": "trivia.tr-0131.q.family.1",
+      "file": "trivia.tr-0131.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5520,
+      "text": "Before settling on Bart, what did the creator of The Simpsons plan to name the boy?",
+      "hash": "2268c8e8ff7c65b2"
+    },
+    {
+      "id": "trivia.tr-0131.a.family.1",
+      "file": "trivia.tr-0131.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1451,
+      "text": "The answer is: Matt.",
+      "hash": "f128a6df572f6093"
+    },
+    {
+      "id": "trivia.tr-0131.fact.family.1",
+      "file": "trivia.tr-0131.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6490,
+      "text": "Matt Groening drew his own family. His father was Homer, and his sisters were Lisa and Maggie.",
+      "hash": "7ed08c4a9c163e9e"
+    },
+    {
+      "id": "trivia.tr-0132.q.family.1",
+      "file": "trivia.tr-0132.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7448,
+      "text": "A museum in London displayed a 54-page album Freddie Mercury filled as a child. What did he collect?",
+      "hash": "561036a0e004e4fd"
+    },
+    {
+      "id": "trivia.tr-0132.a.family.1",
+      "file": "trivia.tr-0132.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2069,
+      "text": "The answer is: Postage stamps.",
+      "hash": "9327300f49c3f746"
+    },
+    {
+      "id": "trivia.tr-0132.fact.family.1",
+      "file": "trivia.tr-0132.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7908,
+      "text": "Years later, he appeared on stamps himself. Royal Mail issued a set of thirteen to mark Queen's 50th anniversary.",
+      "hash": "cd27bc91f77ba4c8"
+    },
+    {
+      "id": "trivia.tr-0133.q.family.1",
+      "file": "trivia.tr-0133.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5873,
+      "text": "What did the photographer stand on to get the famous shot of the Beatles crossing Abbey Road?",
+      "hash": "abdb5762e79ac8bf"
+    },
+    {
+      "id": "trivia.tr-0133.a.family.1",
+      "file": "trivia.tr-0133.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2199,
+      "text": "The answer is: A stepladder.",
+      "hash": "fbfca35ef1a0ed5c"
+    },
+    {
+      "id": "trivia.tr-0133.fact.family.1",
+      "file": "trivia.tr-0133.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6690,
+      "text": "A police officer stopped traffic. Photographer Iain Macmillan had ten minutes and took six shots.",
+      "hash": "a79ed1c551029741"
+    },
+    {
+      "id": "trivia.tr-0134.q.family.1",
+      "file": "trivia.tr-0134.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 8696,
+      "text": "In 2016, Jack White's label played a record nearly 29 kilometres above Earth. What carried the turntable up?",
+      "hash": "171bcd1e69bb3e4f"
+    },
+    {
+      "id": "trivia.tr-0134.a.family.1",
+      "file": "trivia.tr-0134.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2119,
+      "text": "The answer is: A balloon.",
+      "hash": "bc88839f828c56f0"
+    },
+    {
+      "id": "trivia.tr-0134.fact.family.1",
+      "file": "trivia.tr-0134.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6755,
+      "text": "The balloon burst after an 81-minute climb. The record was still spinning on the way back down.",
+      "hash": "c930a7105f209f8a"
+    },
+    {
+      "id": "trivia.tr-0135.q.family.1",
+      "file": "trivia.tr-0135.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7103,
+      "text": "Under the gold plating, a Grammy trophy contains a metal blend called Grammium. What is its base metal?",
+      "hash": "7ffb3bbd9382e8f3"
+    },
+    {
+      "id": "trivia.tr-0135.a.family.1",
+      "file": "trivia.tr-0135.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1466,
+      "text": "The answer is: Zinc.",
+      "hash": "776b3fe9ed1376f3"
+    },
+    {
+      "id": "trivia.tr-0135.fact.family.1",
+      "file": "trivia.tr-0135.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6138,
+      "text": "Artists in Ridgway, Colorado, make the trophies and plate them in 24-karat gold.",
+      "hash": "b2fc9a5c63c7d111"
+    },
+    {
+      "id": "trivia.tr-0136.q.family.1",
+      "file": "trivia.tr-0136.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5038,
+      "text": "Which instrument do you play by moving your hands through the air without touching it?",
+      "hash": "1bf932d850c1b664"
+    },
+    {
+      "id": "trivia.tr-0136.a.family.1",
+      "file": "trivia.tr-0136.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1843,
+      "text": "The answer is: Theremin.",
+      "hash": "3b649fdf13621d26"
+    },
+    {
+      "id": "trivia.tr-0136.fact.family.1",
+      "file": "trivia.tr-0136.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7238,
+      "text": "The player controls both pitch and volume with gestures. The instrument bears the name of inventor Lev Theremin.",
+      "hash": "3044cc297493e369"
+    },
+    {
+      "id": "trivia.tr-0137.q.family.1",
+      "file": "trivia.tr-0137.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 3448,
+      "text": "A vanilla pod is the fruit of what kind of flower?",
+      "hash": "3ef4f4c777ea1907"
+    },
+    {
+      "id": "trivia.tr-0137.a.family.1",
+      "file": "trivia.tr-0137.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1965,
+      "text": "The answer is: An orchid.",
+      "hash": "a4cf82b22a9c23b8"
+    },
+    {
+      "id": "trivia.tr-0137.fact.family.1",
+      "file": "trivia.tr-0137.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5935,
+      "text": "The vine can take five years to mature. Each flower has just one day to be pollinated.",
+      "hash": "b05f8dd647605892"
+    },
+    {
+      "id": "trivia.tr-0138.q.family.1",
+      "file": "trivia.tr-0138.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6308,
+      "text": "In which city did Caesar Cardini run the restaurant credited with creating the Caesar salad?",
+      "hash": "4d214e2a3edefe2a"
+    },
+    {
+      "id": "trivia.tr-0138.a.family.1",
+      "file": "trivia.tr-0138.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2033,
+      "text": "The answer is: Tijuana.",
+      "hash": "6da82cd75335a549"
+    },
+    {
+      "id": "trivia.tr-0138.fact.family.1",
+      "file": "trivia.tr-0138.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6767,
+      "text": "Restaurateur Caesar Cardini lived in San Diego and ran a restaurant just across the Mexican border.",
+      "hash": "9066af93d4f1e41c"
+    },
+    {
+      "id": "trivia.tr-0139.q.family.1",
+      "file": "trivia.tr-0139.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6276,
+      "text": "The Italian pasta called orecchiette takes its name from its shape. What does it look like?",
+      "hash": "236384cb501078b3"
+    },
+    {
+      "id": "trivia.tr-0139.a.family.1",
+      "file": "trivia.tr-0139.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1866,
+      "text": "The answer is: Little ears.",
+      "hash": "d49991b5dd0781c5"
+    },
+    {
+      "id": "trivia.tr-0139.fact.family.1",
+      "file": "trivia.tr-0139.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6626,
+      "text": "Cooks roll the dough into ropes, cut off small pieces and press each one with a thumb or a knife tip.",
+      "hash": "c0761d73a586aaeb"
+    },
+    {
+      "id": "trivia.tr-0140.q.family.1",
+      "file": "trivia.tr-0140.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6759,
+      "text": "Which nut grows in a shell that dangles from the bottom of a sweet, fleshy growth called an apple?",
+      "hash": "b0efb2b99081b191"
+    },
+    {
+      "id": "trivia.tr-0140.a.family.1",
+      "file": "trivia.tr-0140.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1659,
+      "text": "The answer is: A cashew.",
+      "hash": "4e39ffe19db02fed"
+    },
+    {
+      "id": "trivia.tr-0140.fact.family.1",
+      "file": "trivia.tr-0140.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6000,
+      "text": "The cashew tree is native to Brazil. The fleshy cashew apple can be squeezed for juice.",
+      "hash": "da34c09624869cfb"
+    },
+    {
+      "id": "trivia.tr-0141.q.family.1",
+      "file": "trivia.tr-0141.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7043,
+      "text": "An angry customer in ancient Mesopotamia sent a complaint on a clay tablet. What was he trying to buy?",
+      "hash": "fd40edad052f4f18"
+    },
+    {
+      "id": "trivia.tr-0141.a.family.1",
+      "file": "trivia.tr-0141.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1610,
+      "text": "The answer is: Copper.",
+      "hash": "aba1f684339da4fa"
+    },
+    {
+      "id": "trivia.tr-0141.fact.family.1",
+      "file": "trivia.tr-0141.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7179,
+      "text": "The customer was called Nanni. Excavations at Ur turned up complaints from other customers of the same merchant.",
+      "hash": "29eaaa915e41f902"
+    },
+    {
+      "id": "trivia.tr-0142.q.family.1",
+      "file": "trivia.tr-0142.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6273,
+      "text": "Abraham Lincoln received a patent in 1849. What was his invention meant to do?",
+      "hash": "8844089b68fa08eb"
+    },
+    {
+      "id": "trivia.tr-0142.a.family.1",
+      "file": "trivia.tr-0142.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2417,
+      "text": "The answer is: Lift stranded boats.",
+      "hash": "259f031c56eddcfd"
+    },
+    {
+      "id": "trivia.tr-0142.fact.family.1",
+      "file": "trivia.tr-0142.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7626,
+      "text": "Lincoln had worked as a riverboat pilot. His design used bellows to inflate chambers along the sides of a boat.",
+      "hash": "c9fc80be2e4b04e4"
+    },
+    {
+      "id": "trivia.tr-0143.q.family.1",
+      "file": "trivia.tr-0143.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7167,
+      "text": "Which novel grew out of a rainy spell spent swapping ghost stories near Lake Geneva in 1816?",
+      "hash": "4d06a5d045918383"
+    },
+    {
+      "id": "trivia.tr-0143.a.family.1",
+      "file": "trivia.tr-0143.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2230,
+      "text": "The answer is: Frankenstein.",
+      "hash": "9f64d73281329c65"
+    },
+    {
+      "id": "trivia.tr-0143.fact.family.1",
+      "file": "trivia.tr-0143.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6391,
+      "text": "Mary Shelley lived through the Year Without a Summer. Mount Tambora had erupted in Indonesia the year before.",
+      "hash": "f841b588fc08c741"
+    },
+    {
+      "id": "trivia.tr-0144.q.family.1",
+      "file": "trivia.tr-0144.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6920,
+      "text": "What did four Scottish students carry off from Westminster Abbey on Christmas morning in 1950?",
+      "hash": "a5f2babddc143ec2"
+    },
+    {
+      "id": "trivia.tr-0144.a.family.1",
+      "file": "trivia.tr-0144.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2506,
+      "text": "The answer is: A coronation stone.",
+      "hash": "336ce2205372558b"
+    },
+    {
+      "id": "trivia.tr-0144.fact.family.1",
+      "file": "trivia.tr-0144.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7500,
+      "text": "The Stone of Destiny broke in two during the getaway. It was back in time for the coronation of Elizabeth II.",
+      "hash": "e12be489d1f6fbb2"
+    },
+    {
+      "id": "trivia.tr-0145.q.family.1",
+      "file": "trivia.tr-0145.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7103,
+      "text": "A Canadian blogger started trading online with a red paper clip. What did he trade away to get a house?",
+      "hash": "0f063a2bafcc1ac5"
+    },
+    {
+      "id": "trivia.tr-0145.a.family.1",
+      "file": "trivia.tr-0145.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2255,
+      "text": "The answer is: A movie role.",
+      "hash": "88121e6bdb8da5b1"
+    },
+    {
+      "id": "trivia.tr-0145.fact.family.1",
+      "file": "trivia.tr-0145.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7379,
+      "text": "Kyle MacDonald's first swap got him a pen. Less than a year later, he had a house in Kipling, Saskatchewan.",
+      "hash": "b6988b96a43cfc0d"
+    },
+    {
+      "id": "trivia.tr-0146.q.family.1",
+      "file": "trivia.tr-0146.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6379,
+      "text": "A tourism campaign in Iceland offered to let horses answer your emails. What did the horses use?",
+      "hash": "5282a60d256e8b07"
+    },
+    {
+      "id": "trivia.tr-0146.a.family.1",
+      "file": "trivia.tr-0146.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2288,
+      "text": "The answer is: A giant keyboard.",
+      "hash": "0e66bebb6bb267ce"
+    },
+    {
+      "id": "trivia.tr-0146.fact.family.1",
+      "file": "trivia.tr-0146.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5862,
+      "text": "Travellers could choose from three horses. One went by a name that means Little Star.",
+      "hash": "2e0fd5792c827024"
+    },
+    {
+      "id": "trivia.tr-0147.q.family.1",
+      "file": "trivia.tr-0147.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7540,
+      "text": "Japan's Kishi railway station has a shrine to Tama, a much-loved stationmaster. What kind of animal was Tama?",
+      "hash": "2c7efb3614564fd4"
+    },
+    {
+      "id": "trivia.tr-0147.a.family.1",
+      "file": "trivia.tr-0147.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1880,
+      "text": "The answer is: A cat.",
+      "hash": "aab9c109d35ae46b"
+    },
+    {
+      "id": "trivia.tr-0147.fact.family.1",
+      "file": "trivia.tr-0147.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 4828,
+      "text": "Tama even got a themed train. Her shrine stands right on the platform.",
+      "hash": "a36d47b90f0f2306"
+    },
+    {
+      "id": "trivia.tr-0148.q.family.1",
+      "file": "trivia.tr-0148.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6828,
+      "text": "In Portland, Oregon, a journalist started a tiny park by planting flowers in a hole meant for what?",
+      "hash": "4517709312cc0ce7"
+    },
+    {
+      "id": "trivia.tr-0148.a.family.1",
+      "file": "trivia.tr-0148.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2000,
+      "text": "The answer is: A streetlight.",
+      "hash": "be29dedeab2520a8"
+    },
+    {
+      "id": "trivia.tr-0148.fact.family.1",
+      "file": "trivia.tr-0148.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7034,
+      "text": "Mill Ends Park once got a miniature Ferris wheel. It took a full-sized crane to put the ride in place.",
+      "hash": "f90ab0d5593dcbf6"
     }
   ]
 }

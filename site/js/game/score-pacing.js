@@ -37,9 +37,8 @@ export function highlight(game, before) {
   }
   if (!view.twoPicks && perfect.length === 1) return "solo";
   if (!view.twoPicks && !perfect.length && Object.keys(view.picks).length >= 2) return "nobody";
-  if (mode.id === "music-year") {
-    if (runner && leaders.length === 1 && leaders[0].score - runner.score < 1000 * mode.weight * (view.twoPicks ? 2 : 1)) return "close";
-  }
+  if (mode.id === "music-year" && Object.keys(view.picks).length && runner && leaders.length === 1
+      && leaders[0].score - runner.score <= 1000 * mode.weight * (view.twoPicks ? 2 : 1)) return "close";
   return null;
 }
 

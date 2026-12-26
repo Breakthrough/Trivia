@@ -5,6 +5,7 @@
 import { scorePacing } from "./score-pacing.js";
 import { SCORES_PHASE } from "./phases.js";
 import { mixes } from "./music-mixes.js";
+import { games, cycles, validLineup } from "./show-options.js";
 import { randomSource } from "./random.js";
 import { addPoints, modeWeight, ranks, weighted } from "./scoring.js";
 
@@ -45,6 +46,16 @@ const AVATAR_ID = /^[a-z0-9-]{1,32}$/;
 
 /** A phase waits no longer than this time for a voice clip. */
 export const NARRATION_CAP_MS = 30000;
+
+// The host keeps a vote open briefly after phones lock at zero. This time
+// never changes the countdown that a player sees.
+export const ANSWER_GRACE_MS = 1000;
+const LAST_PICK_MS = 3000;
+const PICK_PHASES = new Set(["input", "identify", "draw", "pick", "guess"]);
+// Text submissions have the same delivery window. They are private locks,
+// not editable picks, so do not lengthen the all-submitted countdown.
+const WRITING_PHASES = new Set(["write", "answers", "forge"]);
+const DELIVERY_PHASES = new Set([...PICK_PHASES, ...WRITING_PHASES]);
 
 /** The kinds of intent that only the lead seat can send. */
 export const LEAD = Object.freeze({
@@ -172,6 +183,8 @@ function handle(state, event, modes, effects) {
     case "clipFailed": {
       // Playback callbacks are asynchronous. A phase id is mandatory, even on the host.
       if (state.paused || !state.mode || !state.phase || event.phaseId !== state.phase.id) return null;
+      // A late player callback cannot discard votes after the phones have locked.
+      if (picksLocked(state.phase)) return null;
       if (!findMode(modes, state.mode.id)?.acceptsMedia) return null;
       const status = event.type === "clipReady" ? "ready" : "failed";
       return callMode(state, modes, { type: "media", status }, effects);
@@ -318,7 +331,16 @@ function seatLeft(state, event, modes, effects) {
     const other = seats.find((seat) => seat.connected) || seats[0];
     leadId = other ? other.id : null;
   }
-  return notifySeats({ ...state, seats, leadId }, modes, effects);
+  const next = { ...state, seats, leadId };
+  if (state.parked) {
+    // Permanent removal also withdraws a player's future private replies.
+    // An ordinary connection loss keeps them for that player's return.
+    next.parked = { ...state.parked };
+    for (const [id, held] of Object.entries(state.parked)) {
+      next.parked[id] = { ...held, mode: betweenTurns(held.mode, modes, seats) };
+    }
+  }
+  return notifySeats(next, modes, effects);
 }
 
 /**
@@ -361,7 +383,8 @@ function setTone(state, event) {
 // fields in a snapshot describe the host's current capabilities.
 /** @type {Record<string, (string | number | boolean)[]>} */
 const LEAD_CHOICES = {
-  selected: ["rapid-fire", "bluff", "music-year", "draw", "open-book"],
+  selected: [...games, "mix"],
+  cycles,
   decoyMode: ["blend", "room", "forge"],
   mix: [...mixes.map((mix) => mix.id), "custom", "audio"],
   length: ["short", "full"],
@@ -387,12 +410,24 @@ function setSettings(state, input) {
   if (typeof canDate !== "boolean" || typeof canBoth !== "boolean"
       || !["text", "videos", "files", "dj"].includes(source)) return null;
   const settings = { canTwoPicks, canDate, canBoth, source, trackCount, busy };
+  if (input.lineup !== undefined || input.cycles !== undefined || input.selected === "mix") {
+    if (!validLineup(input.lineup) || !cycles.includes(input.cycles)) return null;
+    settings.lineup = input.lineup;
+  }
+  // Send aggregate counts only. Never send track or playlist data in settings.
+  if (input.mixCounts !== undefined) {
+    if (typeof input.mixCounts !== "string" || input.mixCounts.length > 125) return null;
+    const counts = input.mixCounts.split(",");
+    if (counts.length !== mixes.length || !counts.every((n) => /^(0|[1-9][0-9]{0,3})$/.test(n))) return null;
+    settings.mixCounts = input.mixCounts;
+  }
   for (const [key, choices] of Object.entries(LEAD_CHOICES)) {
+    if (key === "cycles" && input[key] === undefined) continue;
     const value = input[key];
     if (!choices.includes(value)) return null;
     settings[key] = value;
   }
-  if (state.settings && Object.entries(settings).every(([key, value]) => state.settings?.[key] === value)) return null;
+  if (state.settings && Object.keys(state.settings).length === Object.keys(settings).length && Object.entries(settings).every(([key, value]) => state.settings?.[key] === value)) return null;
   return { ...state, settings: /** @type {import("./types.js").LeadSettings} */ (settings) };
 }
 
@@ -462,6 +497,11 @@ export function playableModes(state, modes) {
   return modes.filter((module) => connected >= seatsNeeded(module));
 }
 
+/** @param {number} turns @param {number} count */
+function validMix(turns, count) {
+  return cycles.includes(turns) && count >= 2 && count <= games.length;
+}
+
 /**
  * @param {GameState} state
  * @param {Extract<GameEvent, { type: "startShow" }>} event
@@ -477,6 +517,11 @@ function startShow(state, event, modes, effects) {
   const first = findMode(modes, ids[0]);
   if (!first || !ids.every((id) => findMode(modes, id))) return null;
   if (countConnected(state) < seatsNeeded(first)) return null;
+  const { cycles } = event;
+  if (cycles !== undefined) {
+    const playable = playableModes(state, modes);
+    if (!validMix(cycles, ids.length) || !ids.every((id) => findMode(playable, id))) return null;
+  }
 
   const given = event.items && typeof event.items === "object" ? event.items : {};
   /** @type {Object<string, any[]>} */
@@ -490,7 +535,11 @@ function startShow(state, event, modes, effects) {
   const next = {
     ...state,
     seats: state.seats.map((seat) => ({ ...seat, score: 0 })),
-    show: { modes: ids.slice(), index: 0, length: event.length, lastIsFull: Boolean(event.lastIsFull) },
+    show: {
+      modes: ids.slice(), index: 0, length: event.length, lastIsFull: !cycles && Boolean(event.lastIsFull),
+      ...(event.answerGrace === true ? { answerGrace: true } : {}),
+      ...(cycles ? { cycles, round: 1, pending: Array.from({ length: cycles * ids.length - 1 }, (_, i) => (i + 1) % ids.length) } : {}),
+    },
     queue,
     mode: null,
     phase: null,
@@ -515,18 +564,37 @@ function startMode(state, modes, index, effects) {
   const module = findMode(modes, id);
   const isLast = index === show.modes.length - 1;
   const length = show.lastIsFull && isLast ? "full" : show.length;
-  const weight = modeWeight(index, show.modes.length);
+  const weight = show.cycles ? 1 : modeWeight(index, show.modes.length);
   const queue = { ...state.queue };
   delete queue[id];
-  const next = { ...state, stage: /** @type {"playing"} */ ("playing"), show, queue, phase: null, mode: null };
-  if (!module) return finishMode(next, effects);
+  /** @type {GameState} */
+  const next = { ...state, stage: "playing", show, queue, phase: null, mode: null };
+  if (!module) return finishMode(next, modes, effects);
+
+  const saved = state.parked?.[id];
+  if (saved) {
+    next.parked = { ...state.parked };
+    delete next.parked[id];
+    next.mode = saved.mode;
+    // Finish the previous turn with today's seats and clock. The next question gets a
+    // fresh phase id (also used to identify a particular music playback attempt).
+    next.phase = { ...saved.phase, id: state.phaseCount };
+    return callMode(next, modes, { type: "phaseEnd", reason: saved.reason }, effects);
+  }
 
   const queued = state.queue[id] || [];
-  const items = queued.slice(0, module.itemCount(length, queued));
+  // A game that missed a turn for lack of players needs fewer prompts.
+  // Only a video playlist needs extra items for replacements.
+  const turns = show.pending ? 1 + show.pending.filter((entry) => entry === index).length : 0;
+  const reserves = module.acceptsMedia && queued.some((item) => item.videoId);
+  const count = turns && !reserves ? turns : module.itemCount(length, queued);
+  const items = queued.slice(0, count);
   next.mode = { id, version: modeVersion(module), length, weight, items, data: null };
   const source = randomSource(next.seed);
-  const step = module.start(makeContext(next, source.random));
-  return applyStep(next, source.seed(), weight === 1 ? step : sayLastMode(step, effects), effects, true);
+  const context = makeContext(next, source.random);
+  if (turns) context.cycles = turns;
+  const step = module.start(context);
+  return applyStep(next, modes, source.seed(), weight === 1 ? step : sayLastMode(step, effects), effects, true);
 }
 
 /**
@@ -549,13 +617,71 @@ function sayLastMode(step, effects) {
 }
 
 /**
- * Ends the current mode. The next stage is "between", or "final" after the last mode.
+ * Find the first turn the room can play now. Keep later turns for a game that
+ * is short on players, so it can return when a phone reconnects.
  * @param {GameState} state
+ * @param {ModeModule[]} modes
+ * @returns {number}
+ */
+function readyTurn(state, modes) {
+  const show = state.show;
+  if (!show?.pending) return -1;
+  const playable = playableModes(state, modes);
+  return show.pending.findIndex((index) => findMode(playable, show.modes[index]));
+}
+
+/**
+ * @param {NonNullable<GameState["mode"]>} mode
+ * @param {ModeModule[]} modes
+ * @param {Seat[]} seats
+ */
+function betweenTurns(mode, modes, seats) {
+  const keep = findMode(modes, mode.id)?.betweenTurns;
+  return keep ? { ...mode, data: keep(mode.data, seats) } : mode;
+}
+
+/**
+ * Move to the next playable question. Use the regular waiting screen only if
+ * no remaining game has enough players. Release games with no turns left.
+ * @param {GameState} state
+ * @param {ModeModule[]} modes
  * @param {Effect[]} effects
  * @returns {GameState}
  */
-function finishMode(state, effects) {
+function continueMix(state, modes, effects) {
   const show = state.show;
+  if (!show?.pending?.length) return toFinal(state, effects);
+  const position = readyTurn(state, modes);
+  const pending = show.pending.slice(Math.max(0, position));
+  const queue = { ...state.queue };
+  const parked = { ...state.parked };
+  show.modes.forEach((id, index) => {
+    if (!pending.includes(index)) {
+      delete queue[id];
+      delete parked[id];
+    }
+  });
+  const next = { ...state, queue, parked };
+  if (position < 0) return { ...withoutPhase(next), stage: "between" };
+  return startMode({ ...next, show: { ...show, round: show.round + 1, pending: pending.slice(1) } }, modes, pending[0], effects);
+}
+
+/**
+ * End a mode, including any later turns in a Mix. A mode with no playable
+ * questions hands its turn to the next game without counting a phantom round.
+ * @param {GameState} state
+ * @param {ModeModule[]} modes
+ * @param {Effect[]} effects
+ * @param {boolean} [scored] True when the host skips the mode after its current score was awarded.
+ * @returns {GameState}
+ */
+function finishMode(state, modes, effects, scored = false) {
+  const show = state.show;
+  if (show?.pending) {
+    const pending = show.pending.filter((index) => index !== show.index);
+    const round = scored ? show.round : Math.max(0, show.round - 1);
+    return continueMix({ ...state, show: { ...show, pending, round } }, modes, effects);
+  }
   if (!show || show.index >= show.modes.length - 1) return toFinal(state, effects);
   effects.push({ type: "sfx", name: "modeEnd" });
   effects.push({ type: "say", role: "announcer", lines: [SHOW_LINES.between], phaseId: null });
@@ -587,7 +713,10 @@ function toFinal(state, effects) {
   if (winners.length > 1) lines.push(SHOW_LINES.tie);
   effects.push({ type: "sfx", name: "final" });
   effects.push({ type: "say", role: "announcer", lines, phaseId: null });
-  return { ...withoutPhase(state), stage: "final", paused: false, held: false, queue: {} };
+  const next = withoutPhase(state);
+  delete next.parked;
+  if (next.show?.pending) next.show = { ...next.show, pending: [] };
+  return { ...next, stage: "final", paused: false, held: false, queue: {} };
 }
 
 /**
@@ -598,7 +727,9 @@ function toFinal(state, effects) {
  */
 function findNextMode(state, modes) {
   if (state.stage !== "between" || !state.show) return null;
-  const id = state.show.modes[state.show.index + 1];
+  const show = state.show;
+  const position = show.pending ? Math.max(0, readyTurn(state, modes)) : 0;
+  const id = show.modes[show.pending ? show.pending[position] : show.index + 1];
   const module = findMode(modes, id);
   if (!module) return null;
   const minPlayers = seatsNeeded(module);
@@ -616,6 +747,7 @@ function nextMode(state, modes, effects) {
   const next = findNextMode(state, modes);
   // The game does not start a mode while fewer players than its minimum are connected.
   if (next && !next.ready) return null;
+  if (state.show.cycles) return continueMix(state, modes, effects);
   return startMode(state, modes, state.show.index + 1, effects);
 }
 
@@ -631,9 +763,15 @@ function skipMode(state, modes, effects) {
   if (state.paused) return null;
   if (state.stage === "playing") {
     pushStopVoice(effects);
-    return finishMode(state, effects);
+    return finishMode(state, modes, effects, state.phase?.name === SCORES_PHASE);
   }
   if (state.stage !== "between" || !state.show) return null;
+  if (state.show.pending) {
+    const id = findNextMode(state, modes)?.id;
+    const show = state.show;
+    const pending = show.pending.filter((index) => show.modes[index] !== id);
+    return continueMix({ ...state, show: { ...show, pending } }, modes, effects);
+  }
   const index = state.show.index + 1;
   const queue = { ...state.queue };
   delete queue[state.show.modes[index]];
@@ -673,6 +811,8 @@ function makeContext(state, random) {
     seats: state.seats,
     tone: state.tone,
     length: mode.length,
+    answerGrace: state.show?.answerGrace === true,
+    ...(state.show?.cycles ? { cycles: state.show.cycles } : {}),
     items: mode.items,
     phase: state.phase,
     leadId: state.leadId,
@@ -692,13 +832,13 @@ function makeContext(state, random) {
 function callMode(state, modes, event, effects) {
   const mode = /** @type {NonNullable<GameState["mode"]>} */ (state.mode);
   const module = findMode(modes, mode.id);
-  if (!module) return finishMode(state, effects);
+  if (!module) return finishMode(state, modes, effects);
   const source = randomSource(state.seed);
   const step = module.step(mode.data, event, makeContext(state, source.random));
-  const next = applyStep(state, source.seed(), step, effects, event.type === "phaseEnd");
+  const next = applyStep(state, modes, source.seed(), step, effects, event.type === "phaseEnd");
   // Evaluate a score beat once, after applying the awards. Both screens
   // receive the same timer even when the host has narration turned off.
-  if (next.phase?.name === SCORES_PHASE && state.phase?.id !== next.phase.id && next.mode) {
+  if (next.phase?.name === SCORES_PHASE && state.phase?.id !== next.phase.id && next.mode?.id === mode.id) {
     const board = makeModeView(next, modes, null);
     if (!step?.lastScore && Number.isInteger(board?.view?.number) && Number.isInteger(board?.view?.count)) {
       const { ms, line } = scorePacing({ mode: board, seats: listSeats(next) }, { seats: listSeats(state) }, mode.lastReaction);
@@ -717,6 +857,7 @@ function callMode(state, modes, event, effects) {
 /**
  * Does what a mode gives back: new data, points, effects, a new phase, a shorter timer, the end.
  * @param {GameState} state        A state with a mode.
+ * @param {ModeModule[]} modes
  * @param {number} seed            The state of the random source after the call to the mode.
  * @param {ModeStep | undefined} step
  * @param {Effect[]} effects
@@ -724,14 +865,15 @@ function callMode(state, modes, event, effects) {
  *                                 phase. If it does not, the mode ends, so the game does not stop.
  * @returns {GameState}
  */
-function applyStep(state, seed, step, effects, mustAdvance) {
+function applyStep(state, modes, seed, step, effects, mustAdvance) {
   const result = step || /** @type {ModeStep} */ ({ data: undefined });
   const mode = /** @type {NonNullable<GameState["mode"]>} */ (state.mode);
   const data = result.data === undefined ? mode.data : result.data;
   const starts = Boolean(result.phase);
   const ends = Boolean(result.done) || (mustAdvance && !starts);
   // The mode can make the timer shorter, not longer. A value that is not a time does nothing.
-  const cutMs = timeOrNull(result.endPhaseInMs);
+  let cutMs = timeOrNull(result.endPhaseInMs);
+  if (cutMs && state.phase?.graceMs !== undefined && PICK_PHASES.has(state.phase.name)) cutMs = Math.max(cutMs, LAST_PICK_MS);
   const timer = state.phase ? state.phase.remainingMs : null;
   const cuts = cutMs !== null && state.phase !== null && !starts && !ends && (timer === null || cutMs < timer);
   const hasPoints = Boolean(result.points) && Object.keys(/** @type {object} */ (result.points)).length > 0;
@@ -747,8 +889,22 @@ function applyStep(state, seed, step, effects, mustAdvance) {
     // A paused game has no voice. A line that no phase waits for is then lost (see the type Effect).
     effects.push(...(state.paused ? list.filter((effect) => effect.type !== "say") : list));
   }
-  if (ends) return finishMode(next, effects);
-  if (starts) return startPhase(next, /** @type {PhaseSpec} */ (result.phase), effects);
+  if (ends) return finishMode(next, modes, effects);
+  if (starts) {
+    next = startPhase(next, /** @type {PhaseSpec} */ (result.phase), effects);
+    const show = next.show;
+    if (show?.pending?.includes(show.index)) {
+      // A failed clip, a passed prompt or a short pack can reduce the number
+      // of playable questions. Never schedule an extra turn for a reserve.
+      const view = makeModeView(next, modes, null)?.view;
+      let left = result.lastScore ? 0 : view?.count - Math.max(1, view?.number);
+      if (Number.isInteger(left)) {
+        const pending = show.pending.filter((index) => index !== show.index || left-- > 0);
+        if (pending.length !== show.pending.length) next.show = { ...show, pending };
+      }
+    }
+    return next;
+  }
   if (cuts) next = { ...next, phase: { .../** @type {Phase} */ (next.phase), remainingMs: cutMs } };
   return next;
 }
@@ -831,6 +987,8 @@ function startPhase(state, spec, effects) {
     name: String(spec.name),
     totalMs: timerMs,
     remainingMs: timerMs,
+    ...(state.show?.answerGrace && DELIVERY_PHASES.has(spec.name) && !awaitsNarration && timerMs !== null
+      ? { graceMs: ANSWER_GRACE_MS } : {}),
     minMs: timeOrNull(spec.minMs) || 0,
     elapsedMs: 0,
     awaitsNarration,
@@ -843,6 +1001,11 @@ function startPhase(state, spec, effects) {
   return { ...state, phase, phaseCount: id };
 }
 
+/** @param {Phase} phase */
+function picksLocked(phase) {
+  return phase.graceMs !== undefined && phase.remainingMs === 0;
+}
+
 /**
  * Gives the reason why the phase must end now, or null when the phase continues.
  * @param {Phase} phase
@@ -852,7 +1015,7 @@ function findEndReason(phase) {
   if (phase.elapsedMs < phase.minMs) return null;
   if (phase.narration === "played") return "narration";
   if (phase.narration === "silent") return "silent";
-  if (phase.remainingMs !== null && phase.remainingMs <= 0) return "timer";
+  if (phase.remainingMs !== null && phase.remainingMs <= 0 && !phase.graceMs) return "timer";
   return null;
 }
 
@@ -865,7 +1028,29 @@ function findEndReason(phase) {
  */
 function endPhaseIfDue(state, modes, effects) {
   const reason = findEndReason(/** @type {Phase} */ (state.phase));
-  return reason ? callMode(state, modes, { type: "phaseEnd", reason }, effects) : state;
+  return reason ? endPhase(state, modes, reason, effects) : state;
+}
+
+/**
+ * A Mix holds each game's progress until its next question is due. Skipping
+ * an intro or an Open Book questionnaire still advances just that phase.
+ * @param {GameState} state
+ * @param {ModeModule[]} modes
+ * @param {"timer" | "narration" | "silent" | "skip"} reason
+ * @param {Effect[]} effects
+ * @returns {GameState}
+ */
+function endPhase(state, modes, reason, effects) {
+  const { show, mode, phase } = state;
+  if (show?.pending && mode && phase) {
+    const question = phase.name === SCORES_PHASE || ((reason === "skip" || phase.name === "closed")
+      && findMode(modes, mode.id)?.currentItem(mode.data, makeContext(state, noRandom)));
+    if (question) {
+      const parked = { ...state.parked, [mode.id]: { mode: betweenTurns(mode, modes, state.seats), phase, reason } };
+      return continueMix({ ...state, parked }, modes, effects);
+    }
+  }
+  return callMode(state, modes, { type: "phaseEnd", reason }, effects);
 }
 
 /**
@@ -885,6 +1070,11 @@ function tick(state, event, modes, effects) {
     elapsedMs: old.elapsedMs + ms,
     remainingMs: old.remainingMs === null ? null : Math.max(0, old.remainingMs - ms),
   };
+  // A single tick can straddle zero. Charge only its excess to the grace
+  // period, including when the host clock catches up after a delayed frame.
+  if (old.graceMs !== undefined && old.remainingMs !== null && ms > old.remainingMs) {
+    phase.graceMs = Math.max(0, old.graceMs - (ms - old.remainingMs));
+  }
   return endPhaseIfDue({ ...state, phase }, modes, effects);
 }
 
@@ -963,7 +1153,7 @@ function skipQuestion(state, modes, effects) {
   pushStopVoice(effects);
   const flag = state.phase.name === SCORES_PHASE ? null : makeFlag(state, modes, "skip");
   if (flag) effects.push(flag);
-  return callMode(state, modes, { type: "phaseEnd", reason: "skip" }, effects);
+  return endPhase(state, modes, "skip", effects);
 }
 
 /**
@@ -1018,10 +1208,16 @@ function intent(state, event, modes, effects) {
       if (state.paused || (state.stage !== "lobby" && state.stage !== "final")) return null;
       if (!state.settings || state.settings.busy || !isRecord(event.value) || Object.keys(event.value).length !== 2) return null;
       const { key, value } = event.value;
-      if (typeof key !== "string" || !Object.hasOwn(LEAD_CHOICES, key) || !LEAD_CHOICES[key].includes(value)) return null;
+      if (key === "lineup") {
+        if (state.settings.selected !== "mix" || !validLineup(value)) return null;
+      } else if (typeof key !== "string" || !Object.hasOwn(LEAD_CHOICES, key) || !LEAD_CHOICES[key].includes(value)) return null;
       if (key === "guessMode" && value !== "year" && !state.settings.canTwoPicks) return null;
       if (key === "guessMode" && (value === "year" && !state.settings.canDate || value === "both" && !state.settings.canBoth)) return null;
-      if (key === "mix" && (state.settings.trackCount || ["custom", "audio"].includes(value))) return null;
+      if (key === "mix") {
+        if (["custom", "audio"].includes(value) || ["custom", "audio"].includes(state.settings.mix)) return null;
+        const count = state.settings.mixCounts?.split(",")[mixes.findIndex((mix) => mix.id === value)];
+        if (state.settings.trackCount && !Number(count)) return null;
+      }
       effects.push({ type: "changeSettings", key, value });
       return null;
     }
@@ -1119,6 +1315,9 @@ function makeCommonView(state, modes) {
       name: phase.name,
       totalMs: isTimed ? phase.totalMs : null,
       remainingMs: isTimed ? phase.remainingMs : null,
+      // View deduplication ignores remainingMs. A distinct lock flag ensures
+      // that even a phone whose local timer is behind hears about zero.
+      ...(picksLocked(phase) ? { locked: true } : {}),
     },
     seats: listSeats(state),
     leadId: state.leadId,
@@ -1130,6 +1329,12 @@ function makeCommonView(state, modes) {
       index: show.index,
       length: show.length,
       lastIsFull: show.lastIsFull,
+      ...(show.pending ? {
+        cycles: show.cycles,
+        round: Math.max(1, show.round),
+        rounds: Math.max(1, show.round + show.pending.length),
+        nextId: show.modes[show.pending[Math.max(0, readyTurn(state, modes))]] ?? null,
+      } : {}),
     },
     next: findNextMode(state, modes),
   };
@@ -1184,8 +1389,10 @@ export function saveState(state) {
   const { settings, ...saved } = state;
   // The room can be recovered after a host reload without ever writing
   // personal answers, sketches or a signed-in playlist to disk.
-  if (["open-book", "draw"].includes(state.mode?.id)
-      || state.mode?.items?.some((item) => item.privateSource)
+  const started = [state.mode, ...Object.values(state.parked || {}).map((entry) => entry.mode)];
+  if (started.some((mode) => mode && (["open-book", "draw"].includes(mode.id)
+      || (state.show?.cycles && mode.id === "bluff" && Object.keys(mode.data?.drafts || {}).length)
+      || mode.items?.some((item) => item.privateSource)))
       || state.queue?.["music-year"]?.some((item) => item.privateSource)) {
     return JSON.stringify({ ...createGame(state.room, state.seed), tone: state.tone,
       leadId: state.leadId, seats: state.seats.map((seat) => ({ ...seat, score: 0 })), phaseCount: state.phaseCount + 1 });
@@ -1260,21 +1467,46 @@ function readShow(show) {
   if (new Set(show.modes).size !== show.modes.length) return null;
   if (!isCount(show.index) || show.index >= show.modes.length) return null;
   if (!isLength(show.length) || typeof show.lastIsFull !== "boolean") return null;
-  return { modes: show.modes.slice(), index: show.index, length: show.length, lastIsFull: show.lastIsFull };
+  if (show.answerGrace !== undefined && typeof show.answerGrace !== "boolean") return null;
+  const base = { modes: show.modes.slice(), index: show.index, length: show.length, lastIsFull: show.lastIsFull,
+    ...(show.answerGrace ? { answerGrace: true } : {}) };
+  if (show.cycles === undefined) return show.round === undefined && show.pending === undefined ? base : null;
+  const { cycles, round, pending } = show;
+  const count = show.modes.length;
+  if (!validMix(cycles, count) || show.lastIsFull || !isCount(round) || !Array.isArray(pending)) return null;
+  if (round + pending.length > count * cycles) return null;
+  // Skips may remove any number of turns, but never add a cycle or reorder it.
+  let slot = show.index;
+  while (slot < round - 1) slot += count;
+  for (const index of pending) {
+    if (!isCount(index) || index >= count) return null;
+    do slot++; while (slot % count !== index);
+  }
+  if (slot >= count * cycles) return null;
+  return { ...base, cycles, round, pending: pending.slice() };
 }
 
 /**
  * Reads the phase of a saved state.
  * @param {any} phase
+ * @param {GameState["show"]} show
  * @returns {Phase | null} Null when the value is not a correct phase.
  */
-function readPhase(phase) {
+function readPhase(phase, show) {
   if (!isRecord(phase) || !isCount(phase.id) || typeof phase.name !== "string") return null;
   if (!isTimeOrNull(phase.totalMs) || !isTimeOrNull(phase.remainingMs) || !isTimeOrNull(phase.silentMs)) return null;
   if (timeOrNull(phase.minMs) === null || timeOrNull(phase.elapsedMs) === null) return null;
   if (typeof phase.awaitsNarration !== "boolean" || ![null, "played", "silent"].includes(phase.narration)) return null;
   // A phase that waits for a clip always has a timer.
   if (phase.awaitsNarration && phase.totalMs === null) return null;
+  // A saved writing phase created before text delivery grace has no graceMs.
+  // Finish it on its old clock and apply grace to subsequent rounds.
+  const grace = show?.answerGrace && DELIVERY_PHASES.has(phase.name) && !phase.awaitsNarration && phase.totalMs !== null
+    && (PICK_PHASES.has(phase.name) || phase.graceMs !== undefined);
+  if (grace) {
+    if (timeOrNull(phase.graceMs) === null || phase.graceMs > ANSWER_GRACE_MS || phase.remainingMs === null) return null;
+    if (phase.remainingMs && phase.graceMs !== ANSWER_GRACE_MS) return null;
+  } else if (phase.graceMs !== undefined) return null;
   const say = phase.say;
   if (say !== null) {
     if (!isRecord(say) || (say.role !== "announcer" && say.role !== "narrator") || !Array.isArray(say.lines)) return null;
@@ -1285,6 +1517,7 @@ function readPhase(phase) {
     name: phase.name,
     totalMs: phase.totalMs,
     remainingMs: phase.remainingMs,
+    ...(grace ? { graceMs: phase.graceMs } : {}),
     minMs: phase.minMs,
     elapsedMs: phase.elapsedMs,
     awaitsNarration: phase.awaitsNarration,
@@ -1309,7 +1542,7 @@ function readMode(mode, show, modes) {
   if (!module || mode.version !== modeVersion(module)) return null;
   const isLast = show.index === show.modes.length - 1;
   if (mode.length !== (show.lastIsFull && isLast ? "full" : show.length)) return null;
-  if (mode.weight !== modeWeight(show.index, show.modes.length)) return null;
+  if (mode.weight !== (show.cycles ? 1 : modeWeight(show.index, show.modes.length))) return null;
   if (!Array.isArray(mode.items) || !mode.items.every(isRecord) || mode.data === undefined) return null;
   const cue = mode.lastReaction;
   const valid = cue && isCount(cue.number) && typeof cue.line === "string" && /^[a-z]{1,16}$/.test(cue.line);
@@ -1336,15 +1569,41 @@ function readState(saved, modes) {
 
   const show = saved.show === null ? null : readShow(saved.show);
   if (saved.show !== null && !show) return null;
-  if (seats.some((seat) => seat.score < 0) && !show?.modes.slice(0, show.index + 1).includes("bluff")) return null;
+  if (saved.parked !== undefined && !show?.pending) return null;
+  if (seats.some((seat) => seat.score < 0) && !show?.modes.slice(0, show.cycles ? undefined : show.index + 1).includes("bluff")) return null;
   const playing = saved.stage === "playing";
   // The state has a mode and a phase during a mode, and only then.
   if (playing !== (saved.mode !== null) || playing !== (saved.phase !== null)) return null;
   if ((playing || saved.stage === "between") && !show) return null;
-  if (saved.stage === "between" && show && show.index >= show.modes.length - 1) return null;
+  if (saved.stage === "between" && show && (show.pending ? !show.pending.length : show.index >= show.modes.length - 1)) return null;
   const mode = playing && show ? readMode(saved.mode, show, modes) : null;
-  const phase = playing ? readPhase(saved.phase) : null;
+  const phase = playing ? readPhase(saved.phase, show) : null;
   if (playing && (!mode || !phase || phase.id !== saved.phaseCount)) return null;
+
+  /** @type {GameState["parked"]} */
+  let parked;
+  if (show?.pending) {
+    if ((playing && !show.round) || saved.stage === "lobby" || (saved.stage === "final" && show.pending.length)) return null;
+    if (!show.modes.every((id) => findMode(modes, id))) return null;
+    if (saved.parked !== undefined) {
+      if (!isRecord(saved.parked)) return null;
+      parked = {};
+      for (const [id, entry] of Object.entries(saved.parked)) {
+        const index = show.modes.indexOf(id);
+        if (!isRecord(entry) || !show.pending.includes(index) || id === mode?.id || Object.hasOwn(queue, id)) return null;
+        const heldMode = readMode(entry.mode, { ...show, index }, modes);
+        const heldPhase = readPhase(entry.phase, show);
+        if (!heldMode || !heldPhase || heldPhase.id >= saved.phaseCount) return null;
+        if (!["timer", "narration", "silent", "skip"].includes(entry.reason)) return null;
+        if (entry.reason !== "skip" && ![SCORES_PHASE, "closed"].includes(heldPhase.name)) return null;
+        parked[id] = { mode: heldMode, phase: heldPhase, reason: entry.reason };
+      }
+    }
+    for (const index of show.pending) {
+      const id = show.modes[index];
+      if (id !== mode?.id && !parked?.[id] && !Object.hasOwn(queue, id)) return null;
+    }
+  }
 
   return {
     schema: SCHEMA,
@@ -1359,6 +1618,7 @@ function readState(saved, modes) {
     seed: saved.seed,
     show,
     mode,
+    ...(parked ? { parked } : {}),
     phase,
     phaseCount: saved.phaseCount,
     queue: { ...queue },
@@ -1391,8 +1651,14 @@ export function loadState(text, modes) {
       state = callMode({ ...state, seats }, modes, { type: "phaseEnd", reason: "timer" }, []);
       state.seats = state.seats.map((seat) => ({ ...seat, connected: false }));
     }
+    const first = state.seats[0]?.id || "";
     hostView(state, modes);
-    seatView(state, modes, state.seats.length > 0 ? state.seats[0].id : "");
+    seatView(state, modes, first);
+    for (const { mode, phase } of Object.values(state.parked || {})) {
+      const held = { ...state, stage: /** @type {"playing"} */ ("playing"), mode, phase };
+      makeModeView(held, modes, null);
+      if (first) makeModeView(held, modes, state.seats[0]);
+    }
     return state;
   } catch (error) {
     return null;

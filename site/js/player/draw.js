@@ -465,7 +465,7 @@ function Guess({ game, send, away }) {
   const who = artist ? artist.name : "The artist";
   const locked = view.answer !== null;
   const mine = locked ? view.answer : pending;
-  const canPick = view.open && !away && mine === null;
+  const canPick = view.open && !away && (mine === null || view.canChange);
 
   // A tap that the host did not get must not lock the choices.
   useEffect(() => {
@@ -477,9 +477,10 @@ function Guess({ game, send, away }) {
   const pick = (index) => {
     if (canPick && send("answer", index)) setPending(index);
   };
-  let status = "One guess only. Faster is better.";
+  let status = view.canChange ? "Pick a word. Faster is better." : "One guess only. Faster is better.";
   if (name === "brief") status = "Get ready. Watch the big screen.";
-  else if (locked) status = "Locked in. Watch the big screen.";
+  else if (view.sending) status = "Sending...";
+  else if (locked) status = "Answer saved";
   else if (pending !== null) status = "Sending...";
   else if (!view.open) status = "Wait for the first line.";
   return html`
@@ -492,7 +493,7 @@ function Guess({ game, send, away }) {
         ${view.choices.map((word, index) => {
           const state = mine === index ? "mine" : mine !== null ? "other" : view.open ? "open" : "closed";
           return html`
-            <button type="button" class="btn fl-pick" key=${index} data-state=${state} disabled=${!canPick}
+            <button type="button" class="btn fl-pick" key=${index} data-state=${state} disabled=${!canPick || mine === index}
               aria-pressed=${String(mine === index)} onClick=${() => pick(index)}>
               <span class="fl-letter" aria-hidden="true">${optionLetter(index)}</span>
               <bdi class="fl-pick-word">${word}</bdi>

@@ -134,13 +134,16 @@ export function createWheel(box, wedges, selected, onLand) {
   let pin = null;
   let lastTick = -Infinity;
   let displayed = 0;
+  let synced = 0;
   const cue = (detail) => box.dispatchEvent(new CustomEvent("wheel-sound", { bubbles: true, detail }));
 
   function draw(elapsed, paused = false) {
-    // A new room tick can trail the animation clock by a frame. Never rewind.
-    elapsed = displayed = Math.max(displayed, elapsed);
+    // Smooth the 100 ms room clock between updates. Only the room clock
+    // can reveal a result. Reconcile exactly when held or paused.
+    elapsed = displayed = paused ? elapsed : Math.max(displayed, elapsed);
     const done = !resting && elapsed >= TURN_MS;
     const still = reduced.matches;
+    paddle.setAttribute("visibility", still && !done && !resting ? "hidden" : "visible");
     const angle = done ? target : still ? 0 : travel(elapsed) * target;
     disc.setAttribute("transform", "rotate(" + angle + ")");
     // Sound a passing peg, thinning the clicks at peak speed. Do not play
@@ -179,17 +182,18 @@ export function createWheel(box, wedges, selected, onLand) {
 
   function tick(now) {
     frame = 0;
-    if (!face.isConnected) return;
-    draw(now - origin);
+    if (!face.isConnected || document.hidden) return;
+    draw(Math.min(now - origin, synced + 150, TURN_MS - 0.01));
     if (!landed) frame = requestAnimationFrame(tick);
   }
 
   return {
     sync(elapsed, paused) {
       if (landed) return;
+      synced = elapsed;
       origin = performance.now() - elapsed;
-      draw(elapsed, paused);
-      if (paused || landed || resting) {
+      draw(elapsed, paused || document.hidden);
+      if (paused || landed || resting || document.hidden) {
         cancelAnimationFrame(frame);
         frame = 0;
       } else if (!frame) frame = requestAnimationFrame(tick);

@@ -6,6 +6,7 @@ import { html, render, useEffect, useMemo, useRef, useState } from "../ui/lib.js
 import { editableSongLines, parseSongs } from "./playlist.js";
 import { readLocalSong } from "./local-songs.js";
 import { matchLibrary, scanFolder, tracksForSource } from "./mix-library.js";
+import { MixPicker } from "../ui/mix-picker.js";
 import { YouTubeImport } from "./yt-import.js";
 import { parseImportSource } from "./yt-api.js";
 import { clearSongs, forgetAccountSongs, recentSongs, rememberSongs, savedLibrary, savedPicks, saveLibrary, songKey } from "./song-library.js";
@@ -198,7 +199,8 @@ function Editor({ current, dialog, apply, dj, preview }) {
     }
     // File objects stay out of game snapshots, network messages and session storage.
     const selected = custom ? customTracks(tracks, files) : source === "text" ? [] : tracks;
-    apply({ ...current, mix, guessMode, dj: usingDj, library: videos, files, length, targetCount, source, folder, tracks: selected }, matches.local);
+    const pool = custom || source === "text" ? null : tracksForSource(catalog, source, matches);
+    apply({ ...current, mix, guessMode, dj: usingDj, library: videos, files, length, targetCount, source, folder, pool, tracks: selected }, matches.local);
     dialog.close();
   }
   return html`
@@ -298,13 +300,8 @@ function Editor({ current, dialog, apply, dj, preview }) {
           ${guessMode !== "title" && titled > ready.length && html`<button class="btn" onClick=${() => setGuessMode("title")}>Use Title</button>`}</p>` : null}
       ${audio ? null : html`<p>Use videos you have permission to play. Video rounds connect this host to YouTube. By playing them you agree to the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms</a>. See the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>.</p>`}
     ` : html`
-      <label class="category-select">Choose genre or decade
-        <select name="category" disabled=${busy} value=${mix} onChange=${(e) => setMix(e.currentTarget.value)}>
-          ${mixes.map(({ id, label }) => html`<option key=${id} value=${id}>
-            ${label} (${tracksForSource(catalog.filter(mixFor(id).accepts), source, matches).length})
-          </option>`)}
-        </select>
-      </label>
+      <${MixPicker} mix=${mix} disabled=${busy} choose=${setMix}
+        counts=${catalog.length ? mixes.map((item) => tracksForSource(catalog.filter(item.accepts), source, matches).length) : null} />
       <div class="mixes" role="group" aria-label="Playback">
         <button class="btn" aria-pressed=${String(source === "text")} onClick=${() => setSource("text")}>Text clues</button>
         ${matches.local.size ? html`<button class="btn" aria-pressed=${String(source === "files")} onClick=${() => setSource("files")}>My audio</button>` : null}

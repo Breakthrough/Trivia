@@ -233,7 +233,9 @@ class Game:
             phone.wait_screen("input")
             phone.page.locator("p.paused").wait_for()
         self.host.page.locator("#continue").click()
-        self.phones[0].page.locator(".chosen").wait_for()
+        self.phones[0].page.get_by_text("Answer saved", exact=True).wait_for()
+        if self.phones[0].page.locator(".chosen").count():
+            raise Failure("A saved answer was visible after reconnect.")
         self.note("host reload: same room, three players and the first answer")
         for phone in self.phones[1:]:
             phone.page.locator("button.answer:enabled").first.wait_for()

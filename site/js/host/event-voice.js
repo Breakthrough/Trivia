@@ -1,5 +1,7 @@
 // Short host reactions are optional. They fit into an existing pause in the action,
 // never dispatch a clock event, and never wait behind a question or a song.
+import { scorePacing } from "../game/score-pacing.js";
+import { ranks } from "../game/scoring.js";
 import { voiceGain } from "./voice-gains.js";
 
 function intro(mode, view) {
@@ -33,6 +35,8 @@ export function createEventVoice({ load, device, speech, effects }) {
   let caption = () => {};
   let greeted = false;
   const variants = new Map();
+  const prepared = new Map();
+  let completed = false;
 
   function prepare() {
     if (!manifest) manifest = readEvents(load).catch(() => {
@@ -40,6 +44,44 @@ export function createEventVoice({ load, device, speech, effects }) {
       return null;
     });
     return manifest;
+  }
+
+  async function select(name) {
+    const pool = (await prepare())?.get(name);
+    if (!pool?.length) return null;
+    const index = variants.get(name) ?? Math.floor(Math.random() * pool.length);
+    variants.set(name, index);
+    return { clip: pool[index % pool.length], index };
+  }
+
+  async function decode(clip, signal) {
+    const audio = device();
+    if (!audio) return null;
+    const response = await load("music/" + clip.file, signal);
+    return audio.context.decodeAudioData(await response.arrayBuffer());
+  }
+
+  // Fetch the likely reaction during the reveal, while the result is already
+  // public. Playback always follows the engine's actual call on the next board.
+  async function warm(name) {
+    if (!name || !device() || document.hidden) return;
+    const choice = await select(name);
+    if (!choice || prepared.has(choice.clip.id)) return;
+    const id = choice.clip.id;
+    if (prepared.size >= 12) prepared.delete(prepared.keys().next().value);
+    const request = decode(choice.clip, AbortSignal.timeout(4500)).catch(() => null);
+    prepared.set(id, request);
+    if (!await request && prepared.get(id) === request) prepared.delete(id);
+  }
+
+  function previewScore(game) {
+    const view = game.mode.view;
+    if (!view.points || view.number >= view.count) return;
+    const seats = game.seats.map((seat) => ({ ...seat, score: seat.score + (view.points[seat.id] || 0) }));
+    const rank = ranks(seats);
+    for (const seat of seats) seat.rank = rank[seat.id];
+    warm(scorePacing({ mode: game.mode, seats }, game, null).line);
+    warm("next");
   }
 
   function stop() {
@@ -58,23 +100,22 @@ export function createEventVoice({ load, device, speech, effects }) {
     }
   }
 
-  async function speak(name, windowMs, variant) {
+  async function speak(name, windowMs) {
     if (!name || active || !device() || document.hidden) return;
     const job = { request: new AbortController() };
     active = job;
     const deadline = performance.now() + Math.min(windowMs ?? 4000, 4000) - 150;
     job.timeout = setTimeout(stop, Math.max(0, deadline - performance.now()));
     try {
-      const pool = (await prepare())?.get(name);
-      if (!pool?.length || active !== job) return;
-      const index = variant ?? variants.get(name) ?? Math.floor(Math.random() * pool.length);
-      const clip = pool[index % pool.length];
+      const choice = await select(name);
+      if (!choice || active !== job) return;
+      const { index, clip } = choice;
       if (performance.now() + clip.ms > deadline) return;
-      const response = await load("music/" + clip.file, job.request.signal);
+      const cached = await prepared.get(clip.id);
+      if (active !== job) return;
+      const buffer = cached || await decode(clip, job.request.signal);
       const audio = device();
-      if (active !== job || !audio) return;
-      const buffer = await audio.context.decodeAudioData(await response.arrayBuffer());
-      if (active !== job || !device() || document.hidden || performance.now() + buffer.duration * 1000 > deadline) return;
+      if (active !== job || !audio || !buffer || document.hidden || performance.now() + buffer.duration * 1000 > deadline) return;
       const source = audio.context.createBufferSource();
       const trim = audio.context.createGain();
       trim.gain.value = voiceGain(clip.id.replaceAll(".", "/"));
@@ -84,7 +125,11 @@ export function createEventVoice({ load, device, speech, effects }) {
       source.start();
       job.source = source;
       job.trim = trim;
-      source.onended = () => { if (active === job) stop(); };
+      source.onended = () => {
+        if (active !== job) return;
+        completed = true;
+        stop();
+      };
       variants.set(name, index + 1);
       speech(true);
       caption(clip.text);
@@ -99,6 +144,7 @@ export function createEventVoice({ load, device, speech, effects }) {
     const before = previous?.room === game?.room ? previous : null;
     previous = game;
     const changed = !before || before.stage !== game?.stage || before.phaseId !== game?.phaseId;
+    if (changed) completed = false;
     if (changed || game?.paused) stop();
     if (!game || game.paused || document.hidden) return;
     if (!before) greeted = false;
@@ -127,11 +173,12 @@ export function createEventVoice({ load, device, speech, effects }) {
         && Math.ceil(before.phase.remainingMs / 1000) > Math.ceil(remainingMs / 1000)
         && game.seats.some((seat) => seat.connected && !view.answered.includes(seat.id))) effects.musicCue("countdown");
     }
-    if (!changed) return;
+    if (music && changed && name === "reveal") previewScore(game);
+    if (!changed && !(music && before?.paused && !completed)) return;
     if (name === "intro") {
       speak(intro(id, view), remainingMs);
     } else if (name === "scores") {
-      if (music) effects.musicCue("score");
+      if (music && changed) effects.musicCue("score");
       if (before?.mode?.id === id) speak(game.mode.reaction, remainingMs);
     }
   }

@@ -127,16 +127,12 @@ class Party:
     def start(self, game):
         if game in ("rapid-fire", "draw"):
             radio = 'input[name=game][value="%s"]' % game
-            self.host.click('[data-step="1"]')
             self.host.click(radio)
             self.host.check('input[name=length][value="short"]')
             self.lead.wait_for_selector('button[name=selected][value="%s"][aria-pressed=true]' % game, state="attached")
-            self.lead.click('[data-step="2"]')
             self.lead.wait_for_selector('button[name=length][value=short][aria-pressed=true]')
-            self.host.click('[data-step="3"]')
             self.host.click("#start-game, #play-again")
         else:
-            self.lead.click('[data-step="1"]')
             self.choose("selected", game)
             if game == "music-year":
                 self.choose("guessMode", "title")
@@ -146,7 +142,6 @@ class Party:
                     self.choose("decoyMode", "blend")
                 self.choose("length", "short")
             self.host.wait_for_selector('input[name=game][value="%s"]:checked' % game, state="attached")
-            self.lead.click('[data-step="3"]')
             self.lead.click("#lead-start")
         self.host.wait_for_selector('.room[data-mode="%s"][data-stage="playing"]' % game)
 
@@ -296,7 +291,8 @@ class Party:
             self.lead.click("#ob-pass")
         self.lead.click("#ob-submit")
         self.phase("reading", True)
-        assert self.lead.text_content(".ob-mine bdi").casefold() == withdrawn
+        assert "Answer saved" in self.lead.text_content(".ob-mine")
+        assert withdrawn not in self.lead.inner_text("body").casefold()
         self.lead.click("#ob-withdraw")
         self.lead.click("#ob-withdraw")
         self.phase("closed", True)

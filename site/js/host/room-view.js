@@ -132,11 +132,11 @@ function RoomQr({ screen, site }) {
  */
 function GamePicker({ screen, setup, actions }) {
   const { game } = screen;
-  const playable = playableModes({ seats: game.seats }, modes).some((mode) => mode.id === setup.selected);
+  const playable = setup.selected === "mix" || playableModes({ seats: game.seats }, modes).some((mode) => mode.id === setup.selected);
   return html`<${Setup} settings=${setup} connected=${game.seats.filter((seat) => seat.connected).length}
     tone=${game.tone} canStart=${game.actions.start && playable} change=${(key, value) => actions.changeSettings({ key, value })}
-    editSongs=${actions.editSongs} start=${actions.start} final=${game.stage === "final"}
-    previous=${game.show?.modes[game.show.index]?.id} />`;
+    editSongs=${actions.editSongs} useCatalog=${actions.useCatalog} start=${actions.start} final=${game.stage === "final"}
+    previous=${game.show?.cycles ? "mix" : game.show?.modes[game.show.index]?.id} />`;
 }
 
 /** @param {Parameters<typeof GamePicker>[0] & { site: string }} props */
@@ -182,16 +182,16 @@ function BetweenBody(props) {
   const next = game.next;
   return html`
     <section class="between">
-      <p class="eyebrow">Next game</p>
+      <p class="eyebrow">${game.show?.cycles ? "Waiting for players" : "Next game"}</p>
       <h2 class="between-title">${next ? next.title : "The last game is done"}</h2>
       <p class="between-line">
         ${next && !next.ready ? "This game needs " + next.minPlayers + " players or more." : "The scores so far are on the right."}
       </p>
       <div class="body-actions">
         <button type="button" class="btn btn-primary btn-big" disabled=${!game.actions.nextMode} onClick=${actions.nextMode}>
-          Start the next game
+          ${game.show?.cycles ? "Continue mix" : "Start the next game"}
         </button>
-        <button type="button" class="btn btn-big" disabled=${!game.actions.skipMode} onClick=${actions.skipMode}>Skip this game</button>
+        <button type="button" class="btn btn-big" disabled=${!game.actions.skipMode} onClick=${actions.skipMode}>${game.show?.cycles ? "Remove game from mix" : "Skip this game"}</button>
       </div>
     </section>
   `;
@@ -377,9 +377,14 @@ export function Room(props) {
       const view = game.mode.view;
       sub = view.number ? "Prompt " + view.number + " of " + view.count : plural(view.count, "prompt", "prompts");
     }
+    if (game.show?.cycles) {
+      const { round, rounds, nextId, modes: lineup } = game.show;
+      const name = lineup.find((item) => item.id === nextId)?.title;
+      sub = "Mix " + round + "/" + rounds + (name ? " \u00b7 Next up: " + (nextId === "music-year" ? "Music" : name) : " \u00b7 Last turn");
+    }
   } else if (game.stage === "between") {
-    title = "Scores so far";
-    sub = game.show ? "Game " + (game.show.index + 1) + " of " + game.show.modes.length + " is done." : "";
+    title = game.show?.cycles ? "Mix paused" : "Scores so far";
+    sub = game.show?.cycles ? "Bring a player back to continue." : game.show ? "Game " + (game.show.index + 1) + " of " + game.show.modes.length + " is done." : "";
   } else if (game.stage === "final") {
     title = "Game over";
     sub = "Thank you for the game!";
@@ -402,7 +407,7 @@ export function Room(props) {
         <header class="room-head">
           <div class="room-title">
             <h1 ref=${heading} tabindex="-1">${game.stage === "lobby" && props.host?.name && html`<span class="host-badge"><${AvatarArt} id=${props.host.avatar} /></span>`}${title}</h1>
-            <p class="room-sub">${sub}</p>
+            <p class="room-sub" data-mix-round=${game.show?.cycles ? game.show.round : null}>${sub}</p>
           </div>
           <div class="room-meta">
             ${!game.paused && html`<${RoomQr} key=${game.stage} screen=${screen} site=${props.site} />`}

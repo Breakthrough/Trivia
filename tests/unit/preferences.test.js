@@ -28,7 +28,7 @@ function isolated(name, check) {
 }
 
 isolated("host and phone profiles stay separate and only safe host settings persist", (values) => {
-  const choices = { selected: "music-year", length: "short", triviaLevel: "easy", bluffLevel: "medium", decoyMode: "room" };
+  const choices = { selected: "music-year", lineup: "bluff,music-year,draw", cycles: 3, length: "short", triviaLevel: "easy", bluffLevel: "medium", decoyMode: "room" };
   const host = { name: "Sam", avatar: "bolt" };
   const state = { ...choices, host, rating: { adult: true }, room: "TEST", songs: { tracks: ["private"] } };
   saveDefaults(state, { rating: state.rating });

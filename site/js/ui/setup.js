@@ -1,94 +1,85 @@
-import { gameArt } from "./game-art.js";
-// One set of choices for the host and lead. Only the host opens files and accounts.
+// One screen on both devices. Only the host opens files and accounts.
 import { html, useLayoutEffect, useRef, useState } from "./lib.js";
 import { mixFor, mixes } from "../game/music-mixes.js";
-import { withBuild } from "../shared/build.js";
+import { games, cycles, minimumPlayers, selectedGames } from "../game/show-options.js";
+import { marquee } from "./marquee.js";
+import { MixPicker } from "./mix-picker.js";
+import { gameArt } from "./game-art.js";
 
-const titles = {
-  "rapid-fire": ["Rapid Fire", "Trivia and bonus spins", "emblems/rapid-fire"],
-  bluff: ["Hogwash", "Sell a convincing lie", "emblems/hogwash"],
-  "music-year": ["Music", "Name the song or date it", "games/music"],
-  draw: ["Fine Line", "Draw the difference", "games/draw"],
-  "open-book": ["Open Book", "How well do you know them?", "games/open-book"],
+const cards = {
+  "rapid-fire": ["Rapid Fire", "Trivia and bonus spins"],
+  bluff: ["Hogwash", "Sell a convincing lie"],
+  "music-year": ["Music", "Name the song or date it"],
+  draw: ["Fine Line", "Draw the difference"],
+  "open-book": ["Open Book", "Guess what friends said"],
 };
 const counts = { "rapid-fire": [6, 10], bluff: [2, 4], draw: [4, 8], "open-book": [4, 6] };
 const names = { triviaLevel: "trivia-level", bluffLevel: "bluff-level", decoyMode: "decoy-mode", guessMode: "guess-mode" };
-const rules = {
-  "rapid-fire": "Answer on your phone. Speed counts, and a spin can change the lead.",
-  bluff: "Write a fake answer, then find the truth among your friends' lies.",
-  draw: "One player sketches. Everyone else picks which of six lookalikes it is.",
-  "open-book": "Answer a few questions in private. Then guess what your friends said. You can pass.",
+const rule = {
+  "rapid-fire": "Pick an answer. Faster correct picks earn more.",
+  bluff: "Write a fake answer, then spot the truth.",
+  draw: "Sketch in 45 seconds. No letters or numbers.",
+  "open-book": "Answer in private. Then guess what your friends said.",
 };
-const preset = { blend: "Blend", room: "Room only", forge: "Written decoys" };
 const sourceLabel = { text: "Text clues", files: "Host audio", videos: "TV player", dj: "DJ player" };
 
-function art(file, review = false) {
-  if (file.startsWith("games/")) return gameArt(file, review);
-  const url = withBuild(new URL("../../img/" + file + ".svg", import.meta.url).href);
-  return html`<img class="setup-art" src=${url} alt="" />`;
+function Dialog({ title, close, children }) {
+  const box = useRef(null);
+  useLayoutEffect(() => {
+    const element = box.current;
+    const trigger = document.activeElement;
+    element.showModal();
+    return () => {
+      element.close();
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+    };
+  }, []);
+  return html`<dialog ref=${box} aria-labelledby="picker-title" class="picker-dialog"
+    onCancel=${(e) => { e.preventDefault(); close(); }}>
+    <header><h2 id="picker-title">${title}</h2>
+      <button class="btn" type="button" onClick=${close}>Done</button></header>
+    ${children}
+  </dialog>`;
 }
 
-export function Setup({ settings: s, tone, connected, change, editSongs, start, canStart, final, previous, away }) {
+export function Setup({ settings: s, tone, connected, change, editSongs, useCatalog, start, canStart, final, previous, away }) {
   const host = Boolean(editSongs);
-  const [step, go] = useState(1);
-  const nav = useRef(null);
-  const last = useRef(s.selected);
-  const active = useRef(step);
+  const [panel, show] = useState("");
   const mode = s.selected;
+  const mixing = mode === "mix";
   const music = mode === "music-year";
-  const book = mode === "open-book";
-  const nameOf = (id) => id === "bluff" && tone !== "family" ? "Bulls**t" : titles[id][0];
-  const need = book ? { room: 5, forge: 4, blend: 3 }[s.decoyMode] : mode === "bluff" ? 3 : 2;
+  const ids = selectedGames(s);
+  const single = useRef(mixing ? ids[0] || "rapid-fire" : mode);
+  const nameOf = (id) => id === "bluff" && tone !== "family" ? "Bulls**t" : cards[id][0];
+  const need = Math.max(2, ...ids.map((id) => minimumPlayers(id, s.decoyMode)));
   const disabled = away || s.busy;
-  const count = music ? Math.min(s.targetCount, s.trackCount || Infinity) : counts[mode][s.length === "short" ? 0 : 1];
-  const target = s.difficulty === "easy" ? "decade" : "year";
-  const guess = s.guessMode === "both" ? "Title + " + target : s.guessMode === "title" ? "Title" : target === "year" ? "Year" : "Decade";
+  const custom = ["custom", "audio"].includes(s.mix);
   const category = s.mix === "custom" ? "Playlist" : s.mix === "audio" ? "My files" : mixFor(s.mix).label;
-  const detail = music ? [category, sourceLabel[s.source], guess].join(" / ") : book ? preset[s.decoyMode]
-    : mode === "draw" ? "45s per drawing" : mode === "bluff" ? s.bluffLevel : s.triviaLevel;
+  const sizes = s.mixCounts?.split(",").map(Number);
+  const available = s.trackCount || sizes?.[mixes.findIndex((m) => m.id === s.mix)];
+  const count = mixing ? ids.length * s.cycles
+    : music ? Math.min(s.targetCount, available ?? Infinity) : counts[mode][s.length === "short" ? 0 : 1];
+  const short = mixing && ids.includes("music-year") && available != null && available < s.cycles;
+  const few = mixing && ids.length < 2;
+  const order = ids.map(nameOf).join("  /  ");
   const unit = music ? "track" : mode === "draw" ? "drawing" : mode === "bluff" ? "prompt" : "question";
   const amount = count + " " + unit + (count === 1 ? "" : "s");
-  const summary = amount + " / " + detail;
-  const status = music ? (s.source === "text" ? "Text clues only. Match your audio or videos in Songs & audio."
-    : s.source === "videos" ? "The TV player may show the title or date. A separate DJ screen hides clues."
-    : "Listen closely. Each correct pick earns 1,000 points.") : rules[mode];
+  const reason = few ? "Choose at least two games." : short ? "Pick fewer questions per game or add more songs."
+    : connected < need ? nameOf(ids.find((id) => minimumPlayers(id, s.decoyMode) === need)) + " needs " + need + " players." : "";
+  const hint = mixing ? order || "Pick games in the order you want to play." : music
+    ? sourceLabel[s.source] + (s.source === "text" ? host ? " only. Add music in Songs & audio." : " only. The host can add audio."
+      : s.source === "videos" ? " may show titles and dates." : " ready.")
+    : rule[mode];
 
   useLayoutEffect(() => {
-    if (last.current !== mode) {
-      last.current = mode;
-      go(2);
-    }
-  }, [mode]);
-  useLayoutEffect(() => {
-    if (active.current !== step) {
-      active.current = step;
-      nav.current?.querySelector('[aria-current="step"]')?.focus({ preventScroll: !host });
-      if (!host) window.scrollTo(0, 0);
-    }
-  }, [step]);
+    if (!mixing) single.current = mode;
+    show("");
+  }, [mode, s.busy]);
 
-  function select(id) {
-    if (mode !== id) change("selected", id);
-    go(2);
-  }
-  function browse(event) {
-    const directions = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 };
-    if (event.key === "Enter") {
-      event.preventDefault();
-      select(event.currentTarget.value);
-      return;
-    }
-    const dir = directions[event.key];
-    if (!dir) return;
-    // Browse the radio group without moving the keyboard into Options.
-    event.preventDefault();
-    const group = event.currentTarget.closest(".setup-picker");
-    const games = [...group.querySelectorAll("input")];
-    const next = games[(games.indexOf(event.currentTarget) + dir + games.length) % games.length];
-    last.current = next.value;
-    change("selected", next.value);
-    next.focus();
-  }
+  const switchLineup = (id) => {
+    const list = ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id];
+    change("lineup", list.join(","));
+  };
   function choices(key, label, options) {
     return html`<fieldset class="setup-group"><legend>${label}</legend>
       <div class="setup-row">
@@ -102,58 +93,88 @@ export function Setup({ settings: s, tone, connected, change, editSongs, start, 
               onClick=${() => change(key, value)}>${text}</button>`)}
       </div></fieldset>`;
   }
-  const length = music ? null : choices("length", "Length", [
-    ["short", "Short (" + counts[mode][0] + ")"], ["full", "Full (" + counts[mode][1] + ")"],
-  ]);
-  return html`<div class="setup" data-setup=${step}>
-    <nav ref=${nav} class="setup-nav" aria-label="Game setup">
-      ${art("games/step")}
-      ${["Game", "Options", "Ready"].map((label, i) => html`
-        <button type="button" data-step=${i + 1} key=${i} aria-current=${step === i + 1 ? "step" : null}
-          disabled=${disabled} onClick=${() => go(i + 1)}><b>${i + 1}</b>${label}</button>`)}
-    </nav>
-    <div class="setup-picker" role="group" aria-label="Choose a game" hidden=${step !== 1}>
-      ${Object.entries(titles).map(([id, [, caption, file]]) => {
-        const contents = html`${art(file)}
-          <span><strong>${nameOf(id)}</strong><small>${caption}</small></span>
-          <b>${["bluff", "open-book"].includes(id) ? "3+" : "2+"}</b>`;
-        return host ? html`<label class="setup-card" key=${id}>
+  const pickCategory = html`<${MixPicker} mix=${s.mix} counts=${sizes} disabled=${disabled}
+    choose=${(id) => { change("mix", id); if (!mixing) show(""); }} />`;
+  function options(id) {
+    switch (id) {
+      case "rapid-fire": return choices("triviaLevel", "Difficulty", [["mixed", "Mixed"], ["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]]);
+      case "bluff": return choices("bluffLevel", "Difficulty", [["medium", "Medium"], ["hard", "Hard"]]);
+      case "open-book": return choices("decoyMode", "Wrong answers", [["blend", "Blend"], ["room", "Room only (5+)"], ["forge", "Written (4+)"]]);
+      case "music-year": return html`
+        ${!mixing && !custom && html`<button class="btn genre-button" id="choose-category" type="button"
+          disabled=${disabled} onClick=${() => show("category")} aria-haspopup="dialog">
+          <small>Genre or decade</small>${category} <span aria-hidden="true">\u25be</span></button>`}
+        ${choices("guessMode", "Guess", [["title", "Title", !s.canTwoPicks], ["year", "Date", !s.canDate], ["both", "Both", !s.canBoth]])}
+        ${s.guessMode !== "title" && choices("difficulty", "Date", [["easy", "Decade", s.mix.startsWith("era-")], ["hard", "Year"]])}
+        ${!mixing && choices("targetCount", "Tracks", [5,10,15,20].map((n) => [n, n]))}`;
+      default: return null;
+    }
+  }
+  return html`<div class="setup" data-setup=${mode}>
+    <div class="setup-nav">
+      <div class="setup-kind" role="group" aria-label="Game format">
+        <button type="button" id="choose-one" aria-pressed=${String(!mixing)}
+          disabled=${disabled} onClick=${() => change("selected", single.current)}>One game</button>
+        <button type="button" id="choose-mix" aria-pressed=${String(mixing)}
+          disabled=${disabled} onClick=${() => change("selected", "mix")}>Mix games</button>
+      </div>
+      ${mixing ? html`<span class="setup-help">Pick in order</span>
+        <button id="lineup-all" class="text-action" type="button" disabled=${disabled}
+          onClick=${() => change("lineup", games.join(","))}>All five</button>
+        <button id="lineup-clear" class="text-action" type="button" disabled=${disabled || !ids.length}
+          onClick=${() => change("lineup", "")}>Clear</button>` :
+        html`<span class="setup-help">${connected} connected</span>`}
+    </div>
+    <div class="setup-picker" role="group" aria-label=${mixing ? "Select games in order" : "Choose a game"}>
+      ${games.map((id) => {
+        const picked = ids.indexOf(id);
+        const contents = html`${marquee(id)}
+          <span><strong>${nameOf(id)}</strong><small>${cards[id][1]}</small></span>
+          <b aria-label=${minimumPlayers(id, s.decoyMode) + " players minimum"}>${minimumPlayers(id, s.decoyMode)}+</b>
+          ${mixing && picked >= 0 && html`<em aria-label=${"Position " + (picked + 1)}>${picked + 1}</em>`}`;
+        return host && !mixing ? html`<label class="setup-card" key=${id}>
           <input type="radio" name="game" value=${id} checked=${mode === id} disabled=${disabled}
-            onKeyDown=${browse} onClick=${() => select(id)} />
-          ${contents}</label>` : html`<button type="button" key=${id} class="setup-card" name="selected" value=${id}
-            disabled=${disabled} aria-pressed=${String(mode === id)} onClick=${() => select(id)}>${contents}</button>`;
+            onChange=${() => change("selected", id)}
+            onKeyDown=${(e) => { if (e.key === "Enter") change("selected", id); }} />
+          ${contents}</label>` : html`<button type="button" key=${id} class="setup-card"
+            name=${mixing ? "lineup" : "selected"} value=${id} disabled=${disabled}
+            aria-pressed=${String(picked >= 0)} onClick=${() => mixing ? switchLineup(id) : change("selected", id)}>${contents}</button>`;
       })}
     </div>
-    ${step === 2 && html`<div class="setup-options">
-      ${music ? html`
-        ${!s.trackCount && html`<label class="setup-mix">Category
-          <select name="mix" value=${s.mix} disabled=${disabled} onChange=${(e) => change("mix", e.currentTarget.value)}>
-            ${mixes.map(({ id, label }) => html`<option key=${id} value=${id}>${label}</option>`)}
-          </select></label>`}
-        ${host && html`<button type="button" id="edit-songs" class="btn" disabled=${disabled} onClick=${editSongs}>Songs & audio (${count})</button>`}
-        ${choices("guessMode", "Guess", [["title", "Title", !s.canTwoPicks], ["year", "Year", !s.canDate], ["both", "Both", !s.canBoth]])}
-        ${s.guessMode !== "title" && choices("difficulty", "Date", [["easy", "Easy (decade)"], ["hard", "Hard (year)"]])}
-        ${choices("targetCount", "Tracks", [5,10,15,20].map((n) => [n, n]))}
-        ${(!s.canBoth || !s.canDate || !s.canTwoPicks) && html`<small>Title needs song names. Date picks need release years.</small>`}
-      ` : mode === "rapid-fire" ? choices("triviaLevel", "Difficulty", [["mixed", "Mixed"], ["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]])
-        : mode === "bluff" ? choices("bluffLevel", "Difficulty", [["medium", "Medium"], ["hard", "Hard"]])
-        : book ? choices("decoyMode", "Wrong answers", [["blend", "Blend"], ["room", "Room only (5+)"], ["forge", "Written (4+)"]])
-        : html`<p>Draw on your phone. Skip letters and numbers.</p>`}
-      ${length}
-    </div>`}
-    ${step === 3 && html`<div class="setup-review">${art(titles[mode][2], true)}
-      <div><strong>${nameOf(mode)}</strong><p>${status}</p></div></div>`}
+    <div class="setup-options" key=${mode}>
+      ${mixing ? html`
+        ${choices("cycles", "Questions per game", cycles.map((n) => [n,n]))}
+        <button type="button" class="btn" disabled=${disabled || !ids.length} id="mix-options"
+          aria-haspopup="dialog" onClick=${() => show("options")}>Game options</button>`
+        : html`${options(mode)}
+          ${!music && choices("length", mode === "draw" ? "Drawings" : mode === "bluff" ? "Prompts" : "Questions",
+            [["short", counts[mode][0]], ["full", counts[mode][1]]])}`}
+    </div>
     <div class="setup-footer">
       <div class="setup-summary" role="status">
-        <strong>${disabled ? (away ? "Reconnecting" : "Host is setting up") : nameOf(mode)}</strong>
-        <span>${summary}</span>
+        <strong>${disabled ? (away ? "Reconnecting" : "Host is setting up") : reason ||
+          (mixing ? amount + " \u00b7 One scoreboard" : (music ? category : nameOf(mode)) + " \u00b7 " + amount)}</strong>
+        <span>${hint}</span>
       </div>
-      ${step > 1 && html`<button class="btn setup-back" disabled=${disabled} onClick=${() => go(step - 1)}>Back</button>`}
-      ${step < 3 && html`<button class="btn setup-next" disabled=${disabled} onClick=${() => go(step + 1)}>${step === 1 ? "Options" : "Review"}</button>`}
-      <button id=${host ? final ? "play-again" : "start-game" : "lead-start"} class="btn btn-primary setup-start"
-        disabled=${disabled || !canStart || connected < need} onClick=${start}>
-        ${connected < need ? "Need " + need + " players" : final && previous === mode ? "Play again" : "Start game"}
+      ${ids.includes("music-year") && host && html`
+        ${custom && html`<button class="btn" type="button" disabled=${disabled} id="use-catalog" onClick=${useCatalog}>Built-in mixes</button>`}
+        <button type="button" id="edit-songs" class="btn" aria-haspopup="dialog" disabled=${disabled}
+          onClick=${editSongs}>Songs & audio</button>`}
+      <button type="button" id=${host ? final ? "play-again" : "start-game" : "lead-start"} class="btn btn-primary setup-start"
+        disabled=${disabled || !canStart || Boolean(reason)} onClick=${start}>
+        ${few ? "Pick 2+ games" : connected < need ? "Need " + need + " players" : final && previous === mode ? "Play again"
+          : mixing ? "Start mix" : "Start " + nameOf(mode)}
       </button>
     </div>
+    ${panel && html`<${Dialog} title=${mixing ? "Game options" : "Choose a genre or decade"} close=${() => show("")}>
+      ${mixing ? ids.map((id) => html`<section class="mix-game" key=${id}>
+        <h3>${nameOf(id)}</h3>
+        <div class="setup-options">${options(id)}</div>
+        ${id === "music-year" && !custom && pickCategory}
+        <p>${id === "music-year" ? category + " / " + sourceLabel[s.source] : rule[id]}</p>
+      </section>`) : html`<div class="category-detail">${gameArt("games/music", true)}
+          <p>${category} \u00b7 ${sourceLabel[s.source]}${s.source === "text" ? ". For audio, use Songs & audio." : ""}</p></div>
+        ${pickCategory}`}
+    </${Dialog}>`}
   </div>`;
 }

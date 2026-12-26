@@ -1,5 +1,5 @@
 // Keep the music player outside the changing game screens. It belongs to the host only.
-import { withBuild } from "../shared/build.js";
+import { createBackgroundMusic, themes } from "./background-music.js";
 import { inspectYouTubeLink, YouTubeDock } from "./youtube.js";
 
 const MUTED_CLIPS = "Clips muted. Raise Clips in Sound & music to hear this track.";
@@ -12,14 +12,13 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
     <header><h2 id="sound-title">Sound &amp; music</h2><button type="button" id="sound-done">Done</button></header>
     <div class="sound-row"><label for="voice-level">Voice</label><input type="range" id="voice-level" min="0" max="100" value="65" aria-valuetext="65%"><output for="voice-level" aria-hidden="true"></output></div>
     <div class="sound-row"><label for="sfx-level">Effects</label><input type="range" id="sfx-level" aria-label="Sound effects" min="0" max="100" value="18" aria-valuetext="18%"><output for="sfx-level" aria-hidden="true"></output></div>
-    <div class="sound-row"><label for="music-level">Music</label><input type="range" id="music-level" min="0" max="100" value="8" aria-valuetext="8%"><output for="music-level" aria-hidden="true"></output></div>
+    <div class="sound-row"><label for="music-level">Background music</label><input type="range" id="music-level" min="0" max="100" value="8" aria-valuetext="8%"><output for="music-level" aria-hidden="true"></output></div>
     <div class="sound-row"><label for="clip-level">Clips</label><input type="range" id="clip-level" aria-label="Question clips" min="0" max="100" aria-valuetext="0%"><output for="clip-level" aria-hidden="true"></output></div>
     <div class="sound-row"><label for="player-size">Player size</label><input type="range" id="player-size" min="0" max="100" step="1" value="100" aria-describedby="player-size-note"><output for="player-size" aria-hidden="true"></output></div>
     <p id="player-size-note">Lower-right video only. Set to 0% to turn it off.</p>
     <div class="sound-row"><label for="theme-track">Track</label><select id="theme-track" aria-label="Background track">
-      <option value="studio-night">Studio Night</option>
-      <option value="velvet-relay">Velvet Relay</option>
-      <option value="neon-intermission">Neon Intermission</option>
+      <option value="shuffle">Shuffle every 5 questions</option>
+      ${themes.map(([id, label]) => `<option value="${id}">${label}</option>`).join("")}
     </select></div>
     <p id="sound-status" role="status" aria-atomic="true"></p>
     <div class="sound-buttons">
@@ -89,16 +88,15 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
   };
   find("#yt-prev").onclick = () => dock?.prev();
   find("#yt-next").onclick = () => dock?.next();
-  const trackName = () => track.selectedOptions[0].textContent;
+  const theme = createBackgroundMusic(themeError);
+  const trackName = () => theme.name();
+  const playLabel = () => track.value === "shuffle" ? "Play a random beat" : "Play " + trackName();
   try {
     const saved = localStorage.getItem("studio.theme-track");
     if (Array.from(track.options).some((option) => option.value === saved)) track.value = saved;
   } catch { /* Storage is optional. */ }
-  playButton.textContent = "Play " + trackName();
-  const theme = new Audio();
-  const themeMuted = theme.muted;
-  theme.loop = true;
-  theme.preload = "none";
+  theme.choose(track.value);
+  playButton.textContent = playLabel();
   let local = null;
   let localMuted = false;
   let files = new Map();
@@ -117,17 +115,19 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
   let remote = false;
   let statusTimer;
   let speaking = false;
-  let playingTheme = false;
+  let previewTheme = false;
   let activated = false;
-  let trivia = false;
-  let automatic = false;
-  let manual = false;
+  let inShow = false;
+  let scored = 0;
+  let scoreId = null;
+  let due = false;
+  let canPlayTheme = true;
+  let themeFailed = false;
   let autoEnabled = true;
   try { autoEnabled = localStorage.getItem("studio.auto-music") !== "off"; } catch { /* Storage is optional. */ }
   let background = null;
   let loading = false;
   let year = null;
-  let skipTracks = false;
   let retry = 0;
   let generation = 0;
   let fade = 0;
@@ -185,16 +185,15 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
     if (document.hidden) duration = 0;
     const target = targetLevel();
     const clipTarget = targetLevel(clips);
-    theme.muted = themeMuted || target === 0;
     if (local) local.muted = localMuted || clipTarget === 0;
     if (dock) dock.setVolume(dockLevel(), duration);
     cancelAnimationFrame(fade);
-    const from = theme.volume;
+    const from = theme.level();
     const clipFrom = local?.volume ?? 0;
     const start = performance.now();
     function step() {
       const t = duration ? Math.min(1, (performance.now() - start) / duration) : 1;
-      theme.volume = from * (1 - t) + target / 100 * t;
+      theme.setLevel(from * (1 - t) + target / 100 * t);
       if (local) local.volume = clipFrom * (1 - t) + clipTarget / 100 * t;
       if (t < 1) fade = requestAnimationFrame(step);
     }
@@ -387,9 +386,8 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
     releaseFile();
     year = null;
     background = null;
-    playingTheme = false;
-    automatic = false;
-    theme.pause();
+    previewTheme = false;
+    theme.silence();
     removeDock();
     stopButton.disabled = true;
     status.textContent = message;
@@ -420,80 +418,61 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
   }
 
   function showAutoStatus() {
-    if (activated && autoEnabled && !manual) {
+    if (activated && autoEnabled && !themeFailed && !background) {
       stopButton.disabled = false;
-      status.textContent = trackName() + " is set for trivia. Stop music turns this off.";
+      status.textContent = track.value === "shuffle" && !inShow && !previewTheme
+        ? "A new beat starts each game and every 5 questions. Stop music turns this off."
+        : trackName() + (inShow || previewTheme ? " plays between clips and under the narrator." : " is set for your next game.");
     }
   }
 
-  function syncTheme() {
-    const wanted = activated && autoEnabled && !manual && trivia && !document.hidden
-      && Number(music.value) > 0 && !year && !background && !playingTheme && !loading && !dock && !fileUrl;
-    if (automatic === wanted) return;
-    automatic = wanted;
-    if (wanted) startTheme(true);
-    else {
-      generation++;
-      theme.pause();
-      status.textContent = trackName() + " is paused.";
-    }
+  function syncTheme(immediate = false) {
+    const wanted = (previewTheme || (activated && inShow)) && canPlayTheme && !themeFailed && autoEnabled
+      && !document.hidden && Number(music.value) > 0 && !year?.active && !background && !fileUrl;
+    theme.setPlaying(wanted, immediate || document.hidden || Number(music.value) === 0);
   }
 
-  function takeControl(enableAuto) {
-    // A manual stop or replacement wins over later screen updates in this game.
-    manual = true;
-    if (enableAuto !== undefined) {
-      autoEnabled = enableAuto;
-      try { localStorage.setItem("studio.auto-music", enableAuto ? "on" : "off"); } catch { /* Session only. */ }
-    }
-    if (year) skipTracks = true;
+  function enableAuto(value) {
+    autoEnabled = value;
+    try { localStorage.setItem("studio.auto-music", value ? "on" : "off"); } catch { /* Session only. */ }
   }
-  stopButton.onclick = () => { takeControl(false); stop(); };
+  stopButton.onclick = () => {
+    enableAuto(false);
+    previewTheme = false;
+    if (background) {
+      background = null;
+      if (!year?.active) removeDock();
+    }
+    syncTheme();
+    status.textContent = "Background music is off. Press Play to turn it back on.";
+    stopButton.disabled = true;
+  };
   function themeError() {
-    if (!automatic && (!playingTheme || year)) return;
-    manual = true;
-    stop("The soundtrack could not play. Try Play " + trackName() + ".");
+    themeFailed = true;
+    status.textContent = "The soundtrack could not play. Try the Play button.";
   }
-  theme.onerror = themeError;
-  playButton.onclick = () => { takeControl(true); playTheme(); };
+  function selectTheme() {
+    themeFailed = false;
+    theme.choose(track.value);
+    playButton.textContent = playLabel();
+    showAutoStatus();
+    syncTheme();
+  }
+  playButton.onclick = () => {
+    if (background) {
+      background = null;
+      if (!year?.active) removeDock();
+    }
+    enableAuto(true);
+    previewTheme = !inShow;
+    selectTheme();
+    if (year?.active) status.textContent = trackName() + " will play after this clip.";
+  };
   track.onchange = () => {
     try { localStorage.setItem("studio.theme-track", track.value); } catch { /* Session only. */ }
-    playButton.textContent = "Play " + trackName();
-    if (year || loading) return;
-    if (dock) {
-      const state = dock.getStatus();
-      if (state.mode === "music" && state.state === "playing" && state.volume && !state.muted) {
-        takeControl();
-        playTheme();
-      }
-      return;
-    }
-    if ((automatic || playingTheme) && !theme.paused) {
-      generation++;
-      startTheme(false);
-    } else status.textContent = trackName() + " selected.";
+    selectTheme();
+    if (!autoEnabled || background) status.textContent = "Press Play to use " + trackName() + ".";
   };
-  function playTheme(resume = false) {
-    stop();
-    playingTheme = true;
-    startTheme(resume);
-  }
-  async function startTheme(resume) {
-    const ticket = generation;
-    stopButton.disabled = false;
-    status.textContent = trackName() + " plays quietly under the narrator.";
-    const src = withBuild(new URL("../../audio/" + track.value + ".mp3", import.meta.url).href);
-    if (theme.src !== src || theme.error) theme.src = src;
-    if (!resume) theme.currentTime = 0;
-    try {
-      mix();
-      // Some browsers leave media at full device volume instead of applying the slider.
-      if (theme.volume > targetLevel() / 100) return themeError();
-      await theme.play();
-    } catch {
-      if (ticket === generation) themeError();
-    }
-  }
 
   find("form").onsubmit = (event) => {
     event.preventDefault();
@@ -515,7 +494,10 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
       status.textContent = "Enlarge the host window to make room for YouTube.";
       return;
     }
-    takeControl();
+    if (year?.active) {
+      status.textContent = "Wait for the question clip to finish before changing the video.";
+      return;
+    }
     stop();
     store("bgm-link", linkInput.value.trim());
     background = link;
@@ -705,49 +687,74 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
     const view = game?.mode?.view;
     const phase = game?.phase?.name;
     const playingGame = game && (!game.stage || game.stage === "playing");
-    // The intro and scores can omit the file or video even in a round with media.
-    const titleOnly = mode === "music-year" && !year && phase !== "intro" && (phase !== "scores" || trivia)
-      && !view.blind && !view.fileKey && !view.videoId && !view.prepareVideo;
-    trivia = Boolean(playingGame && !game.paused && (["rapid-fire", "bluff", "open-book", "draw"].includes(mode) || titleOnly));
-    syncTheme();
-    if (mode !== "music-year" || !playingGame) {
-      skipTracks = false;
-      if (!year) return;
-      clearTimeout(retry);
-      releaseFile();
-      year = null;
-      if (playingTheme) playTheme(true);
-      else if (background) {
-        dock?.setUpcoming?.("");
-        dock?.stopClip();
-        mix();
-        if (dock?.getStatus().mode === "music") dock.play();
-        else if (dock && !dock.resumeMusic()) dock.startMusic(background, { shuffle: shuffled() });
-        else if (!dock && !loading) openDock(Boolean(dj?.connected()));
-      } else {
-        stop();
-        showAutoStatus();
-      }
-      syncTheme();
-      return;
+    const musicRound = mode === "music-year" && playingGame;
+    const playing = phase === "reading" || phase === "input" || phase === "identify";
+    const hasClip = Boolean(musicRound && playing && (view.fileKey || view.videoId));
+    const closing = game?.phase?.remainingMs != null && game.phase.remainingMs <= 800;
+    const beforeClip = closing && ((phase === "scores" && game.show?.nextId === "music-year")
+      || (musicRound && (phase === "intro" || (phase === "scores" && !game.show?.cycles))
+        && (view.nextHasMedia ?? (view.prepareVideo || year))));
+    const entering = Boolean(playingGame && !inShow);
+    // A Mix waiting for reconnects is still the same show.
+    inShow = Boolean(playingGame || (inShow && game?.stage === "between" && game.show?.cycles));
+    if (entering) {
+      scored = 0;
+      scoreId = null;
+      due = false;
     }
-    if (skipTracks) {
-      if (!game.paused && view.waitingForClip) onMedia?.("clipFailed", game.phaseId, view.mediaKey);
+    // Count scored questions, not media phases, repeated syncs or skipped items.
+    if (playingGame && phase === "scores") {
+      const id = game.phaseId ?? game.phase.id ?? mode + "/" + view.number;
+      if (id !== scoreId) {
+        scoreId = id;
+        due = ++scored % 5 === 0;
+      }
+    }
+    const rotate = playingGame && due && phase !== "scores";
+    const shuffle = track.value === "shuffle";
+    canPlayTheme = !game?.paused && !hasClip && !beforeClip && !(shuffle && due && closing && phase === "scores");
+    if (rotate) due = false;
+    if (entering || (rotate && shuffle)) {
+      previewTheme = false;
+      theme.choose(track.value);
+      showAutoStatus();
+    }
+    if (!musicRound) {
+      if (year) {
+        clearTimeout(retry);
+        releaseFile();
+        year = null;
+        if (background) {
+          dock?.setUpcoming?.("");
+          dock?.stopClip();
+          mix();
+          if (dock?.getStatus().mode === "music") dock.play();
+          else if (dock && !dock.resumeMusic()) dock.startMusic(background, { shuffle: shuffled() });
+          else if (!dock && !loading) openDock(Boolean(dj?.connected()));
+        } else {
+          removeDock();
+          showAutoStatus();
+        }
+      }
+      syncTheme(game?.paused);
       return;
     }
     const { videoId, fileKey, number, count, startSeconds = 0, mediaKey, waitingForClip } = view;
     // Blind tracks continue across both the song and year picks without seeking.
-    const playing = phase === "reading" || phase === "input" || phase === "identify";
-    if ((!videoId && !fileKey) || !playing) {
+    if (!hasClip) {
       if (year?.active) {
         clearTimeout(retry);
         year.active = false;
         releaseFile();
         dock?.stopClip();
         status.textContent = "Question playback stopped.";
+        showAutoStatus();
       }
+      syncTheme(game.paused);
       return;
     }
+    // A skip can bypass the scheduled fade. Cut the bed before starting media.
+    syncTheme(true);
     if (!year || !year.active || year.mediaKey !== mediaKey || year.number !== number
         || year.videoId !== videoId || year.fileKey !== fileKey) {
       releaseFile();
@@ -755,7 +762,6 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
       dock?.stopClip();
       if (videoId && (dock || loading) && dockStandard !== standard.checked) removeDock();
       if (background && dock?.getStatus().mode === "music") dock.pause();
-      if (playingTheme) theme.pause();
       year = { number, count, videoId, fileKey, startSeconds, mediaKey, blind: Boolean(view.blind),
         phaseId: game.phaseId, waiting: waitingForClip, active: true, paused: false, started: false, done: false };
     } else {
@@ -781,11 +787,15 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
   function close() {
     restoreOnClose = false;
     panel.close();
-    activated = trivia = manual = false;
-    skipTracks = false;
+    activated = inShow = themeFailed = false;
+    canPlayTheme = true;
     stop();
     files.clear();
   }
   const playedFile = (key) => year?.fileKey === key && year.started;
-  return { open, activate, toggleVoice, syncGame, setFiles, playedFile, close, djChanged, restartClip, holdClock, preview };
+  function showPlayerSize() {
+    size.focus();
+    status.textContent = offHint;
+  }
+  return { open, activate, tvEnabled: () => !playerOff(), showPlayerSize, toggleVoice, syncGame, setFiles, playedFile, close, djChanged, restartClip, holdClock, preview };
 }

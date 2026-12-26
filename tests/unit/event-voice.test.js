@@ -27,6 +27,7 @@ test("a blank answer screen and a partial song guess never trigger a false sweep
   assertEqual(reaction({ picks: { a: 1, b: 3 } }), "nobody");
   assertEqual(reaction({ picks: { a: 1, b: 0 } }), "solo");
   assertEqual(reaction({ picks: { a: 0, b: 0, c: 0 } }), "sweep");
+  assertEqual(reaction({ picks: { a: 0, b: 0, c: 1 } }), "close");
   const both = { twoPicks: true, songCorrect: 2, picks: { a: 0, b: 0, c: 0 } };
   assertEqual(reaction({ ...both, songPicks: { a: 2, b: 1 } }), "double");
   assertEqual(reaction({ ...both, songPicks: { a: 2, b: 2, c: 2 } }), "sweep");

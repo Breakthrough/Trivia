@@ -76,7 +76,7 @@ def phone(browser, base, out):
     page.check("#double")
     run.shot("double", ".controller")
     page.click("#send-pick")
-    page.get_by_text("Pick locked in").wait_for()
+    page.get_by_text("Answer saved", exact=True).wait_for()
     run.shot("locked", ".controller")
     page.evaluate("window.__demo.setSpeed(5)")
     run.see(".controller[data-phase=lies]")

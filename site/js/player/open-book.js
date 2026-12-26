@@ -247,7 +247,7 @@ function Sheet({ game, send, away }) {
     </section>`;
 }
 
-/** The subject sees the own answer and can close the book until the reveal. @param {Props} props */
+/** Keep the submitted answer private and available to withdraw until reveal. @param {Props} props */
 function Subject({ game, send, away }) {
   const view = game.mode.view;
   const phase = game.phase.name;
@@ -262,7 +262,7 @@ function Subject({ game, send, away }) {
       <${SpotHead} game=${game} timed=${phase !== "reading"} />
       <p class="ob-badge">You are in the spotlight</p>
       <h1 id="ob-prompt">${view.prompt}</h1>
-      <p class="ob-mine"><span>Your answer</span><bdi>${view.mine}</bdi></p>
+      <p class="ob-mine"><span>Answer saved</span></p>
       <p class="ob-status" role="status">${lines[phase] || ""}</p>
       <div class="ob-withdraw">
         <${ArmButton} id="ob-withdraw" class="btn" label="Withdraw this answer" sure="Tap again to withdraw"

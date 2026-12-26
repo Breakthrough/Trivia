@@ -38,7 +38,7 @@ function Write({ game, send, away }) {
     <div class="centered">
       <${AvatarArt} id=${view.matchedTruth ? "star" : "ace"} />
       <h2 role="status">${view.matchedTruth ? "That is the truth. You get 500." : "Lie locked in"}</h2>
-      <bdi>${view.draft}</bdi>
+      ${!view.matchedTruth && html`<bdi>${view.draft}</bdi>`}
       <p class="muted">${view.matchedTruth ? "Sit out this vote." : "Wait for the other players."}</p>
     </div>`;
   return html`

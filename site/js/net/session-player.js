@@ -40,6 +40,12 @@ export const RETRY_MS = 2000;
 /** The session sends an intent again after this time without a confirmation. */
 export const RESEND_MS = 1200;
 
+// A final pick can be lost just before zero. With a 500 ms beat the next
+// attempt falls within 250-750 ms, inside the host's one-second grace.
+const PICK_RETRY_MS = 250;
+const PICKS = new Set(["answer", "pick", "guess"]);
+const SUBMISSIONS = new Set(["write", "submit", "forge", "withdraw"]);
+
 /** The host is away when the phone hears nothing from it for this time. */
 export const HOST_AWAY_MS = 10000;
 
@@ -218,8 +224,24 @@ class PlayerCore {
     const item = { i, phaseId: view.phaseId, kind, value: value === undefined ? null : value, sentAt: this._clock.now() };
     const message = { type: "intent", k: this._seat.token, n: i, i, phaseId: item.phaseId, kind: item.kind, value: item.value };
     if (!checkPhoneMessage(message) || !this._sendAll(message)) return false;
+    if (view.mode?.view?.canChange && PICKS.has(kind)) {
+      // Only confirm the latest choice. Replaying an older lost choice first
+      // would waste the last retry and could cause a stale vote at the buzzer.
+      this._pending = this._pending.filter(old => old.kind !== kind && old.kind !== "hold");
+    }
     this._pending.push(item);
     if (this._pending.length > MAX_PENDING) this._pending.shift();
+    if (kind.startsWith("lead:")) {
+      // Acks cover every lower intent id. Preserve unconfirmed gameplay
+      // across a lead control, especially Continue after a tap hit a pause.
+      const ordered = this._pending.filter(input => input.kind.startsWith("lead:"));
+      for (const input of this._pending) {
+        if (input.kind.startsWith("lead:")) continue;
+        input.i = this._nextN();
+        ordered.push(input);
+      }
+      this._pending = ordered;
+    }
     return true;
   }
 
@@ -456,7 +478,8 @@ class PlayerCore {
     if (!this._seat || !this._confirmed) return;
     for (const item of this._pending) {
       if (this.view?.paused && !item.kind.startsWith("lead:")) continue;
-      if (now - item.sentAt < RESEND_MS) continue;
+      const urgent = SUBMISSIONS.has(item.kind) || (PICKS.has(item.kind) && this.view?.mode?.view?.canChange);
+      if (now - item.sentAt < (urgent ? PICK_RETRY_MS : RESEND_MS)) continue;
       item.sentAt = now;
       this._sendAll({
         type: "intent", k: this._seat.token, n: this._nextN(), i: item.i,

@@ -72,14 +72,17 @@ function shuffled(list) {
 /**
  * Reads the game that this browser saved for the room.
  * @param {string} code The room code.
- * @returns {{ state: any, seats: [string, string][], settings: any } | null}
+ * @returns {{ state: any, seats: [string, string][], answerAcks: [string, any][], settings: any } | null}
  */
 export function readSavedRoom(code) {
   const saved = readJson(SAVE_KEY);
   if (!saved || saved.code !== code || typeof saved.state !== "string") return null;
   const state = loadState(saved.state, modes);
   if (!state || state.room !== code) return null;
-  return { state, seats: Array.isArray(saved.seats) ? saved.seats : [], settings: saved.settings };
+  const answerAcks = Array.isArray(saved.answerAcks) ? saved.answerAcks.filter((pair) =>
+    Array.isArray(pair) && typeof pair[0] === "string" && pair[1]?.phaseId === currentPhaseId(state)
+      && Number.isSafeInteger(pair[1].i) && pair[1].i > 0) : [];
+  return { state, seats: Array.isArray(saved.seats) ? saved.seats : [], settings: saved.settings, answerAcks };
 }
 
 export class HostRoom {
@@ -107,6 +110,8 @@ export class HostRoom {
     this.peers = new Set();
     /** The link entry that owns each seat. @type {Map<string, any>} */
     this.owners = new Map();
+    // Keep the newest tap across a phone's link reconnects, scoped to a seat and phase.
+    this.answerAcks = new Map(saved?.answerAcks);
     this.relayOpen = false;
     this.lastTick = performance.now();
     if (!saved) this.apply({ type: "setTone", tone: settings.tone });
@@ -212,6 +217,7 @@ export class HostRoom {
       code: this.code,
       settings: this.settings,
       seats: Array.from(this.seatIds),
+      answerAcks: Array.from(this.answerAcks).filter(([, ack]) => ack.phaseId === currentPhaseId(this.state)),
       state: saveState(this.state),
     });
   }
@@ -224,7 +230,7 @@ export class HostRoom {
     // The engine takes the first items that fit the tone. Items that were not used come first.
     const items = shuffled(this.items).sort((a, b) => used.indexOf(a.id) - used.indexOf(b.id));
     this.dispatch({ type: "setTone", tone: this.settings.tone });
-    this.dispatch({ type: "startShow", modes: [MODE_ID], length: this.settings.length, lastIsFull: false, items: { [MODE_ID]: items } });
+    this.dispatch({ type: "startShow", answerGrace: true, modes: [MODE_ID], length: this.settings.length, lastIsFull: false, items: { [MODE_ID]: items } });
     if (!this.state.mode) return;
     const taken = this.state.mode.items.map((item) => item.id);
     writeJson(USED_KEY, [...used.filter((id) => !taken.includes(id)), ...taken]);
@@ -356,6 +362,17 @@ export class HostRoom {
     let value = null;
     if (message.kind === "answer") {
       if (!Number.isInteger(message.value) || message.value < 0 || message.value > 3) return;
+      const ack = this.answerAcks.get(peer.seatId);
+      const last = ack?.phaseId === message.phaseId ? ack.i : 0;
+      if (message.i !== undefined && (!Number.isSafeInteger(message.i) || message.i <= 0)) return;
+      if (last && (!message.i || message.i <= last)) {
+        this.sendView(peer, true);
+        return;
+      }
+      if (message.i && message.phaseId === currentPhaseId(this.state)
+          && !this.state.paused && this.state.phase?.name === "input") {
+        this.answerAcks.set(peer.seatId, { phaseId: message.phaseId, i: message.i });
+      }
       value = message.value;
     }
     this.setConnected(peer.seatId, true);
@@ -374,9 +391,14 @@ export class HostRoom {
   sendView(peer, force) {
     if (peer.link.state !== "open") return;
     const view = seatView(this.state, modes, this.owns(peer) ? peer.seatId : GUEST_ID);
-    const key = JSON.stringify(view, (name, value) => (name === "remainingMs" ? undefined : value));
+    const ack = this.answerAcks.get(peer.seatId);
+    const answerAck = ack?.phaseId === view.phaseId ? ack.i : 0;
+    // A shortened clock after the last first pick matters even on phones that
+    // already answered. Publish the cut once without sending every timer tick.
+    const key = JSON.stringify({ view, answerAck }, (name, value) =>
+      name === "remainingMs" ? value !== null && value <= 3000 : value);
     if (!force && key === peer.lastKey) return;
-    if (peer.link.send({ t: "view", view })) peer.lastKey = key;
+    if (peer.link.send({ t: "view", view, answerAck })) peer.lastKey = key;
   }
 
   /** @param {boolean} force */

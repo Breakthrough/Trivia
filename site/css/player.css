@@ -31,6 +31,7 @@
 .centered > .avatar-art { width: clamp(5rem, 16vh, 9.5rem); height: auto; }
 .centered h1 { font-size: clamp(2rem, 9vw, 2.8rem); line-height: 1.08; }
 .centered .timer { width: 100%; }
+.answer-saved bdi { max-width: 100%; font-size: var(--text-l); overflow-wrap: anywhere; }
 .warning { color: var(--bad); text-align: center; font-weight: 600; font-size: var(--text-s); }
 .action { width: 100%; font-size: var(--text-l); padding: 0.8em 1em; }
 .stack { display: grid; gap: 0.75rem; }

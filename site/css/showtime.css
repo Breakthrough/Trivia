@@ -1,3 +1,5 @@
+@import url("./round-motion.css");
+
 /* Original studio art. Reserve each picture's space before it loads. */
 .hero-rf { --art: url("../img/emblems/bolt-racer.svg"); --glow: #ff872059; }
 .hero-hw { --art: url("../img/emblems/card-shark.svg"); --glow: #bf62ff69; }

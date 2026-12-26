@@ -22,7 +22,10 @@
 /**
  * @typedef {Object} LeadSettings
  * Public game choices for the connected lead. Only the host supplies sources and availability.
- * @property {"rapid-fire" | "bluff" | "music-year" | "open-book" | "draw"} selected
+ * @property {"rapid-fire" | "bluff" | "music-year" | "open-book" | "draw" | "mix"} selected
+ * @property {string} [lineup] Public game IDs, in play order.
+ * @property {1 | 2 | 3 | 4} [cycles] Number of questions per selected game.
+ * @property {string} [mixCounts] Counts for each built-in music category in display order.
  * @property {"room" | "blend" | "forge"} decoyMode
  * @property {string} mix
  * @property {string} source
@@ -66,6 +69,7 @@
  * @property {string} name               For example "intro", "reading", "input", "reveal", "scores".
  * @property {number | null} totalMs     The full time of the timer. Null when the phase has no timer.
  * @property {number | null} remainingMs The time that is left. Null when the phase has no timer.
+ * @property {number} [graceMs]          Time left to accept in-flight picks after the timer reaches zero.
  * @property {number} minMs              The phase does not end before this time has passed.
  * @property {number} elapsedMs          The time that has passed in this phase, without pauses.
  * @property {boolean} awaitsNarration   True when the phase ends when the voice clip ends.
@@ -99,6 +103,10 @@
  *                                  "between", it is the position of the mode that ended.
  * @property {Length} length        The length of each mode.
  * @property {boolean} lastIsFull   True when the last mode has the full length.
+ * @property {boolean} [answerGrace] The host accepts picks in transit for a second after zero.
+ * @property {number} [cycles]      Mix only. The number of turns per game.
+ * @property {number} [round]       The current turn in the whole Mix, starting at 1.
+ * @property {number[]} [pending]   Positions in modes of the remaining turns, in play order.
  */
 
 /**
@@ -130,6 +138,8 @@
  * @property {number} seed       The state of the random source.
  * @property {ShowState | null} show
  * @property {ModeState | null} mode
+ * @property {Object<string, { mode: ModeState, phase: Phase, reason: "timer" | "narration" | "silent" | "skip" }>} [parked]
+ *   Games waiting for their next turn in a Mix. Their last phase ends only when they resume.
  * @property {Phase | null} phase  Null when the stage is not "playing".
  * @property {number} phaseCount   A number that grows by 1 with each new phase. The id of a new phase
  *                                 is this number. It also grows by 1 each time the stage or the
@@ -145,7 +155,7 @@
  *   | { type: "setLead", seatId: string }
  *   | { type: "setTone", tone: Tone }
  *   | { type: "setSettings", settings: LeadSettings }
- *   | { type: "startShow", modes: string[], length: Length, lastIsFull: boolean,
+ *   | { type: "startShow", modes: string[], length: Length, lastIsFull: boolean, cycles?: number, answerGrace?: boolean,
  *       items: Object<string, any[]> }
  *   | { type: "nextMode", phaseId?: number | null }
  *   | { type: "intent", seatId: string, phaseId: number, kind: string, value?: any }
@@ -169,6 +179,9 @@
  * - "startShow" carries the pack items of each mode. The host page selects them, so the engine
  *   stays pure. The engine removes the items that the tone of the game cannot show. The event
  *   also starts a new show after the last mode, and all scores then start at 0.
+ *   With cycles (1 to 4), a Mix rotates after each question through 2 to 5 distinct modes.
+ *   Every turn has weight 1 and each mode starts only once.
+ *   With answerGrace, phones lock at zero and the engine gives picks one second to arrive.
  * - "intent" is an input from a phone. The engine ignores it when phaseId is not the current phase
  *   id, and when the seat is away or not known. The current phase id is the id of the phase or,
  *   without a phase, GameState.phaseCount. It is a new number after each change of the phase, of
@@ -250,6 +263,8 @@
  * @property {Seat[]} seats        All seats. A mode counts only the connected seats.
  * @property {Tone} tone
  * @property {Length} length
+ * @property {boolean} answerGrace True for shows that allow last-second pick changes and delivery time.
+ * @property {number} [cycles]     In a Mix, the number of questions to play per game.
  * @property {any[]} items         The pack items of this game of the mode.
  * @property {Phase | null} phase  The current phase. Null in the call to start.
  * @property {string | null} leadId The lead seat, for a mode that lets the lead end a phase.
@@ -317,6 +332,9 @@
  *   With a queue, a mode may request additional reserve items to replace unavailable clips.
  * @property {(ctx: ModeContext) => ModeStep} start
  * @property {(data: any, event: ModeEvent, ctx: ModeContext) => ModeStep} step
+ * @property {(data: any, seats: Seat[]) => any} [betweenTurns]
+ *   Discard private inputs as a Mix moves on, and when a seat leaves while this game is waiting.
+ *   The returned data must still handle the phaseEnd event that starts the next question.
  * @property {(data: any, ctx: ModeContext) => any} currentItem
  *   The pack item that the players see now, or null when there is none (for example in the intro).
  *   The engine uses its "id" when the host skips or flags a question. Give the item also in the
@@ -363,13 +381,16 @@
  * @property {boolean} held    True after a load of a saved game, until the host continues the game.
  *                             The game is then paused, and only the host screen can continue it.
  * @property {number} phaseId  The current phase id. A phone sends it back with each intent.
- * @property {{ id: number, name: string, totalMs: number | null, remainingMs: number | null } | null} phase
+ * @property {{ id: number, name: string, totalMs: number | null, remainingMs: number | null, locked?: boolean } | null} phase
  *   The current phase. The times are null when the phase has no timer that the players must see.
+ *   locked is true after the timer reaches zero while the host waits for picks in transit.
  *   A sender that compares views must ignore remainingMs, because each tick changes it.
  * @property {SeatInfo[]} seats
  * @property {string | null} leadId
  * @property {{ modes: { id: string, title: string }[], index: number, length: Length,
- *   lastIsFull: boolean } | null} show
+ *   lastIsFull: boolean, cycles?: number, round?: number, rounds?: number, nextId?: string | null } | null} show
+ *   For a Mix, round counts turns across all modes and rounds includes the remaining schedule.
+ *   nextId is null after the last turn.
  * @property {{ id: string, title: string, minPlayers: number, ready: boolean } | null} next
  *   In the stage "between": the mode that comes next. "minPlayers" is the number of connected
  *   seats that the mode needs: its minimum, and 2 or more. "ready" is false while fewer seats

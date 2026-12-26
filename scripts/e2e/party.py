@@ -104,7 +104,6 @@ def play(browser, base, out, local):
         host.wait_for_selector('.room[data-stage="final"]')
         for page in phones:
             page.wait_for_selector('.controller[data-stage="final"]')
-        host.click('[data-step="1"]')
         host.check("input[name=game][value=rapid-fire]")
         host.click("#play-again")
         phase("input")

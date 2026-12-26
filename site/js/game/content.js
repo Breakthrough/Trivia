@@ -259,7 +259,9 @@ export function selectTrivia(pack, options, level = "mixed") {
 // should sound like a player's invention even when someone knows the subject.
 const HARD_BLUFFS = new Set([1, 5, 6, 7, 8, 9, 10, 16, 19, 22, 25, 28, 29, 31, 32, 34,
   37, 39, 41, 42, 43, 44, 46, 52, 53, 54, 56,
-  61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 72, 75, 77, 78, 79, 80, 81, 82, 83, 84]);
+  61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 72, 75, 77, 78, 79, 80, 81, 82, 83, 84,
+  90, 92, 93, 94, 96, 99, 100, 101, 105, 107, 108,
+  110, 111, 112, 113, 114, 115, 116, 118, 119, 120, 121, 122, 123, 125, 126, 127]);
 // Hold out prompts that give away the answer or need a more precise premise.
 const HELD_BLUFFS = new Set([3, 11, 13, 17, 20, 21, 23, 36, 38, 49, 58]);
 
@@ -273,7 +275,8 @@ export function selectBluffs(pack, options, level) {
   // one slot while the new batch has unseen prompts, respecting room ratings.
   const recent = pool.filter((item) => numberOf(item) >= 61
     && isItemForTone(item, options.tone) && !options.used.includes(String(item.id)));
-  const newest = recent.filter((item) => numberOf(item) >= 77);
+  const current = recent.filter((item) => numberOf(item) >= 89);
+  const newest = current.length ? current : recent.filter((item) => numberOf(item) >= 77);
   const first = options.count > 0 && recent.length ? shuffle(newest.length ? newest : recent, options.random)[0] : null;
   const draw = first ? selectItems(pool.filter((item) => item !== first), {
     ...options, count: options.count - 1, used: [...options.used, String(first.id)],
@@ -310,13 +313,15 @@ function readUsed(storage) {
  * @param {Tone} options.tone
  * @param {Length} options.length        The length of each mode.
  * @param {boolean} [options.lastIsFull] True when the last mode has the full length.
+ * @param {number} [options.cycles] In Mix, draw just this many questions per game.
+ * @param {Record<string, typeof selectItems>} [options.selectors] Optional draws by game ID.
  * @param {typeof selectItems} [options.select] A custom draw from the pack, using the same play history.
  * @param {Storage} [options.storage]    Where the ids of the used items are. The default is localStorage.
  * @param {() => number} [options.random]
  * @param {typeof fetch} [options.fetcher]
  * @returns {Promise<Object<string, any[]>>} The items for the event "startShow", by mode id.
  */
-export async function loadShowItems({ modeIds, modes, tone, length, lastIsFull = false, storage = browserStorage(), random = Math.random, fetcher, select = selectItems }) {
+export async function loadShowItems({ modeIds, modes, tone, length, cycles, selectors, lastIsFull = false, storage = browserStorage(), random = Math.random, fetcher, select = selectItems }) {
   const used = readUsed(storage);
   /** @type {Object<string, any[]>} */
   const result = {};
@@ -325,9 +330,10 @@ export async function loadShowItems({ modeIds, modes, tone, length, lastIsFull =
     if (!module) throw new PackError("missing", "The game \"" + id + "\" does not exist.");
     const items = await loadPack(module.pack, fetcher);
     const isLast = index === modeIds.length - 1;
-    const count = module.itemCount(lastIsFull && isLast ? "full" : length);
+    const count = cycles ?? module.itemCount(lastIsFull && isLast ? "full" : length);
     const list = Array.isArray(used[module.pack]) ? used[module.pack].map(String) : [];
-    const selected = select(items, { tone, count, used: list, random });
+    const draw = selectors?.[id] || select;
+    const selected = draw(items, { tone, count, used: list, random });
     if (selected.items.length === 0) {
       throw new PackError("empty", "The pack \"" + module.pack + "\" has no questions for this rating.");
     }

@@ -238,7 +238,7 @@ function WheelStage(props) {
           <span class="wheel-art">${spinner ? html`<${AvatarArt} id=${spinner.avatar} />` : null}</span>
           <p class="wheel-name"><${FitText} text=${spinner ? spinner.name : "Nobody"} /></p>
         </div>
-        <p class="wheel-line">${shown ? "The result" : "Fastest answer!"}</p>
+        <p class="wheel-line">${shown ? "The result" : "Fastest answer! Spinning..."}</p>
         <div class="wheel-slot">
           <div class=${"wheel-result" + (shown ? " is-shown" : "")} aria-live="polite">
             ${shown && wedge && html`
@@ -288,7 +288,9 @@ function Scores(props) {
               <p class="leader-score">${formatPoints(leaders[0].score)} points</p>
             </div>`}
       </div>
-      <p class="scores-next">${isLast ? "That was the last question." : "Question " + (view.number + 1) + " comes next."}</p>
+      <p class="scores-next">${game.show?.cycles ? (game.show.nextId
+        ? "Up next: " + (game.show.nextId === "music-year" ? "Music" : game.show.modes.find((m) => m.id === game.show.nextId)?.title)
+        : "Final scores coming up.") : isLast ? "That was the last question." : "Question " + (view.number + 1) + " comes next."}</p>
     </section>
   `;
 }

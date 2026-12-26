@@ -201,7 +201,7 @@ function askQuestion(data, index, ctx) {
 }
 
 /**
- * Records the answer of a seat. The first answer counts.
+ * Records a seat's pick. Editable rounds use the last distinct answer.
  * @param {Data} data
  * @param {string} seatId
  * @param {any} option The value from the phone.
@@ -210,10 +210,14 @@ function askQuestion(data, index, ctx) {
  */
 function answer(data, seatId, option, ctx) {
   if (!Number.isInteger(option) || option < 0 || option >= data.options.length) return { data };
-  if (own(data.answers, seatId) !== undefined || !ctx.phase) return { data };
+  const previous = own(data.answers, seatId);
+  if (!ctx.phase || (previous && (!ctx.answerGrace || previous.option === option))) return { data };
   // The time comes from the full timer. The timer of the phase can be shorter after all seats answered.
   const leftMs = Math.max(0, INPUT_MS - ctx.phase.elapsedMs);
-  const answers = { ...data.answers, [seatId]: { option, leftMs, order: Object.keys(data.answers).length } };
+  // Changing a pick gives up the original speed and tie-break position.
+  // A retry of the same pick never costs time.
+  const order = 1 + Math.max(-1, ...Object.values(data.answers).map((entry) => entry.order));
+  const answers = { ...data.answers, [seatId]: { option, leftMs, order } };
   const next = { ...data, answers };
   return allAnswered(ctx.seats, answers) ? { data: next, endPhaseInMs: ALL_ANSWERED_MS } : { data: next };
 }
@@ -416,6 +420,7 @@ function seatView(data, ctx, seat) {
     question: item ? item.q : null,
     options: item && name !== "reading" ? data.options : null,
     answer: given ? given.option : null,
+    ...(ctx.answerGrace && name === "input" ? { canChange: true } : {}),
     correct: result ? data.correct : null,
     points: result ? weighted(own(result.points, seat.id) || 0, ctx.weight) : null,
     streak: own(result ? result.streaks : data.streaks, seat.id) || 0,

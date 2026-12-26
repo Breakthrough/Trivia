@@ -1,0 +1,145 @@
+/* Only phase and answer changes start these cues. Clock ticks leave the same
+   nodes and classes in place. Keep buttons, score rows and canvases still. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  :is(.room, .controller)[data-paused="true"] { --round-play: paused; }
+
+  /* A small snap on the phone has a matching check on the host board. */
+  .controller .answer.selected .pick-mark,
+  .controller .bluff-option[aria-pressed="true"] .pick-mark,
+  .room[data-stage="playing"] .seat.has-done .mark-icon {
+    animation: round-check 260ms ease-out var(--round-play, running);
+  }
+  @keyframes round-check {
+    from { transform: rotate(-24deg) scale(.55); }
+    58% { transform: rotate(5deg) scale(1.14); }
+    to { transform: none; }
+  }
+
+  /* Rapid Fire. A short trail runs along the winning answer's lower edge. */
+  .room[data-mode="rapid-fire"][data-phase="reveal"] .option.is-right::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    bottom: 1px;
+    left: 6%;
+    width: 15%;
+    height: .28em;
+    background: linear-gradient(105deg, transparent, var(--good) 46%, transparent 47% 53%, var(--good) 54% 63%, transparent 64% 69%, #fff7cb 70%);
+    clip-path: polygon(0 72%, 100% 0, 93% 100%, 0 95%);
+    opacity: 0;
+    animation: round-trail 440ms ease-out 55ms var(--round-play, running);
+  }
+  @keyframes round-trail {
+    from { opacity: .35; transform: scaleX(.3); }
+    38% { opacity: 1; }
+    to { opacity: 0; transform: translateX(470%) scaleX(.75); }
+  }
+
+  /* Pickers settle onto the lip of each answer, in two short beats. */
+  .room[data-phase="reveal"] .option-pick {
+    animation: round-land 330ms ease-out 60ms backwards var(--round-play, running);
+  }
+  .room[data-phase="reveal"] .option-pick:nth-child(odd) { animation-delay: 115ms; }
+  @keyframes round-land {
+    from { transform: translateY(38%) scale(.72); }
+    62% { transform: translateY(-10%); }
+    to { transform: none; }
+  }
+
+  /* Guess the Year. One last beat as the meter stops and the year appears. */
+  .room[data-phase="reveal"] .song-clue .levels {
+    animation: round-beat 460ms ease-out var(--round-play, running);
+  }
+  @keyframes round-beat {
+    from { transform: scaleY(.55); }
+    33% { transform: scaleY(1.15); }
+    68% { transform: scaleY(.88); }
+    to { transform: none; }
+  }
+  .room[data-mode="music-year"][data-phase="scores"] .score-badge {
+    animation: round-record 530ms cubic-bezier(.2,.76,.3,1) var(--round-play, running);
+  }
+  @keyframes round-record {
+    from { transform: rotate(-135deg) scale(.78); }
+    to { transform: none; }
+  }
+
+  /* Hogwash. Each new verdict brings in the writer, then the players fooled. */
+  .room .bluff-reveal .bluff-people > .avatar-art {
+    transform-origin: 50% 90%;
+    animation: round-peek 380ms ease-out 60ms backwards var(--round-play, running);
+  }
+  .room .bluff-people + .bluff-people > .avatar-art {
+    --tip: 18deg;
+    animation-delay: 180ms;
+  }
+  @keyframes round-peek {
+    from { transform: rotate(var(--tip, -18deg)) scale(.62); opacity: .55; }
+    63% { transform: rotate(calc(var(--tip, -18deg) * -.25)) scale(1.04); }
+    to { transform: none; opacity: 1; }
+  }
+  .controller .double input:checked + span strong {
+    transform-origin: left;
+    animation: round-wager 300ms ease-out var(--round-play, running);
+  }
+  @keyframes round-wager {
+    40% { transform: translateX(.2em) skewX(-8deg); }
+    75% { transform: skewX(3deg); }
+  }
+
+  /* Open Book. Turn only the letter, never a player's answer. */
+  .room .ob-stage[data-step="guess"] .ob-letter,
+  .controller .ob-option[aria-pressed="true"] .ob-letter {
+    transform-origin: 10% center;
+    animation: round-page 340ms ease-out var(--round-play, running);
+  }
+  .room .ob-choice:nth-child(even) .ob-letter { animation-delay: 45ms; animation-fill-mode: backwards; }
+  @keyframes round-page {
+    from { transform: perspective(6em) rotateY(-62deg); }
+    72% { transform: perspective(6em) rotateY(9deg); }
+    to { transform: perspective(6em) rotateY(0); }
+  }
+  .room .ob-stage[data-step="reveal"] .ob-tag {
+    animation: round-credit 280ms ease-out 90ms backwards var(--round-play, running);
+  }
+  @keyframes round-credit {
+    from { transform: translateX(-.55em); opacity: .6; }
+    to { transform: none; opacity: 1; }
+  }
+
+  /* Fine Line. A quick hand-drawn underline finishes the selected word. */
+  .room .fl-choice.is-right .fl-choice-word,
+  .controller .fl-pick[data-state="mine"] .fl-pick-word { position: relative; }
+  .room .fl-choice.is-right .fl-choice-word::after,
+  .controller .fl-pick[data-state="mine"] .fl-pick-word::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    left: 0;
+    top: 100%;
+    width: min(100%, 4em);
+    height: .17em;
+    background: currentColor;
+    opacity: 0;
+    clip-path: polygon(0 56%, 29% 14%, 52% 23%, 91% 0, 100% 39%, 80% 50%, 41% 68%, 5% 100%);
+    transform-origin: left;
+    animation: round-ink 790ms ease-out 75ms var(--round-play, running);
+  }
+  @keyframes round-ink {
+    from { transform: scaleX(0); opacity: 1; }
+    37%, 66% { transform: scaleX(1); opacity: 1; }
+    to { transform: scaleX(1); opacity: 0; }
+  }
+
+  /* The board already moves whole rows. Only the point changes move here. */
+  .room[data-phase="scores"] .seat.has-down .mark-text { --delta-y: -.35em; }
+  .room[data-phase="scores"] .seat:is(.has-up, .has-down) .mark-text,
+  .controller[data-phase="scores"][data-paused="false"] .centered > h1 {
+    animation: round-tally 340ms ease-out var(--round-play, running);
+  }
+  @keyframes round-tally {
+    from { transform: translateY(var(--delta-y, .35em)) scale(.92); }
+    62% { transform: translateY(calc(var(--delta-y, .35em) * -.25)); }
+    to { transform: none; }
+  }
+}

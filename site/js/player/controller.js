@@ -4,13 +4,14 @@ import { AvatarArt } from "../ui/avatar-art.js";
 import { Celebration } from "../ui/celebration.js";
 import { formatChange, formatPoints, optionLetter, ordinal, plural, wedgeLabel } from "../ui/format.js";
 import { Icon } from "../ui/icons.js";
-import { html, useEffect, useLayoutEffect, useState } from "../ui/lib.js";
+import { html, useEffect, useLayoutEffect, useMemo, useState } from "../ui/lib.js";
 import { fitPhoneText } from "../ui/phone-type.js";
 import { ArmButton, RatingBadge, TimerBar } from "../ui/parts.js";
 import { Setup } from "../ui/setup.js";
 import { clearBookDrafts, OpenBook } from "./open-book.js";
 import { clearPen, FineLine } from "./draw.js";
 import { Bluff } from "./bluff.js";
+import { PrivatePlay } from "./private-play.js";
 
 /** @typedef {import("../net/session-types.js").PlayerSession} PlayerSession */
 /** @typedef {import("../game/types.js").SeatView} SeatView */
@@ -38,7 +39,7 @@ function Lobby({ game, send, away }) {
           ${!final && html`<${RatingBadge} tone=${game.tone} />`}
         </div>
         <${Setup} settings=${settings} tone=${game.tone} connected=${count} canStart=${game.can.start}
-          final=${final} previous=${game.show?.modes[game.show.index]?.id} away=${away}
+          final=${final} previous=${game.show?.cycles ? "mix" : game.show?.modes[game.show.index]?.id} away=${away}
           change=${(key, value) => send("lead:settings", { key, value })} start=${() => send("lead:start")} />
       </section>`;
   }
@@ -73,7 +74,7 @@ function Question({ game, send, away }) {
   const target = view.difficulty === "easy" ? "decade" : "year";
   const songPick = view.titleOnly || (view.twoPicks && ["reading", "identify"].includes(game.phase.name));
   const answering = ["identify", "input"].includes(game.phase.name);
-  const canAnswer = answering && !away && selected === null;
+  const canAnswer = answering && !away && (selected === null || view.canChange);
   const pick = (index) => {
     if (canAnswer && send("answer", index)) setPending(index);
   };
@@ -85,7 +86,8 @@ function Question({ game, send, away }) {
   else if (revealed && view.answer === null) line = "Time's up";
   else if (revealed && view.answer !== view.correct) line = "Incorrect";
   else if (revealed) line = "Correct! " + formatChange(view.points) + " points";
-  else if (view.answer !== null) line = "Answer locked in";
+  else if (view.sending) line = "Sending...";
+  else if (view.answer !== null) line = "Answer saved";
   else if (pending !== null) line = "Sending answer...";
   return html`
     <section class="play" aria-labelledby="question">
@@ -105,7 +107,7 @@ function Question({ game, send, away }) {
           const state = right ? "right" : picked ? (revealed ? "wrong" : "selected") : "";
           return html`
             <button type="button" key=${index} data-option=${index} class=${"answer " + state}
-              aria-pressed=${picked ? "true" : "false"} disabled=${!canAnswer} onClick=${() => pick(index)}>
+              aria-pressed=${picked ? "true" : "false"} disabled=${!canAnswer || picked} onClick=${() => pick(index)}>
               <span class="letter">${optionLetter(index)}</span>
               <span class="answer-text">${view.options?.[index] ?? ""}</span>
               <span class="pick-mark" aria-hidden="true">
@@ -181,6 +183,9 @@ export function Controller({ game, session, away, exit }) {
   const [menu, setMenu] = useState(false);
   const [failed, setFailed] = useState(false);
   const { seat, phase } = game;
+  // Pause replaces the playing screen. Keep the last submitted choice for
+  // confirmation, but never restart its preview when the screen returns.
+  const receipt = useMemo(() => ({}), [game.room, seat.id, game.phaseId]);
   const lead = seat.id === game.leadId;
   useLayoutEffect(() => () => {
     clearBookDrafts(game.phaseId);
@@ -195,7 +200,10 @@ export function Controller({ game, session, away, exit }) {
 
   // Ignore a tap left over from the previous screen while the view changes.
   const send = (kind, value = null) => {
-    if (away || session.view()?.phaseId !== game.phaseId) return false;
+    const live = session.view();
+    if (away || live?.phaseId !== game.phaseId) return false;
+    if (["answer", "pick", "hold", "guess"].includes(kind)
+      && (live.paused || live.phase?.locked || live.phase?.remainingMs === 0)) return false;
     const sent = session.intent(kind, value);
     // The pen retries and shows its own connection status.
     if (kind !== "ink" && kind !== "sync") setFailed(!sent);
@@ -211,13 +219,13 @@ export function Controller({ game, session, away, exit }) {
           onClick=${() => send("lead:resume")}>Continue</button>` : html`<p>Wait for the host to continue.</p>`}
       </section>`;
   } else if (game.stage === "playing" && ["rapid-fire", "music-year"].includes(game.mode?.id)) {
-    body = html`<${Playing} key=${game.phaseId} game=${game} send=${send} away=${away} />`;
+    body = html`<${PrivatePlay} key=${game.phaseId} receipt=${receipt} screen=${Playing} game=${game} send=${send} away=${away} />`;
   } else if (game.stage === "playing" && game.mode?.id === "open-book") {
-    body = html`<${OpenBook} key=${game.phaseId} game=${game} send=${send} away=${away} />`;
+    body = html`<${PrivatePlay} key=${game.phaseId} receipt=${receipt} screen=${OpenBook} game=${game} send=${send} away=${away} />`;
   } else if (game.stage === "playing" && game.mode?.id === "draw") {
-    body = html`<${FineLine} key=${game.phaseId} game=${game} send=${send} away=${away} />`;
+    body = html`<${PrivatePlay} key=${game.phaseId} receipt=${receipt} screen=${FineLine} game=${game} send=${send} away=${away} />`;
   } else if (game.stage === "playing" && game.mode?.id === "bluff") {
-    body = html`<${Bluff} key=${game.phaseId} game=${game} send=${send} away=${away} />`;
+    body = html`<${PrivatePlay} key=${game.phaseId} receipt=${receipt} screen=${Bluff} game=${game} send=${send} away=${away} />`;
   } else if (game.stage === "lobby" || game.stage === "final") {
     body = html`<${Lobby} game=${game} send=${send} away=${away} />`;
   } else {

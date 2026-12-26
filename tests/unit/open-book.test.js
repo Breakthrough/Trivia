@@ -980,6 +980,7 @@ test("the big screen and the phone draw each phase and show the text of a player
   const { html, render } = await import("../../site/js/ui/lib.js");
   const { OpenBookBody } = await import("../../site/js/host/open-book-view.js");
   const { OpenBook } = await import("../../site/js/player/open-book.js");
+  const { PrivatePlay } = await import("../../site/js/player/private-play.js");
   const box = document.createElement("div");
   const answer = (number, place) => "<i>" + WORDS[number - 1] + "</i> " + TAGS[place];
 
@@ -990,9 +991,14 @@ test("the big screen and the phone draw each phase and show the text of a player
     assert(screen.length > 0 && !box.querySelector("i, b, img, script"), label + ": the big screen");
     render(null, box);
     const phones = state.seats.map((seat) => {
-      render(html`<${OpenBook} game=${seatView(state, MODES, seat.id)} send=${() => true} away=${false} />`, box);
+      const game = seatView(state, MODES, seat.id);
+      render(html`<${PrivatePlay} screen=${OpenBook} game=${game} send=${() => true} away=${false} />`, box);
       const text = box.textContent;
       assert(text.length > 0 && !box.querySelector("i, b, img, script"), label + ": the phone of " + seat.id);
+      if (game.mode.view.canWithdraw) {
+        assert(box.querySelector("#ob-withdraw:not(:disabled)"), label + ": keep withdrawal available");
+        assert(text.includes("Answer saved") && !text.includes(game.mode.view.mine), label + ": private spotlight");
+      }
       render(null, box);
       return text;
     });
@@ -1011,8 +1017,8 @@ test("the big screen and the phone draw each phase and show the text of a player
     if (!["guess", "reveal", "scores"].includes(name)) assert(!shown.screen.includes("<i>") && !shown.screen.includes("<b>"), name);
     const spot = state.mode.data.spot;
     if (spot && (name === "reading" || name === "forge")) {
-      // Only the phone of the subject shows the real answer before the ballot.
-      state.seats.forEach((seat, index) => assertEqual(shown.phones[index].includes(spot.truth), seat.id === spot.subject, name));
+      // A submitted personal answer stays off every phone until the anonymous ballot.
+      assert(shown.phones.every(text => !text.includes(spot.truth)), name);
     }
     if (name === "consent") state = consentAll(state, [1, 2, 3]);
     if (name === "answers") {
@@ -1025,8 +1031,11 @@ test("the big screen and the phone draw each phase and show the text of a player
       assert(shown.screen.includes("<i>") && shown.screen.includes("<b>"));
       for (const number of others(state)) state = send(state, number, "guess", { id: mine(state, number).options[0].id });
     }
-    // The pages also draw the state after the input of each player.
-    draw(state, name + " after the input");
+    // A reconnect has no local preview. Even the submitting phone hides the saved text.
+    const after = draw(state, name + " after the input");
+    if (["answers", "forge", "guess"].includes(name)) {
+      assert(after.phones.every(text => !text.includes("<i>") && !text.includes("<b>")), name);
+    }
     state = expire(state);
   }
   assertEqual(phases, ["intro", "consent", "answers", "reading", "forge", "guess", "reveal", "scores"]);

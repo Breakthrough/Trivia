@@ -12,7 +12,8 @@ import { browserStorage } from "../shared/storage.js";
 //   seed=N       The seed of the game and of the bots. A run with a seed is the same each time.
 //   speed=N      The clock of the game runs N times faster.
 //   lead=0       Phone page: the player of this page is not the lead.
-//   mode=bluff   Phone page: play the bluff round instead of Rapid Fire.
+//   mode=bluff   Phone page: choose a game id, or "mix" for a rotation.
+//   lineup=bluff,music-year,rapid-fire&cycles=2   Phone page: Mix order and turns per game.
 //   sim=X        Act out a state. Host page: "second-tab". Phone page: "noroom", "full",
 //                "locked", "version", "name" or "avatar".
 //
@@ -21,10 +22,13 @@ import { browserStorage } from "../shared/storage.js";
 import { loadShowItems } from "../game/content.js";
 import { createGame, currentPhaseId, hostView, loadState, reduce, saveState, seatView, MAX_SEATS } from "../game/engine.js";
 import { modes } from "../game/modes/index.js";
+import { OP, packPoint } from "../game/modes/draw.js";
 import { randomSource } from "../game/random.js";
+import { cycles, defaultLineup, games, validLineup } from "../game/show-options.js";
 import { AVATARS, isAvatarId } from "../shared/avatars.js";
 import { CODE_LETTERS, CODE_LENGTH, makeRoomCode } from "../shared/codes.js";
 import { LIMITS, cleanText } from "../shared/protocol.js";
+import { syncAnchor } from "../ui/clock.js";
 
 /** @typedef {import("../game/types.js").Effect} Effect */
 /** @typedef {import("../game/types.js").GameEvent} GameEvent */
@@ -70,6 +74,17 @@ function readParams() {
     lead: params.get("lead") !== "0",
     sim: params.get("sim") || "",
   };
+}
+
+/** A phone-only demo has no host page to choose the show. */
+function phoneShow() {
+  const params = new URLSearchParams(location.search);
+  const mode = params.get("mode");
+  if (mode !== "mix") return { modeIds: [games.includes(mode) ? mode : "rapid-fire"] };
+  const lineup = params.get("lineup");
+  const order = validLineup(lineup) && lineup.includes(",") ? lineup : defaultLineup;
+  const count = Number(params.get("cycles"));
+  return { modeIds: order.split(","), cycles: cycles.includes(count) ? count : 2 };
 }
 
 /**
@@ -119,7 +134,7 @@ function createCore(options) {
    */
   function apply(event) {
     if (stopped) return false;
-    const result = reduce(state, event, modes);
+    const result = reduce(state, event.type === "startShow" ? { answerGrace: true, ...event } : event, modes);
     const changed = result.state !== state;
     state = result.state;
     for (const effect of result.effects) effectHandlers.forEach((handler) => handler(effect));
@@ -161,9 +176,9 @@ function createCore(options) {
     }
   }
 
-  /** The bluff bots use only what the phone can see. */
-  function bluffBots(phase) {
-    if (phase.name !== "write" && phase.name !== "pick") return;
+  /** Bots use their own ballots. Open Book replies come from the pack's examples. */
+  function partyBots(phase) {
+    if (!["write", "pick", "consent", "answers", "forge", "guess", "draw"].includes(phase.name)) return;
     for (const [index, seat] of state.seats.entries()) {
       const bot = bots.get(seat.id);
       if (!bot || !seat.connected || phase.elapsedMs < options.firstAnswerMs + index * 500) continue;
@@ -173,6 +188,29 @@ function createCore(options) {
       } else if (view.canPick && !view.pick && view.options.length) {
         const answer = view.options[Math.floor(random() * view.options.length)];
         intent(seat.id, "pick", { id: answer.id, double: random() < 0.3 });
+      } else if (phase.name === "consent" && view.consent === null) {
+        intent(seat.id, "consent", true);
+      } else if (phase.name === "answers" && view.consent && !view.submitted) {
+        const answers = state.mode.data.order.map((i) => {
+          const choices = state.mode.items[i].decoys;
+          return choices[index % choices.length];
+        });
+        intent(seat.id, "submit", { answers });
+      } else if (phase.name === "forge" && view.role === "guesser" && view.consent && !view.forged) {
+        const choices = state.mode.items[state.mode.data.order[state.mode.data.index]].decoys;
+        intent(seat.id, "forge", choices[index % choices.length]);
+      } else if (view.canGuess && !view.locked && view.options.length) {
+        intent(seat.id, "guess", { id: view.options[Math.floor(random() * view.options.length)].id });
+      } else if (phase.name === "draw" && view.role === "draw" && !view.ack) {
+        // A sample sketch gets the demo past the blank page and opens the guesses.
+        const points = Array.from({ length: 61 }, (_, i) => {
+          const angle = i * Math.PI / 30;
+          const radius = 85 + 24 * Math.cos((3 + index % 4) * angle);
+          return packPoint(150 + radius * Math.cos(angle), 150 + radius * Math.sin(angle));
+        });
+        intent(seat.id, "ink", { s: 0, o: [[OP.begin, ...points]] });
+      } else if (phase.name === "draw" && view.role === "guess" && view.open && view.answer === null) {
+        intent(seat.id, "answer", Math.floor(random() * view.choices.length));
       }
     }
   }
@@ -180,9 +218,8 @@ function createCore(options) {
   /** Lets each bot answer at its time. */
   function runBots() {
     const phase = state.phase;
-    if (state.stage !== "playing" || state.paused || !phase || !state.mode) return;
-    if (state.mode.id === "bluff") return bluffBots(phase);
-    if (state.mode.id !== "rapid-fire" && state.mode.id !== "music-year") return;
+    if (state.stage !== "playing" || state.paused || !phase || !state.mode || phase.remainingMs === 0) return;
+    if (state.mode.id !== "rapid-fire" && state.mode.id !== "music-year") return partyBots(phase);
     const data = state.mode.data;
     if (phase.name === "input" || phase.name === "identify") {
       const identifying = phase.name === "identify";
@@ -418,6 +455,7 @@ export function joinRoom(options) {
   /** @type {import("../game/types.js").SeatView | null} */
   let view = null;
   let viewKey = "";
+  let anchor = null;
   let left = false;
   /** @type {Set<(status: PlayerStatus) => void>} */
   const statusHandlers = new Set();
@@ -430,12 +468,14 @@ export function joinRoom(options) {
     status = next;
     statusHandlers.forEach((handler) => handler(status));
   };
-  /** Sends a view to the page when the view changed. The time that is left does not count. */
+  /** Send a timer correction when the vote window shortens or the demo clock runs faster. */
   const sendView = () => {
     if (left || status.state === "connecting" || status.state === "away" || status.state === "closed") return;
     const next = seatView(core.state(), modes, MY_SEAT);
     const key = JSON.stringify(next, (name, value) => (name === "remainingMs" ? undefined : value));
-    if (key === viewKey) return;
+    const nextAnchor = syncAnchor(anchor, next.phase, next.paused, performance.now());
+    if (key === viewKey && anchor === nextAnchor) return;
+    anchor = nextAnchor;
     viewKey = key;
     view = next;
     viewHandlers.forEach((handler) => handler(next));
@@ -450,10 +490,9 @@ export function joinRoom(options) {
     }
     if (effect.type === "request" && effect.name === "startShow") {
       const tone = core.state().tone;
-      const requested = new URLSearchParams(location.search).get("mode");
-      const modeIds = [["bluff", "music-year"].includes(requested) ? requested : "rapid-fire"];
-      loadShowItems({ modeIds, modes, tone, length: "full" }).then(
-        (items) => core.apply({ type: "startShow", modes: modeIds, length: "full", lastIsFull: false, items }),
+      const { modeIds, cycles } = phoneShow();
+      loadShowItems({ modeIds, modes, tone, length: "full", cycles, storage: options.storage }).then(
+        (items) => core.apply({ type: "startShow", modes: modeIds, length: "full", lastIsFull: false, cycles, items }),
         (error) => console.warn("The demo could not start the game: " + error.message),
       );
     }

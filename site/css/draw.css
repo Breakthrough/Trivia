@@ -72,8 +72,10 @@
 .room[data-mode="draw"] .intro-rules li::before { background: var(--fl-edge); }
 
 .fl-table {
-  /* The side of the square picture. The main part of the room is never lower than this. */
-  --fl-side: calc(36 * var(--u));
+  /* Share a narrow stage with the choices, including space for the voters.
+     The host scoreboard takes a separate column on wider screens. */
+  --fl-side: min(36 * var(--u), max(46%, 100% - 28 * var(--u)));
+  container: fl-table / inline-size;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   gap: calc(1.2 * var(--u));
@@ -88,8 +90,8 @@
 }
 .fl-easel {
   align-self: center;
-  width: var(--fl-side);
-  height: var(--fl-side);
+  width: 100%;
+  aspect-ratio: 1;
   border-radius: calc(1.4 * var(--u));
   box-shadow: 0 0 0 calc(0.35 * var(--u)) var(--fl-edge), 0 calc(1.2 * var(--u)) calc(3 * var(--u)) #000a;
 }
@@ -171,6 +173,38 @@
   color: var(--muted);
   font-size: var(--h-m);
   line-height: 1.3;
+}
+
+/* On a fixed-height TV layout keep the square inside the available height.
+   A two-line choice must fit one of the six equal rows. */
+@media (min-width: 64em) and (min-height: 38.75em) {
+  .fl-board { container-type: size; }
+  .fl-easel { max-width: 100cqh; justify-self: center; }
+  .fl-choices { container-type: size; }
+  .fl-choice { font-size: min(2.2 * var(--u), 9cqh); }
+  .fl-choice.is-long { font-size: min(1.75 * var(--u), 6.15cqh); }
+  .fl-choice:has(.fl-pickers) .fl-choice-word { font-size: min(1em, 6.15cqh); }
+}
+
+/* The host switches to a scrolling page at these sizes. Let each row
+   grow for its own word instead of stretching all six to the longest. */
+@media (max-width: 63.9375em), (max-height: 38.6875em) {
+  .fl-choices { grid-auto-rows: auto; }
+  .fl-choice { min-height: 2.3em; padding-block: .2em; }
+}
+@container fl-table (max-width: 42rem) {
+  .fl-cover { padding: 5%; }
+  .fl-cover > .fl-emblem { width: min(35%, 7rem); }
+  .fl-cover-title { font-size: 1.6rem; }
+  .fl-cover-line, .fl-artist-text { font-size: 1.15rem; }
+  .fl-choice { gap: .4rem; padding-inline: .5rem; }
+  .fl-picker { width: 1.35rem; height: 1.35rem; margin-left: -.35rem; }
+}
+@container fl-table (max-width: 34rem) {
+  .fl-board { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; }
+  .fl-easel { width: min(100%, 20rem); justify-self: center; }
+  .fl-choice { font-size: 1.2rem; }
+  .fl-choice.is-long { font-size: 1.05rem; }
 }
 
 .scores.fl-scores {

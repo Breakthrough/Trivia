@@ -304,7 +304,7 @@ function recast(data, ctx) {
 function hurry(data, ctx) {
   const waiting = guessers(data, ctx).filter((seat) => seat.connected);
   const allIn = waiting.length > 0 && waiting.every((seat) => own(data.answers, seat.id));
-  const noArtist = !data.inked && !artistSeat(data, ctx)?.connected;
+  const noArtist = waiting.length > 0 && !data.inked && !artistSeat(data, ctx)?.connected;
   return allIn || noArtist ? { data, endPhaseInMs: ALL_ANSWERED_MS } : { data };
 }
 
@@ -326,7 +326,8 @@ function sync(data, event) {
 /** The first answer of a seat locks. */
 function answer(data, event, ctx) {
   const choice = event.value;
-  if (!data.inked || own(data.answers, event.seatId)) return { data };
+  const previous = own(data.answers, event.seatId);
+  if (!data.inked || (previous && (!ctx.answerGrace || previous.choice === choice))) return { data };
   if (!Number.isInteger(choice) || choice < 0 || choice >= data.choices.length) return { data };
   const leftMs = Math.max(0, DRAW_MS - ctx.phase.elapsedMs);
   return hurry({ ...data, answers: { ...data.answers, [event.seatId]: { choice, leftMs } } }, ctx);
@@ -433,6 +434,7 @@ function seatView(data, ctx, seat) {
   const view = {
     ...commonView(data, ctx),
     role: isArtist ? "draw" : "guess",
+    ...(ctx.answerGrace && !isArtist && name === "draw" ? { canChange: true } : {}),
     answer: own(data.answers, seat.id)?.choice ?? null,
     change: revealed ? own(data.changes || {}, seat.id) ?? 0 : null,
   };
@@ -458,6 +460,7 @@ export const mode = {
   itemCount: (length) => length === "short" ? ROUNDS.short : ROUNDS.full,
   start,
   step,
+  betweenTurns: (data) => ({ ...data, ink: blankInk() }),
   currentItem,
   hostView,
   seatView,

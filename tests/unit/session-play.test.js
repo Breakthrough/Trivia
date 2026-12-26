@@ -1,6 +1,7 @@
 // Tests of the session layer during a game: intents, views, two links, and seats that are away.
 import { assert, assertEqual, test } from "../harness.js";
 import { World } from "../session-tools.js";
+import { makeItems } from "../rapid-fire-tools.js";
 import { RATE_BURST, RATE_PER_SECOND } from "../../site/js/net/session-host.js";
 import { SEATS_STORAGE_KEY } from "../../site/js/net/session-player.js";
 import { PROTOCOL_VERSION } from "../../site/js/shared/protocol.js";
@@ -31,6 +32,44 @@ async function playToInput(seats, options) {
   return { world, phones };
 }
 
+test("a lost last change retries inside grace without restoring a superseded answer", async () => {
+  const world = new World();
+  await world.openHost();
+  const [phone] = await world.seat(2);
+  world.host.dispatch({ type: "startShow", modes: ["rapid-fire"], length: "short",
+    lastIsFull: false, answerGrace: true, items: { "rapid-fire": makeItems(2) } });
+  await world.runToPhase("input");
+  await world.run(300);
+  const link = phone.links[0];
+  const right = world.savedGame().mode.data.correct;
+  const answers = () => link.sent.filter(message => message.type === "intent" && message.kind === "answer");
+  assert(phone.session.intent("answer", (right + 1) % 4));
+  await world.run(400);
+  await world.run(world.host.screen().game.phase.remainingMs - 100);
+  link.lossy = true;
+  assert(phone.session.intent("answer", (right + 2) % 4));
+  assert(phone.session.intent("answer", right));
+  const [original, older, last] = answers();
+  link.lossy = false;
+  // The phone gets a duplicate acknowledgement of its original pick.
+  link.take({ type: "ack", i: original.i });
+  await world.run(850);
+  const retry = answers()[3];
+  assert(retry, "the lost change must retry before the one-second grace ends");
+  assertEqual([retry.i, retry.value], [last.i, right]);
+  assert(retry.n > last.n);
+  const hostLink = world.net.hostLink("relay", phone.name);
+  hostLink.take(older);
+  hostLink.take(last);
+  await world.run(200);
+  const view = phone.session.view();
+  assertEqual([view.phase.locked, view.mode.view.answer], [true, right]);
+  await world.run(400);
+  assertEqual([phone.session.view().phase.name, phone.session.view().mode.view.answer], ["reveal", right]);
+  assertEqual(answers().length, 4, "confirmation ends the retry");
+  world.host.close();
+});
+
 test("an answer in transit at pause counts when the same question resumes", async () => {
   const { world, phones } = await playToInput(3);
   const phone = phones[1];
@@ -41,6 +80,65 @@ test("an answer in transit at pause counts when the same question resumes", asyn
   world.host.dispatch({ type: "resume" });
   await world.run(800);
   assertEqual(phone.session.view().mode.view.answer, 2);
+});
+
+test("the lead can continue on the phone without confirming away a change made during a pause", async () => {
+  const world = new World();
+  await world.openHost();
+  const [lead] = await world.seat(3);
+  world.host.dispatch({ type: "startShow", modes: ["rapid-fire"], length: "short",
+    lastIsFull: false, answerGrace: true, items: { "rapid-fire": makeItems(2) } });
+  await world.runToPhase("input");
+  await world.run(300);
+  assert(lead.session.intent("answer", 0));
+  await world.run(300);
+  world.host.dispatch({ type: "pause" });
+  assert(lead.session.intent("answer", 1)); // The phone has not seen the pause yet.
+  await world.run(500);
+  assert(lead.session.view().paused);
+  assertEqual(lead.session.view().mode.view.answer, 0);
+  assert(lead.session.intent("lead:resume"));
+  await world.run(800);
+  assert(!lead.session.view().paused);
+  assertEqual(lead.session.view().mode.view.answer, 1);
+  const intents = lead.links[0].sent.filter(message => message.type === "intent");
+  const resume = intents.find(message => message.kind === "lead:resume");
+  const retry = intents[intents.length - 1];
+  assert(retry.kind === "answer" && retry.i > resume.i);
+  await world.run(1500);
+  assertEqual(lead.links[0].sent.filter(message => message.type === "intent").length, intents.length);
+  world.host.close();
+});
+
+test("the lead's consent and withdrawal survive a phone-initiated resume in Open Book", async () => {
+  const world = new World();
+  await world.openHost();
+  const [lead] = await world.seat(3);
+  world.host.dispatch({ type: "startShow", modes: ["open-book"], length: "short", lastIsFull: false,
+    answerGrace: true, items: { "open-book": [{ id: "first", tone: "family", prompt: "A hobby?",
+      decoys: ["Reading", "Drawing", "Writing"] }] } });
+  async function duringPause(kind, value = null) {
+    world.host.dispatch({ type: "pause" });
+    assert(lead.session.intent(kind, value));
+    await world.run(500);
+    assert(lead.session.view().paused);
+    assert(lead.session.intent("lead:resume"));
+    await world.run(600);
+  }
+  await world.runToPhase("consent");
+  await world.run(300);
+  await duringPause("consent", true);
+  assertEqual(lead.session.view().mode.view.consent, true);
+  await world.runToPhase("answers");
+  await world.run(300);
+  assert(lead.session.intent("submit", { answers: ["Knitting"] }));
+  await world.runToPhase("guess");
+  await world.run(300);
+  assert(lead.session.view().mode.view.canWithdraw);
+  await duringPause("withdraw");
+  const result = world.host.screen().game;
+  assertEqual([result.phase.name, result.mode.view.closed, result.mode.view.truth], ["closed", "withdrawn", null]);
+  world.host.close();
 });
 
 test("no phone gets the right answer before the reveal, or the view of a different seat", async () => {
