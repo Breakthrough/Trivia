@@ -44,6 +44,7 @@ const TITLE = "Guess the Year";
 function start(ctx) {
   const playlist = [];
   for (const [index, item] of ctx.items.entries()) {
+    if (item.titleOnly === true && !hasSongChoices(item)) continue;
     if (Number.isInteger(item.year) && item.year > 0 && item.year <= LAST_YEAR) playlist.push(index);
   }
   const requested = ctx.items.find((item) => item.videoId && Number.isInteger(item.targetCount) && item.targetCount > 0)?.targetCount;
@@ -63,17 +64,22 @@ function currentItem(data, ctx) {
 }
 
 /** @param {any} item */
-function hasTwoPicks(item) {
-  return item?.twoPicks && (!item.videoId || item.blind === true)
-    && Array.isArray(item.songOptions) && item.songOptions.length === 4
+function hasSongChoices(item) {
+  return Array.isArray(item.songOptions) && item.songOptions.length === 4
     && item.songOptions.every((label) => typeof label === "string" && label.trim())
     && Number.isInteger(item.songCorrect) && item.songCorrect >= 0 && item.songCorrect < 4;
 }
 
-/** @param {Data} data @param {ModeContext} ctx @returns {ModeStep} */
-function nextSong(data, ctx, index = data.index + 1) {
-  if (index >= data.playlist.length) return { data, done: true };
-  const item = ctx.items[data.playlist[index]];
+/** @param {any} item */
+function hasTwoPicks(item) {
+  return item?.twoPicks && item.titleOnly !== true && hasSongChoices(item)
+    && (!item.videoId || item.blind === true || item.allowTitle === true);
+}
+
+/** The ordinary input phase scores either a title or a date. Only Both adds an earlier vote.
+ * @param {any} item @param {ModeContext} ctx */
+function inputChoices(item, ctx) {
+  if (item.titleOnly === true) return { options: item.songOptions, correct: item.songCorrect };
   const easy = item.difficulty === "easy";
   const target = easy ? Math.floor(item.year / 10) * 10 : item.year;
   const gap = easy ? 10 : 1;
@@ -86,18 +92,25 @@ function nextSong(data, ctx, index = data.index + 1) {
   const alternatives = shuffle(nearby, ctx.random).slice(0, 3);
   const years = shuffle([target, ...alternatives], ctx.random);
   const options = years.map((year) => easy ? year + "s" : String(year));
+  return { options, correct: years.indexOf(target) };
+}
+
+/** @param {Data} data @param {ModeContext} ctx @returns {ModeStep} */
+function nextSong(data, ctx, index = data.index + 1) {
+  if (index >= data.playlist.length) return { data, done: true };
+  const item = ctx.items[data.playlist[index]];
   const songAnswers = hasTwoPicks(item) ? {} : null;
   const mediaKey = item.videoId ? "clip-" + (ctx.phase.id + 1) : null;
   return {
     data: {
-      ...data, index, options, correct: years.indexOf(target), answers: {}, songAnswers, result: null, changes: null,
+      ...data, index, ...inputChoices(item, ctx), answers: {}, songAnswers, result: null, changes: null,
       mediaKey, media: mediaKey ? "waiting" : null,
     },
     phase: { name: "reading", timerMs: mediaKey ? CLIP_WAIT_MS : READING_MS },
   };
 }
 
-/** Replace a failed clip before a vote has opened. Never use the title as a clue in a blind round.
+/** Never use a title as a fallback clue when the players need to guess it.
  * @param {Data} data @param {ModeContext} ctx @returns {ModeStep} */
 function failedClip(data, ctx) {
   const playlist = data.playlist.slice();
@@ -107,7 +120,8 @@ function failedClip(data, ctx) {
     return nextSong({ ...data, playlist, reserves }, ctx, data.index);
   }
   const item = currentItem(data, ctx);
-  if (item.blind !== true && (item.artist || (item.title && item.title !== "YouTube video"))) {
+  if (item.blind !== true && item.titleOnly !== true && !data.songAnswers
+    && (item.artist || (item.title && item.title !== "YouTube video"))) {
     return {
       data: { ...data, media: "text", mediaKey: null },
       phase: { name: "reading", timerMs: READING_MS },
@@ -127,11 +141,11 @@ function reveal(data, ctx) {
   /** @type {BySeat} */
   const streaks = {};
   for (const { id } of ctx.seats) {
-    const yearRight = data.answers[id] === data.correct;
+    const inputRight = data.answers[id] === data.correct;
     const songRight = data.songAnswers && data.songAnswers[id] === item.songCorrect;
-    const total = (yearRight ? BASE_POINTS : 0) + (songRight ? BASE_POINTS : 0);
+    const total = (inputRight ? BASE_POINTS : 0) + (songRight ? BASE_POINTS : 0);
     if (total) points[id] = total;
-    streaks[id] = yearRight ? (data.streaks[id] || 0) + 1 : 0;
+    streaks[id] = inputRight ? (data.streaks[id] || 0) + 1 : 0;
   }
   return {
     data: { ...data, result: { points, streaks } },
@@ -154,9 +168,12 @@ function withWeight(points, weight) {
 function step(data, event, ctx) {
   const name = ctx.phase?.name;
   if (event.type === "media") {
-    if (name !== "reading" || !data.mediaKey) return { data };
-    if (event.status === "failed") return failedClip(data, ctx);
-    if (data.media !== "waiting") return { data };
+    if (!data.mediaKey) return { data };
+    if (event.status === "failed") {
+      const guessingTitle = data.songAnswers || currentItem(data, ctx)?.titleOnly === true;
+      if (name === "reading" || (guessingTitle && (name === "identify" || name === "input"))) return failedClip(data, ctx);
+    }
+    if (name !== "reading" || data.media !== "waiting") return { data };
     // A fresh timer gives the full listening window even if playback started just before timeout.
     return { data: { ...data, media: "ready" }, phase: { name: "reading", timerMs: LISTEN_MS } };
   }
@@ -192,10 +209,11 @@ function step(data, event, ctx) {
 function commonView(data, ctx) {
   const item = currentItem(data, ctx);
   const name = ctx.phase?.name;
+  const titleOnly = (item ?? ctx.items[data.playlist[0]])?.titleOnly === true;
   const twoPicks = item ? Boolean(data.songAnswers) : hasTwoPicks(ctx.items[data.playlist[0]]);
-  const askSong = twoPicks && (name === "reading" || name === "identify");
+  const askSong = (titleOnly && item) || (twoPicks && (name === "reading" || name === "identify"));
   const blind = item?.videoId ? item.blind === true : typeof item?.fileKey === "string";
-  const hideCredits = blind && !data.result;
+  const hideCredits = !data.result && (blind || (item?.videoId && (titleOnly || twoPicks)));
   const easy = item?.difficulty === "easy";
   const question = easy ? "Which decade was this song released in?" : "What year was this song released?";
   return {
@@ -204,10 +222,11 @@ function commonView(data, ctx) {
     topic: TITLE,
     question: askSong ? "Which song is this?" : item ? question : null,
     ...(blind ? { blind: true } : {}),
+    ...(titleOnly ? { titleOnly: true } : {}),
     ...(twoPicks ? { twoPicks: true } : {}),
     ...(twoPicks && item && name !== "reading" ? { songOptions: item.songOptions } : {}),
     ...(twoPicks && data.result ? { songCorrect: item.songCorrect } : {}),
-    title: (blind || twoPicks) && !data.result ? null : item?.title ?? null,
+    title: (blind || titleOnly || twoPicks) && !data.result ? null : item?.title ?? null,
     artist: hideCredits ? null : item?.artist ?? null,
     difficulty: item?.difficulty ?? ctx.items[data.playlist[0]]?.difficulty ?? "hard",
     options: name === "identify" ? item.songOptions : item && name !== "reading" ? data.options : null,
@@ -249,14 +268,14 @@ function hostView(data, ctx) {
 function seatView(data, ctx, seat) {
   const view = commonView(data, ctx);
   const songAnswer = data.songAnswers?.[seat.id] ?? null;
-  const yearAnswer = data.answers[seat.id] ?? null;
+  const inputAnswer = data.answers[seat.id] ?? null;
   return {
     ...view,
-    answer: ctx.phase?.name === "identify" ? songAnswer : yearAnswer,
+    answer: ctx.phase?.name === "identify" ? songAnswer : inputAnswer,
     ...(view.twoPicks ? { songAnswer } : {}),
     ...(view.twoPicks && data.result ? {
       songPoints: songAnswer === view.songCorrect ? weighted(BASE_POINTS, ctx.weight) : 0,
-      yearPoints: yearAnswer === view.correct ? weighted(BASE_POINTS, ctx.weight) : 0,
+      yearPoints: inputAnswer === view.correct ? weighted(BASE_POINTS, ctx.weight) : 0,
     } : {}),
     points: data.result ? weighted(data.result.points[seat.id] || 0, ctx.weight) : null,
     streak: (data.result?.streaks ?? data.streaks)[seat.id] || 0,

@@ -9,6 +9,7 @@ const song = { id: "song1", tone: "family", title: "Ticket to Mars", artist: "Th
 const video = { ...song, videoId: "video-test1", startSeconds: 21 };
 const pair = { ...song, twoPicks: true, songOptions: [song.title, "Back Home", "Friday", "Milky Way"], songCorrect: 0 };
 const dj = { ...video, ...pair, blind: true };
+const title = { ...song, titleOnly: true, songOptions: ["Back Home", "Friday", song.title, "Milky Way"], songCorrect: 2 };
 
 function play(state, ...events) {
   return run(state, modes, ...events).state;
@@ -103,7 +104,75 @@ test("the host gets video details during play and phones see only the song and t
   assertEqual(state.stage, "final");
 });
 
-test("late playback still gives a full listen and a single screen only asks the year", () => {
+test("title mode uses one ordinary input, scores the first choice and gives streaks for titles", () => {
+  let state = start([title, { ...title, id: "next", fileKey: "audio" }, { ...video, ...title, id: "shared" }]);
+  assert(host(state).titleOnly && phone(state).titleOnly);
+  state = play(state, tick(4000));
+  for (let number = 1; number <= 3; number++) {
+    assertEqual(state.phase.name, "reading");
+    assertEqual([host(state).options, phone(state).options], [null, null]);
+    if (number === 3) {
+      assertEqual(host(state).videoId, video.videoId);
+      assert(!host(state).usesDj && !host(state).blind);
+      state = play(state, clip(state, "clipReady"));
+    }
+    state = play(state, tick(state.phase.remainingMs));
+    assertEqual([state.phase.name, state.phase.remainingMs], ["input", 20000]);
+    for (const view of [host(state), phone(state)]) {
+      assert(view.titleOnly && !view.twoPicks && view.question.includes("song"));
+      assertEqual([view.options, view.correct, view.title, view.year, view.fact], [title.songOptions, null, null, null, null]);
+      assertEqual(view.artist, number === 1 ? song.artist : null);
+      assert(!("songCorrect" in view));
+    }
+    assert(!("videoId" in phone(state) || "fileKey" in phone(state)));
+    assertEqual(host(loadState(saveState(state), modes)), host(state));
+    state = play(state, intent(state, "s1", "answer", 2), intent(state, "s1", "answer", 0),
+      intent(state, "s2", "answer", number === 1 ? 2 : 3));
+    assertEqual([phone(state).answer, state.phase.remainingMs], [2, 1000]);
+    state = play(state, tick(1000));
+    assertEqual([state.phase.name, phone(state).points, phone(state).streak], ["reveal", 1000, number]);
+    assertEqual(phone(state, "s2").streak, number === 1 ? 1 : 0);
+    for (const view of [host(state), phone(state)]) {
+      assertEqual([view.correct, view.title, view.artist, view.year], [2, song.title, song.artist, song.year]);
+    }
+    state = play(state, tick(6000), tick(4000));
+  }
+  assertEqual([state.stage, scores(state)], ["final", { s1: 3000, s2: 1000 }]);
+});
+
+test("a shared video can explicitly allow both guesses without disclosing credits", () => {
+  const track = { ...video, ...pair, allowTitle: true };
+  let state = play(start([track]), tick(4000));
+  state = play(state, clip(state, "clipReady"));
+  for (const phase of ["reading", "identify", "input"]) {
+    assertEqual([state.phase.name, host(state).videoId], [phase, track.videoId]);
+    for (const view of [host(state), phone(state)]) {
+      assert(view.twoPicks && !view.blind && !view.titleOnly);
+      assertEqual([view.title, view.artist, view.year, view.correct], [null, null, null, null]);
+    }
+    if (phase === "identify") state = play(state, intent(state, "s1", "answer", track.songCorrect));
+    if (phase === "input") state = play(state, intent(state, "s1", "answer", state.mode.data.correct));
+    state = play(state, tick(state.phase.remainingMs));
+  }
+  assertEqual([phone(state).title, phone(state).artist, phone(state).points], [song.title, song.artist, 2000]);
+});
+
+test("failed title clips use reserves or end without a text answer, including during voting", () => {
+  for (const row of [title, { ...pair, allowTitle: true }]) {
+    const track = { ...video, ...row, targetCount: 1 };
+    let state = play(start([track, { ...track, id: "backup", videoId: "alt" }]), tick(4000), tick(45000));
+    assertEqual([host(state).videoId, host(state).number, phone(state).title], ["alt", 1, null]);
+    const ready = play(state, clip(state, "clipReady"), tick(2500));
+    for (const failed of [state, play(ready, intent(ready, "s1", "answer", row.songCorrect))]) {
+      const result = run(failed, modes, clip(failed, "clipFailed"));
+      assertEqual(ofType(result.effects, "clipUnavailable"), [{ type: "clipUnavailable", reason: "exhausted" }]);
+      assertEqual([result.state.stage, scores(result.state)], ["final", { s1: 0, s2: 0 }]);
+      assert(!JSON.stringify(seatView(result.state, modes, "s1")).includes(song.title));
+    }
+  }
+});
+
+test("late playback still gives a full listen and a single screen defaults to the year", () => {
   let state = play(start([{ ...video, ...pair }]), tick(4000));
   const key = host(state).mediaKey;
   assert(key && host(state).waitingForClip && !host(state).twoPicks);
