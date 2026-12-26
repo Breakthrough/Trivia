@@ -35,6 +35,8 @@ test("Guess the Year accepts one song and caps short and full games at five and 
 test("the host gets video details during play and phones see only the song and their own guess", () => {
   let state = start([video]);
   assertEqual(host(state).title, null);
+  assertEqual(host(state).prepareVideo, true);
+  assert(!("prepareVideo" in phone(state)));
   assert(!("videoId" in host(state)));
   for (const [phase, duration] of [["intro", 4000], ["reading", 4000], ["input", 20000], ["reveal", 6000], ["scores", 4000]]) {
     assertEqual([state.phase.name, state.phase.remainingMs, state.phase.awaitsNarration], [phase, duration, false]);

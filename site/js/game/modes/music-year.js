@@ -144,6 +144,7 @@ function hostView(data, ctx) {
   const showVideo = item?.videoId && ["reading", "input", "reveal"].includes(ctx.phase?.name);
   return {
     ...commonView(data, ctx),
+    prepareVideo: ctx.phase?.name === "intro" && Boolean(ctx.items[data.playlist[0]]?.videoId),
     ...(showVideo ? { videoId: item.videoId, startSeconds: item.startSeconds ?? 0 } : {}),
     answered: Object.keys(data.answers),
     picks: data.result ? data.answers : null,

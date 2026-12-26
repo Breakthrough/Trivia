@@ -87,7 +87,7 @@ function Editor({ current, dialog, apply }) {
         <div class="song-list">
           ${library.map((row, i) => html`
             <div class="song-row" key=${i}>
-              <span title=${row.videoId || "Title clue"}>${row.videoId ? "Video" : "Text"}</span>
+              <span title=${row.videoId || "Title clue"}>${row.videoId ? "Video" : "Text"} ${i + 1}</span>
               <input aria-label=${"Song " + (i + 1)} value=${row.title} maxlength="56"
                 onInput=${(e) => update(i, "title", e.target.value)} />
               <input aria-label=${"Artist " + (i + 1)} value=${row.artist} placeholder="Artist" maxlength="38"
@@ -98,7 +98,7 @@ function Editor({ current, dialog, apply }) {
             </div>`)}
         </div>
         <p>${ready.length} of ${library.length} ready. Rows missing a title or valid year will be skipped.</p>` : null}
-      <p>Use videos you have permission to play. Video rounds connect this screen to YouTube and may display titles. By playing them you agree to the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms</a>. See the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>.</p>
+      <p>Check the Music volume in Sound & music before playing. Use videos you have permission to play. Video rounds connect this screen to YouTube and may display titles. By playing them you agree to the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms</a>. See the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>.</p>
     ` : html`
       <p>Guess from the song title and artist with an animated record. These rounds have no song audio. Choose <strong>My songs</strong> to play your own videos.</p>`}
     ${message ? html`<p role="status">${message}</p>` : null}

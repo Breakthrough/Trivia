@@ -107,7 +107,7 @@ let noticeTimer = 0;
 const audio = createAudioDirector((event) => {
   if (session) session.dispatch(event);
 });
-const sound = createSoundPanel(audio);
+const sound = createSoundPanel(audio, (text) => showNotice({ kind: "info", text }));
 
 /** @returns {Promise<any>} The module of the session. A failed load is tried again the next time. */
 function getSessionModule() {

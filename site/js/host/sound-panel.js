@@ -4,7 +4,7 @@ import { parseYouTubeLink, YouTubeDock } from "./youtube.js";
 
 const THEME = new URL("../../audio/studio-night.mp3", import.meta.url);
 
-export function createSoundPanel(voice) {
+export function createSoundPanel(voice, hint = (text) => {}) {
   const panel = document.createElement("dialog");
   panel.className = "sound-panel";
   panel.setAttribute("aria-labelledby", "sound-title");
@@ -50,6 +50,16 @@ export function createSoundPanel(voice) {
   let retry = 0;
   let generation = 0;
   let fade = 0;
+
+  // The settings panel is usually closed during the quiz. Give the host
+  // a visible way to recover without drawing over the video.
+  function videoHint(text) {
+    status.textContent = text;
+    if (year?.active && !year.paused && year.hint !== text) {
+      year.hint = text;
+      hint(text);
+    }
+  }
 
   function targetLevel() {
     return Number(music.value) * (speaking && Number(narration.value) ? 0.22 : 1);
@@ -181,12 +191,14 @@ export function createSoundPanel(voice) {
             dock?.pause();
             return;
           }
-          status.textContent = muted ? "Unmute in the YouTube player." : "YouTube is playing.";
+          if (muted) videoHint("Unmute in the YouTube player.");
+          else status.textContent = "YouTube is playing.";
         },
         onError: ({ kind }) => {
           if (ticket !== generation || kind === "stopped") return;
-          status.textContent = kind === "autoplay" ? "Press Play in the YouTube player." :
-            kind === "hidden" ? "Keep the YouTube player visible." : "YouTube could not play that video here.";
+          videoHint(kind === "autoplay" ? "Press Play in the YouTube player." :
+            kind === "hidden" ? "Keep the YouTube player visible." :
+              year ? "Video unavailable. Use the title or skip this track." : "YouTube could not play that video here.");
         },
       });
       if (ticket !== generation) {
@@ -205,7 +217,7 @@ export function createSoundPanel(voice) {
       if (!year) return stop(message);
       year.done = true;
       removeDock();
-      status.textContent = message;
+      videoHint("YouTube could not load. Use the title or skip this track.");
     }
   }
 
@@ -215,7 +227,7 @@ export function createSoundPanel(voice) {
     const item = year;
     if (!item?.active || item.paused || item.done || loading) return;
     if (innerWidth < 900 || innerHeight < 540 || document.hidden || (dock && !dock.getView().ok)) {
-      status.textContent = "Keep the host window large and the YouTube player visible.";
+      videoHint("Keep the YouTube player visible in a 900 x 540 or larger window.");
       retry = setTimeout(playQuestion, 500);
       return;
     }
@@ -251,8 +263,15 @@ export function createSoundPanel(voice) {
       return;
     }
     if (skipVideos) return;
-    const { videoId, number, startSeconds = 0 } = game.mode.view;
+    const { prepareVideo, videoId, number, startSeconds = 0 } = game.mode.view;
     const phase = game.phase?.name;
+    if (prepareVideo && phase === "intro" && !game.paused && !year && !dock && !loading
+        && innerWidth >= 900 && innerHeight >= 540 && !document.hidden) {
+      // Load only the empty, visible player. The first clip waits for its clue.
+      year = { number: 0, active: false };
+      openDock();
+      return;
+    }
     if (!videoId || (phase !== "reading" && phase !== "input")) {
       if (year?.active) {
         clearTimeout(retry);
