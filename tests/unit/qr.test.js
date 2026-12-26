@@ -1,6 +1,23 @@
 // Tests of the QR code generator of the host screen.
 import { assert, assertEqual, assertThrows, test } from "../harness.js";
-import { makeQrCode, qrPath } from "../../site/js/host/qr.js";
+import { drawQr, makeQrCode, qrPath } from "../../site/js/host/qr.js";
+
+test("the lobby redraws its code after an invalid link or a restored canvas", () => {
+  const canvas = document.createElement("canvas");
+  drawQr(canvas, "");
+  assert(canvas.hidden);
+  drawQr(canvas, "x".repeat(300));
+  assert(canvas.hidden);
+  drawQr(canvas, "https://example.org/?room=BKTR");
+  assert(!canvas.hidden);
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  canvas.dispatchEvent(new Event("contextrestored"));
+  const unit = canvas.width / (makeQrCode("https://example.org/?room=BKTR").size + 8);
+  assertEqual(ctx.getImageData(0, 0, 1, 1).data[0], 255);
+  assertEqual(ctx.getImageData(4 * unit, 4 * unit, 1, 1).data[0], 0);
+});
 
 // The expected codes come from a different program: the package qrcode-generator 2.0.4 by
 // Kazuhiko Arase, with the level M and the byte mode. Each row is a hex number. The first module

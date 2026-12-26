@@ -378,8 +378,15 @@ export function qrPath(code, margin = 4) {
 // Paint solid squares directly. The picture does not depend on SVG styling
 // or browser theme colors, and the white border is part of the bitmap.
 export function drawQr(canvas, link) {
+  canvas.oncontextrestored = null;
+  if (typeof link !== "string" || !link.trim()) {
+    canvas.hidden = true;
+    return;
+  }
   try {
     const { size, rows } = makeQrCode(link);
+    // Browsers can release a canvas when a tab or display goes to sleep.
+    canvas.oncontextrestored = () => drawQr(canvas, link);
     const unit = 16;
     const margin = 4;
     canvas.width = canvas.height = unit * (size + 2 * margin);
@@ -392,6 +399,7 @@ export function drawQr(canvas, link) {
         if (row[x] === "1") ctx.fillRect((x + margin) * unit, (y + margin) * unit, unit, unit);
       }
     });
+    canvas.hidden = false;
   } catch {
     canvas.hidden = true;
   }
