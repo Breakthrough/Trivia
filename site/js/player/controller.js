@@ -74,9 +74,10 @@ function Question({ game, send, away }) {
               aria-pressed=${picked ? "true" : "false"} disabled=${!canAnswer} onClick=${() => pick(index)}>
               <span class="letter">${optionLetter(index)}</span>
               <span class="answer-text">${view.options?.[index] ?? ""}</span>
-              ${state ? html`
-                <${Icon} name=${state === "wrong" ? "cross" : "check"} />
-                <span class="sr-only">${right ? "Correct answer" : "Your answer"}</span>` : null}
+              <span class="pick-mark" aria-hidden="true">
+                ${state ? html`<${Icon} name=${state === "wrong" ? "cross" : "check"} />` : null}
+              </span>
+              ${state ? html`<span class="sr-only">${right ? "Correct answer" : "Your answer"}</span>` : null}
             </button>`;
         })}
       </div>
@@ -142,7 +143,7 @@ export function Controller({ game, session, away, exit }) {
   const [failed, setFailed] = useState(false);
   const { seat, phase } = game;
   const lead = seat.id === game.leadId;
-  useLayoutEffect(fitPhoneText, [game.phaseId, game.paused, game.mode?.view.answer, menu, away]);
+  useLayoutEffect(fitPhoneText, [game.phaseId, game.paused, game.mode?.view.answer, menu, away, failed]);
   useEffect(() => {
     setMenu(false);
     setFailed(false);
