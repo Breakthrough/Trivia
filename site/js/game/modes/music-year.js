@@ -5,7 +5,7 @@ import { weighted } from "../scoring.js";
 
 export const QUESTIONS = Object.freeze({ short: 5, full: 10 });
 export const READING_MS = 4000;
-export const CLIP_WAIT_MS = 15000;
+export const CLIP_WAIT_MS = 45000;
 export const LISTEN_MS = 2500;
 export const IDENTIFY_MS = 14000;
 export const INPUT_MS = 20000;
@@ -219,6 +219,7 @@ function hostView(data, ctx) {
   const answers = ctx.phase?.name === "identify" ? data.songAnswers : data.answers;
   return {
     ...view,
+    usesDj: data.playlist.slice(Math.max(0, data.index)).some((i) => ctx.items[i]?.videoId && ctx.items[i].blind === true),
     prepareVideo: ctx.phase?.name === "intro" && Boolean(ctx.items[data.playlist[0]]?.videoId),
     ...(playing && item?.videoId && data.media !== "text" ? {
       videoId: item.videoId, startSeconds: item.startSeconds ?? 0, mediaKey: data.mediaKey ?? item.id,

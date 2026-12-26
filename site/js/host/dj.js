@@ -78,7 +78,7 @@ function refresh(entry, type = "snapshot") {
       : entry.clip ? "The host will cue the next track." : "Waiting for the host.";
   }
   status.textContent = !view.ok ? "Keep the entire player visible. " + view.reason
-    : entry.held ? "Game on hold. Resume to continue playback."
+    : entry.held ? "Quiz timer paused. Resume the game when ready."
     : entry.problem || (state.muted ? "Unmute in the player." : state.state === "playing" ? "Playing"
       : state.state === "paused" ? "Playback paused." : "Ready for playback.");
   report(entry, type, { snapshot: { status: state, info, view } });
@@ -232,6 +232,7 @@ try {
   }, 1000);
   window.addEventListener("pagehide", () => disconnect("The DJ session ended."), { once: true });
   document.addEventListener("visibilitychange", () => refresh(current));
+  window.addEventListener("resize", () => refresh(current));
 } catch {
   disconnect("Open the DJ player from the host screen in a browser that supports BroadcastChannel.");
 }

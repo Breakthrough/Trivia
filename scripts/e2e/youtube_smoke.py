@@ -213,7 +213,7 @@ def host_round(browser, base):
     page.wait_for_selector("#resume-game")
     expect(page.locator("iframe")).to_have_count(0)
     page.locator(".cover").get_by_text("Sound & music").click()
-    page.click(".sound-panel summary")
+    expect(page.locator("#sound-dj")).to_be_visible()
     with page.expect_popup() as again:
         page.click("#sound-dj")
     new_dj = again.value

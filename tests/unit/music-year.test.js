@@ -95,7 +95,7 @@ test("late playback still gives a full listen and a single screen only asks the 
   let state = play(start([{ ...video, ...pair }]), tick(4000));
   const key = host(state).mediaKey;
   assert(key && host(state).waitingForClip && !host(state).twoPicks);
-  assertEqual(state.phase.remainingMs, 15000);
+  assertEqual(state.phase.remainingMs, 45000);
   const ready = clip(state, "clipReady");
   const fail = clip(state, "clipFailed");
   for (const event of [ready, fail]) {
@@ -104,7 +104,9 @@ test("late playback still gives a full listen and a single screen only asks the 
     const paused = play(state, { type: "pause" });
     assert(play(paused, event) === paused);
   }
-  state = play(state, tick(14999), ready);
+  state = play(state, tick(15000));
+  assert(host(state).waitingForClip && host(state).mediaKey === key);
+  state = play(state, tick(29999), ready);
   assertEqual([state.phase.name, state.phase.remainingMs, host(state).mediaKey, host(state).waitingForClip],
     ["reading", 2500, key, false]);
   assert(play(state, ready, fail) === state);
@@ -161,7 +163,7 @@ test("failed and timed out clips consume reserves without changing song number o
   assert(first.mediaKey !== second.mediaKey && play(state, stale) === state);
   const saved = loadState(saveState(state), modes);
   assertEqual(host(saved), second);
-  state = play(state, tick(15000));
+  state = play(state, tick(45000));
   assertEqual([host(state).videoId, phone(state).number, phone(state).count], ["vid6", 1, 5]);
   assert(host(state).mediaKey !== second.mediaKey);
   assertEqual(scores(state), { s1: 0, s2: 0 });
@@ -174,7 +176,7 @@ test("failed and timed out clips consume reserves without changing song number o
 
 test("a blind failure without reserves shrinks the playlist or ends the game with no clue", () => {
   let state = play(start([dj, { ...dj, id: "new", videoId: "second" }]), tick(4000));
-  const first = run(state, modes, tick(15000));
+  const first = run(state, modes, tick(45000));
   assertEqual(first.effects, [{ type: "clipUnavailable", reason: "skipped" }]);
   state = first.state;
   assertEqual([host(state).number, host(state).count, host(state).videoId], [1, 1, "second"]);

@@ -115,15 +115,19 @@ const audio = createAudioDirector((event) => {
 });
 const dj = createDjBridge({
   onChange: (connected) => {
-    if (!connected && session?.screen().game.mode?.view?.blind && session?.screen().game.mode?.view?.videoId) send("pause");
-    sound.djChanged(connected);
+    const inRound = Boolean(session?.screen().game.mode?.view?.usesDj);
+    if (!connected && inRound) send("pause");
+    sound.djChanged(connected, inRound);
   },
   onAction: (action) => {
     const game = session?.screen().game;
     if (!game?.mode?.view?.videoId || !game.mode.view.blind) return;
     if (action === "restart") sound.restartClip();
     if (action === "skip") send("skipQuestion");
-    if (action === "hold") send("pause");
+    if (action === "hold") {
+      sound.holdClock();
+      send("pause");
+    }
     if (action === "resume") send("resume");
   },
 });
@@ -266,6 +270,11 @@ function closeRoom() {
  * @param {"pause" | "resume" | "skipQuestion" | "skipMode" | "nextMode" | "flagItem"} type
  */
 function send(type) {
+  if (type === "resume" && session?.screen().game.mode?.view?.usesDj && !dj.connected()) {
+    sound.open();
+    sound.djChanged(false, true);
+    return;
+  }
   if (type === "resume") audio.unlock();
   if (session) session.dispatch({ type, phaseId: session.screen().game.phaseId });
 }
