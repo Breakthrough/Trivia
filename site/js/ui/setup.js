@@ -1,3 +1,4 @@
+import { gameArt } from "./game-art.js";
 // One set of choices for the host and lead. Only the host opens files and accounts.
 import { html, useLayoutEffect, useRef, useState } from "./lib.js";
 import { mixFor, mixes } from "../game/music-mixes.js";
@@ -21,8 +22,10 @@ const rules = {
 const preset = { blend: "Blend", room: "Room only", forge: "Written decoys" };
 const sourceLabel = { text: "Text clues", files: "Host audio", videos: "TV player", dj: "DJ player" };
 
-function art(file) {
-  return withBuild(new URL("../../img/" + file + ".svg", import.meta.url).href);
+function art(file, review = false) {
+  if (file.startsWith("games/")) return gameArt(file, review);
+  const url = withBuild(new URL("../../img/" + file + ".svg", import.meta.url).href);
+  return html`<img class="setup-art" src=${url} alt="" />`;
 }
 
 export function Setup({ settings: s, tone, connected, change, editSongs, start, canStart, final, previous, away }) {
@@ -59,7 +62,7 @@ export function Setup({ settings: s, tone, connected, change, editSongs, start, 
   useLayoutEffect(() => {
     if (active.current !== step) {
       active.current = step;
-      nav.current?.querySelector('[aria-current="step"]')?.focus({ preventScroll: true });
+      nav.current?.querySelector('[aria-current="step"]')?.focus({ preventScroll: !host });
       if (!host) window.scrollTo(0, 0);
     }
   }, [step]);
@@ -104,14 +107,14 @@ export function Setup({ settings: s, tone, connected, change, editSongs, start, 
   ]);
   return html`<div class="setup" data-setup=${step}>
     <nav ref=${nav} class="setup-nav" aria-label="Game setup">
-      <img src=${art("games/step")} alt="" />
+      ${art("games/step")}
       ${["Game", "Options", "Ready"].map((label, i) => html`
         <button type="button" data-step=${i + 1} key=${i} aria-current=${step === i + 1 ? "step" : null}
           disabled=${disabled} onClick=${() => go(i + 1)}><b>${i + 1}</b>${label}</button>`)}
     </nav>
     <div class="setup-picker" role="group" aria-label="Choose a game" hidden=${step !== 1}>
       ${Object.entries(titles).map(([id, [, caption, file]]) => {
-        const contents = html`<img alt="" src=${art(file)} />
+        const contents = html`${art(file)}
           <span><strong>${nameOf(id)}</strong><small>${caption}</small></span>
           <b>${["bluff", "open-book"].includes(id) ? "3+" : "2+"}</b>`;
         return host ? html`<label class="setup-card" key=${id}>
@@ -138,7 +141,7 @@ export function Setup({ settings: s, tone, connected, change, editSongs, start, 
         : html`<p>Draw on your phone. Skip letters and numbers.</p>`}
       ${length}
     </div>`}
-    ${step === 3 && html`<div class="setup-review"><img alt="" src=${art(titles[mode][2])} />
+    ${step === 3 && html`<div class="setup-review">${art(titles[mode][2], true)}
       <div><strong>${nameOf(mode)}</strong><p>${status}</p></div></div>`}
     <div class="setup-footer">
       <div class="setup-summary" role="status">

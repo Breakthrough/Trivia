@@ -1,0 +1,349 @@
+# /// script
+# requires-python = ">=3.8"
+# dependencies = ["playwright", "pillow", "zxing-cpp"]
+# ///
+"""Play each game through one real host, its QR code and three isolated phones.
+
+uv run scripts/e2e/five_game.py
+uv run scripts/e2e/five_game.py --built --game music-year --game draw
+
+Only the local hub is allowed. Chromium stays headless and muted. Web Audio
+also goes through a zero gain node. The title game uses the built-in text pack.
+"""
+
+import argparse
+import io
+import json
+import time
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+import zxingcpp
+from PIL import Image
+from playwright.sync_api import sync_playwright
+
+from quick_play import AVATARS, NAMES, REPORT_POLICY
+from session_e2e import ROOT, server
+
+GAMES = ("rapid-fire", "bluff", "music-year", "draw", "open-book")
+PACKS = ROOT / "site" / "content" / "packs"
+LOCAL_ONLY = """
+localStorage.setItem("studio.auto-music", "off");
+localStorage.setItem("studio.music-level", "0");
+localStorage.setItem("studio.sfx-level", "18");
+window.WebSocket = class extends WebSocket {
+  constructor(address, ...args) {
+    const url = new URL(address);
+    if (url.origin !== "ws://" + location.host || url.pathname !== "/hub") {
+      throw new Error("Expected the local hub");
+    }
+    super(address, ...args);
+  }
+};
+"""
+
+
+class Party:
+    def __init__(self, browser, base, shots):
+        self.errors = []
+        self.sockets = []
+        self.base = base
+        self.shots = shots
+        self.host = self.tab(browser, "TV", False)
+        self.phones = [self.tab(browser, name, True) for name in NAMES]
+        self.lead = self.phones[0]
+
+    def tab(self, browser, label, phone):
+        mobile = {"width": 360, "height": 780} if label == NAMES[-1] else {"width": 390, "height": 844}
+        page = browser.new_page(viewport=mobile if phone else {"width": 1280, "height": 720},
+                                is_mobile=phone, has_touch=phone, service_workers="block")
+        page.set_default_timeout(10000)
+        page.add_init_script(REPORT_POLICY)
+        page.add_init_script(LOCAL_ONLY)
+
+        def restrict(route):
+            url = route.request.url
+            if not url.startswith(self.base) or (phone and urlsplit(url).path.startswith("/audio/")):
+                self.errors.append(label + " unexpected request to " + urlsplit(url).path)
+                route.abort()
+            else:
+                route.continue_()
+
+        page.route("**/*", restrict)
+        page.on("websocket", lambda ws: self.sockets.append(ws.url.split("?")[0]))
+        page.on("pageerror", lambda error: self.errors.append(label + " " + str(error)))
+        page.on("console", lambda msg: self.errors.append(label + " " + msg.text) if msg.type == "error" else None)
+        return page
+
+    def check(self):
+        assert not self.errors, "\n".join(self.errors)
+        for page in self.phones:
+            assert page.evaluate("speech.length + effectsPlayed.length") == 0, "A phone tried to play sound"
+
+    def join(self):
+        host = self.host
+        host.goto(self.base + "host/?hub=1")
+        host.click("#open-room")
+        code = host.inner_text(".lobby-code").strip()
+        qr = zxingcpp.read_barcode(Image.open(io.BytesIO(host.locator(".qr").screenshot())))
+        assert qr and qr.text.startswith(self.base + "?"), "QR code should point at this host"
+        query = parse_qs(urlsplit(qr.text).query)
+        assert query.get("room") == [code] and query.get("hub") == ["1"]
+        for page, name, avatar in zip(self.phones, NAMES, AVATARS):
+            page.goto(qr.text)
+            page.fill("#name", name)
+            page.click('[data-avatar="%s"]' % avatar)
+            page.click("#join")
+            page.wait_for_selector('.controller[data-stage="lobby"]')
+            if page is self.lead:
+                page.wait_for_selector("button[name=selected]")
+                assert page.is_disabled("#lead-start")
+            else:
+                assert page.locator("button[name=selected],#lead-start").count() == 0
+        self.lead.wait_for_selector("#lead-start:enabled")
+        assert len(self.sockets) >= 4 and set(self.sockets) == {self.base.replace("http:", "ws:") + "hub"}
+        self.check()
+        print("PASS local QR, three players and lead-only settings", flush=True)
+
+    def choose(self, field, value):
+        button = 'button[name="%s"][value="%s"]' % (field, value)
+        self.lead.click(button)
+        self.lead.wait_for_selector(button + '[aria-pressed="true"]', state="attached")
+
+    def start(self, game):
+        if game in ("rapid-fire", "draw"):
+            radio = 'input[name=game][value="%s"]' % game
+            self.host.click('[data-step="1"]')
+            self.host.click(radio)
+            self.host.check('input[name=length][value="short"]')
+            self.lead.wait_for_selector('button[name=selected][value="%s"][aria-pressed=true]' % game, state="attached")
+            self.lead.click('[data-step="2"]')
+            self.lead.wait_for_selector('button[name=length][value=short][aria-pressed=true]')
+            self.host.click('[data-step="3"]')
+            self.host.click("#start-game, #play-again")
+        else:
+            self.lead.click('[data-step="1"]')
+            self.choose("selected", game)
+            if game == "music-year":
+                self.choose("guessMode", "title")
+                self.choose("targetCount", "5")
+            else:
+                if game == "open-book":
+                    self.choose("decoyMode", "blend")
+                self.choose("length", "short")
+            self.host.wait_for_selector('input[name=game][value="%s"]:checked' % game, state="attached")
+            self.lead.click('[data-step="3"]')
+            self.lead.click("#lead-start")
+        self.host.wait_for_selector('.room[data-mode="%s"][data-stage="playing"]' % game)
+
+    def phase(self, name, phones=False):
+        self.host.wait_for_selector('.room[data-phase="%s"]' % name, timeout=65000)
+        if phones:
+            for page in self.phones:
+                page.wait_for_selector('.controller[data-phase="%s"]' % name)
+            game = self.host.get_attribute(".room", "data-mode")
+            for page, label in zip([self.host] + self.phones, ["host", *NAMES]):
+                extra = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+                assert extra <= 1, "%s %s %s overflows by %dpx" % (game, name, label, extra)
+                if self.shots:
+                    page.screenshot(path=str(self.shots / ("%s-%s-%s.png" % (game, name, label))))
+        assert not self.errors, "\n".join(self.errors)
+
+    def choices(self, music):
+        if music:
+            manifest = ROOT / "site" / "audio" / "music" / "manifest.json"
+            clips = json.loads(manifest.read_text(encoding="utf-8"))["clips"]
+            intros = [clip["text"] for clip in clips if clip["id"].startswith("music.title.")]
+            self.host.wait_for_function(
+                "lines => lines.includes(document.querySelector('.event-caption')?.textContent.trim())",
+                arg=intros, timeout=4000)
+            cues = self.host.evaluate("effectsPlayed.length")
+        self.phase("input", True)
+        if music:
+            self.host.wait_for_function(
+                "start => effectsPlayed.slice(start).some(cue => cue.offset === 1.95)", arg=cues, timeout=3000)
+            assert self.host.locator(".event-caption:visible").count() == 0
+        else:
+            self.lead.click("#lead-pause")
+            self.host.wait_for_selector('.room[data-paused="true"]')
+            self.lead.click("#lead-resume")
+            self.host.wait_for_selector('.room[data-paused="false"]')
+        clue = self.lead.text_content("#question")
+        labels = self.lead.locator(".answer-text").all_text_contents()
+        assert len(set(labels)) == 4
+        pack = PACKS / ("music-year.json" if music else "trivia.json")
+        rows = json.loads(pack.read_text(encoding="utf-8"))
+        field, answer = ("artist", "title") if music else ("q", "a")
+        right = next(row[answer] for row in rows if row[field] == clue and row[answer] in labels)
+        for i, page in enumerate(self.phones):
+            assert page.locator(".answer-text").all_text_contents() == labels
+            page.click('button.answer[data-option="%d"]' % ((labels.index(right) + i) % 4))
+        self.phase("reveal", True)
+        assert self.lead.locator(".answer.right .answer-text").text_content() == right
+        if music:
+            assert right in self.lead.text_content("#question")
+        else:
+            self.lead.click("#spin", timeout=40000)
+            self.phase("wheel")
+
+    def bluff(self):
+        self.phase("write", True)
+        lies = ["a tin of pears", "blue boots", "a flying piano"]
+        for page, lie in zip(self.phones, lies):
+            page.fill("#lie", lie)
+            page.click("#send-lie")
+        self.phase("pick", True)
+        assert self.host.locator(".bluff-options li").count() == 6
+        for index, page in enumerate(self.phones):
+            assert page.locator(".bluff-option").count() == 5
+            assert lies[index] not in page.inner_text(".pick-list").casefold()
+            page.locator(".bluff-option").filter(has_text=lies[(index + 1) % 3]).click()
+            if index == 0:
+                page.check("#double")
+            page.click("#send-pick")
+        self.phase("lies")
+        self.phase("reveal")
+
+    def draw(self):
+        self.phase("brief", True)
+        artists = [page for page in self.phones if page.is_visible("#fl-ready")]
+        assert len(artists) == 1
+        artist = artists[0]
+        guests = [page for page in self.phones if page is not artist]
+        word = artist.text_content(".fl-target bdi")
+        assert self.host.text_content(".fl-artist-name") == artist.text_content(".profile .name")
+        assert self.host.locator(".fl-choice.is-right").count() == 0
+        artist.click("#fl-ready")
+        self.phase("draw", True)
+        for page in guests:
+            assert page.locator(".fl-pick:disabled").count() == 6
+        paper = artist.locator('.fl-paper[data-ready="true"] canvas')
+        paper.scroll_into_view_if_needed()
+        box = paper.bounding_box()
+        assert box and box["width"] > 100 and box["height"] > 100
+        # A real pointer gesture on the artist's phone must put ink on the TV.
+        def point(x, y):
+            return box["x"] + x * box["width"], box["y"] + y * box["height"]
+
+        artist.mouse.move(*point(.2, .7))
+        artist.mouse.down()
+        for x, y in [(.5, .2), (.8, .7), (.2, .7)]:
+            artist.mouse.move(*point(x, y), steps=8)
+        artist.mouse.up()
+        # Wait for the bottom edge to reach the TV before reloading the phone.
+        # Earlier points can arrive while the last chunk is still in flight.
+        has_triangle = """selector => {
+            const canvas = document.querySelector(selector);
+            if (!canvas) return false;
+            const side = canvas.width;
+            const ink = (x, y, margin = .04) => canvas.getContext("2d").getImageData(
+                (x - margin) * side, (y - margin) * side, side * margin * 2, side * margin * 2
+            ).data.some(Boolean);
+            return ink(.235, .7, .01) && ink(.5, .2) && ink(.77, .67);
+        }"""
+        self.host.wait_for_function(has_triangle, arg=".fl-canvas")
+        artist.reload()
+        artist.wait_for_function(has_triangle, arg='.fl-paper[data-ready="true"] canvas')
+        assert artist.text_content(".fl-word bdi") == word
+        if self.shots:
+            self.host.screenshot(path=str(self.shots / "draw-ink-host.png"))
+            artist.screenshot(path=str(self.shots / "draw-ink-artist.png"))
+        for page in guests:
+            choices = page.locator(".fl-pick-word").all_text_contents()
+            assert len(set(choices)) == 6 and word in choices
+            page.locator(".fl-pick").nth(choices.index(word)).click()
+        self.phase("reveal", True)
+        assert self.host.text_content(".fl-choice.is-right .fl-choice-word") == word
+        for page in self.phones:
+            assert page.text_content(".fl-answer") == word
+
+    def book(self):
+        # One volunteer, two guess-only players. Use a synthetic reply, never personal data.
+        self.phase("consent", True)
+        self.lead.click("#ob-in")
+        for page in self.phones[1:]:
+            page.click("#ob-out")
+        self.phase("answers", True)
+        withdrawn, answer = "forest comet", "tangerine lantern"
+        for text in (withdrawn, answer):
+            self.lead.fill("#ob-answer", text)
+            self.lead.click("#ob-next")
+        for _ in range(2):
+            self.lead.click("#ob-pass")
+        self.lead.click("#ob-submit")
+        self.phase("reading", True)
+        assert self.lead.text_content(".ob-mine bdi").casefold() == withdrawn
+        self.lead.click("#ob-withdraw")
+        self.lead.click("#ob-withdraw")
+        self.phase("closed", True)
+        for page in [self.host] + self.phones:
+            assert withdrawn not in page.inner_text("body").casefold()
+        self.phase("reading", True)
+        for page in [self.host] + self.phones[1:]:
+            assert answer not in page.inner_text("body").casefold()
+        self.phase("guess", True)
+        assert self.lead.locator(".ob-option").count() == 0
+        assert self.host.locator(".ob-choice[data-truth]").count() == 0
+        for page in self.phones[1:]:
+            page.locator(".ob-option").filter(has_text=answer).click()
+            page.click("#ob-lock")
+        self.phase("reveal", True)
+        assert self.host.inner_text('.ob-choice[data-truth="true"] .ob-choice-text').casefold() == answer
+
+    def play(self, game):
+        self.start(game)
+        if game == "bluff":
+            self.bluff()
+        elif game == "draw":
+            self.draw()
+        elif game == "open-book":
+            self.book()
+        else:
+            self.choices(game == "music-year")
+        self.phase("scores", True)
+        scores = [page.inner_text(".profile .score") for page in self.phones]
+        if game == "music-year":
+            assert "".join(filter(str.isdigit, scores[0])) == "1000"
+        if game == "open-book":
+            assert all("".join(filter(str.isdigit, score)) == "1500" for score in scores)
+        if game == "draw":
+            assert all(int("".join(filter(str.isdigit, score))) > 0 for score in scores)
+        self.host.get_by_role("button", name="End show", exact=True).click()
+        self.host.get_by_role("button", name="Really end?", exact=True).click()
+        self.host.wait_for_selector('.room[data-stage="final"]')
+        for page, score in zip(self.phones, scores):
+            page.wait_for_selector('.controller[data-stage="final"]')
+            assert page.inner_text(".profile .score") == score
+        self.check()
+        print("PASS %s through scores and final standings" % game, flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--built", action="store_true", help="Build and serve _site")
+    parser.add_argument("--game", choices=GAMES, action="append", help="Run only this game, repeat as needed")
+    parser.add_argument("--shots", type=Path, help="Optional folder for host and phone screenshots")
+    args = parser.parse_args()
+    args.relay = False
+    started = time.monotonic()
+    with server(args) as url, sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True, args=["--mute-audio"])
+        party = None
+        try:
+            party = Party(browser, url.split("test/")[0], args.shots)
+            party.join()
+            for game in args.game or GAMES:
+                party.play(game)
+        except Exception:
+            if party:
+                for page in [party.host] + party.phones:
+                    print(page.locator("body").inner_text()[:450].encode("ascii", "replace"))
+                print(party.errors)
+            raise
+        finally:
+            browser.close()
+    print("PASS in %.1fs" % (time.monotonic() - started))
+
+
+if __name__ == "__main__":
+    main()

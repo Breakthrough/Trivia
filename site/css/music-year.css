@@ -79,7 +79,7 @@
   border-radius: 1rem;
   overscroll-behavior: contain;
 }
-.song-setup[open] { display: grid; gap: 1rem; }
+.song-setup[open] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .song-setup::backdrop { background: #040617cb; }
 .song-setup h2 { font-size: 1.4rem; }
 .song-setup :is(header, footer, .mixes, .paste-row) { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }

@@ -33,7 +33,7 @@ def server(args):
     process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
     try:
         line = process.stdout.readline()
-        address = re.search(r"http://127\.0\.0\.1:\d+/", line)
+        address = re.search(r"http://127\.0\.0\.1:\d+/", line.replace("http://localhost:", "http://127.0.0.1:"))
         if not address:
             raise RuntimeError("The local server did not start.")
         yield address.group(0) + "test/" + ("" if args.relay else "?hub=1")
