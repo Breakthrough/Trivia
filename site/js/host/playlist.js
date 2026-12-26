@@ -4,6 +4,8 @@ import { LAST_YEAR } from "../game/release-year.js";
 import { parseYouTubeLink } from "./youtube.js";
 import { createCatalogMatcher } from "./local-songs.js";
 
+const MAX_PASTE = 3000000;
+
 function clean(text) {
   return (text || "").replace(/\s+/g, " ").trim();
 }
@@ -86,7 +88,7 @@ function copiedVideos(html) {
 // Rich copies of a playlist usually put the video IDs in markup and just
 // the song names in plain text. Make the links part of the editable draft.
 export function editableSongLines(text, html) {
-  if (!html || html.length > 3000000) return text;
+  if (!html || html.length > MAX_PASTE || text?.length > MAX_PASTE) return text;
   if (text.split(/\r?\n/).some((line) => {
     const row = readLine(clean(line));
     return row?.year && row.videoId;
@@ -107,7 +109,8 @@ export function editableSongLines(text, html) {
  * @param {{title: string, artist: string, year: number}[]} catalog
  */
 export function parseSongs(text, html, catalog = []) {
-  const videos = html ? copiedVideos(html) : [];
+  if (text?.length > MAX_PASTE) return { tracks: [], skipped: 1, tooLong: true };
+  const videos = html && html.length <= MAX_PASTE ? copiedVideos(html) : [];
   const lines = (text || "").split(/\r\n?|\n/).map(clean).filter(Boolean).map(readLine);
   // Prefer the copied anchors over surrounding page text. Preserve explicit year + URL
   // lists from editors that turn typed links into anchors automatically.

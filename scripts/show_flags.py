@@ -12,6 +12,7 @@ The script needs no packages.
 
 import argparse
 import json
+import re
 import sys
 from collections import OrderedDict
 from pathlib import Path
@@ -34,11 +35,29 @@ def read_flags(path):
 
 def read_pack(name, cache):
     """Returns the items of a pack by id. An unknown pack gives an empty result."""
+    if not re.fullmatch(r"[a-z0-9-]{1,40}", name):
+        return {}
     if name not in cache:
         path = PACKS / f"{name}.json"
-        items = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else []
-        cache[name] = {item.get("id"): item for item in items if isinstance(item, dict)}
+        if not path.is_file() or path.resolve().parent != PACKS.resolve():
+            return {}
+        try:
+            items = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(items, dict):
+                items = items.get("items")
+            if not isinstance(items, list):
+                raise ValueError("expected an item list")
+        except (OSError, ValueError) as error:
+            print(f"Could not read {name}: {display(error)}", file=sys.stderr)
+            items = []
+        cache[name] = {item["id"]: item for item in items
+                       if isinstance(item, dict) and isinstance(item.get("id"), str)}
     return cache[name]
+
+
+def display(value):
+    """Keep each field on one readable line, even in a shared report."""
+    return json.dumps(str(value), ensure_ascii=True)[1:-1]
 
 
 def group_flags(flags):
@@ -58,20 +77,21 @@ if __name__ == "__main__":
     try:
         flags = [flag for path in args.files for flag in read_flags(path)]
     except (OSError, ValueError) as error:
-        sys.exit(str(error))
+        sys.exit(display(error))
 
     packs = {}
     groups = group_flags(flags)
     for (pack, item_id), entries in groups.items():
+        label = f"{display(pack)} {display(item_id)}"
         if args.ids:
-            print(f"{pack} {item_id}")
+            print(label)
             continue
-        reasons = ", ".join(f"{entry.get('reason', '?')} in {entry.get('modeId', '?')} at {entry.get('at', '?')}"
+        reasons = ", ".join(display(f"{entry.get('reason', '?')} in {entry.get('modeId', '?')} at {entry.get('at', '?')}")
                             for entry in entries)
-        print(f"{pack} {item_id}: flagged {len(entries)} time(s): {reasons}")
+        print(f"{label}: flagged {len(entries)} time(s): {reasons}")
         item = read_pack(pack, packs).get(item_id)
         if item is None:
-            print(f"  This item is not in {PACKS.relative_to(ROOT).as_posix()}/{pack}.json now.")
+            print(f"  This item is not in {PACKS.relative_to(ROOT).as_posix()}/{display(pack)}.json now.")
             print(f"  Text at the time of the flag: {entries[-1].get('text', '')!a}")
         else:
             print("  " + json.dumps(item, ensure_ascii=True, indent=2).replace("\n", "\n  "))

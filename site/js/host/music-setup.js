@@ -1,3 +1,4 @@
+import { TITLE_LIMIT, ARTIST_LIMIT } from "./credit-limits.js";
 import { LAST_YEAR } from "../game/release-year.js";
 import { loadPack } from "../game/content.js";
 import { eligibleSongs, mixes, mixFor, textClue } from "../game/music-mixes.js";
@@ -124,7 +125,11 @@ function Editor({ current, dialog, apply, dj, preview }) {
       input.current.value = "";
       return;
     }
-    const { tracks, skipped } = parseSongs(input.current.value, "", catalog);
+    const { tracks, skipped, tooLong } = parseSongs(input.current.value, "", catalog);
+    if (tooLong) {
+      setMessage("That list is too long. Paste a smaller selection of up to 500 tracks.");
+      return;
+    }
     mergeTracks(tracks, skipped);
   }
   function mergeTracks(tracks, skipped = 0) {
@@ -134,7 +139,7 @@ function Editor({ current, dialog, apply, dj, preview }) {
         ? item.videoId === track.videoId
         : item.artist === track.artist && item.title === track.title);
       if (!duplicate && list.length < 500) list.push({ ...track,
-        title: track.title.slice(0, 56), artist: track.artist.slice(0, 38) });
+        title: track.title.slice(0, TITLE_LIMIT), artist: track.artist.slice(0, ARTIST_LIMIT) });
     }
     const added = list.length - library.length;
     const hasMatches = added && matchLibrary(catalog, folder, files, list).links.size > 0;
@@ -179,7 +184,7 @@ function Editor({ current, dialog, apply, dj, preview }) {
         if (list.length >= 250 || !dialog.open) break;
         if (list.some((row) => row.file.name === file.name && row.file.size === file.size)) continue;
         const info = await readLocalSong(file, catalog);
-        list.push({ file, title: info.title.slice(0, 56), artist: info.artist.slice(0, 38), year: info.year });
+        list.push({ file, title: info.title.slice(0, TITLE_LIMIT), artist: info.artist.slice(0, ARTIST_LIMIT), year: info.year });
       }
       setFiles(list);
       if (list.some((row) => !row.year || !row.title.trim())) setReview(true);
@@ -294,9 +299,9 @@ function Editor({ current, dialog, apply, dj, preview }) {
             ${!row.year && guessMode !== "title" && html`<small class="missing-year">Track ${i + 1} needs a date or Title mode.</small>`}
               ${row.videoId ? html`<button class="btn check-video" aria-label=${"Check playable video " + (i + 1)}
                 onClick=${() => setChecking(row)}>Check playable</button>` : html`<span>${audio ? "Track" : "Text"} ${i + 1}</span>`}
-              <input placeholder="Title" aria-label=${"Song " + (i + 1)} value=${row.title} maxlength="56"
+              <input placeholder="Title" aria-label=${"Song " + (i + 1)} value=${row.title} maxlength=${TITLE_LIMIT}
                 onInput=${(e) => update(i, "title", e.target.value)} />
-              <input aria-label=${"Artist " + (i + 1)} value=${row.artist} placeholder="Artist" maxlength="38"
+              <input aria-label=${"Artist " + (i + 1)} value=${row.artist} placeholder="Artist" maxlength=${ARTIST_LIMIT}
                 onInput=${(e) => update(i, "artist", e.target.value)} />
               <input aria-label=${"Release year " + (i + 1)} placeholder="Year" type="number" min="1000" max=${LAST_YEAR}
                 required=${guessMode !== "title"} aria-invalid=${String(guessMode !== "title" && !(Number.isInteger(+row.year) && +row.year >= 1000 && +row.year <= LAST_YEAR))}

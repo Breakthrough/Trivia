@@ -76,7 +76,7 @@ with its own [phone page](https://breakthrough.github.io/Trivia/quick/).
 
 ## Choose music
 
-**Music** has 506 title and artist clues. Open **Genre or decade** to see the
+**Music** has 651 title and artist clues. Open **Genre or decade** to see the
 available counts under Party picks, Genres and Decades. The catalog covers the
 1950s through the 2020s. A single-decade selection asks for the exact year.
 Party Mix draws from rock, oldies and newer songs. The host prioritizes
@@ -188,9 +188,10 @@ The links use these public servers. They are not part of this project.
 | `0.peerjs.com` | The PeerJS broker. It sets up the WebRTC data channel. The messages of the game do not go through it. |
 | `broker.emqx.io`, `mqtt-dashboard.com` | MQTT brokers. They relay the messages when no data channel is open. |
 
-The messages on the relay are encrypted with a key that comes from the room code. A room code has
-only 4 letters, so a person can find it by trial. The encryption stops casual reading only. The
-game sends no secret data.
+Share the four-letter code only with people you trust. Players in a room share access
+to its relay traffic. The game keeps answers hidden on screen during voting, but that
+does not make them confidential. Use a private room among friends and keep sensitive
+details out of names, drawings, personal answers and drafts. Lock the room after everyone joins.
 
 ## Planned games
 
@@ -262,8 +263,8 @@ page with [Playwright](https://playwright.dev/python/) in a browser that has no 
   then `python scripts/run_tests.py`.
 - To see the tests page in a browser of your own: `python scripts/run_tests.py --serve`.
 
-The tests include a score simulation for each finished game. It plays many full games with 3, 6
-and 10 players and does the checks of `docs/rules.md`, section 4.
+Rapid Fire and Hogwash have score simulations with 3, 6 and 10 players. All five games
+have scoring tests, including a Mix with shared standings.
 
 ### Link test
 

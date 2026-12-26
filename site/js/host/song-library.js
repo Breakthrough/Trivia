@@ -1,3 +1,4 @@
+import { TITLE_LIMIT, ARTIST_LIMIT } from "./credit-limits.js";
 import { LAST_YEAR } from "../game/release-year.js";
 // Local to this host. Saved rows never include files, account imports, credentials or player state.
 import { shuffle } from "../game/random.js";
@@ -30,7 +31,7 @@ function clean(rows) {
     typeof row.title === "string" && typeof row.artist === "string" &&
     (!row.videoId || /^[\w-]{11}$/.test(row.videoId))).slice(0, 500).map((row) => ({
     ...(row.publicUntil ? { publicUntil: row.publicUntil } : {}),
-    title: row.title.slice(0, 56), artist: row.artist.slice(0, 38),
+    title: row.title.slice(0, TITLE_LIMIT), artist: row.artist.slice(0, ARTIST_LIMIT),
     year: Number.isInteger(+row.year) && +row.year > 0 && +row.year <= LAST_YEAR ? +row.year : null,
     ...(row.videoId ? { videoId: row.videoId, startSeconds: Math.max(0, Number(row.startSeconds) || 0) } : {}),
   }));

@@ -7,6 +7,7 @@ import { createGame } from "../../site/js/game/engine.js";
 import { modes } from "../../site/js/game/modes/index.js";
 import { randomSource } from "../../site/js/game/random.js";
 import { addSongChoices, mixFor, selectMix, textClue } from "../../site/js/game/music-mixes.js";
+import { TITLE_LIMIT, ARTIST_LIMIT } from "../../site/js/host/credit-limits.js";
 import { drawSongs, songKey } from "../../site/js/host/song-library.js";
 import { findMatch } from "../../site/js/game/text-match.js";
 
@@ -49,6 +50,15 @@ test("Hogwash keeps the whole last ballot in history across a pack rollover", as
   const next = selectBluffs(pack, { ...options, used: last.used }, "hard");
   assert(next.items.every((item) => !last.items.some((prior) => prior.id === item.id)));
   assert(next.used.includes("bl-0074"));
+});
+
+test("every catalog song fits both the saved library and the host editor", async () => {
+  const keys = new Set();
+  for (const song of await loadPack("music-year")) {
+    assert(song.title.length <= TITLE_LIMIT && song.artist.length <= ARTIST_LIMIT, song.id);
+    assert(!keys.has(songKey(song)), song.id + " already exists in the music history");
+    keys.add(songKey(song));
+  }
 });
 
 test("text clues avoid giving away a song or date and exclude collaborations from alternatives", () => {
@@ -106,8 +116,10 @@ const FIXTURE = new URL("../fixtures/trivia.json", import.meta.url).href;
 test("music year questions need a title, artist, rating, release year and source", () => {
   const song = { id: "my-0001", tone: "family", title: "Example", artist: "Someone", year: 1999, src: "https://example.org/song" };
   assert(isMusicYearItem(song));
+  const current = new Date().getUTCFullYear();
+  assert(isMusicYearItem({ ...song, year: current }));
   for (const change of [{ title: " " }, { artist: null }, { tone: "clean" }, { year: 1999.5 }, { year: "1999" },
-    { year: 1949 }, { year: 2026 }, { src: "http://example.org/song" }, { id: "tr-0001" }]) {
+    { year: 1949 }, { year: current + 1 }, { src: "http://example.org/song" }, { id: "tr-0001" }]) {
     assert(!isMusicYearItem({ ...song, ...change }));
   }
   assertEqual(readPack("music-year", [{ ...song, artist: "" }, song, song]), [song]);
@@ -299,8 +311,26 @@ test("a new round of the pack starts when too few items are not used", () => {
   assertEqual(result.items[0].id, "e", "the item that is not used comes first");
   const again = ids(result.items.slice(1));
   assert(again.every((id) => ["a", "b", "c", "d"].includes(id)));
-  // The new round has only the items that the host sees again. The id of a different tone stays.
-  assertEqual(result.used.slice().sort(), ["other", ...again].sort());
+  // Keep both the fresh and repeated picks plus the id from another tone.
+  assertEqual(result.used, ["other", "e", ...again]);
+  const next = selectItems(items, { tone: "family", count: 2, used: result.used, random });
+  assert(ids(next.items).every((id) => !ids(result.items).includes(id)));
+});
+
+test("no immediate repeat at wraparound for Fine Line or Open Book when alternatives exist", async () => {
+  const random = randomSource(221).random;
+  for (const [name, count] of [["draw",8], ["personal",6]]) {
+    const pack = await loadPack(name);
+    let used = [], last = [];
+    for (let turn = 0; turn < 50; turn++) {
+      const result = selectItems(pack, { tone: "family", count, used, random });
+      assertEqual(result.items.length, count);
+      assert(ids(result.items).every(id => !last.includes(id)));
+      assertEqual(new Set(result.used).size, result.used.length);
+      used = result.used;
+      last = ids(result.items);
+    }
+  }
 });
 
 test("the items of a show come from the pack of each mode, and the storage keeps the used ids", async () => {

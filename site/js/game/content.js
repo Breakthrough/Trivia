@@ -11,6 +11,7 @@ import { browserStorage } from "../shared/storage.js";
 
 import { withBuild } from "../shared/build.js";
 import { shuffle } from "./random.js";
+import { LAST_YEAR } from "./release-year.js";
 
 /** @typedef {import("./types.js").Length} Length */
 /** @typedef {import("./types.js").ModeModule} ModeModule */
@@ -75,7 +76,7 @@ export function isBluffItem(item) {
 export function isMusicYearItem(item) {
   return isAnyItem(item) && typeof item.id === "string" && /^my-[0-9]{4}$/.test(item.id)
     && isText(item.title) && isText(item.artist) && ["family", "mild", "spicy"].includes(item.tone)
-    && Number.isInteger(item.year) && item.year >= 1950 && item.year <= 2025
+    && Number.isInteger(item.year) && item.year >= 1950 && item.year <= LAST_YEAR
     && isText(item.src) && /^https:\/\/[^\s/]+\.[^\s/]+(?:\/\S*)?$/.test(item.src);
 }
 
@@ -214,7 +215,10 @@ export function selectItems(items, { tone, count, used, random }) {
     .sort((a, b) => order.get(String(a.id)) - order.get(String(b.id))).slice(0, count - fresh.length);
   const usableIds = new Set(usable.map((item) => String(item.id)));
   const kept = used.filter((id) => !usableIds.has(id));
-  return { items: [...fresh, ...old], used: [...kept, ...old.map((item) => String(item.id))] };
+  // Carry the entire game over the boundary. The last fresh items should
+  // be just as recent as the fillers when the next game starts.
+  const picked = [...fresh, ...old];
+  return { items: picked, used: [...kept, ...picked.map((item) => String(item.id))] };
 }
 
 // Mix topics in a round and reserve an opener for the latest batch until
@@ -282,11 +286,7 @@ export function selectBluffs(pack, options, level) {
     ...options, count: options.count - 1, used: [...options.used, String(first.id)],
   }) : selectItems(pool, options);
   if (first) draw.items.unshift(first);
-  // If this game spans two cycles, keep the last few fresh prompts from the
-  // old cycle in history too. They must not become the next game's opener.
-  const used = new Set(draw.used);
-  for (const item of draw.items) used.add(String(item.id));
-  return { used: [...used], items: draw.items.map((item) => ({ ...item, difficulty: level })) };
+  return { used: draw.used, items: draw.items.map((item) => ({ ...item, difficulty: level })) };
 }
 
 /**

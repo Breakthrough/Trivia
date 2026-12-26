@@ -1,3 +1,4 @@
+import { TITLE_LIMIT, ARTIST_LIMIT } from "./credit-limits.js";
 import { browserStorage } from "../shared/storage.js";
 import { LAST_YEAR } from "../game/release-year.js";
 // Host-only, on-demand metadata. No account, key, or Google request at module load.
@@ -171,8 +172,8 @@ export async function publicTracks(entries, { catalog = [], signal, progress, fe
       const song = videoCredit(data.title, typeof data.author_name === "string" ? data.author_name : "");
       const found = match(song);
       return {
-        ...row, title: (found?.title || song.title).slice(0, 56),
-        artist: (found?.artist || song.artist).slice(0, 38), year: found?.year ?? null,
+        ...row, title: (found?.title || song.title).slice(0, TITLE_LIMIT),
+        artist: (found?.artist || song.artist).slice(0, ARTIST_LIMIT), year: found?.year ?? null,
       };
     } finally {
       clearTimeout(timer);
@@ -271,8 +272,8 @@ export function mapYouTubeVideos(rows, videos, { catalog = [], region = "", like
     tracks.push({
       id: "yt-" + video.id, tone: "family", videoId: video.id,
       startSeconds: start > 0 && (!seconds || start < seconds) ? start : offset,
-      artist: (found?.artist || song.artist).slice(0, 38),
-      title: (found?.title || song.title || title).slice(0, 56),
+      artist: (found?.artist || song.artist).slice(0, ARTIST_LIMIT),
+      title: (found?.title || song.title || title).slice(0, TITLE_LIMIT),
       year: validYear(row.year) ? row.year : found?.year ?? parseReleaseYear(description),
     });
   }

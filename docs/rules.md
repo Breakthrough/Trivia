@@ -81,9 +81,9 @@ Each question goes through these phases. A mode can add phases of its own.
 
 ### Points
 
-- **Budget:** a perfect player gets about 10,000 points in a mode of full length. The points of a
-  player do not grow with the number of players. Where points come from other players (votes, fooled
-  players), the rules divide by the number of other players.
+- The number of questions and votes determines the scoring opportunity. For example,
+  Music with Both awards up to 2,000 per track and up to 40,000 over 20 tracks.
+  Bonus points for fooling other players depend on the share of eligible people fooled.
 - **Speed points:** in modes with a speed bonus, a correct answer gets
   `base x (0.5 + 0.5 x time left / total time)`, rounded to the nearest 10.
 - Points are whole numbers. A missed Double Down in Hogwash can take a score below zero.
@@ -368,9 +368,8 @@ Watch a clip, then answer. Pack: `music`. The host must turn YouTube on.
 
 ## 4. Checks on these rules
 
-A score simulation in the tests plays each mode with 3, 6 and 10 players of different skill. In the
-simulation, a perfect player is always correct and answers after one quarter of the timer. For a
-number, a perfect player is 1 year off or gives a range of one tenth of the span. It must show that:
+Score simulations for Rapid Fire and Hogwash use 3, 6 and 10 players of different skill. A perfect
+player always answers correctly after one quarter of the timer. The simulations check that
 
 - a perfect player gets between 8,000 and 12,000 points on average in each mode of full length;
 - the points of a player with the same skill change by less than 15 percent between 3 and 10 players;

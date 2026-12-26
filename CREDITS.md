@@ -16,3 +16,12 @@ preference for reduced motion.
 The 20 instrumental backgrounds were created for STUDIO LIVE with OpenAI Sound.
 The narrator uses the Schedar voice from Gemini TTS. The song quiz includes title,
 performer and release metadata. The public catalog contains no commercial recordings.
+
+## Public song data
+
+The catalog uses public discographies and material from [Wikidata](https://www.wikidata.org/),
+whose structured data is available under [CC0](https://www.wikidata.org/wiki/Wikidata:Licensing).
+The source link on each entry in `site/content/packs/music-year.json` documents
+the credited recording. The year is its first commercial release, including
+an earlier album appearance where verified. Different recordings of a song can
+have different release years.

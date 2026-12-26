@@ -10,6 +10,7 @@ import re
 import socket
 import struct
 import threading
+from contextlib import contextmanager
 from urllib.parse import parse_qs, urlsplit
 
 GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
@@ -51,8 +52,10 @@ class Channel:
         self.host = role == "host"
         self.identity = identity
         self.output = threading.Lock()
+        self.closed = False
 
     def stop(self):
+        self.closed = True
         try:
             self.handler.connection.shutdown(socket.SHUT_RDWR)
         except OSError:
@@ -65,6 +68,10 @@ class Channel:
         if length >= 126:
             header += struct.pack("!H", length)
         with self.output:
+            if self.closed:
+                return
+            if opcode == 8:
+                self.closed = True  # No more writes after the close reply.
             try:
                 self.handler.wfile.write(header + data)
             except OSError:
@@ -92,26 +99,53 @@ class Channel:
                 fragment = None
 
 
+class _Room:
+    """Serialize membership changes and their messages within a single room."""
+
+    def __init__(self):
+        self.host = None
+        self.phones = {}
+        self.lock = threading.Lock()
+        self.users = 0
+
+
 class Hub:
     """A room has one host and a set of named phone pages. Each host can see only its room."""
 
     def __init__(self):
-        self.hosts = {}
-        self.phones = {}
+        self.rooms = {}
         self.lock = threading.Lock()
 
-    def connect(self, channel):
+    @contextmanager
+    def _room(self, code):
+        # Pin the room before waiting for it. A concurrent last disconnect must
+        # not retire a room that a new connection is about to join.
         with self.lock:
-            code, name = channel.room, channel.identity
-            host = self.hosts.get(code)
-            phones = self.phones.setdefault(code, {})
+            room = self.rooms.get(code)
+            if room is None:
+                room = self.rooms[code] = _Room()
+            room.users += 1
+        try:
+            # Never hold the registry lock while waiting or writing to sockets.
+            with room.lock:
+                yield room
+        finally:
+            with self.lock:
+                room.users -= 1
+                if not room.users and room.host is None and not room.phones:
+                    del self.rooms[code]
+
+    def connect(self, channel):
+        with self._room(channel.room) as room:
+            name = channel.identity
+            host, phones = room.host, room.phones
             if channel.host:
                 if host and host.identity != name:
                     channel.send("t")
                     return False
                 if host:
                     host.stop()
-                self.hosts[code] = channel
+                room.host = channel
                 channel.send("u")
                 for peer, phone in phones.items():
                     channel.send("+" + peer)
@@ -130,35 +164,32 @@ class Hub:
             return True
 
     def disconnect(self, channel):
-        with self.lock:
-            code, name = channel.room, channel.identity
-            host = self.hosts.get(code)
-            phones = self.phones.get(code, {})
+        with self._room(channel.room) as room:
+            name = channel.identity
+            host, phones = room.host, room.phones
             if channel is host:
-                del self.hosts[code]
+                room.host = None
                 for phone in phones.values():
                     phone.send("d")
             elif not channel.host and phones.get(name) is channel:
                 del phones[name]
                 if host:
                     host.send("-" + name)
-            if not phones and code not in self.hosts:
-                self.phones.pop(code, None)
 
     def forward(self, channel, message):
-        if message == "?":
-            channel.send("!")
-            return
-        with self.lock:
-            host = self.hosts.get(channel.room)
-            phones = self.phones.get(channel.room, {})
-            if channel is host:
+        with self._room(channel.room) as room:
+            host, phones = room.host, room.phones
+            # A failed or replaced connection can still have buffered input.
+            if channel.closed or (channel is not host and phones.get(channel.identity) is not channel):
+                return
+            if message == "?":
+                channel.send("!")
+            elif channel is host:
                 name, space, payload = message.partition(" ")
                 if space and name in phones and len(payload.encode("utf-8")) <= MAX_MESSAGE:
                     phones[name].send("m" + payload)
-            elif host and phones.get(channel.identity) is channel:
-                if len(message.encode("utf-8")) <= MAX_MESSAGE:
-                    host.send("m" + channel.identity + " " + message)
+            elif host and len(message.encode("utf-8")) <= MAX_MESSAGE:
+                host.send("m" + channel.identity + " " + message)
 
     def handle(self, handler):
         """Upgrade a same-origin browser request, then route its text messages."""

@@ -26,6 +26,7 @@ import re
 import sys
 import unicodedata
 from collections import Counter
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -59,7 +60,7 @@ MOST_ANSWER = 40
 MOST_FACT = 200
 MOST_TRUTH_WORDS = 4
 FIRST_YEAR = 1950
-LAST_YEAR = 2025
+LAST_YEAR = datetime.now(timezone.utc).year
 BLANK = "____"
 
 # If the right answer is the longest one too often, players can guess it. Pure chance is 0.25

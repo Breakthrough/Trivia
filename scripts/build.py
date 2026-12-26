@@ -14,6 +14,7 @@ import json
 import re
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -65,23 +66,60 @@ def write_text(path, text):
         file.write(text)
 
 
+def output_folder(source, target):
+    """Only replace an empty directory or a recognizable previous site build."""
+    source = source.resolve()
+    out = target.resolve()
+    if target.is_symlink() or out != target.parent.resolve() / target.name:
+        raise ValueError("Choose a real output directory rather than a link or junction.")
+    if out == source or source in out.parents or out in source.parents:
+        raise ValueError("The output folder cannot overlap the site source.")
+    if not out.exists() or (out.is_dir() and not any(out.iterdir())):
+        return out
+    marker = out / "build.json"
+    home = out / "index.html"
+    if out.is_dir() and marker.is_file() and home.is_file() and not marker.is_symlink() and not home.is_symlink():
+        try:
+            metadata = json.loads(marker.read_text(encoding="utf-8"))
+            prior = metadata.get("build") if isinstance(metadata, dict) else None
+            page = home.read_text(encoding="utf-8")
+            if isinstance(prior, str) and re.fullmatch("[a-f0-9]{10}", prior) and (
+                    f'<meta name="build" content="{prior}"' in page):
+                return out
+        except (OSError, ValueError):
+            pass
+    raise ValueError(f"Refusing to replace {out}. Choose an empty folder or a previous STUDIO LIVE build.")
+
+
 def build(source, target):
-    """Copies the site to the target folder and returns the build id."""
+    """Prepare the entire site before replacing any previous output."""
+    target = output_folder(source, target)
     build_id = find_build_id(source)
-    if target.exists():
-        shutil.rmtree(target)
-    shutil.copytree(source, target)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".studio-build-", dir=target.parent) as staging:
+        ready = Path(staging) / "site"
+        shutil.copytree(source, ready)
+        stamp(ready, build_id)
+        if target.exists():
+            output_folder(source, target)
+            shutil.rmtree(target)
+        ready.rename(target)
+    return build_id
+
+
+def stamp(target, build_id):
+    """Rewrite local references and record the build identifier."""
     for path in sorted(target.rglob("*")):
         name = path.relative_to(target).as_posix()
         if path.is_file() and path.suffix in (".html", ".js", ".css") and not name.startswith(KEEP_AS_IS):
             text = path.read_text(encoding="utf-8")
             write_text(path, add_build_id(text, path.suffix, build_id))
     write_text(target / "build.json", json.dumps({"build": build_id}) + "\n")
-    return build_id
 
 
 if __name__ == "__main__":
-    out = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT / "_site"
-    if out == SOURCE or SOURCE in out.parents or out in SOURCE.parents or out == ROOT:
-        sys.exit("The output folder must not be the site folder, a parent of it, or a folder in it.")
-    print(f"Built {out} with the build id {build(SOURCE, out)}.")
+    out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "_site"
+    try:
+        print(f"Built {out.resolve()} with the build id {build(SOURCE, out)}.")
+    except (OSError, ValueError) as error:
+        sys.exit(str(error))

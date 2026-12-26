@@ -1,6 +1,14 @@
 import { assert, assertEqual, test } from "../harness.js";
 import { editableSongLines, parseSongs } from "../../site/js/host/playlist.js";
 
+test("large playlist pastes never parse oversized markup or partially import long text", () => {
+  const text = "2000 North - South";
+  const markup = '<a href="/watch?v=abcDEF12345">Blue</a>' + " ".repeat(3000000);
+  assertEqual(editableSongLines(text, markup), text);
+  assertEqual(parseSongs(text, markup).tracks[0].title, "South");
+  assertEqual(parseSongs("x".repeat(3000001), ""), { tracks: [], skipped: 1, tooLong: true });
+});
+
 test("editable clipboard rows keep video ids through release year edits", () => {
   const markup = '<a href="/watch?v=abcDEF12345&amp;t=15">Blue</a><a href="/channel/UC22">Artist</a>';
   const line = editableSongLines("Blue", markup);
