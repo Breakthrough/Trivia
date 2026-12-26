@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="robots" content="noindex">
+  <meta name="build" content="dev">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.youtube.com/iframe_api https://www.youtube.com/s/player/; frame-src https://www.youtube-nocookie.com/embed/ https://www.youtube.com/embed/; base-uri 'none'; form-action 'none'">
+  <title>STUDIO LIVE | YouTube player check</title>
+  <link rel="icon" href="../img/icon.svg">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/youtube-diag.css">
+  <script type="module" src="../js/diag/youtube.js"></script>
+</head>
+<body>
+  <header>
+    <p class="eyebrow">Studio Live / Diagnostics</p>
+    <h1>YouTube player check</h1>
+    <p>Use only videos you have permission to play. Checking links stays on this device.
+      Playing a queue or clip connects to YouTube and shares browser data.</p>
+    <p><a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube terms</a>
+      &nbsp; <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google privacy policy</a></p>
+  </header>
+  <main>
+    <aside>
+      <div id="player"></div>
+      <section class="status">
+        <h2>Player status</h2>
+        <dl>
+          <dt>Host</dt><dd id="host">-</dd>
+          <dt>State</dt><dd id="state"></dd>
+          <dt>Video</dt><dd id="video"></dd>
+          <dt>Title</dt><dd id="title"></dd>
+          <dt>Channel</dt><dd id="author"></dd>
+          <dt>Time</dt><dd id="time"></dd>
+          <dt>Queue</dt><dd id="queue"></dd>
+          <dt>Skipped</dt><dd id="skips"></dd>
+          <dt>Resume</dt><dd id="timing">-</dd>
+        </dl>
+      </section>
+    </aside>
+    <div class="card">
+      <section>
+        <h2>Background queue</h2>
+        <label for="link">One playlist or a video link or ID per line</label>
+        <textarea id="link" rows="3" autocomplete="off" spellcheck="false"></textarea>
+        <div>
+          <button id="check">Check links</button>
+          <button id="start" class="primary">Play queue</button>
+        </div>
+        <p id="notice" role="status">No connection to YouTube.</p>
+        <label><input id="privacy" type="checkbox"> Use youtube-nocookie.com</label>
+        <label><input id="shuffle" type="checkbox"> Shuffle</label>
+        <div>
+          <button id="prev">Previous</button><button id="next">Next</button>
+          <button id="pause">Pause</button><button id="play">Continue</button>
+          <button id="remove">Disconnect</button>
+        </div>
+      </section>
+      <section>
+        <h2>Quiz clip</h2>
+        <label for="clip-link">Video link or ID</label>
+        <input id="clip-link" type="text" autocomplete="off" spellcheck="false">
+        <div>
+          <label>Start (s) <input id="clip-start" type="number" min="0" value="30" required></label>
+          <label>End (s) <input id="clip-end" type="number" min="1" value="40" required></label>
+        </div>
+        <div>
+          <button id="clip-play" class="primary">Play clip</button>
+          <button id="resume">Resume queue</button>
+        </div>
+      </section>
+    </div>
+    <section class="events">
+      <h2>Player events</h2>
+      <ol id="log" aria-label="Recent events, newest first" tabindex="0"></ol>
+    </section>
+  </main>
+  <footer>Build <span id="build">dev</span></footer>
+</body>
+</html>
