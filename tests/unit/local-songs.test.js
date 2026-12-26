@@ -1,5 +1,5 @@
 import { assert, assertEqual, test } from "../harness.js";
-import { readLocalSong } from "../../site/js/host/local-songs.js";
+import { createCatalogMatcher, readLocalSong } from "../../site/js/host/local-songs.js";
 
 const catalog = [
   { artist: "Sky Club", title: "Good Morning", year: 1978 },
@@ -74,4 +74,51 @@ test("truncated or unreadable tags fall back to the name and reads stay bounded"
   assertEqual(await readLocalSong(file, catalog), catalog[1]);
   assert(total > 10 && total <= 10 + 256 * 1024);
   assertEqual(await readLocalSong({ ...file, slice() { throw new Error("Unavailable"); } }, catalog), catalog[1]);
+});
+
+const songs = [
+  ...catalog,
+  { artist: "The Comets featuring Guest", title: "Blue Sky", year: 1980 },
+  { artist: "S\u00f6lo", title: "42 Stars", year: 1982 },
+];
+const match = createCatalogMatcher(songs);
+
+async function matchName(name, directory = "") {
+  const file = new File([], name);
+  if (directory) Object.defineProperty(file, "webkitRelativePath", { value: directory + "/" + name });
+  return match(await readLocalSong(file), file);
+}
+
+test("the catalog matcher accepts either filename order and track numbers without losing numeric titles", async () => {
+  for (const name of ["01 - Sky Club - Good Morning.mp3", "Good Morning - Sky Club.m4a",
+    "1996 Sky Club - Good Morning (Remastered 2011).wav", "02._Sky_Club_-_Good_Morning.flac",
+    "1-04 Good Morning [2011 Remaster].ogg", "Sky Club - Good Morning - 2011 Remaster.mp3"]) {
+    assert((await matchName(name)) === songs[0]);
+  }
+  assert((await matchName("42 Stars.mp3")) === songs[4]);
+  assert((await matchName("42 Stars - Solo.flac")) === songs[4]);
+  assert((await matchName("01 Solo - 42 Stars.wav")) === songs[4]);
+});
+
+test("the matcher respects artist tags, even if the filename implies another song", async () => {
+  const credited = taggedFile(4, [["TIT2", "Blue Sky (feat. Guest)"], ["TPE1", "Comets"], ["TDRC", "2018"]]);
+  assert(match(await readLocalSong(credited), credited) === songs[3]);
+  assert((await matchName("The Comets ft. Guest - Blue Sky.m4a")) === songs[3]);
+  const cover = taggedFile(3, [["TIT2", "Good Morning"], ["TPE1", "Different Band"]], "Sky Club - Good Morning.mp3");
+  assertEqual(match(await readLocalSong(cover), cover), null);
+});
+
+test("artist and album folders disambiguate tracks and reject other performers", async () => {
+  assert((await matchName("03 Outside.wav", "Music/North/Beginnings")) === songs[1]);
+  assert((await matchName("01 - Outside.flac", "Library/South/First/Disc 1")) === songs[2]);
+  assert((await matchName("02 Outside.mp3", "North")) === songs[1]);
+  assertEqual(await matchName("07 Good Morning.wav", "Another Singer/Greatest Hits"), null);
+});
+
+test("the matcher never guesses from a year, an ambiguous title, a cover or a partial match", async () => {
+  for (const name of ["Outside.mp3", "1978.mp3", "1978 Unknown - Different.aac", "Cover Band - Good Morning.wav",
+    "Good Morning - Tribute Band.flac", "Good Morning (cover).m4a", "Good Morning Live.mp3", "Sky Club - Good.mp3"]) {
+    assertEqual(await matchName(name), null);
+  }
+  assertEqual(createCatalogMatcher([...songs, songs[0]])(songs[0]), null);
 });

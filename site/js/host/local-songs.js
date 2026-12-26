@@ -29,6 +29,81 @@ function filenameInfo(name) {
   };
 }
 
+function withoutRemaster(text) {
+  return text.replace(/\s*(?:[([]|[-\u2013\u2014]\s+)(?:\d{4} )?(?:digitally )?remaster(?:ed)?(?: version)?(?: \d{4})?[)\]]?$/i, "").trim();
+}
+
+function mainCredit(text) {
+  return text.replace(/\s+[(\[]?(?:feat(?:uring)?|ft)\.?\s+.+$/i, "");
+}
+
+function artistKey(artist) {
+  return key(mainCredit(artist).replace(/^the\s+/i, "").replaceAll("&", " and "));
+}
+
+function withoutNumber(text) {
+  return text.replace(/^(?:\[\d{1,3}\]\s*|(?:\d{1,2}-)?\d{1,3}(?:\s*[-.)]\s*|\s+))(?=.)/, "");
+}
+
+/**
+ * Index the catalog once per folder import. The returned function needs no file reads.
+ * A year alone cannot identify a song, and a named cover cannot borrow the original credit.
+ * @template {{title: string, artist: string}} T
+ * @param {T[]} catalog
+ * @returns {(metadata: {title: string, artist: string}, file?: File) => T | null}
+ */
+export function createCatalogMatcher(catalog) {
+  const songs = new Map();
+  const artists = new Set();
+  for (const item of catalog) {
+    const title = key(item.title);
+    const artist = artistKey(item.artist);
+    if (!title || !artist) continue;
+    if (!songs.has(title)) songs.set(title, []);
+    songs.get(title).push({ artist, item });
+    artists.add(artist);
+  }
+
+  function lookup(title, artist) {
+    const name = mainCredit(withoutRemaster(title));
+    // Keep a real numeric title intact before trying a track number.
+    const rows = songs.get(key(name)) || songs.get(key(withoutNumber(name)));
+    if (!rows) return null;
+    const singer = artistKey(artist);
+    const matches = artist ? rows.filter((row) => row.artist === singer) : rows;
+    return matches.length === 1 ? matches[0].item : null;
+  }
+
+  function folderArtist(path) {
+    const parts = path.split(/[\\/]/).slice(0, -1);
+    if (/^(?:disc|disk|cd)\s*\d+$/i.test(parts.at(-1))) parts.pop();
+    // A conventional library ends in Artist/Album/track. Ignore a generic library root.
+    const artist = parts.at(-2) || "";
+    if (artists.has(artistKey(artist))) return artist;
+    const parent = parts.at(-1) || "";
+    if (artists.has(artistKey(parent))) return parent;
+    return /^(?:music|my music|various artists|compilations)$/i.test(artist) ? "" : artist;
+  }
+
+  return (metadata, file) => {
+    const { title, artist } = metadata;
+    if (!file?.name) return lookup(title, artist);
+    const hint = filenameInfo(file.name);
+    const directory = () => folderArtist(file?.webkitRelativePath || "");
+    // Explicit tags win over a misleading filename. Only reverse the order for filenames.
+    if (title !== hint.title || artist !== hint.artist) return lookup(title, artist || directory());
+    const stem = clean(file.name.replace(/\.[a-z0-9]{1,8}$/i, "").replaceAll("_", " "));
+    const label = withoutRemaster(stem.replace(/^\d{4} (?:[-\u2013\u2014] )?/, ""));
+    const first = label.split(/ [-\u2013\u2014] /, 1)[0];
+    const track = songs.has(key(first)) || artists.has(artistKey(first)) ? label : withoutNumber(label);
+    const split = /^(.+?) [-\u2013\u2014] (.+)$/.exec(track);
+    if (!split) return lookup(track, directory());
+    const forward = lookup(split[2], split[1]);
+    const reverse = lookup(split[1], split[2]);
+    return forward && reverse && forward !== reverse ? null : forward || reverse;
+  };
+}
+
 // ID3v2.4 uses seven bits per byte for frame sizes. All versions do so for the tag size.
 function sizeAt(bytes, offset, syncSafe) {
   let size = 0;
