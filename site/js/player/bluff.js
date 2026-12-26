@@ -87,7 +87,7 @@ function Pick({ game, send, away }) {
     <label class="double">
       <input type="checkbox" id="double" checked=${double} disabled=${pending}
         onChange=${(event) => setDouble(event.currentTarget.checked)} />
-      <span><strong>Double down</strong> +1,500 right / lose up to 500 if wrong</span>
+      <span><strong>Double down</strong> +1,500 right / -500 wrong, even below zero</span>
     </label>
     <button type="button" id="send-pick" class="btn btn-primary action"
       disabled=${!selected || !view.canPick || away || pending}

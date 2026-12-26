@@ -170,17 +170,18 @@ test("picks stay private until the reveal and can change during the pick", () =>
   state = vote(state, 2, house.text, true);
   state = vote(state, 3, "Ottawa");
   state = expire(expire(state));
-  assertEqual(big(state).changes, { s1: 1500, s2: 0, s3: 1000 });
-  assertEqual(mine(state, 2).change, 0, "the score floor limits the loss");
+  assertEqual(big(state).changes, { s1: 1500, s2: -500, s3: 1000 });
+  assertEqual(mine(state, 2).change, -500);
   assertEqual(state.seats.map((seat) => seat.score), [0, 0, 0]);
   state = expire(state);
-  assertEqual(state.seats.map((seat) => seat.score), [1500, 0, 1000]);
+  assertEqual(state.seats.map((seat) => seat.score), [1500, -500, 1000]);
+  assertEqual(loadState(saveState(state), modes).seats[1].score, -500);
   state = expire(expire(expire(state)));
   const wrong = big(state).options.find((o) => o.text !== "Ottawa");
   state = vote(state, 1, wrong.text, true);
   state = expire(expire(expire(state)));
   assertEqual(mine(state, 1).change, -500);
-  assertEqual(state.seats.map((seat) => seat.score), [1000, 0, 1000]);
+  assertEqual(state.seats.map((seat) => seat.score), [1000, -500, 1000]);
 });
 
 test("a saved host review opens on a fresh vote with the existing ballot", () => {
@@ -215,9 +216,21 @@ test("a reload during writing gives away seats the full voting time", () => {
   assert(big(state).options.some((row) => row.text === "Madrid"));
 });
 
-test("Hogwash gives one sound cue at each action and result transition", () => {
+test("a losing Double Down can leave the whole table tied below zero", () => {
+  let state = expire(toWrite(3, [ITEMS[0]]));
+  const wrong = big(state).options.find((o) => o.text !== "Ottawa");
+  for (let i = 1; i <= 3; i++) state = vote(state, i, wrong.text, true);
+  state = expire(expire(expire(state)));
+  assertEqual(state.seats.map((seat) => seat.score), [-500, -500, -500]);
+  state = expire(state);
+  assertEqual(state.stage, "final");
+  const loaded = loadState(saveState(state), modes);
+  assertEqual(hostView(loaded, modes).seats.map((seat) => seat.rank), [1, 1, 1]);
+});
+
+test("Hogwash leaves the individual lie cues to the display clock", () => {
   let state = start();
-  for (const [phase, cue] of [["reading", null], ["write", "go"], ["pick", "go"], ["lies", "lies"],
+  for (const [phase, cue] of [["reading", null], ["write", "go"], ["pick", "go"], ["lies", null],
     ["reveal", "reveal"], ["scores", "scores"]]) {
     const result = reduce(state, { type: "tick", ms: state.phase.remainingMs }, modes);
     state = result.state;

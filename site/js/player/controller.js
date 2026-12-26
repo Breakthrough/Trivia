@@ -24,7 +24,7 @@ function Lobby({ game, send, away }) {
   if (count < 2) line = "Waiting for another player.";
   return html`
     <section class="centered lobby" aria-live="polite">
-      ${final && game.seat.rank === 1 && game.seat.score > 0
+      ${final && game.seat.rank === 1 && game.seats.some((seat) => seat.score !== 0)
         ? html`<${Celebration} /><span class="prize-cup" aria-hidden="true"></span>`
         : html`<${AvatarArt} id=${game.seat.avatar} />`}
       <p class="eyebrow">${final ? "Final ranking" : "Room " + game.room}</p>

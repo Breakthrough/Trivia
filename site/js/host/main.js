@@ -19,6 +19,7 @@ import { createAudioDirector } from "./audio-director.js";
 import { createSoundPanel } from "./sound-panel.js";
 import { addFlag, readFlags, saveFlagsFile } from "./flags.js";
 import { Room } from "./room-view.js";
+import { lieIndex } from "./bluff-view.js";
 import { editSongs, songDefaults } from "./music-setup.js";
 import { StartScreen, toneOf } from "./start-view.js";
 
@@ -154,9 +155,21 @@ function attach(next) {
   showScreen(next.screen());
 }
 
+let lastLie = "";
 /** @param {HostScreen} screen */
 function showScreen(screen) {
   sound.syncGame(screen.game);
+  const game = screen.game;
+  if (game.mode?.id === "bluff" && game.phase?.name === "lies") {
+    const rows = game.mode.view.reveal;
+    const index = lieIndex(game.phase, rows.length);
+    const key = game.phaseId + "/" + index;
+    if (!game.paused && lastLie !== key && rows[index]) {
+      // A rising series of short knocks. A successful bluff has its own springy accent.
+      audio.lieCue(index, rows.length, rows[index].pickers.length > 0);
+    }
+    lastLie = key;
+  } else lastLie = "";
   // After a reload, the screen shows "Continue the game" until the game runs again.
   set(state.reloaded && !screen.game.paused ? { screen, reloaded: false } : { screen });
 }

@@ -4,6 +4,11 @@ import { formatChange, plural } from "../ui/format.js";
 import { html } from "../ui/lib.js";
 import { TimerBar } from "../ui/parts.js";
 
+export function lieIndex(phase, count) {
+  const progress = phase.name === "lies" && phase.totalMs ? 1 - phase.remainingMs / phase.totalMs : 1;
+  return Math.min(count - 1, Math.floor(count * progress));
+}
+
 /** @typedef {import("../game/types.js").HostView} HostView */
 /** @typedef {{ game: HostView }} Props */
 
@@ -55,8 +60,7 @@ function Reveal({ game }) {
   const view = game.mode.view;
   const rows = view.reveal;
   const lies = phase.name === "lies";
-  const fraction = lies && phase.totalMs ? (1 - phase.remainingMs / phase.totalMs) : 1;
-  const index = Math.min(rows.length - 1, Math.floor(rows.length * fraction));
+  const index = lieIndex(phase, rows.length);
   const row = rows[index];
   if (!row) return null;
   return html`

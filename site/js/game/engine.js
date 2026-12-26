@@ -674,7 +674,7 @@ function applyStep(state, seed, step, effects, mustAdvance) {
 
   /** @type {GameState} */
   let next = { ...state, seed, mode: { ...mode, data } };
-  if (hasPoints) next.seats = givePoints(next.seats, /** @type {Object<string, number>} */ (result.points), mode.weight);
+  if (hasPoints) next.seats = givePoints(next.seats, /** @type {Object<string, number>} */ (result.points), mode.weight, mode.id === "bluff");
   if ((starts || ends) && isNarrationPending(state.phase)) pushStopVoice(effects);
   if (hasEffects) {
     const list = /** @type {Effect[]} */ (result.effects);
@@ -689,17 +689,20 @@ function applyStep(state, seed, step, effects, mustAdvance) {
 
 /**
  * Adds the points of a mode to the seats. The points get the weight of the mode.
- * A score never goes below 0.
+ * An unsuccessful Double Down can take a player below zero in Hogwash.
  * @param {Seat[]} seats
  * @param {Object<string, number>} points The points for each seat id, before the weight.
  * @param {number} weight
+ * @param {boolean} allowDebt
  * @returns {Seat[]}
  */
-function givePoints(seats, points, weight) {
+function givePoints(seats, points, weight, allowDebt) {
   return seats.map((seat) => {
     const value = Object.prototype.hasOwnProperty.call(points, seat.id) ? points[seat.id] : 0;
     if (typeof value !== "number" || !Number.isFinite(value) || value === 0) return seat;
-    return { ...seat, score: addPoints(seat.score, weighted(value, weight)) };
+    const delta = weighted(value, weight);
+    const score = allowDebt || seat.score < 0 ? seat.score + delta : addPoints(seat.score, delta);
+    return { ...seat, score };
   });
 }
 
@@ -1147,7 +1150,7 @@ function readSeats(list) {
   /** @type {Seat[]} */
   const seats = [];
   for (const seat of list) {
-    if (!isRecord(seat) || !isSeatId(seat.id) || !isAvatarId(seat.avatar) || !isCount(seat.score)) return null;
+    if (!isRecord(seat) || !isSeatId(seat.id) || !isAvatarId(seat.avatar) || !Number.isSafeInteger(seat.score)) return null;
     if (seat.name === "" || cleanName(seat.name) !== seat.name) return null;
     if (seats.some((other) => other.id === seat.id || other.avatar === seat.avatar)) return null;
     seats.push({ id: seat.id, name: seat.name, avatar: seat.avatar, score: seat.score, connected: false });
@@ -1239,6 +1242,7 @@ function readState(saved, modes) {
 
   const show = saved.show === null ? null : readShow(saved.show);
   if (saved.show !== null && !show) return null;
+  if (seats.some((seat) => seat.score < 0) && !show?.modes.slice(0, show.index + 1).includes("bluff")) return null;
   const playing = saved.stage === "playing";
   // The state has a mode and a phase during a mode, and only then.
   if (playing !== (saved.mode !== null) || playing !== (saved.phase !== null)) return null;

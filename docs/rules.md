@@ -81,7 +81,7 @@ Each question goes through these phases. A mode can add phases of its own.
   players), the rules divide by the number of other players.
 - **Speed points:** in modes with a speed bonus, a correct answer gets
   `base x (0.5 + 0.5 x time left / total time)`, rounded to the nearest 10.
-- Points are whole numbers. A score never goes below 0.
+- Points are whole numbers. A missed Double Down in Hogwash can take a score below zero.
 - **Ties:** players with equal points share the rank. If two players tie for a bonus that only one
   player can get, the game selects one of them at random.
 - **Last mode of a show:** in a show with two or more modes, all points in the last mode count
@@ -107,7 +107,6 @@ Each question goes through these phases. A mode can add phases of its own.
 - Player text is at most 40 characters for a lie and 60 characters for a joke answer. The phone
   removes line breaks and extra spaces.
 - The host screen shows player text as plain text.
-- The host can remove an answer from the screen before the vote. A removed answer gets no points.
 
 ## 2. The modes
 
@@ -173,7 +172,7 @@ Pack: `bluff`. Minimum 3 players.
   - A lie that matches a house lie belongs to the player, and the house lie is not added.
 - **Points for each prompt (budget 2,500):**
   - You pick the truth: 1,000. With Double down: 1,500.
-    - You pick a wrong answer with Double down: you lose 500. Your total cannot fall below zero.
+    - A wrong Double Down costs 500 points even if the total goes below zero.
   - For each other player who picks your lie: `1,000 / (players who can pick, not counting you)`.
   - A pick of a house lie gives points to no one.
 - **Lies:** the screen shows each lie with its pickers and its writers, from the least picked

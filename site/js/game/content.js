@@ -205,11 +205,43 @@ export function selectItems(items, { tone, count, used, random }) {
   return { items: [...fresh, ...old], used: [...kept, ...old.map((item) => String(item.id))] };
 }
 
+// Mix topics in a round and reserve an opener for the latest batch until
+// the host has heard it. An item used at one level also counts in Mixed.
+export function selectTrivia(pack, options, level = "mixed") {
+  const pool = pack.filter((item) => level === "mixed" || item.level === level);
+  const eligible = pool.filter((item) => isItemForTone(item, options.tone));
+  const seen = new Set(options.used);
+  const fresh = shuffle(eligible.filter((item) => !seen.has(String(item.id))), options.random);
+  const items = [];
+  const recent = fresh.findIndex((item) => /^tr-\d+$/.test(item.id) && Number(item.id.slice(3)) >= 61);
+  if (recent >= 0 && options.count) items.push(...fresh.splice(recent, 1));
+  function deal(list) {
+    const topics = new Set(items.map((item) => item.topic));
+    const levels = ["easy", "medium", "hard"];
+    while (items.length < options.count && list.length) {
+      const desired = level === "mixed" ? levels[items.length % levels.length] : level;
+      let index = list.findIndex((item) => item.level === desired && !topics.has(item.topic));
+      if (index < 0) index = list.findIndex((item) => !topics.has(item.topic));
+      if (index < 0) index = list.findIndex((item) => item.level === desired);
+      const [item] = list.splice(Math.max(0, index), 1);
+      topics.add(item.topic);
+      items.push(item);
+    }
+  }
+  deal(fresh);
+  if (items.length < options.count) {
+    deal(shuffle(eligible.filter((item) => seen.has(String(item.id))), options.random));
+    for (const item of eligible) seen.delete(String(item.id));
+  }
+  for (const item of items) seen.add(String(item.id));
+  return { items, used: [...seen] };
+}
+
 // Curated after reading the blanks and the answers together. A hard truth
 // should sound like a player's invention even when someone knows the subject.
 const HARD_BLUFFS = new Set([1, 5, 6, 7, 8, 9, 10, 16, 19, 22, 25, 28, 29, 31, 32, 34,
   37, 39, 41, 42, 43, 44, 46, 52, 53, 54, 56,
-  61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 72, 75]);
+  61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 72, 75, 77, 78, 79, 80, 81, 82, 83, 84]);
 // Hold out prompts that give away the answer or need a more precise premise.
 const HELD_BLUFFS = new Set([3, 11, 13, 17, 20, 21, 23, 36, 38, 49, 58]);
 
@@ -223,7 +255,8 @@ export function selectBluffs(pack, options, level) {
   // one slot while the new batch has unseen prompts, respecting room ratings.
   const recent = pool.filter((item) => numberOf(item) >= 61
     && isItemForTone(item, options.tone) && !options.used.includes(String(item.id)));
-  const first = options.count > 0 && recent.length ? shuffle(recent, options.random)[0] : null;
+  const newest = recent.filter((item) => numberOf(item) >= 77);
+  const first = options.count > 0 && recent.length ? shuffle(newest.length ? newest : recent, options.random)[0] : null;
   const draw = first ? selectItems(pool.filter((item) => item !== first), {
     ...options, count: options.count - 1, used: [...options.used, String(first.id)],
   }) : selectItems(pool, options);

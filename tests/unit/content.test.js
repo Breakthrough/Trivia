@@ -2,7 +2,7 @@
 import { assert, assertEqual, assertThrows, test } from "../harness.js";
 import { join, run } from "../helpers.js";
 import { PackError, isBluffItem, isItemForTone, isMusicYearItem, isTriviaItem, itemText, loadPack, loadShowItems,
-  packUrl, readPack, selectBluffs, selectItems } from "../../site/js/game/content.js";
+  packUrl, readPack, selectBluffs, selectItems, selectTrivia } from "../../site/js/game/content.js";
 import { createGame } from "../../site/js/game/engine.js";
 import { modes } from "../../site/js/game/modes/index.js";
 import { randomSource } from "../../site/js/game/random.js";
@@ -216,6 +216,20 @@ test("an item without a known tone tag is only for a rated game", () => {
   assert(isItemForTone({ tone: "strange" }, "rated"));
   assert(isItemForTone({ tone: "family" }, "unknown tone"), "a tone that is not known gets the items for all ages");
   assert(!isItemForTone({ tone: "mild" }, "unknown tone"));
+});
+
+test("Rapid Fire deals distinct family questions at each chosen level across rematches", async () => {
+  const pack = await loadPack("trivia");
+  for (const level of ["mixed", "easy", "medium", "hard"]) {
+    const options = { tone: "family", count: 6, used: [], random: randomSource(7).random };
+    const first = selectTrivia(pack, options, level);
+    const second = selectTrivia(pack, { ...options, used: first.used }, level);
+    const items = [...first.items, ...second.items];
+    assertEqual(new Set(ids(items)).size, 12);
+    assert(items.every((item) => item.tone === "family" && (level === "mixed" || item.level === level)));
+    assert(Number(items[0].id.slice(3)) >= 61);
+    assertEqual(selectTrivia(pack, { ...options, count: 10 }, level).items.length, 10);
+  }
 });
 
 test("the selection has only items for the tone, and each item one time", () => {

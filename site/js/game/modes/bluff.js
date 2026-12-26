@@ -2,7 +2,7 @@
 // the authors of the lies. Only the reveal shows who wrote and picked each lie.
 import { ALL_ANSWERED_MS, introPhase, readingPhase, revealPhase, scoresPhase } from "../phases.js";
 import { shuffle } from "../random.js";
-import { addPoints, weighted } from "../scoring.js";
+import { weighted } from "../scoring.js";
 import { answersMatch, findMatch } from "../text-match.js";
 
 /** @typedef {import("../types.js").ModeContext} ModeContext */
@@ -188,12 +188,10 @@ function showLies(data, ctx) {
     return { ...option, writers, pickers };
   });
   rows.sort((a, b) => Number(a.truth) - Number(b.truth) || a.pickers.length - b.pickers.length);
-  const changes = Object.fromEntries(ctx.seats.map(({ id, score }) =>
-    [id, addPoints(score, weighted(points[id], ctx.weight)) - score]));
+  const changes = Object.fromEntries(ctx.seats.map(({ id }) => [id, weighted(points[id], ctx.weight)]));
   return {
     data: { ...data, rows, points, changes },
     phase: { name: "lies", timerMs: (rows.length - 1) * LIE_MS },
-    effects: [{ type: "sfx", name: "lies" }],
   };
 }
 

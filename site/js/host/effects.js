@@ -50,12 +50,13 @@ export function createEffects(load) {
     playing.clear();
   }
 
-  function play(name) {
+  function play(name, rate = 1) {
     const cue = cues.get(name);
     if (!cue || !level || !buffer || context.state !== "running" || document.hidden) return;
     if (name !== "tick") stop();
     const source = context.createBufferSource();
     source.buffer = buffer;
+    source.playbackRate.value = rate;
     source.connect(output);
     source.onended = () => {
       source.disconnect();
@@ -70,6 +71,10 @@ export function createEffects(load) {
   document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
   return {
     prepare, stop, play,
+    lieCue(index, count, fooled) {
+      const progress = index / Math.max(1, count - 1);
+      play(fooled ? "lies" : "tick", (fooled ? 0.94 : 0.78) + progress * 0.55);
+    },
     setVolume(value, device) {
       level = Math.max(0, Math.min(100, value)) / 100;
       if (!level) stop();

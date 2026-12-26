@@ -220,7 +220,7 @@ function BetweenBody(props) {
 function FinalBody(props) {
   const game = props.screen.game;
   const winners = game.seats.filter((seat) => seat.rank === 1);
-  const scored = winners.length > 0 && winners[0].score > 0;
+  const scored = game.seats.some((seat) => seat.score !== 0);
   const shown = winners.slice(0, 4);
   let title = "Nobody played";
   if (winners.length === 1) title = "The winner";

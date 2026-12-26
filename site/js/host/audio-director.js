@@ -147,6 +147,7 @@ export function createAudioDirector(dispatch) {
 
   return {
     unlock,
+    lieCue: effects.lieCue,
     setEffectsVolume(value) { effects.setVolume(value, context); },
     setVolume(value) {
       level = Math.max(0, Math.min(100, value));

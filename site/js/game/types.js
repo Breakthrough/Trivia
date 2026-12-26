@@ -29,7 +29,7 @@
  * @property {string} avatar     The id of the avatar: 1 to 32 characters, only lower case letters,
  *                               digits and "-", because the id is a part of a clip id. No two
  *                               seats have the same avatar.
- * @property {number} score      The points of the player in this show. Never below 0.
+ * @property {number} score      Points in this show. Double Down can take a player below zero.
  * @property {boolean} connected False while the seat is away.
  */
 
