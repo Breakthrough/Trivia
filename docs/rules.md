@@ -302,7 +302,8 @@ One player does not get the prompt. Pack: `oddone`. Minimum 3 players.
 
 ### Guess the Year
 
-Each pick has four choices. Easy uses decades and Hard uses individual years. The built-in
+Choose 5, 10, 15 or 20 tracks, up to the number available. Each pick has four choices.
+Easy uses decades and Hard uses individual years. The built-in
 mixes use artist clues. Blind listening uses host audio and conceals the credits until reveal.
 
 - Allow four seconds to read the clue, 14 seconds to identify the song, then 20 seconds

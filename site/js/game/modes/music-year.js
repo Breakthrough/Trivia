@@ -4,6 +4,13 @@ import { shuffle } from "../random.js";
 import { weighted } from "../scoring.js";
 
 export const QUESTIONS = Object.freeze({ short: 5, full: 10 });
+export const TRACK_COUNTS = [5, 10, 15, 20];
+
+// The show still uses short/full for every other mode and old saved rooms.
+function trackLimit(length, queued) {
+  const target = queued?.[0]?.targetCount;
+  return length === "full" && TRACK_COUNTS.includes(target) ? target : QUESTIONS[length];
+}
 export const READING_MS = 4000;
 export const CLIP_WAIT_MS = 45000;
 export const LISTEN_MS = 2500;
@@ -40,7 +47,7 @@ function start(ctx) {
     if (Number.isInteger(item.year) && item.year > 0 && item.year <= LAST_YEAR) playlist.push(index);
   }
   const requested = ctx.items.find((item) => item.videoId && Number.isInteger(item.targetCount) && item.targetCount > 0)?.targetCount;
-  const limit = QUESTIONS[ctx.length];
+  const limit = trackLimit(ctx.length, ctx.items);
   const reserves = playlist.splice(Math.min(requested ?? limit, limit));
   const data = {
     playlist, reserves, mediaKey: null, media: null, index: -1, options: [], correct: -1,
@@ -266,7 +273,7 @@ export const mode = {
   minPlayers: 2,
   pack: "music-year",
   acceptsMedia: true,
-  itemCount: (length, queued) => QUESTIONS[length] * (queued?.some((item) => item.videoId) ? 3 : 1),
+  itemCount: (length, queued) => trackLimit(length, queued) * (queued?.some((item) => item.videoId) ? 3 : 1),
   start,
   step,
   currentItem,

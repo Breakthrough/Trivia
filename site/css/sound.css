@@ -63,16 +63,16 @@
 .music-dock {
   position: fixed;
   z-index: 25;
-  right: var(--edge-x, 1rem);
-  bottom: calc(1.6 * var(--u, 1rem));
+  right: 12px;
+  bottom: 12px;
   width: var(--video-width);
   height: var(--video-height);
   background: #06080d;
 }
 .music-dock iframe { width: var(--video-width); height: var(--video-height); }
 .has-video {
-  --video-width: max(200px, var(--board-w, 25vw));
-  --video-height: max(200px, calc(var(--video-width) * 9 / 16));
+  --video-width: clamp(200px, 12.5vw, 240px);
+  --video-height: 200px;
 }
 .has-video .room-board { padding-bottom: calc(var(--video-height) + var(--u)); }
 .has-video .board { --gap: calc(0.25 * var(--u)); }

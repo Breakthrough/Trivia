@@ -1,5 +1,6 @@
 import { loadPack } from "../game/content.js";
 import { mixes, mixFor } from "../game/music-mixes.js";
+import { TRACK_COUNTS } from "../game/modes/music-year.js";
 import { html, render, useEffect, useMemo, useRef, useState } from "../ui/lib.js";
 import { editableSongLines, parseSongs } from "./playlist.js";
 import { readLocalSong } from "./local-songs.js";
@@ -8,7 +9,7 @@ import { YouTubeImport } from "./yt-import.js";
 import { parseImportSource } from "./yt-api.js";
 
 export function songDefaults() {
-  return { difficulty: "easy", length: "short", mix: "party", twoPicks: true, tracks: [], library: [], files: [],
+  return { difficulty: "easy", length: "short", targetCount: 5, mix: "party", twoPicks: true, tracks: [], library: [], files: [],
     source: "text", dj: false, folder: new Map() };
 }
 
@@ -22,7 +23,8 @@ function Editor({ current, dialog, apply, dj, preview }) {
   const [previewStatus, setPreviewStatus] = useState("");
   const [catalog, setCatalog] = useState([]);
   const [mix, setMix] = useState(current.mix);
-  const [length, setLength] = useState(current.length);
+  const [targetCount, setTargetCount] = useState(current.targetCount);
+  const length = targetCount === 5 ? "short" : "full";
   const [videos, setVideos] = useState(current.library);
   const [files, setFiles] = useState(current.files);
   const [folder, setFolder] = useState(current.folder);
@@ -57,7 +59,7 @@ function Editor({ current, dialog, apply, dj, preview }) {
   const videoRound = mix === "custom" || (!custom && source === "videos");
   const usingDj = videoRound && paired && secondScreen;
   const needsDj = videoRound && secondScreen && !paired;
-  const count = Math.min(length === "short" ? 5 : 10, tracks.length);
+  const count = Math.min(targetCount, tracks.length);
   const update = (index, field, value) => {
     setLibrary(library.map((row, i) => i === index ? { ...row, [field]: value } : row));
   };
@@ -156,7 +158,7 @@ function Editor({ current, dialog, apply, dj, preview }) {
       ...track, id: "custom-" + (i + 1), tone: "family", year: Number(track.year),
       ...(file ? { fileKey: "audio-" + files.findIndex((row) => row.file === file) } : {}),
     })) : source === "text" ? [] : tracks;
-    apply({ ...current, mix, twoPicks, dj: usingDj, library: videos, files, length, source, folder, tracks: selected }, matches.local);
+    apply({ ...current, mix, twoPicks, dj: usingDj, library: videos, files, length, targetCount, source, folder, tracks: selected }, matches.local);
     dialog.close();
   }
   return html`
@@ -271,8 +273,8 @@ function Editor({ current, dialog, apply, dj, preview }) {
     ${message ? html`<p role="status">${message}</p>` : null}
     <footer>
       <div class="mixes">
-        ${["short", "full"].map((id) => html`<button class="btn" aria-pressed=${String(length === id)}
-          onClick=${() => setLength(id)}>${id === "short" ? "5 tracks" : "10 tracks"}</button>`)}
+        ${TRACK_COUNTS.map((size) => html`<button class="btn" aria-pressed=${String(targetCount === size)}
+          onClick=${() => setTargetCount(size)}>${size} tracks</button>`)}
       </div>
       <button class="btn btn-primary" id="save-songs" disabled=${!count || busy || needsDj} onClick=${save}>
         ${count ? "Use " + count + (count === 1 ? " track" : " tracks") : custom ? "Add songs first" : catalog.length ? "No matches" : "Loading songs..."}

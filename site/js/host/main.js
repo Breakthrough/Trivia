@@ -290,7 +290,7 @@ async function startShow() {
   const music = modeId === "music-year";
   const length = music ? state.songs.length : state.length;
   const videos = music && state.songs.tracks.some((song) => song.videoId);
-  const limit = length === "short" ? 5 : 10;
+  const limit = state.songs.targetCount;
   const blind = videos && state.songs.dj;
   if (blind && !dj.connected()) {
     showNotice({ kind: "error", text: "Reconnect the DJ window in Songs & audio or choose the TV player." });
@@ -309,7 +309,7 @@ async function startShow() {
       bluff: (pack, options) => selectBluffs(pack, options, state.bluffLevel),
       "music-year": (songs, options) => {
         const pool = state.songs.tracks.length ? state.songs.tracks : songs;
-        const draw = selectMix(state.songs.mix, pool, options);
+        const draw = selectMix(state.songs.mix, pool, { ...options, count: limit });
         if (videos) {
           const extras = pool.filter((song) => !draw.items.includes(song));
           draw.items.push(...shuffle(extras, Math.random).slice(0, limit * 2));
@@ -327,7 +327,8 @@ async function startShow() {
       let fallback;
       for (const [index, row] of items[modeId].entries()) {
         const { youtubeAccount, ...item } = row;
-        if (item.videoId) Object.assign(item, { blind, targetCount: limit });
+        item.targetCount = limit;
+        if (item.videoId) item.blind = blind;
         const identify = askSong && (!videos || (item.videoId && item.title !== "YouTube video"));
         let question = identify ? addSongChoices(item, pool) : item;
         if (identify && !question.songOptions) {

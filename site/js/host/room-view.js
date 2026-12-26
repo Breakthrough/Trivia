@@ -89,7 +89,7 @@ function GamePicker(props) {
   const need = Math.max(2, selected.minPlayers);
   const music = selected.id === "music-year";
   const songs = props.songs;
-  const count = music ? Math.min(selected.itemCount(songs.length), songs.tracks.length || Infinity) : 0;
+  const count = music ? Math.min(songs.targetCount, songs.tracks.length || Infinity) : 0;
   return html`
     <div class="picker">
       <fieldset class="games" disabled=${props.starting}>
