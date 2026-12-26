@@ -151,6 +151,7 @@ function Question(props) {
     ? (view.blind ? "Pick the song and artist" : "Which song did they record?")
     : "Pick the release " + (view.difficulty === "easy" ? "decade" : "year");
   if (phase === "reading") foot = music ? "Get ready. Four choices coming up." : "Listen to the question. The answers come next.";
+  if (view.waitingForClip) foot = "Waiting for playback. The timer starts when the clip plays.";
   else if (answering) foot = view.answered.length + " of " + plural(here, "player", "players") + " answered.";
   else if (view.twoPicks && revealed) foot = "Song " + optionLetter(view.songCorrect) + "  /  "
     + (view.difficulty === "easy" ? "Decade " : "Year ") + optionLetter(view.correct) + "  /  1,000 points each";

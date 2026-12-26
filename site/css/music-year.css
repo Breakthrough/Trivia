@@ -127,6 +127,9 @@
 .song-setup p { font-size: .94rem; color: #d0d8e9; }
 .song-setup a { color: #94dcff; }
 .song-list { display: grid; gap: .4rem; max-height: 28vh; overflow: auto; }
+.song-row .btn.check-video { font-size: .78rem; padding: .25rem; color: #79f3dd; }
+.video-check { display: grid; justify-items: center; gap: .5rem; }
+.video-check iframe { max-width: 100%; border: 0; }
 .song-row {
   display: grid;
   grid-template-columns: 4.5rem 1.5fr 1fr 5.6rem 2.5rem;

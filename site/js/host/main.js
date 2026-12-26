@@ -17,6 +17,7 @@ import { withLinks } from "../ui/format.js";
 import { html, render, useEffect, useState } from "../ui/lib.js";
 import { createAudioDirector } from "./audio-director.js";
 import { createSoundPanel } from "./sound-panel.js";
+import { createDjBridge } from "./dj-bridge.js";
 import { addFlag, readFlags, saveFlagsFile } from "./flags.js";
 import { Room } from "./room-view.js";
 import { lieIndex } from "./bluff-view.js";
@@ -112,7 +113,32 @@ let noticeTimer = 0;
 const audio = createAudioDirector((event) => {
   if (session) session.dispatch(event);
 });
-const sound = createSoundPanel(audio, (text) => showNotice({ kind: "info", text }));
+const dj = createDjBridge({
+  onChange: (connected) => {
+    if (!connected && session?.screen().game.mode?.view?.blind && session?.screen().game.mode?.view?.videoId) send("pause");
+    sound.djChanged(connected);
+  },
+  onAction: (action) => {
+    const game = session?.screen().game;
+    if (!game?.mode?.view?.videoId || !game.mode.view.blind) return;
+    if (action === "restart") sound.restartClip();
+    if (action === "skip") send("skipQuestion");
+    if (action === "hold") send("pause");
+    if (action === "resume") send("resume");
+  },
+});
+const sound = createSoundPanel(audio, (text) => showNotice({ kind: "info", text }), {
+  dj,
+  onMedia(type, phaseId, mediaKey) {
+    // Player callbacks can be synchronous while the engine is sending a screen.
+    const room = session;
+    queueMicrotask(() => {
+      const game = room?.screen().game;
+      if (room && room === session && !game.paused && game.phaseId === phaseId
+          && game.mode?.view?.mediaKey === mediaKey) room.dispatch({ type, phaseId });
+    });
+  },
+});
 
 /** @returns {Promise<any>} The module of the session. A failed load is tried again the next time. */
 function getSessionModule() {
@@ -225,6 +251,7 @@ async function openRoom(kind) {
 function closeRoom() {
   if (!session) return;
   sound.close();
+  dj.close();
   audio.handle({ type: "stopVoice" });
   listeners.forEach((remove) => remove());
   listeners = [];
@@ -253,6 +280,13 @@ async function startShow() {
   const modeId = state.selected;
   const music = modeId === "music-year";
   const length = music ? state.songs.length : state.length;
+  const videos = music && state.songs.tracks.some((song) => song.videoId);
+  const limit = length === "short" ? 5 : 10;
+  const blind = videos && state.songs.dj;
+  if (blind && !dj.connected()) {
+    showNotice({ kind: "error", text: "Reconnect the DJ window in Songs & audio or choose the TV player." });
+    return;
+  }
   if (!playable.includes(modeId)) {
     showNotice({ kind: "error", text: "Wait for more players or choose a different game." });
     return;
@@ -264,20 +298,30 @@ async function startShow() {
     const selectors = {
       "rapid-fire": (pack, options) => selectTrivia(pack, options, state.triviaLevel),
       bluff: (pack, options) => selectBluffs(pack, options, state.bluffLevel),
-      "music-year": (songs, options) => selectMix(state.songs.mix,
-        state.songs.tracks.length ? state.songs.tracks : songs, options),
+      "music-year": (songs, options) => {
+        const pool = state.songs.tracks.length ? state.songs.tracks : songs;
+        const draw = selectMix(state.songs.mix, pool, options);
+        if (videos) {
+          const extras = pool.filter((song) => !draw.items.includes(song));
+          draw.items.push(...shuffle(extras, Math.random).slice(0, limit * 2));
+        }
+        return draw;
+      },
     };
     const items = music && ["custom", "audio"].includes(state.songs.mix)
-      ? { [modeId]: shuffle(state.songs.tracks, Math.random).slice(0, length === "short" ? 5 : 10) }
+      ? { [modeId]: shuffle(state.songs.tracks, Math.random).slice(0, videos ? limit * 3 : limit) }
       : await loadShowItems({ modeIds: [modeId], modes, tone: game.tone, length, select: selectors[modeId] });
     if (music) {
       const { mix, tracks, difficulty, twoPicks } = state.songs;
-      const askSong = mix !== "custom" && twoPicks && !tracks.some((song) => song.videoId);
-      const pool = askSong && mix !== "audio" ? (await loadPack(modeId)).filter(mixFor(mix).accepts) : tracks;
+      const askSong = twoPicks && (blind || (!videos && mix !== "custom"));
+      const pool = askSong && !["custom", "audio"].includes(mix) ? (await loadPack(modeId)).filter(mixFor(mix).accepts) : tracks;
       let fallback;
-      for (const [index, item] of items[modeId].entries()) {
-        let question = askSong ? addSongChoices(item, pool) : item;
-        if (askSong && mix === "audio" && !question.songOptions) {
+      for (const [index, row] of items[modeId].entries()) {
+        const { youtubeAccount, ...item } = row;
+        if (item.videoId) Object.assign(item, { blind, targetCount: limit });
+        const identify = askSong && (!videos || (item.videoId && item.title !== "YouTube video"));
+        let question = identify ? addSongChoices(item, pool) : item;
+        if (identify && !question.songOptions) {
           fallback ??= [...tracks, ...await loadPack(modeId).catch(() => [])];
           question = addSongChoices(item, fallback);
         }
@@ -318,6 +362,11 @@ async function recordFlag(effect) {
  */
 function doEffect(effect) {
   audio.handle(effect);
+  if (effect.type === "clipUnavailable") {
+    const text = effect.reason === "text" ? "Video unavailable. Use the title clue."
+      : effect.reason === "skipped" ? "Skipped an unavailable clip." : "No playable tracks left. Check your videos in Songs & audio.";
+    showNotice({ kind: "info", text });
+  }
   if (effect.type === "request" && effect.name === "startShow") startShow();
   if (effect.type === "flagItem") recordFlag(effect);
 }
@@ -368,7 +417,7 @@ const actions = {
     for (const [id, file] of matches) files.set("mix-" + id, file);
     sound.setFiles(files);
     set({ songs });
-  }),
+  }, { dj, preview: sound.preview }),
 };
 
 /** The page: the start screen, or the screen of the open room. */

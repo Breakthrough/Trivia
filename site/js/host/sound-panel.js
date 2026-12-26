@@ -1,10 +1,10 @@
 // Keep the music player outside the changing game screens. It belongs to the host only.
 import { withBuild } from "../shared/build.js";
-import { parseYouTubeLink, YouTubeDock } from "./youtube.js";
+import { inspectYouTubeLink, YouTubeDock } from "./youtube.js";
 
 const MUTED_CLIPS = "Clips muted. Raise Clips in Sound & music to hear this track.";
 
-export function createSoundPanel(voice, hint = (text) => {}) {
+export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia } = {}) {
   const panel = document.createElement("dialog");
   panel.className = "sound-panel";
   panel.setAttribute("aria-labelledby", "sound-title");
@@ -26,11 +26,21 @@ export function createSoundPanel(voice, hint = (text) => {}) {
     </div>
     <details>
       <summary>Use a YouTube video or playlist</summary>
+      <label class="yt-setting"><input type="checkbox" id="yt-standard">Use standard YouTube on the next player</label>
+      <p>Off uses privacy-enhanced mode. Standard mode may use your signed-in account. Ads and playback depend on YouTube.</p>
+      <button id="sound-dj" ${dj ? "" : "hidden"}>Open DJ player window</button>
       <form>
         <input type="text" aria-label="Your YouTube video or playlist link" placeholder="Paste your YouTube link" required
           autocomplete="off" maxlength="2048">
         <button type="submit">Play</button>
       </form>
+      <div class="sound-buttons">
+        <button id="yt-prev" disabled>Prev</button>
+        <button id="yt-next" disabled>Next</button>
+        <button id="yt-shuffle" aria-pressed="false">Shuffle</button>
+      </div>
+      <p id="yt-now"></p>
+      <p>Play saves the link on this device. Clear the field to forget it.</p>
       <p>Use your own embeddable videos. Playing a link connects this host to YouTube.
         You agree to the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms</a>.
         See <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>.</p>
@@ -44,6 +54,35 @@ export function createSoundPanel(voice, hint = (text) => {}) {
   const stopButton = find("#stop-music");
   const playButton = find("#play-theme");
   const track = find("#theme-track");
+  const standard = find("#yt-standard");
+  const linkInput = find("form input");
+  const shuffle = find("#yt-shuffle");
+  const shuffled = () => shuffle.getAttribute("aria-pressed") === "true";
+  function store(key, value) {
+    try {
+      if (value === "") localStorage.removeItem("studio.yt-" + key);
+      else localStorage.setItem("studio.yt-" + key, value);
+    } catch { /* Storage is optional. */ }
+  }
+  try {
+    standard.checked = localStorage.getItem("studio.yt-privacy") === "off";
+    linkInput.value = localStorage.getItem("studio.yt-bgm-link") || "";
+    shuffle.setAttribute("aria-pressed", String(localStorage.getItem("studio.yt-bgm-shuffle") === "true"));
+  } catch { /* Storage is optional. */ }
+  standard.onchange = () => store("privacy", standard.checked ? "off" : "on");
+  linkInput.oninput = () => { if (!linkInput.value.trim()) store("bgm-link", ""); };
+  find("#sound-dj").onclick = () => {
+    status.textContent = dj.open() ? "Connect in the DJ window. Keep that player visible."
+      : "Allow pop-ups to open the DJ window.";
+  };
+  shuffle.onclick = () => {
+    const on = !shuffled();
+    shuffle.setAttribute("aria-pressed", String(on));
+    store("bgm-shuffle", String(on));
+    if (background && !year) dock?.setShuffle(on);
+  };
+  find("#yt-prev").onclick = () => dock?.prev();
+  find("#yt-next").onclick = () => dock?.next();
   const trackName = () => track.selectedOptions[0].textContent;
   try {
     const saved = localStorage.getItem("studio.theme-track");
@@ -63,6 +102,8 @@ export function createSoundPanel(voice, hint = (text) => {}) {
   const narration = find("#voice-level");
   const effects = find("#sfx-level");
   let dock = null;
+  let remote = false;
+  let statusTimer;
   let speaking = false;
   let playingTheme = false;
   let activated = false;
@@ -154,7 +195,18 @@ export function createSoundPanel(voice, hint = (text) => {}) {
 
   function open() {
     if (!panel.open) panel.show();
+    updateTrack();
+    clearInterval(statusTimer);
+    statusTimer = setInterval(updateTrack, 900);
     find("#sound-done").focus();
+  }
+  panel.addEventListener("close", () => clearInterval(statusTimer));
+
+  function updateTrack() {
+    const info = dock && background && !year ? dock.getTrackInfo() : null;
+    find("#yt-prev").disabled = find("#yt-next").disabled = !(info?.count > 1);
+    find("#yt-now").textContent = info?.title ? "Now playing " + [info.title, info.author].filter(Boolean).join(" / ") : "";
+    find("#sound-dj").textContent = dj?.connected() ? "Show connected DJ window" : "Open DJ player window";
   }
 
   function removeDock() {
@@ -162,6 +214,8 @@ export function createSoundPanel(voice, hint = (text) => {}) {
     loading = false;
     if (dock) dock.destroy();
     dock = null;
+    remote = false;
+    updateTrack();
     mount.replaceChildren();
     mount.hidden = true;
     document.body.classList.remove("has-video");
@@ -339,33 +393,92 @@ export function createSoundPanel(voice, hint = (text) => {}) {
 
   find("form").onsubmit = (event) => {
     event.preventDefault();
-    const link = parseYouTubeLink(find("form input").value);
+    const { link, reason } = inspectYouTubeLink(linkInput.value);
     if (!link) {
-      status.textContent = "Use a share link to an embeddable video or playlist.";
+      status.textContent = ({
+        liked: "For likes, use Connect YouTube in Songs & audio.",
+        radio: "Radio mixes change automatically. Use a saved playlist or individual video.",
+        "watch-later": "Watch Later is private. Use an embeddable playlist.",
+        "album-browse": "Use the album's shareable playlist link.",
+      })[reason] || "Use a share link to an embeddable video or playlist.";
       return;
     }
-    if (innerWidth < 900 || innerHeight < 540) {
+    if (!dj?.connected() && (innerWidth < 900 || innerHeight < 540)) {
       status.textContent = "Enlarge the host window to make room for YouTube.";
       return;
     }
     takeControl();
     stop();
+    store("bgm-link", linkInput.value.trim());
     background = link;
-    openDock();
+    openDock(Boolean(dj?.connected()));
   };
 
-  async function openDock() {
+  function preview(slot, track, report) {
+    if (dock || loading) {
+      report("Stop the background video in Sound & music before previewing.");
+      return;
+    }
+    let active = true;
+    let player;
+    report("Checking the video...");
+    const { videoId, startSeconds = 0 } = track;
+    YouTubeDock.create(slot, {
+      privacy: !standard.checked, volume: Number(clips.value), width: 480, height: 270,
+      onClipReady: () => { if (active) report("Playback started. Check the title and release year."); },
+      onError: ({ kind, message }) => {
+        if (active && kind !== "stopped") report(kind === "autoplay" ? "Press Play in the player." : message);
+      },
+    }).then((result) => {
+      if (!active) return result.destroy();
+      player = result;
+      slot.scrollIntoView({ block: "center" });
+      player.playClip({ videoId, startSeconds, endSeconds: startSeconds + 10 }, () => {});
+    }).catch(() => { if (active) report("Preview could not load. Check the connection and try again."); });
+    return () => {
+      active = false;
+      player?.destroy();
+      slot.replaceChildren();
+    };
+  }
+
+  function djChanged(connected) {
+    updateTrack();
+    if (!connected && remote) {
+      removeDock();
+      background = null;
+      if (year) {
+        year.started = false;
+        year.done = false;
+      }
+      hint("DJ disconnected. Reconnect in Sound & music to continue.");
+    }
+    status.textContent = connected ? "DJ connected. Keep the player visible." : "DJ disconnected.";
+  }
+
+  function media(item, type) {
+    if (!item || item !== year || !item.active || !item.mediaKey) return;
+    if (item.paused) item.pending = type;
+    else onMedia?.(type, item.phaseId, item.mediaKey);
+  }
+
+  async function openDock(useDj = false) {
+    remote = useDj;
     loading = true;
     status.textContent = "Opening the YouTube player...";
     const ticket = generation;
     stopButton.disabled = false;
-    mount.hidden = false;
-    document.body.classList.add("has-video");
+    mount.hidden = remote;
+    document.body.classList.toggle("has-video", !remote);
     const slot = document.createElement("div");
-    mount.append(slot);
+    if (!remote) mount.append(slot);
     try {
-      const player = await YouTubeDock.create(slot, {
+      const options = {
+        privacy: !standard.checked,
         width: mount.clientWidth, height: mount.clientHeight, volume: dockLevel(),
+        onClipReady: ({ videoId }) => {
+          if (ticket === generation && year?.videoId === videoId && year.waiting) media(year, "clipReady");
+        },
         onState: ({ state, muted }) => {
           if (ticket !== generation || state !== "playing") return;
           if (year && (!year.active || year.paused || year.fileKey)) {
@@ -376,13 +489,14 @@ export function createSoundPanel(voice, hint = (text) => {}) {
           else if (muted) playbackHint("Unmute in the YouTube player.");
           else status.textContent = "YouTube is playing.";
         },
-        onError: ({ kind }) => {
-          if (ticket !== generation || kind === "stopped" || year?.fileKey) return;
+        onError: ({ kind, message }) => {
+          if (ticket !== generation || year?.fileKey || (kind === "stopped" && year)) return;
           playbackHint(kind === "autoplay" ? "Press Play in the YouTube player." :
             kind === "hidden" ? "Keep the YouTube player visible." :
-              year ? "Video unavailable. Use the title or skip this track." : "YouTube could not play that video here.");
+              year?.waiting ? "Checking for another playable track..." : message || "YouTube could not play that video here.");
         },
-      });
+      };
+      const player = remote ? await dj.createDock(options) : await YouTubeDock.create(slot, options);
       if (ticket !== generation) {
         player.destroy();
         return;
@@ -393,7 +507,7 @@ export function createSoundPanel(voice, hint = (text) => {}) {
       if (year?.fileKey) return;
       status.textContent = "Use the YouTube player to pause or continue.";
       if (year) playQuestion();
-      else if (background) dock.startMusic(background);
+      else if (background) dock.startMusic(background, { shuffle: shuffled() });
     } catch {
       if (ticket !== generation) return;
       const message = "YouTube could not load. You can still play " + trackName() + ".";
@@ -401,7 +515,8 @@ export function createSoundPanel(voice, hint = (text) => {}) {
       removeDock();
       if (year.fileKey) return;
       year.done = true;
-      playbackHint("YouTube could not load. Use the title or skip this track.");
+      playbackHint("YouTube could not load. Check the connection or skip this track.");
+      media(year, "clipFailed");
     }
   }
 
@@ -411,14 +526,17 @@ export function createSoundPanel(voice, hint = (text) => {}) {
     const item = year;
     if (!item?.active || item.paused || item.done) return;
     if (item.fileKey) return playFile(item);
+    if ((loading || dock) && remote !== item.blind) removeDock();
     if (loading) return;
-    if (innerWidth < 900 || innerHeight < 540 || document.hidden || (dock && !dock.getView().ok)) {
-      playbackHint("Keep the YouTube player visible in a 900 x 540 or larger window.");
+    if ((item.blind ? !dj?.connected() : innerWidth < 900 || innerHeight < 540 || document.hidden)
+        || (dock && !dock.getView().ok)) {
+      playbackHint(item.blind ? "Reconnect the DJ window and keep it visible."
+        : "Keep the YouTube player visible in a 900 x 540 or larger window.");
       retry = setTimeout(playQuestion, 500);
       return;
     }
     if (!dock) {
-      openDock();
+      openDock(item.blind);
       return;
     }
     if (item.started) {
@@ -428,11 +546,22 @@ export function createSoundPanel(voice, hint = (text) => {}) {
     item.started = true;
     mix();
     const { videoId, startSeconds } = item;
-    // Four seconds to read, then at most twenty to answer. Early advances stop immediately.
-    dock.playClip({ videoId, startSeconds, endSeconds: startSeconds + 24 }, ({ ok }) => {
+    dock.setUpcoming?.(item.number < item.count ? "Next up: track " + (item.number + 1) + " of " + item.count : "Last track");
+    // The reveal stops the clip immediately, including after two fast votes.
+    dock.playClip({ videoId, startSeconds, endSeconds: startSeconds + 60 }, ({ ok, error }) => {
+      if (item !== year || !item.active || error?.kind === "stopped") return;
       item.done = true;
-      if (ok && item === year) status.textContent = "Question video finished.";
+      if (ok) status.textContent = "Question video finished.";
+      else media(item, "clipFailed");
     }, { waitMs: null });
+  }
+
+  function restartClip() {
+    if (!year?.active || !year.videoId || !dock) return;
+    dock.stopClip();
+    year.pending = null;
+    year.started = year.done = false;
+    playQuestion();
   }
 
   function syncGame(game) {
@@ -453,10 +582,12 @@ export function createSoundPanel(voice, hint = (text) => {}) {
       year = null;
       if (playingTheme) playTheme(true);
       else if (background) {
+        dock?.setUpcoming?.("");
         dock?.stopClip();
         mix();
         if (dock?.getStatus().mode === "music") dock.play();
-        else if (dock && !dock.resumeMusic()) dock.startMusic(background);
+        else if (dock && !dock.resumeMusic()) dock.startMusic(background, { shuffle: shuffled() });
+        else if (!dock && !loading) openDock(Boolean(dj?.connected()));
       } else {
         stop();
         showAutoStatus();
@@ -465,16 +596,9 @@ export function createSoundPanel(voice, hint = (text) => {}) {
       return;
     }
     if (skipTracks) return;
-    const { prepareVideo, videoId, fileKey, number, startSeconds = 0 } = game.mode.view;
-    if (prepareVideo && phase === "intro" && !game.paused && !year && !dock && !loading
-        && innerWidth >= 900 && innerHeight >= 540 && !document.hidden) {
-      // Load only the empty, visible player. The first clip waits for its clue.
-      year = { number: 0, active: false };
-      openDock();
-      return;
-    }
+    const { videoId, fileKey, number, count, startSeconds = 0, mediaKey, waitingForClip } = view;
     // Blind tracks continue across both the song and year picks without seeking.
-    const playing = phase === "reading" || phase === "input" || (fileKey && phase === "identify");
+    const playing = phase === "reading" || phase === "input" || phase === "identify";
     if ((!videoId && !fileKey) || !playing) {
       if (year?.active) {
         clearTimeout(retry);
@@ -485,19 +609,32 @@ export function createSoundPanel(voice, hint = (text) => {}) {
       }
       return;
     }
-    if (!year || year.number !== number || year.videoId !== videoId || year.fileKey !== fileKey) {
+    if (!year || !year.active || year.mediaKey !== mediaKey || year.number !== number
+        || year.videoId !== videoId || year.fileKey !== fileKey) {
       releaseFile();
+      if (year) year.active = false;
       dock?.stopClip();
       if (background && dock?.getStatus().mode === "music") dock.pause();
       if (playingTheme) theme.pause();
-      year = { number, videoId, fileKey, startSeconds, active: true, paused: false, started: false, done: false };
-    } else if (year.paused === game.paused) return;
+      year = { number, count, videoId, fileKey, startSeconds, mediaKey, blind: Boolean(view.blind),
+        phaseId: game.phaseId, waiting: waitingForClip, active: true, paused: false, started: false, done: false };
+    } else {
+      year.phaseId = game.phaseId;
+      year.waiting = waitingForClip;
+      if (year.paused === game.paused) return;
+    }
     year.paused = game.paused;
     if (game.paused) {
       clearTimeout(retry);
       if (fileKey) local?.pause();
       else dock?.pause();
-    } else playQuestion();
+    } else {
+      if (year.pending) {
+        media(year, year.pending);
+        year.pending = null;
+      }
+      playQuestion();
+    }
   }
 
   function close() {
@@ -507,5 +644,5 @@ export function createSoundPanel(voice, hint = (text) => {}) {
     stop();
     files.clear();
   }
-  return { open, activate, syncGame, setFiles, close };
+  return { open, activate, syncGame, setFiles, close, djChanged, restartClip, preview };
 }

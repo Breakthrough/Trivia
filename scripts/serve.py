@@ -1,7 +1,7 @@
 """Serve the site on this computer for development.
 
 Examples:
-  python scripts/serve.py                 Serve site/ on http://127.0.0.1:8000/
+  python scripts/serve.py                 Serve site/ on http://localhost:8000/
   python scripts/serve.py --built         Serve _site/, the output of scripts/build.py.
   python scripts/serve.py --lan           Let phones on the same network open the site.
   python scripts/serve.py --port 9000     Use a different port.
@@ -75,7 +75,8 @@ if __name__ == "__main__":
     server = ThreadingHTTPServer(address, functools.partial(Handler, directory=str(folder)))
     server.hub = Hub() if args.hub else None
     server.session_test = args.session_test
-    print(f"Serving {folder} on http://{address[0]}:{server.server_port}/ (Ctrl+C stops the server)", flush=True)
+    host = address[0] if args.lan else "localhost"
+    print(f"Serving {folder} on http://{host}:{server.server_port}/ (Ctrl+C stops the server)", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

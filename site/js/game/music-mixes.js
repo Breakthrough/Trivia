@@ -20,13 +20,15 @@ export function mixFor(id) {
 // Album art and filenames never reach the screens. Blind rounds pair the
 // artist with each title. Text rounds give the artist as a clue instead.
 export function addSongChoices(item, pool, random = Math.random) {
-  const showArtist = item.fileKey && item.artist?.trim();
+  const blind = item.blind || item.fileKey;
+  const showArtist = blind && item.artist?.trim();
   const label = (song) => showArtist ? song.title + " / " + song.artist : song.title;
   const choices = [label(item)];
   const titles = new Set([item.title.trim().toLowerCase()]);
   for (const song of shuffle(pool, random)) {
     const key = song.title.trim().toLowerCase();
-    if (titles.has(key) || (showArtist && !song.artist?.trim()) || (!item.fileKey && song.artist === item.artist)) continue;
+    if (titles.has(key) || song.title === "YouTube video" || (showArtist && !song.artist?.trim())
+        || (!blind && song.artist === item.artist)) continue;
     choices.push(label(song));
     titles.add(key);
     if (choices.length === 4) break;
