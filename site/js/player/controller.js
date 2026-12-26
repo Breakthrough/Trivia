@@ -122,7 +122,6 @@ function Question({ game, send, away }) {
 function Playing({ game, send, away }) {
   const view = game.mode.view;
   const name = game.phase.name;
-  const [spinning, setSpinning] = useState(false);
   const music = game.mode.id === "music-year";
   if (music && name === "intro") return html`
     <section class="centered">
@@ -137,7 +136,7 @@ function Playing({ game, send, away }) {
       <span class="hero-rf" aria-hidden="true"></span>
       <p class="eyebrow">${plural(view.count, "question", "questions")}</p>
       <h1>${game.mode.title}</h1>
-      <p>Answer fast. The first correct player spins the bonus wheel.</p>
+      <p>Answer fast. The first correct answer earns an automatic bonus spin.</p>
     </section>`;
   if (name === "scores") return html`
     <section class="centered" role="status">
@@ -152,12 +151,8 @@ function Playing({ game, send, away }) {
     <section class="centered" role="status">
       <span class="spin-art" aria-hidden="true"></span>
       <p class="eyebrow">Bonus wheel</p>
-      <h1>${view.canSpin ? "You were fastest!" : "Eyes on the wheel"}</h1>
-      ${view.canSpin ? html`
-        <${TimerBar} phase=${game.phase} paused=${game.paused} label="Time to spin" />
-        <button class="btn btn-primary" id="spin" disabled=${away || spinning}
-          onClick=${() => { if (send("spin")) setSpinning(true); }}>${spinning ? "Spinning..." : "Spin"}</button>
-      ` : html`<p class="muted">Watch the big screen for the result.</p>`}
+      <h1>${view.isSpinner ? "You were fastest!" : "Eyes on the wheel"}</h1>
+      <p class="muted">${view.isSpinner ? "Your bonus spin is on the big screen." : "Watch the big screen for the result."}</p>
     </section>`;
   return html`<${Question} game=${game} send=${send} away=${away} />`;
 }

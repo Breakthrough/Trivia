@@ -2,7 +2,7 @@
 // uses only the phase clock, so a pause or a reload preserves the exact angle.
 import { wedgeLabel } from "../ui/format.js";
 
-const TURN_MS = 4240;
+const TURN_MS = 4600;
 const COLORS = {
   plus: ["#225ac0", "#142b74"],
   share: ["#078c82", "#075655"],
@@ -20,20 +20,43 @@ function svg(parent, name, attrs) {
   return element;
 }
 
-// Integrate a short acceleration followed by a quadratic decline in speed.
-// Velocity is continuous, including at release and at the stop.
+// A short smooth push, followed by a free spin against air drag and constant
+// axle friction. Integrating the velocity keeps the motion frame-rate independent
+// and lets the pointer stop exactly at the chosen wedge without snapping.
+const PUSH = 0.065;
+const DRAG = 3.3;
+const END = Math.exp(-DRAG);
+const coast = (u) => ((1 - Math.exp(-DRAG * u)) / DRAG - u * END) / (1 - END);
+const DISTANCE = PUSH / 2 + (1 - PUSH) * coast(1);
+
 function travel(time) {
   const t = Math.min(1, Math.max(0, time / TURN_MS));
-  const push = 0.07;
-  const distance = push / 2 + (1 - push) / 3;
-  if (t < push) return t * t / (2 * push * distance);
-  return 1 - (1 - t) ** 3 / (3 * (1 - push) ** 2 * distance);
+  if (t < PUSH) {
+    const u = t / PUSH;
+    return PUSH * u ** 3 * (1 - u / 2) / DISTANCE;
+  }
+  return (PUSH / 2 + (1 - PUSH) * coast((t - PUSH) / (1 - PUSH))) / DISTANCE;
+}
+
+// Calculate peg release times once. A pointer that springs back in real time
+// rather than wheel degrees gives the slower final clicks a crisp rebound.
+function pinTimes(count) {
+  return Array.from({ length: count }, (_, i) => {
+    const at = (i + 0.5) / count;
+    let low = 0, high = TURN_MS;
+    for (let n = 0; n < 16; n++) {
+      const mid = (low + high) / 2;
+      if (travel(mid) < at) low = mid;
+      else high = mid;
+    }
+    return high;
+  });
 }
 
 /**
  * @param {HTMLElement} box
  * @param {{kind: string, value: number}[]} wedges
- * @param {number | null} selected Null while waiting for a player to spin.
+ * @param {number | null} selected Null shows a stationary preview.
  * @param {() => void} onLand
  */
 export function createWheel(box, wedges, selected, onLand) {
@@ -102,16 +125,20 @@ export function createWheel(box, wedges, selected, onLand) {
   circle(paddle, 3.4, "#ffd163", { cx: 113 });
 
   const resting = selected === null;
-  const target = resting ? 0 : 6 * 360 - selected * step;
+  const target = resting ? 0 : 5 * 360 - selected * step;
+  const releases = pinTimes(Math.round(target / step));
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   let frame = 0;
   let landed = false;
   let origin = 0;
   let pin = null;
   let lastTick = -Infinity;
+  let displayed = 0;
   const cue = (detail) => box.dispatchEvent(new CustomEvent("wheel-sound", { bubbles: true, detail }));
 
   function draw(elapsed, paused = false) {
+    // A new room tick can trail the animation clock by a frame. Never rewind.
+    elapsed = displayed = Math.max(displayed, elapsed);
     const done = !resting && elapsed >= TURN_MS;
     const still = reduced.matches;
     const angle = done ? target : still ? 0 : travel(elapsed) * target;
@@ -119,17 +146,18 @@ export function createWheel(box, wedges, selected, onLand) {
     // Sound a passing peg, thinning the clicks at peak speed. Do not play
     // missed clicks on a restore or when the display catches up after a pause.
     const nextPin = Math.floor(angle / step + 0.5);
-    if (pin !== null && nextPin > pin && !done && !paused && elapsed - lastTick >= 78) {
+    if (pin !== null && nextPin > pin && !done && !paused && !still && elapsed - lastTick >= 78) {
       cue("tick");
       lastTick = elapsed;
     }
     const moving = pin !== null;
     pin = nextPin;
-    // Each pin raises the flapper, then releases it past the vertical.
-    const offset = ((angle + step / 2) % step) - step / 2;
-    const nearPin = step / 2 - Math.abs(offset);
-    const lift = still ? 0 : Math.max(0, 1 - nearPin / (offset > 0 ? 5 : 8));
-    paddle.setAttribute("transform", "rotate(" + (-27 * lift * lift) + " 113 0)");
+    const gap = (nextPin + 0.5) * step - angle;
+    const lift = Math.max(0, 1 - gap / 9);
+    const age = Math.max(0, elapsed - releases[nextPin - 1]);
+    const kick = nextPin ? Math.exp(-age / 58) * Math.cos(age / 23) : 0;
+    const tilt = still || done ? 0 : lift + (1 - lift) * kick;
+    paddle.setAttribute("transform", "rotate(" + (-27 * tilt) + " 113 0)");
     banks.forEach((bank, i) => {
       const position = elapsed / 800 - i / 4;
       const light = done || still || resting ? 1 : 0.64 + 0.36 * Math.cos(position * 2 * Math.PI);

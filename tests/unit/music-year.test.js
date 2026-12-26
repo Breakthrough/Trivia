@@ -48,6 +48,22 @@ test("long music games keep the chosen number of questions separate from video s
   }
 });
 
+test("every scoreboard between tracks lasts four seconds even with a steady lead and no new answers", () => {
+  const items = Array.from({ length: 5 }, (_, index) => ({ ...song, id: "song" + index }));
+  let state = play(start(items), tick(4000));
+  for (let number = 1; number < items.length; number++) {
+    assertEqual([state.phase.name, host(state).number], ["reading", number]);
+    state = play(state, tick(state.phase.remainingMs));
+    if (number === 1) state = play(state, intent(state, "s1", "answer", state.mode.data.correct));
+    state = play(state, tick(20000), tick(6000));
+    assertEqual([state.phase.name, state.phase.remainingMs, scores(state)], ["scores", 4000, { s1: 1000, s2: 0 }]);
+    state = play(state, tick(3999));
+    assertEqual([state.phase.name, state.phase.remainingMs], ["scores", 1]);
+    state = play(state, tick(1));
+  }
+  assertEqual([state.phase.name, host(state).number], ["reading", items.length]);
+});
+
 test("Guess the Year only cues the reveal during a track", () => {
   for (const item of [song, pair]) {
     let state = start([item]);

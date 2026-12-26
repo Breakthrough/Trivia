@@ -199,8 +199,9 @@ class Party:
         if music:
             assert right in self.lead.text_content("#question")
         else:
-            self.lead.click("#spin", timeout=40000)
-            self.phase("wheel")
+            self.phase("wheel", True)
+            assert "You were fastest!" in self.lead.text_content(".controller")
+            assert all(phone.locator("#spin").count() == 0 for phone in self.phones)
 
     def bluff(self):
         self.phase("write", True)

@@ -27,11 +27,18 @@ export function highlight(game, before) {
     && (!view.twoPicks || view.songPicks?.[id] === view.songCorrect));
   if (perfect.length === seats.length && seats.length > 1) return "sweep";
   if (view.twoPicks && perfect.length) return "double";
+  if (mode.id === "music-year" && view.twoPicks && view.songCorrect != null && view.songPicks) {
+    const titles = seats.filter(({ id }) => view.songPicks[id] === view.songCorrect).length;
+    const dates = seats.filter(({ id }) => view.picks[id] === view.correct).length;
+    if (titles > dates) return "titlehits";
+    if (dates > titles) return "datehits";
+    if (titles && dates) return "split";
+    if (Object.keys(view.picks).length >= 2 && Object.keys(view.songPicks).length >= 2) return "nobody";
+  }
   if (!view.twoPicks && perfect.length === 1) return "solo";
   if (!view.twoPicks && !perfect.length && Object.keys(view.picks).length >= 2) return "nobody";
   if (mode.id === "music-year") {
     if (runner && leaders.length === 1 && leaders[0].score - runner.score < 1000 * mode.weight * (view.twoPicks ? 2 : 1)) return "close";
-    if (view.count >= 6 && view.number * 2 === view.count) return "half";
   }
   return null;
 }
@@ -40,9 +47,15 @@ export function scorePacing(game, before, lastReaction) {
   const { id, view } = game.mode;
   const { number, count } = view;
   if (number >= count) return { ms: SCORES_MS, line: null };
-  const lastTrack = id === "music-year" && number === count - 1;
-  const quiet = lastReaction && number - lastReaction.number < 2;
-  const line = lastTrack ? "last" : quiet ? null : highlight(game, before);
+  const recent = lastReaction && number - lastReaction.number < 2;
+  if (id === "music-year") {
+    // Each gap has room for one short line. Rotate in a handoff if the same
+    // result would be called twice in a row. The final gets its own sign-off.
+    const event = number === count - 1 ? "last" : count >= 6 && number * 2 === count ? "half" : highlight(game, before);
+    const line = event && !(recent && event === lastReaction.line) ? event : "next";
+    return { ms: SCORES_MS, line };
+  }
+  const line = recent ? null : highlight(game, before);
   const leaders = game.seats.filter((seat) => seat.rank === 1);
   const changed = before.seats.some((seat) => seat.rank === 1 && seat.id !== leaders[0]?.id);
   const linger = number === 1 || leaders.length !== 1 || changed || line;

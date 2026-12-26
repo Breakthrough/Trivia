@@ -91,8 +91,6 @@ function playGame(names, seed) {
     const phase = state.phase;
     if (phase.name === "input") {
       state = playInput(state, names, players.random);
-    } else if (phase.name === "spin") {
-      state = next(state, { type: "intent", seatId: state.mode.data.result.spinnerId, phaseId: phase.id, kind: "spin", value: null });
     } else if (phase.awaitsNarration) {
       state = next(state, { type: "narrationDone", phaseId: phase.id });
       if (state.phase && state.phase.id === phase.id) state = next(state, { type: "tick", ms: phase.minMs });

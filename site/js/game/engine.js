@@ -1379,12 +1379,17 @@ function readState(saved, modes) {
 export function loadState(text, modes) {
   if (!Array.isArray(modes)) throw new TypeError("loadState needs the list of mode modules.");
   try {
-    let state = readState(JSON.parse(text), modes);
+    const saved = JSON.parse(text);
+    let state = readState(saved, modes);
     if (!state) return null;
     // A saved phase with no screen any more must advance before anyone sees the held game.
     // Use its normal timer transition so it keeps the current question and gets a fresh phase id.
     if (state.mode && state.phase && findMode(modes, state.mode.id)?.retiredPhases?.includes(state.phase.name)) {
-      state = callMode(state, modes, { type: "phaseEnd", reason: "timer" }, []);
+      // Resolve the old pending action with the players who were present at save
+      // time (e.g. a Share wedge). A restored room still waits for every phone.
+      const seats = state.seats.map((seat, i) => ({ ...seat, connected: saved.seats[i].connected === true }));
+      state = callMode({ ...state, seats }, modes, { type: "phaseEnd", reason: "timer" }, []);
+      state.seats = state.seats.map((seat) => ({ ...seat, connected: false }));
     }
     hostView(state, modes);
     seatView(state, modes, state.seats.length > 0 ? state.seats[0].id : "");

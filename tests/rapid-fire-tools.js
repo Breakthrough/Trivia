@@ -121,7 +121,7 @@ export function playInput(state, plan) {
 
 /**
  * Goes from the "reveal" phase to the phase after the question: the "reading" phase of the next
- * question, or the end of the mode. The spinner starts the wheel immediately.
+ * question, or the end of the mode. A correct answer starts the wheel automatically.
  * @param {any} state A state in the "reveal" phase.
  * @param {(state: any) => void} [watch] The function gets the state of each phase on the way.
  * @returns {any}
@@ -129,10 +129,6 @@ export function playInput(state, plan) {
 export function finishQuestion(state, watch) {
   let current = send(state, [tick(REVEAL_MIN_MS), clipEnded(state)]);
   if (watch) watch(current);
-  if (current.phase.name === "spin") {
-    current = send(current, [intent(current, current.mode.data.result.spinnerId, "spin", null)]);
-    if (watch) watch(current);
-  }
   if (current.phase.name === "wheel") {
     current = send(current, [tick(WHEEL_MS)]);
     if (watch) watch(current);

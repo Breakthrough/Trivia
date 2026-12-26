@@ -22,7 +22,7 @@ function checkScores(state, total, left, reaction, points) {
   }
 }
 
-test("both screens keep the score timer and awards through reload and a quiet round", () => {
+test("both screens keep the score timer and awards through reload and a music handoff", () => {
   const songs = Array.from({ length: 5 }, (_, index) => ({
     id: "song" + index, tone: "family", title: "Song " + index, artist: "Test", year: 2000 + index,
   }));
@@ -30,7 +30,7 @@ test("both screens keep the score timer and awards through reload and a quiet ro
     type: "startShow", modes: ["music-year"], items: { "music-year": songs }, length: "short", lastIsFull: false,
   }, tick(4000));
   // The same seat wins every track. Round two would repeat the first callout.
-  const rounds = [[4000, "solo"], [2000, null], [4000, "streak"], [4000, "last"], [4000, null]];
+  const rounds = [[4000, "solo"], [4000, "next"], [4000, "streak"], [4000, "last"], [4000, null]];
   for (const [index, [total, reaction]] of rounds.entries()) {
     assertEqual(state.phase.name, "reading");
     assert(!("reaction" in hostView(state, modes).mode));

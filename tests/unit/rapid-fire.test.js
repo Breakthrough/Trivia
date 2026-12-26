@@ -15,8 +15,8 @@ import {
   tick,
   wrongOption,
 } from "../rapid-fire-tools.js";
-import { createGame, hostView, reduce, seatView } from "../../site/js/game/engine.js";
-import { INPUT_MS, QUESTIONS, SPIN_MS, WEDGES, WHEEL_MS, mode } from "../../site/js/game/modes/rapid-fire.js";
+import { createGame, hostView, loadState, reduce, saveState, seatView } from "../../site/js/game/engine.js";
+import { INPUT_MS, QUESTIONS, REVEAL_MIN_MS, WEDGES, WHEEL_MS, mode } from "../../site/js/game/modes/rapid-fire.js";
 import { readTimeMs } from "../../site/js/game/phases.js";
 import { weighted } from "../../site/js/game/scoring.js";
 
@@ -40,8 +40,7 @@ function seat(id, score, connected = true) {
 }
 
 /**
- * Calls the mode directly: the spinner starts the wheel, the wheel stops on the wedge, and the
- * "scores" phase starts.
+ * Ends the reveal directly in the mode, then runs the automatic wheel through to scores.
  * @returns {{ wheel: any, points: Object<string, number>, changes: Object<string, number>, says: any[] }}
  */
 function spinWheel({ wedge, seats, pending, spinnerId = "s1", weight = 1, random = [] }) {
@@ -66,7 +65,7 @@ function spinWheel({ wedge, seats, pending, spinnerId = "s1", weight = 1, random
       weight,
       random: sequence(numbers),
     });
-  const spun = mode.step(data, { type: "intent", seatId: spinnerId, kind: "spin", value: null }, ctx("spin", [(wedge + 0.5) / WEDGES.length, ...random]));
+  const spun = mode.step(data, { type: "phaseEnd", reason: "timer" }, ctx("reveal", [(wedge + 0.5) / WEDGES.length, ...random]));
   assertEqual(spun.phase, { name: "wheel", timerMs: WHEEL_MS });
   assertEqual(spun.points, undefined, "the players get no points before the scores phase");
   const given = mode.step(deepFreeze(spun.data), { type: "phaseEnd", reason: "timer" }, ctx("wheel", []));
@@ -90,6 +89,7 @@ test("the mode has the numbers of the rules", () => {
   assertEqual(mode.itemCount("short"), 6);
   assertEqual(QUESTIONS, { full: 10, short: 6 });
   assertEqual(INPUT_MS, 12000);
+  assertEqual(WHEEL_MS, 6000);
 });
 
 test("the wheel has the 12 wedges of the rules", () => {
@@ -280,18 +280,19 @@ test("a question without an answer ends the streak", () => {
 
 // The wheel -----------------------------------------------------------------------------------
 
-test("the fastest correct player spins the wheel", () => {
+test("the wheel starts automatically for the fastest correct player as the reveal ends", () => {
   let state = toReveal(startGame(3), {
     s1: { atMs: 5000, right: true },
     s2: { atMs: 4000, right: true },
     s3: { atMs: 1000, right: false },
   });
   assertEqual(state.mode.data.result.spinnerId, "s2");
-  const result = reduce(send(state, [tick(3000)]), clipEnded(state), MODES);
+  const result = reduce(send(state, [tick(REVEAL_MIN_MS)]), clipEnded(state), MODES);
+  const nextId = state.phase.id + 1;
   state = result.state;
-  assertEqual(state.phase.name, "spin");
-  assertEqual(state.phase.totalMs, SPIN_MS);
-  assertEqual(ofType(result.effects, "say"), [{ type: "say", role: "announcer", lines: ["nick/av2", "rapid-fire/spin"], phaseId: null }]);
+  assertEqual([state.phase.name, state.phase.id, state.phase.remainingMs, state.phase.totalMs], ["wheel", nextId, WHEEL_MS, WHEEL_MS]);
+  assertEqual(state.mode.data.wheel.spinnerId, "s2");
+  assertEqual(ofType(result.effects, "sfx"), [{ type: "sfx", name: "wheel" }]);
 });
 
 test("with equal times, the answer that the host got first is the fastest", () => {
@@ -310,6 +311,8 @@ test("there is no spin when nobody is right", () => {
   let state = toReveal(startGame(3), { s1: { atMs: 1000, right: false }, s2: { atMs: 2000, right: false } });
   assertEqual(state.mode.data.result, { points: {}, streaks: { s1: 0, s2: 0, s3: 0 }, spinnerId: null });
   const result = reduce(send(state, [tick(3000)]), clipEnded(state), MODES);
+  assertEqual([result.state.phase.id, result.state.seed], [state.phase.id + 1, state.seed]);
+  assertEqual(ofType(result.effects, "sfx"), [{ type: "sfx", name: "scores" }]);
   state = result.state;
   assertEqual(state.phase.name, "scores");
   assertEqual(state.mode.data.wheel, null);
@@ -320,25 +323,33 @@ test("there is no spin when nobody is right", () => {
   assertEqual(state.mode.data.index, 1);
 });
 
-test("only the spinner can start the wheel", () => {
-  let state = toReveal(startGame(3), { s1: { atMs: 3000, right: true }, s2: { atMs: 5000, right: true } });
-  state = send(state, [tick(3000), clipEnded(state)]);
-  assertEqual(state.phase.name, "spin");
-  assertEqual(seatView(state, MODES, "s1").mode.view.canSpin, true);
-  assertEqual(seatView(state, MODES, "s2").mode.view.canSpin, false);
-  assert(reduce(state, intent(state, "s2", "spin", null), MODES).state === state);
-  state = send(state, [intent(state, "s1", "spin", null)]);
-  assertEqual(state.phase.name, "wheel");
-  assertEqual(state.phase.totalMs, WHEEL_MS);
-  assertEqual(state.mode.data.wheel.spinnerId, "s1");
+test("stale and duplicate spin intents cannot start, reroll or score the automatic wheel", () => {
+  const reveal = toReveal(startGame(3), { s1: { atMs: 3000, right: true }, s2: { atMs: 5000, right: true } });
+  const wheel = send(reveal, [tick(REVEAL_MIN_MS), clipEnded(reveal), tick(1200)]);
+  const scored = send(wheel, [tick(wheel.phase.remainingMs)]);
+  assertEqual([reveal.phase.name, wheel.phase.name, scored.phase.name], ["reveal", "wheel", "scores"]);
+  for (const state of [reveal, wheel, scored]) {
+    for (const id of ["s1", "s2"]) {
+      assertEqual(seatView(state, MODES, id).mode.view.canSpin, false);
+      const current = intent(state, id, "spin", null);
+      for (const event of [intent(reveal, id, "spin", null), current, current]) {
+        const result = reduce(state, event, MODES);
+        assert(result.state === state);
+        assertEqual(result.effects, []);
+      }
+    }
+  }
 });
 
-test("the game starts the wheel when the spinner waits too long", () => {
+test("the wheel starts after the full reveal and scores after exactly six seconds", () => {
   let state = toReveal(startGame(2), { s1: { atMs: 3000, right: true } });
-  state = send(state, [tick(3000), clipEnded(state), tick(SPIN_MS - 1)]);
-  assertEqual(state.phase.name, "spin");
+  state = send(state, [clipEnded(state), tick(REVEAL_MIN_MS - 1)]);
+  assertEqual([state.phase.name, state.mode.data.wheel], ["reveal", null]);
+  state = send(state, [tick(1), tick(WHEEL_MS - 1)]);
+  assertEqual([state.phase.name, state.phase.remainingMs, scores(state)], ["wheel", 1, { s1: 0, s2: 0 }]);
   state = send(state, [tick(1)]);
-  assertEqual(state.phase.name, "wheel");
+  assertEqual(state.phase.name, "scores");
+  assert(scores(state).s1 >= 880);
 });
 
 test("the game does not wait for a spinner who is away", () => {
@@ -346,25 +357,68 @@ test("the game does not wait for a spinner who is away", () => {
   const away = send(state, [{ type: "seatStatus", seatId: "s1", connected: false }, tick(3000), clipEnded(state)]);
   assertEqual(away.phase.name, "wheel", "the spinner is away at the end of the reveal");
   state = send(state, [tick(3000), clipEnded(state)]);
-  assertEqual(state.phase.name, "spin");
-  state = send(state, [{ type: "seatStatus", seatId: "s1", connected: false }]);
-  assertEqual(state.phase.name, "wheel", "the spinner goes away in the spin phase");
+  assertEqual(away.mode.data.wheel, state.mode.data.wheel);
+  const lost = send(state, [tick(1200), { type: "seatStatus", seatId: "s1", connected: false }]);
+  assertEqual([lost.phase.name, lost.phase.remainingMs, lost.mode.data.wheel], ["wheel", WHEEL_MS - 1200, state.mode.data.wheel]);
 });
 
 test("a spinner who leaves the game gets no wheel", () => {
   let state = toReveal(startGame(3), { s1: { atMs: 3000, right: true }, s2: { atMs: 6000, right: true } });
-  state = send(state, [tick(3000), clipEnded(state)]);
-  assertEqual(state.phase.name, "spin");
+  const seed = state.seed;
   state = send(state, [{ type: "seatLeft", seatId: "s1" }]);
-  assertEqual(state.phase.name, "scores");
+  assertEqual(state.phase.name, "reveal");
+  state = send(state, [tick(REVEAL_MIN_MS), clipEnded(state)]);
+  assertEqual([state.phase.name, state.seed], ["scores", seed]);
   assertEqual(state.mode.data.wheel, null);
   assertEqual(scores(state), { s2: 750, s3: 0 });
+});
+
+test("a reload mid-wheel keeps the wedge and remaining time and awards it only once", () => {
+  const reveal = toReveal(startGame(3, { seed: 2 }), { s1: { atMs: 3000, right: true } });
+  const live = send(reveal, [tick(REVEAL_MIN_MS), clipEnded(reveal), tick(2100)]);
+  const saved = loadState(saveState(live), MODES);
+  assertEqual([saved.paused, saved.held, saved.phase.name, saved.phase.remainingMs], [true, true, "wheel", WHEEL_MS - 2100]);
+  assertEqual([saved.phase.id, saved.mode.data.wheel, saved.seed], [live.phase.id, live.mode.data.wheel, live.seed]);
+  const resumed = send(saved, [tick(WHEEL_MS), { type: "resume" }, tick(saved.phase.remainingMs - 1)]);
+  assertEqual([resumed.phase.name, resumed.phase.remainingMs, scores(resumed)], ["wheel", 1, { s1: 0, s2: 0, s3: 0 }]);
+  const scored = send(resumed, [tick(1)]);
+  assertEqual([scored.phase.name, scores(scored)], ["scores", scores(send(live, [tick(live.phase.remainingMs)]))]);
+  const again = loadState(saveState(scored), MODES);
+  const next = send(again, [{ type: "resume" }, tick(again.phase.remainingMs)]);
+  assertEqual([next.phase.name, scores(next)], ["reading", scores(scored)]);
+});
+
+test("loading the retired spin phase draws once and preserves Share eligibility from the saved room", () => {
+  const reveal = toReveal(startGame(3, { seed: 5 }), { s1: { atMs: 3000, right: true } });
+  const before = send(reveal, [{ type: "seatStatus", seatId: "s3", connected: false }]);
+  const live = send(before, [tick(REVEAL_MIN_MS), clipEnded(before)]);
+  assertEqual([WEDGES[live.mode.data.wheel.wedge].kind, live.mode.data.wheel.points], ["share", { s2: 100 }]);
+  // Old rooms saved the wait for a phone tap after reveal, before choosing a wedge.
+  const old = JSON.parse(saveState(before));
+  old.phase = {
+    id: ++old.phaseCount, name: "spin", totalMs: 8000, remainingMs: 6400, elapsedMs: 1600,
+    minMs: 0, awaitsNarration: false, silentMs: null, narration: null, say: null,
+  };
+  const stale = intent(old, "s1", "spin", null);
+  assert(send(old, [stale]) === old, "only a phase end can advance the retired phase");
+  assertEqual(seatView(old, MODES, "s1").mode.view.canSpin, false);
+  const migrated = loadState(JSON.stringify(old), MODES);
+  assertEqual([migrated.paused, migrated.held, migrated.seats.every((seat) => !seat.connected)], [true, true, true]);
+  assertEqual([migrated.phase.name, migrated.phase.id, migrated.phase.remainingMs], ["wheel", old.phase.id + 1, WHEEL_MS]);
+  assertEqual([migrated.seed, migrated.mode.data.wheel], [live.seed, live.mode.data.wheel]);
+  assertEqual([migrated.mode.data.index, migrated.mode.data.result], [before.mode.data.index, before.mode.data.result]);
+  assertEqual(scores(migrated), { s1: 0, s2: 0, s3: 0 });
+  const again = loadState(saveState(migrated), MODES);
+  assertEqual([again.phase, again.seed, again.mode.data], [migrated.phase, migrated.seed, migrated.mode.data]);
+  const resumed = send(again, [{ type: "seatStatus", seatId: "s1", connected: true }, { type: "resume" }]);
+  assert(send(resumed, [stale, stale]) === resumed);
+  const scored = send(resumed, [tick(WHEEL_MS)]);
+  assertEqual([scored.phase.name, scores(scored)], ["scores", { s1: 880, s2: 100, s3: 0 }]);
 });
 
 test("the players get the points of the question and of the wheel in the scores phase", () => {
   let state = toReveal(startGame(3), { s1: { atMs: 3000, right: true }, s2: { atMs: 6000, right: true } });
   state = send(state, [tick(3000), clipEnded(state)]);
-  state = send(state, [intent(state, "s1", "spin", null)]);
   assertEqual(scores(state), { s1: 0, s2: 0, s3: 0 });
   const wheel = state.mode.data.wheel;
   state = send(state, [tick(WHEEL_MS)]);
@@ -379,7 +433,6 @@ test("each wedge of the wheel is possible and the saved random source selects it
   for (let seed = 1; seed <= 120 && seen.size < WEDGES.length; seed++) {
     let state = toReveal(startGame(2, { seed }), { s1: { atMs: 3000, right: true } });
     state = send(state, [tick(3000), clipEnded(state)]);
-    state = send(state, [intent(state, "s1", "spin", null)]);
     seen.add(state.mode.data.wheel.wedge);
   }
   assertEqual(seen.size, WEDGES.length);
@@ -494,16 +547,17 @@ test("a skip before the scores phase gives no points and does not change a strea
   const reading = start;
   const input = openInput(start);
   const reveal = toReveal(start, plan);
-  const spin = send(reveal, [tick(3000), clipEnded(reveal)]);
-  const wheel = send(spin, [intent(spin, "s1", "spin", null)]);
-  assertEqual([reading, input, reveal, spin, wheel].map((state) => state.phase.name), ["reading", "input", "reveal", "spin", "wheel"]);
+  const wheel = send(reveal, [tick(REVEAL_MIN_MS), clipEnded(reveal)]);
+  const phases = [reading, input, reveal, wheel];
+  assertEqual(phases.map((state) => state.phase.name), ["reading", "input", "reveal", "wheel"]);
 
-  for (const state of [reading, input, reveal, spin, wheel]) {
+  for (const state of phases) {
     const result = reduce(state, { type: "skipQuestion" }, MODES);
     const next = result.state;
     assertEqual(next.phase.name, "reading", "after a skip in " + state.phase.name);
     assertEqual(next.mode.data.index, 3);
     assertEqual(scores(next), before);
+    assert(!ofType(result.effects, "sfx").some((effect) => effect.name === "wheel"));
     assertEqual(next.mode.data.streaks, { s1: 2, s2: 2 });
     assertEqual([next.mode.data.result, next.mode.data.wheel, next.mode.data.changes], [null, null, null]);
     assertEqual(ofType(result.effects, "flagItem"), [
@@ -517,7 +571,7 @@ test("a skip before the scores phase gives no points and does not change a strea
 test("a skip in the scores phase keeps the points and records no item", () => {
   let state = toReveal(startGame(2), { s1: { atMs: 3000, right: true } });
   state = send(state, [tick(3000), clipEnded(state)]);
-  state = send(state, [intent(state, "s1", "spin", null), tick(WHEEL_MS)]);
+  state = send(state, [tick(WHEEL_MS)]);
   assertEqual(state.phase.name, "scores");
   const before = scores(state);
   assert(before.s1 >= 880);
@@ -610,7 +664,6 @@ test("the views show the result from the reveal phase", () => {
 test("the big screen shows the wedge in the wheel phase and the phones show it in the scores phase", () => {
   let state = toReveal(startGame(3), { s1: { atMs: 3000, right: true } });
   state = send(state, [tick(3000), clipEnded(state)]);
-  state = send(state, [intent(state, "s1", "spin", null)]);
   const wheel = state.mode.data.wheel;
   const host = hostView(state, MODES).mode.view;
   assertEqual(host.wedges, WEDGES);
@@ -723,7 +776,6 @@ test("in the last mode of a show, the points of Rapid Fire count 1.5 times", () 
   assertEqual(hostView(state, both).mode.view.points, { s1: 1320 });
   assertEqual(seatView(state, both, "s1").mode.view.points, 1320);
   state = send(state, [tick(3000), clipEnded(state)]);
-  state = send(state, [intent(state, "s1", "spin", null)]);
   const wheel = state.mode.data.wheel.points;
   state = send(state, [tick(WHEEL_MS)]);
   assertEqual(scores(state), { s1: weighted(880 + (wheel.s1 || 0), 1.5), s2: weighted(wheel.s2 || 0, 1.5) });

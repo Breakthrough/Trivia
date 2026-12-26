@@ -14,6 +14,8 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
     <div class="sound-row"><label for="sfx-level">Effects</label><input type="range" id="sfx-level" aria-label="Sound effects" min="0" max="100" value="18" aria-valuetext="18%"><output for="sfx-level" aria-hidden="true"></output></div>
     <div class="sound-row"><label for="music-level">Music</label><input type="range" id="music-level" min="0" max="100" value="8" aria-valuetext="8%"><output for="music-level" aria-hidden="true"></output></div>
     <div class="sound-row"><label for="clip-level">Clips</label><input type="range" id="clip-level" aria-label="Question clips" min="0" max="100" aria-valuetext="0%"><output for="clip-level" aria-hidden="true"></output></div>
+    <div class="sound-row"><label for="player-size">Player size</label><input type="range" id="player-size" min="0" max="100" step="1" value="100" aria-describedby="player-size-note"><output for="player-size" aria-hidden="true"></output></div>
+    <p id="player-size-note">Lower-right video only. Set to 0% to turn it off.</p>
     <div class="sound-row"><label for="theme-track">Track</label><select id="theme-track" aria-label="Background track">
       <option value="studio-night">Studio Night</option>
       <option value="velvet-relay">Velvet Relay</option>
@@ -103,6 +105,11 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
   let fileUrl = null;
   const music = find("#music-level");
   const clips = find("#clip-level");
+  const size = find("#player-size");
+  try {
+    const saved = localStorage.getItem("studio.player-size");
+    if (/^(?:100|[1-9]?[0-9])$/.test(saved)) size.value = saved;
+  } catch { /* Session only. */ }
   const narration = find("#voice-level");
   const effects = find("#sfx-level");
   let dock = null;
@@ -124,6 +131,30 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
   let retry = 0;
   let generation = 0;
   let fade = 0;
+
+  const playerOff = () => size.value === "0";
+  const offHint = "TV player off. Raise Player size in Sound & music to show it.";
+  function resizePlayer() {
+    const value = size.value + "%";
+    size.nextElementSibling.textContent = value;
+    size.setAttribute("aria-valuetext", playerOff() ? "0%, off" : value);
+    document.body.style.setProperty("--player-scale", String(Number(size.value) / 100));
+  }
+  resizePlayer();
+  size.oninput = () => {
+    resizePlayer();
+    try { localStorage.setItem("studio.player-size", size.value); } catch { /* Session only. */ }
+    if (!playerOff() || remote) return;
+    if (dock || loading) removeDock();
+    if (background) background = null;
+    if (year?.active && year.videoId && !year.blind) {
+      clearTimeout(retry);
+      year.started = false;
+      year.done = true;
+      if (year.waiting) media(year, "clipFailed");
+    }
+    status.textContent = offHint;
+  };
 
   // The settings panel is usually closed during the quiz. Give the host
   // a visible way to recover without drawing over the video.
@@ -469,6 +500,10 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
       })[reason] || "Use a share link to an embeddable video or playlist.";
       return;
     }
+    if (!dj?.connected() && playerOff()) {
+      status.textContent = offHint;
+      return;
+    }
     if (!dj?.connected() && (innerWidth < 900 || innerHeight < 540)) {
       status.textContent = "Enlarge the host window to make room for YouTube.";
       return;
@@ -602,6 +637,12 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
     const item = year;
     if (!item?.active || item.paused || item.done) return;
     if (item.fileKey) return playFile(item);
+    if (!item.blind && playerOff()) {
+      item.done = true;
+      playbackHint(offHint);
+      if (item.waiting) media(item, "clipFailed");
+      return;
+    }
     if ((loading || dock) && remote !== item.blind) removeDock();
     if (loading) return;
     if ((item.blind ? !dj?.connected() : innerWidth < 900 || innerHeight < 540 || document.hidden)

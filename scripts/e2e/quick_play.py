@@ -260,7 +260,9 @@ class Game:
             if (screen, number) not in flags["seen"]:
                 flags["seen"].add((screen, number))
                 self.note("host: %s, question %d" % (screen, number))
-            self.shot(self.host, "host-" + screen, settle=4.5 if screen == "wheel" else 0.8)
+                if screen == "wheel":
+                    flags["spins"] += 1
+            self.shot(self.host, "host-" + screen, settle=4.9 if screen == "wheel" else 0.8)
             if number == 5 and screen == "reading" and not flags["paused"]:
                 flags["paused"] = True
                 self.pause_and_skip()
@@ -283,11 +285,6 @@ class Game:
                     done.add(key)
                     if index == 0:
                         self.shot(phone, "phone-answered")
-                if state == "spin" and phone.page.locator("#spin").count() and phone.page.locator("#spin").is_enabled():
-                    self.shot(phone, "phone-spin-button")
-                    phone.page.locator("#spin").click()
-                    flags["spins"] += 1
-                    self.note("%s spins" % phone.label)
             if screen == "final" and all(phone.screen == "final" for phone in self.phones):
                 break
             time.sleep(0.15)

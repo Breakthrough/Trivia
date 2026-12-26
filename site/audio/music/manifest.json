@@ -585,6 +585,262 @@
       "ms": 1793,
       "text": "New captain! Take it away!",
       "hash": "f802e1ef65258d97"
+    },
+    {
+      "id": "music.titlehits.1",
+      "file": "music.titlehits.1.mp3",
+      "role": "narrator",
+      "ms": 1528,
+      "text": "Titles win this round!",
+      "hash": "629edfae5e432cfd"
+    },
+    {
+      "id": "music.titlehits.2",
+      "file": "music.titlehits.2.mp3",
+      "role": "narrator",
+      "ms": 1826,
+      "text": "Better on the song than the date!",
+      "hash": "b856eacc9d8ecdea"
+    },
+    {
+      "id": "music.titlehits.3",
+      "file": "music.titlehits.3.mp3",
+      "role": "narrator",
+      "ms": 1862,
+      "text": "The name was the easy part!",
+      "hash": "15c2e1c157b54640"
+    },
+    {
+      "id": "music.datehits.1",
+      "file": "music.datehits.1.mp3",
+      "role": "narrator",
+      "ms": 1191,
+      "text": "More hits on the date!",
+      "hash": "cc1b58e4d51d4116"
+    },
+    {
+      "id": "music.datehits.2",
+      "file": "music.datehits.2.mp3",
+      "role": "narrator",
+      "ms": 1931,
+      "text": "Dates beat titles that time!",
+      "hash": "104043defb439f3f"
+    },
+    {
+      "id": "music.datehits.3",
+      "file": "music.datehits.3.mp3",
+      "role": "narrator",
+      "ms": 2081,
+      "text": "You knew when. But which song?",
+      "hash": "72cfdb4fe561c2b2"
+    },
+    {
+      "id": "music.split.1",
+      "file": "music.split.1.mp3",
+      "role": "narrator",
+      "ms": 2006,
+      "text": "So close! Nobody got both!",
+      "hash": "a4efb5c7dc588f3a"
+    },
+    {
+      "id": "music.split.2",
+      "file": "music.split.2.mp3",
+      "role": "narrator",
+      "ms": 1874,
+      "text": "Half right, but no doubles!",
+      "hash": "774f9c8187cba5a8"
+    },
+    {
+      "id": "music.split.3",
+      "file": "music.split.3.mp3",
+      "role": "narrator",
+      "ms": 2822,
+      "text": "A few hits. No perfect pair!",
+      "hash": "4e62e2a87f2b3c11"
+    },
+    {
+      "id": "music.half.2",
+      "file": "music.half.2.mp3",
+      "role": "narrator",
+      "ms": 1931,
+      "text": "Halfway home. Keep it going!",
+      "hash": "dccb541f66aeef44"
+    },
+    {
+      "id": "music.half.3",
+      "file": "music.half.3.mp3",
+      "role": "narrator",
+      "ms": 2069,
+      "text": "Half the set down. Half to go!",
+      "hash": "748f0c2c558d51e1"
+    },
+    {
+      "id": "music.half.4",
+      "file": "music.half.4.mp3",
+      "role": "narrator",
+      "ms": 1724,
+      "text": "That's half the playlist!",
+      "hash": "393ae1518c54aa0f"
+    },
+    {
+      "id": "music.next.1",
+      "file": "music.next.1.mp3",
+      "role": "narrator",
+      "ms": 1250,
+      "text": "Who's got this next one?",
+      "hash": "4e326ade6c03cd60"
+    },
+    {
+      "id": "music.next.2",
+      "file": "music.next.2.mp3",
+      "role": "narrator",
+      "ms": 1655,
+      "text": "New track. Fresh chance!",
+      "hash": "3e2f9ec431bc9428"
+    },
+    {
+      "id": "music.next.3",
+      "file": "music.next.3.mp3",
+      "role": "narrator",
+      "ms": 1070,
+      "text": "All right, ears up!",
+      "hash": "38f489e4e6652e58"
+    },
+    {
+      "id": "music.next.4",
+      "file": "music.next.4.mp3",
+      "role": "narrator",
+      "ms": 1414,
+      "text": "Let's spin another one!",
+      "hash": "5f32b2393af9bc10"
+    },
+    {
+      "id": "music.next.5",
+      "file": "music.next.5.mp3",
+      "role": "narrator",
+      "ms": 2690,
+      "text": "Another song, another shot at the lead!",
+      "hash": "a826b17a36e03b3c"
+    },
+    {
+      "id": "music.next.6",
+      "file": "music.next.6.mp3",
+      "role": "narrator",
+      "ms": 1532,
+      "text": "Keep it going. Next track!",
+      "hash": "abe01573e7dfdc8c"
+    },
+    {
+      "id": "music.next.7",
+      "file": "music.next.7.mp3",
+      "role": "narrator",
+      "ms": 1298,
+      "text": "How about this next one?",
+      "hash": "670e6f27f305f2de"
+    },
+    {
+      "id": "music.next.8",
+      "file": "music.next.8.mp3",
+      "role": "narrator",
+      "ms": 1473,
+      "text": "Here comes the next tune!",
+      "hash": "03e5f44eb9ac044b"
+    },
+    {
+      "id": "music.lead.3",
+      "file": "music.lead.3.mp3",
+      "role": "narrator",
+      "ms": 1560,
+      "text": "A new number one!",
+      "hash": "c49d359e3278cd72"
+    },
+    {
+      "id": "music.lead.4",
+      "file": "music.lead.4.mp3",
+      "role": "narrator",
+      "ms": 1869,
+      "text": "And the lead changes hands!",
+      "hash": "28fd1a9d5f1ef3db"
+    },
+    {
+      "id": "music.lead.5",
+      "file": "music.lead.5.mp3",
+      "role": "narrator",
+      "ms": 2414,
+      "text": "Somebody just took the top spot!",
+      "hash": "d6048fc27839c650"
+    },
+    {
+      "id": "music.close.2",
+      "file": "music.close.2.mp3",
+      "role": "narrator",
+      "ms": 1862,
+      "text": "It's still within one song!",
+      "hash": "a02d1a90ced349b2"
+    },
+    {
+      "id": "music.close.3",
+      "file": "music.close.3.mp3",
+      "role": "narrator",
+      "ms": 1931,
+      "text": "First place is within reach!",
+      "hash": "364b0b96c2efcb0c"
+    },
+    {
+      "id": "music.close.4",
+      "file": "music.close.4.mp3",
+      "role": "narrator",
+      "ms": 1738,
+      "text": "One song could flip this!",
+      "hash": "6e5e5b6fad4d5572"
+    },
+    {
+      "id": "music.double.5",
+      "file": "music.double.5.mp3",
+      "role": "narrator",
+      "ms": 2238,
+      "text": "Title and date. That's the combo!",
+      "hash": "317ff77cc294a7b1"
+    },
+    {
+      "id": "music.double.6",
+      "file": "music.double.6.mp3",
+      "role": "narrator",
+      "ms": 1584,
+      "text": "Two picks, two hits!",
+      "hash": "87c674f27d50e00d"
+    },
+    {
+      "id": "music.double.7",
+      "file": "music.double.7.mp3",
+      "role": "narrator",
+      "ms": 1496,
+      "text": "There's a perfect pair!",
+      "hash": "e46467307c2243b4"
+    },
+    {
+      "id": "music.set.1",
+      "file": "music.set.1.mp3",
+      "role": "narrator",
+      "ms": 1673,
+      "text": "That's a wrap on our playlist!",
+      "hash": "236c988522273f29"
+    },
+    {
+      "id": "music.set.2",
+      "file": "music.set.2.mp3",
+      "role": "narrator",
+      "ms": 1985,
+      "text": "What a set! Take a bow!",
+      "hash": "93448433f0079e7a"
+    },
+    {
+      "id": "music.set.3",
+      "file": "music.set.3.mp3",
+      "role": "narrator",
+      "ms": 1793,
+      "text": "And that's our last track!",
+      "hash": "9c931d3e9f824d98"
     }
   ]
 }

@@ -37,7 +37,7 @@
 .sound-panel h2 { font-size: 1.45rem; }
 .sound-panel .sound-row {
   display: grid;
-  grid-template-columns: 4.5rem 1fr 3.4rem;
+  grid-template-columns: min(7.5rem, 33%) minmax(0, 1fr) 3rem;
   gap: 0.5rem;
   align-items: center;
 }
@@ -97,10 +97,18 @@
   height: var(--video-height);
   background: #06080d;
 }
-.music-dock iframe { width: var(--video-width); height: var(--video-height); }
+.music-dock iframe {
+  width: var(--player-width);
+  height: var(--player-height);
+  transform: scale(var(--player-scale));
+  transform-origin: top left;
+}
+.music-dock { overflow: hidden; }
 .has-video {
-  --video-width: clamp(200px, 12.5vw, 240px);
-  --video-height: 200px;
+  --player-width: clamp(200px, 12.5vw, 240px);
+  --player-height: 200px;
+  --video-width: calc(var(--player-width) * var(--player-scale, 1));
+  --video-height: calc(var(--player-height) * var(--player-scale, 1));
 }
 .has-video .room-board { padding-bottom: calc(var(--video-height) + var(--u)); }
 .has-video .board { --gap: calc(0.25 * var(--u)); }

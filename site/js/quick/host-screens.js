@@ -105,11 +105,11 @@ function scoreTable(view, changes) {
 function wheelScreen(view) {
   const data = view.mode.view;
   const wheel = data.wheel;
-  const spinner = seatOf(view, wheel ? wheel.spinnerId : data.spinnerId);
+  const spinner = seatOf(view, wheel.spinnerId);
   const box = el("div.quick-wheel-box", { "data-paused": view.paused });
-  const result = el("p.wedge", { textContent: wheel ? "Spinning..." : "Fastest answer!" });
-  const info = el("p.big.wedge-help", { textContent: wheel ? "" : "Tap SPIN on your phone." });
-  const animation = createWheel(box, data.wedges, wheel ? wheel.wedge : null, () => {
+  const result = el("p.wedge", { textContent: "Spinning..." });
+  const info = el("p.big.wedge-help", { textContent: "" });
+  const animation = createWheel(box, data.wedges, wheel.wedge, () => {
     result.textContent = wedgeText(wheel.kind, wheel.value);
     result.classList.add("done");
     const gain = wheel.points[spinner.id] || 0;
@@ -121,11 +121,11 @@ function wheelScreen(view) {
       info.textContent = wedgeHelp(wheel.kind, wheel.value);
     }
   });
-  if (wheel) animations.set(box, animation);
+  animations.set(box, animation);
   animation.sync(view.phase.totalMs - view.phase.remainingMs, view.paused);
   return el("section.quick-wheel", null, box,
     el("div.quick-wheel-info", { "aria-live": "polite" },
-      el("p.eyebrow", { textContent: "Bonus wheel" }), el("h2", null, playerTag(spinner)), result, info, wheel ? null : timer()));
+      el("p.eyebrow", { textContent: "Bonus wheel" }), el("h2", null, playerTag(spinner)), result, info));
 }
 
 /**
@@ -143,7 +143,7 @@ export function phaseScreen(view) {
       el("span.hero-rf", { "aria-hidden": "true" }),
       el("h1", { textContent: view.mode.title }),
       el("p.big", { textContent: data.count + " questions. A fast correct answer gets more points." }),
-      el("p.muted", { textContent: "The fastest correct player spins the wheel." }));
+      el("p.muted", { textContent: "The fastest correct answer earns an automatic spin." }));
   } else if (name === "reading") {
     body = el("div.stack", null, question(), el("p.muted.center", { textContent: "Read the question. The answers come next." }));
   } else if (name === "input") {
@@ -154,7 +154,7 @@ export function phaseScreen(view) {
         playerTag(seat, data.points[seat.id] ? el("b", { textContent: " " + signed(data.points[seat.id]) }) : null)));
     body = el("div.stack", null, question(), optionList(data, pickers),
       data.fact ? el("p.fact", { textContent: data.fact }) : null);
-  } else if (name === "spin" || name === "wheel") {
+  } else if (name === "wheel") {
     body = wheelScreen(view);
   } else {
     const wheel = data.wheel;

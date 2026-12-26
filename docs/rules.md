@@ -46,7 +46,7 @@ Each question goes through these phases. A mode can add phases of its own.
 | `reading` | The screen shows the question and the narrator reads it. Phones show "Listen". | The clip ends. Without a clip, the read time passes. |
 | `input` | Phones accept an answer. The timer runs. | The timer ends, or all connected seats have answered. |
 | `reveal` | The screen shows the result. The narrator gives the answer. | The clip ends and the minimum time passes. Without a clip, the read time also passes. |
-| `scores` | The screen shows the score changes. | 2 seconds, or 4 on the first and last rounds, a new lead, a tie for first or a host reaction. |
+| `scores` | The screen shows the score changes. | 2 seconds, or 4 for Music, the first and last rounds, a new lead, a tie for first or a host reaction. |
 
 - The read time of a text is the length of its clip. Without a clip, it is 2 seconds plus
   0.06 seconds for each character of the text.
@@ -122,10 +122,9 @@ Multiple choice, speed, and a bonus wheel. Pack: `trivia`.
 - First answer counts.
 - **Streak:** from the third correct answer in a row, each correct answer gets 100 more. A wrong
   answer or no answer ends the streak. A question that the host skips does not change the streak.
-- **Wheel:** after the reveal, the fastest correct player spins the wheel. If no player is correct,
+- **Wheel:** after the reveal, the wheel spins automatically for the fastest correct player. If no player is correct,
   there is no spin. With equal times, the answer that the host got first is the fastest.
-- The spinner starts the wheel from the phone (8 seconds, then the game starts it). The game does
-  not wait for a spinner who is away. The wheel turns for 6 seconds. The wheel has 12 wedges:
+- The bonus lasts six seconds including the result. The wheel has 12 wedges:
 
 | Wedge | Count | Effect |
 |---|---|---|

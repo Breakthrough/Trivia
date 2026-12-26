@@ -657,8 +657,10 @@ export class YouTubeDock {
   getView() {
     if (document.visibilityState !== "visible") return { ok: false, reason: "The page is hidden." };
     const box = this.#frame.getBoundingClientRect();
-    if (box.width < MIN_PLAYER_SIDE || box.height < MIN_PLAYER_SIDE) {
-      return { ok: false, reason: `The player is ${Math.round(box.width)} by ${Math.round(box.height)} pixels. The minimum is ${MIN_PLAYER_SIDE} by ${MIN_PLAYER_SIDE}.` };
+    // The compact host dock scales the whole frame. Check the layout viewport
+    // here and use the visible, rendered bounds for all hit tests below.
+    if (this.#frame.clientWidth < MIN_PLAYER_SIDE || this.#frame.clientHeight < MIN_PLAYER_SIDE) {
+      return { ok: false, reason: "The player viewport is too small." };
     }
     const shownWidth = Math.min(box.right, window.innerWidth) - Math.max(box.left, 0);
     const shownHeight = Math.min(box.bottom, window.innerHeight) - Math.max(box.top, 0);
@@ -669,7 +671,7 @@ export class YouTubeDock {
       return { ok: false, reason: "A style hides the player." };
     }
     // An element in front of the player is against the policy. Examine the middle and the four corners.
-    const inset = 4;
+    const inset = Math.min(4, box.width / 4, box.height / 4);
     const points = [
       [box.left + box.width / 2, box.top + box.height / 2],
       [box.left + inset, box.top + inset],

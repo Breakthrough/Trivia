@@ -165,8 +165,7 @@ function repair() {
   if (!view.seat || view.paused) return;
   if (!pending || pending.phaseId !== view.phaseId || now - pending.at < RESEND_MS || !view.mode) return;
   const unanswered = pending.kind === "answer" && view.phase.name === "input" && view.mode.view.answer === null;
-  const unspun = pending.kind === "spin" && view.phase.name === "spin";
-  if (unanswered || unspun) {
+  if (unanswered) {
     pending.at = now;
     link.send({ t: "intent", seat: secret, phaseId: pending.phaseId, kind: pending.kind, value: pending.value });
   }
@@ -341,7 +340,7 @@ function revealScreen(data) {
     el("h1", { textContent: text }),
     data.points ? el("p.points", { textContent: signed(data.points) }) : null,
     el("p", { textContent: "The answer: " + data.options[data.correct] }),
-    data.isSpinner ? el("p.big", { textContent: "You were the fastest. You spin the wheel next." }) : null);
+    data.isSpinner ? el("p.big", { textContent: "You were fastest! Your automatic spin is next." }) : null);
 }
 
 function scoresScreen(data) {
@@ -398,15 +397,8 @@ function gameScreen(screen) {
   if (screen === "reading") return el("div.stack", null, questionScreen(data), el("p.muted.center", { textContent: "Read the question..." }));
   if (screen === "input") return el("div.stack", null, countdown(), questionScreen(data), answerButtons(data));
   if (screen === "reveal") return revealScreen(data);
-  if (screen === "spin") {
-    if (!data.canSpin) return note("Wheel time", "The fastest player spins the wheel.");
-    const sent = sentNow("spin");
-    return el("div.center", null,
-      el("h2", { textContent: "You were the fastest!" }),
-      el("button.spin", { type: "button", id: "spin", textContent: sent ? "Spinning..." : "SPIN", disabled: Boolean(sent) || view.paused, onclick: () => sendIntent("spin", null) }),
-      countdown());
-  }
-  if (screen === "wheel") return note("The wheel turns...", "Look at the big screen.");
+  if (screen === "spin" || screen === "wheel") return note(data.isSpinner ? "You were fastest!" : "Bonus wheel",
+    "Watch the big screen for the result.");
   if (screen === "scores") return scoresScreen(data);
   return note("Look at the big screen", "");
 }

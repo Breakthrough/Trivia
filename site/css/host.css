@@ -207,12 +207,12 @@
   justify-content: space-between;
   gap: calc(2 * var(--u));
 }
-.room-title { min-width: 0; }
+.room-title { min-width: 0; flex: 1 1 auto; }
 .room-title h1 {
   color: var(--accent);
-  font-size: calc(2.5 * var(--u));
+  font-size: calc(2.35 * var(--u));
   font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.035em;
   text-transform: uppercase;
   line-height: 1.3;
   white-space: nowrap;
@@ -220,7 +220,7 @@
   text-overflow: ellipsis;
 }
 .room-sub { margin-top: calc(0.3 * var(--u)); font-size: var(--h-m); font-weight: 600; }
-.room-meta { max-width: 100%; flex: none; display: flex; align-items: center; gap: calc(1.2 * var(--u)); font-size: var(--h-s); }
+.room-meta { max-width: 100%; flex: none; display: flex; align-items: center; gap: var(--u); font-size: var(--h-s); }
 .chip-lock { color: var(--accent); }
 .room-code { font-size: var(--h-m); white-space: nowrap; }
 .room-code-label { color: var(--muted); }

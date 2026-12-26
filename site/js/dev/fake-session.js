@@ -177,7 +177,7 @@ function createCore(options) {
     }
   }
 
-  /** Lets each bot answer and spin at its time. */
+  /** Lets each bot answer at its time. */
   function runBots() {
     const phase = state.phase;
     if (state.stage !== "playing" || state.paused || !phase || !state.mode) return;
@@ -199,9 +199,6 @@ function createCore(options) {
         }
         if (bot.option !== null && phase.elapsedMs >= bot.atMs) intent(seat.id, "answer", bot.option);
       }
-    } else if (phase.name === "spin") {
-      const spinnerId = data.result && data.result.spinnerId;
-      if (bots.has(spinnerId) && phase.elapsedMs >= 2400) intent(spinnerId, "spin", null);
     }
   }
 

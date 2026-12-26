@@ -93,7 +93,7 @@ export function RapidFireBody(props) {
   const { game } = props;
   const phase = game.phase ? game.phase.name : "intro";
   if (phase === "intro") return html`<${Intro} game=${game} />`;
-  if (phase === "spin" || phase === "wheel") return html`<${WheelStage} game=${game} />`;
+  if (phase === "wheel") return html`<${WheelStage} game=${game} />`;
   if (phase === "scores") return html`<${Scores} game=${game} />`;
   return html`<${Question} game=${game} />`;
 }
@@ -123,7 +123,7 @@ function Intro(props) {
       <ul class="intro-rules">
         <li><strong>500 to 1,000</strong> points for a right answer. A fast answer gets more.</li>
         <li><strong>+100</strong> from the third right answer in a row.</li>
-        <li>The <strong>fastest</strong> right player spins the bonus wheel.</li>
+        <li>The <strong>fastest</strong> correct answer earns an automatic spin.</li>
       </ul>
     </section>
   `;
@@ -204,21 +204,20 @@ function Question(props) {
 }
 
 /**
- * The phases "spin" and "wheel": who spins, the wheel that turns, and the result.
+ * The automatic bonus spin and its result.
  * @param {{ game: HostView }} props
  */
 function WheelStage(props) {
   const { game } = props;
   const view = /** @type {NonNullable<HostView["mode"]>} */ (game.mode).view;
   const phase = game.phase;
-  const turning = Boolean(phase && phase.name === "wheel" && view.wheel);
-  const spinner = findSeat(game, view.wheel ? view.wheel.spinnerId : view.spinnerId);
+  const spinner = findSeat(game, view.wheel.spinnerId);
   const box = useRef(null);
   const animation = useRef(null);
   const [shown, setShown] = useState(false);
   useLayoutEffect(() => {
     setShown(false);
-    const current = createWheel(box.current, view.wedges, view.wheel?.wedge ?? null, () => setShown(true));
+    const current = createWheel(box.current, view.wedges, view.wheel.wedge, () => setShown(true));
     animation.current = current;
     return () => current.dispose();
   }, [phase.id]);
@@ -226,9 +225,9 @@ function WheelStage(props) {
     animation.current.sync(phase.totalMs - phase.remainingMs, game.paused);
   }, [phase, game.paused]);
 
-  const wedge = view.wheel ? view.wedges[view.wheel.wedge] : null;
-  const victim = view.wheel ? findSeat(game, view.wheel.victimId) : null;
-  const gain = view.wheel && spinner ? view.wheel.points[spinner.id] || 0 : 0;
+  const wedge = view.wedges[view.wheel.wedge];
+  const victim = findSeat(game, view.wheel.victimId);
+  const gain = spinner ? view.wheel.points[spinner.id] || 0 : 0;
 
   return html`
     <section class="wheel-stage" data-shown=${shown ? "true" : "false"}>
@@ -239,21 +238,14 @@ function WheelStage(props) {
           <span class="wheel-art">${spinner ? html`<${AvatarArt} id=${spinner.avatar} />` : null}</span>
           <p class="wheel-name"><${FitText} text=${spinner ? spinner.name : "Nobody"} /></p>
         </div>
-        <p class="wheel-line">
-          ${turning ? (shown ? "The result" : "Spinning...") : "Fastest answer! Tap Spin on your phone."}
-        </p>
+        <p class="wheel-line">${shown ? "The result" : "Fastest answer!"}</p>
         <div class="wheel-slot">
-          ${turning
-            ? html`
-              <div class=${"wheel-result" + (shown ? " is-shown" : "")} aria-live="polite">
-                ${shown && wedge
-                  ? html`
-                    <p class="wheel-result-title">${wedgeLabel(wedge)}</p>
-                    <p class="wheel-result-text">${wedge.kind === "steal" && victim ? formatChange(gain) + " from " + victim.name
-                      : wedge.kind === "double" ? formatChange(gain) + " bonus points!" : wedgeEffect(wedge)}</p>`
-                  : null}
-              </div>`
-            : html`<${TimerBar} phase=${phase} paused=${game.paused} label="Time to spin" />`}
+          <div class=${"wheel-result" + (shown ? " is-shown" : "")} aria-live="polite">
+            ${shown && wedge && html`
+              <p class="wheel-result-title">${wedgeLabel(wedge)}</p>
+              <p class="wheel-result-text">${wedge.kind === "steal" && victim ? formatChange(gain) + " from " + victim.name
+                : wedge.kind === "double" ? formatChange(gain) + " bonus points!" : wedgeEffect(wedge)}</p>`}
+          </div>
         </div>
       </div>
     </section>

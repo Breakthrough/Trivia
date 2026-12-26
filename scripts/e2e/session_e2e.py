@@ -132,10 +132,10 @@ def run(browser, url):
                 for other in phones:
                     other.wait_for_function("() => !view().paused")
                 print("PASS: host and phone reload, answer restored", flush=True)
-        phones[0].wait_for_function("() => view().mode?.view.canSpin")
-        assert phones[0].evaluate("() => phone.intent('spin', null)")
         host.wait_for_function("() => game().phase?.name === 'wheel'")
-        print("PASS: question %d and spin" % number, flush=True)
+        phones[0].wait_for_function("() => view().phase?.name === 'wheel' && view().mode.view.isSpinner")
+        assert not phones[0].evaluate("() => view().mode.view.canSpin")
+        print("PASS: question %d and automatic spin" % number, flush=True)
     host.wait_for_function("() => game().stage === 'final'")
     scores = host.evaluate("() => game().seats")
     assert scores[0]["score"] >= 3000 and scores[0]["rank"] == 1

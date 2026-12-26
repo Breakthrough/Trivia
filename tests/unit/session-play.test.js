@@ -528,14 +528,14 @@ test("three phones play a full game of Rapid Fire to the final score", async () 
       if (view.phase.name === "input" && mode.answer === null && index < 2) {
         phone.session.intent("answer", index === 0 ? data.correct : (data.correct + 1) % 4);
       }
-      if (mode.canSpin) phone.session.intent("spin", null);
+      assertEqual(mode.canSpin, false);
     });
     await world.run(100);
   }
   await world.run(500);
   const game = world.host.screen().game;
   assertEqual(game.stage, "final");
-  assertEqual(Array.from(phasesSeen).sort(), ["input", "intro", "reading", "reveal", "scores", "spin", "wheel"]);
+  assertEqual(Array.from(phasesSeen).sort(), ["input", "intro", "reading", "reveal", "scores", "wheel"]);
   assert(game.seats[0].score >= 6 * 500, "six right answers give 3000 points or more");
   assertEqual(game.seats[0].rank, 1);
   phones.forEach((phone, index) => {

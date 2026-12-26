@@ -23,7 +23,7 @@ the controller. The site is static. It runs on GitHub Pages and needs no server 
 
 | Game | Players | Short / Full | How to play |
 |---|---|---|---|
-| Rapid Fire | 2 to 10 | 6 / 10 questions | Answer fast. The fastest correct player spins the bonus wheel. |
+| Rapid Fire | 2 to 10 | 6 / 10 questions | Answer fast. The bonus wheel spins automatically for the fastest correct player. |
 | Hogwash | 3 to 10 | 2 / 4 prompts | Write a convincing lie, then find the truth among the other players' lies. |
 | Music | 2 to 10 | 5 / 10 / 15 / 20 tracks | Choose Title, Year or Both. Easy asks for a decade and Hard asks for a year. |
 | Fine Line | 2 to 10 | 4 / 8 drawings | Sketch on your phone. The others watch the big screen and pick from six similar objects. |
@@ -50,6 +50,7 @@ Hard in the lobby or at the final scores.
 A routine score update takes two seconds. The opening and final scores, a new
 leader, ties for first and host reactions get four seconds. The host calls out
 streaks, comebacks, successful bluffs and other moments between questions.
+Music gets a four-second score update with a short host line between tracks.
 
 Only the host plays audio. The host can
 mute the voice, pause, skip and save flagged questions. Keep the host tab open. The game
@@ -267,6 +268,9 @@ On the host, choose **Sound & music** to adjust **Voice**, **Music**, **Clips** 
 The defaults are 65% for narration, 8% for background music and question clips, and 18%
 for short sound effects. Set **Effects** to zero to mute the cues and the wheel.
 The sliders remember your settings on this device. **Mute voice** stops just the narrator.
+**Player size** scales the lower-right TV player from 100% of its space down to 1%.
+At 0% the TV player turns off. Choose a larger size before playing video again.
+The separate DJ window and local files keep their own controls.
 
 - **Track** offers three original instrumentals made for this game with OpenAI Sound.
   Studio Night is the default. Velvet Relay has a softer keyboard groove and Neon

@@ -9,11 +9,10 @@
 //   reading  The narrator reads the question. The options are not on the screen yet.
 //   input    The phones accept one answer for each seat.
 //   reveal   The screen shows the right answer.
-//   spin     The fastest correct player starts the wheel from the phone.
-//   wheel    The wheel turns and stops on a wedge.
+//   wheel    The wheel automatically spins for the fastest correct player.
 //   scores   The players get the points of the question and of the wheel.
-// A question goes from "reading" to "scores". Without a correct answer, there is no "spin" and no
-// "wheel". The players get all points of a question when "scores" starts, so a skip before that
+// A question goes from "reading" to "scores". Without a correct answer the wheel is skipped.
+// The players get all points of a question when "scores" starts, so a skip before that
 // gives no points.
 
 import { ALL_ANSWERED_MS, allAnswered, introPhase, readingPhase, revealPhase, scoresPhase } from "../phases.js";
@@ -83,9 +82,6 @@ export const STREAK_POINTS = 100;
 /** The least time of the "reveal" phase. */
 export const REVEAL_MIN_MS = 3000;
 
-/** The spinner has this time to start the wheel. Then the game starts it. */
-export const SPIN_MS = 8000;
-
 /** The wheel turns for this time. */
 export const WHEEL_MS = 6000;
 
@@ -115,7 +111,6 @@ export const WEDGES = Object.freeze([
 /** The clip ids of the announcer lines of the mode. */
 export const LINES = Object.freeze({
   intro: "rapid-fire/intro",
-  spin: "rapid-fire/spin",
   nobody: "rapid-fire/nobody",
   wheel: "rapid-fire/wheel-",
 });
@@ -171,19 +166,16 @@ function step(data, event, ctx) {
     if (name === "scores" || skipped) return askQuestion(data, data.index + 1, ctx);
     if (name === "reading") return { data, phase: { name: "input", timerMs: INPUT_MS }, effects: [{ type: "sfx", name: "go" }] };
     if (name === "input") return reveal(data, ctx);
-    if (name === "reveal") return afterReveal(data, ctx);
-    if (name === "spin") return spin(data, ctx);
+    // An older saved room may still be waiting for a tap in "spin".
+    if (name === "reveal" || name === "spin") return spin(data, ctx);
     return giveScores(data, ctx);
   }
   if (event.type === "intent") {
     if (name === "input" && event.kind === "answer") return answer(data, event.seatId, event.value, ctx);
-    if (name === "spin" && event.kind === "spin" && data.result && event.seatId === data.result.spinnerId) return spin(data, ctx);
     return { data };
   }
   if (event.type === "seatsChanged") {
     if (name === "input" && allAnswered(ctx.seats, data.answers)) return { data, endPhaseInMs: ALL_ANSWERED_MS };
-    // The game does not wait for a spinner who is away.
-    if (name === "spin" && !isConnected(ctx.seats, data.result && data.result.spinnerId)) return spin(data, ctx);
   }
   return { data };
 }
@@ -263,33 +255,6 @@ function reveal(data, ctx) {
     data: { ...data, result: { points, streaks, spinnerId } },
     phase: revealPhase(lines, text, REVEAL_MIN_MS),
     effects: [{ type: "sfx", name: "reveal" }],
-  };
-}
-
-/**
- * @param {Seat[]} seats
- * @param {string | null} seatId
- * @returns {boolean} True when the game has the seat and the seat is connected.
- */
-function isConnected(seats, seatId) {
-  return seats.some((seat) => seat.id === seatId && seat.connected);
-}
-
-/**
- * After the reveal, the fastest correct player gets the wheel. Without a correct player, there is no spin.
- * @param {Data} data
- * @param {ModeContext} ctx
- * @returns {ModeStep}
- */
-function afterReveal(data, ctx) {
-  const result = /** @type {Result} */ (data.result);
-  const spinner = ctx.seats.find((seat) => seat.id === result.spinnerId);
-  if (!spinner) return giveScores(data, ctx);
-  if (!spinner.connected) return spin(data, ctx);
-  return {
-    data,
-    phase: { name: "spin", timerMs: SPIN_MS },
-    effects: [{ type: "say", role: "announcer", lines: ["nick/" + spinner.avatar, LINES.spin], phaseId: null }],
   };
 }
 
@@ -455,7 +420,7 @@ function seatView(data, ctx, seat) {
     points: result ? weighted(own(result.points, seat.id) || 0, ctx.weight) : null,
     streak: own(result ? result.streaks : data.streaks, seat.id) || 0,
     isSpinner,
-    canSpin: isSpinner && name === "spin",
+    canSpin: false,
     wheel: wheel && {
       spinnerId: wheel.spinnerId,
       kind: WEDGES[wheel.wedge].kind,
@@ -471,6 +436,7 @@ export const mode = {
   id: "rapid-fire",
   title: "Rapid Fire",
   version: 1,
+  retiredPhases: ["spin"],
   minPlayers: 2,
   pack: "trivia",
   itemCount: (length) => QUESTIONS[length],
