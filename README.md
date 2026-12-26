@@ -22,9 +22,10 @@ the controller. The site is static. It runs on GitHub Pages and needs no server 
 | Hogwash | 3 to 10 | 2 / 4 prompts | Write a convincing lie, then find the truth among the other players' lies. |
 | Guess the Year | 2 to 10 | 5 / 10 / 15 / 20 tracks | Identify the song, then pick the decade on Easy or the exact year on Hard. |
 
-In Hogwash, choose **Medium** for familiar topics and at least five choices or **Hard**
-for surprising answers and at least seven choices. Hard is the default. Voting starts
-right after writing. Each phone hides its owner's lie. A missed Double Down costs
+In Hogwash, choose **Medium** for familiar topics or **Hard** for surprising answers.
+Hard is the default. Both show six choices including the truth, expanding only when
+players write more than five distinct lies. Voting starts right after writing.
+Each phone hides its owner's lie. A missed Double Down costs
 500 points, even below zero. Hogwash has 77 active prompts across both difficulties
 and all ratings. Rapid Fire has 100 voiced questions. Choose Mixed, Easy, Medium or
 Hard in the lobby or at the final scores.

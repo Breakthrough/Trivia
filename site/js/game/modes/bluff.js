@@ -29,9 +29,7 @@ export const PICK_MS = 25000;
 export const LIE_MS = 2000;
 export const REVEAL_MIN_MS = 4000;
 export const MAX_LIE_LENGTH = 40;
-const MIN_OPTIONS = 7;
-const MAX_OPTIONS = 11;
-const MIN_HOUSE_LIES = 3;
+const TARGET_OPTIONS = 6;
 
 function own(map, key) {
   return Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined;
@@ -108,15 +106,13 @@ function write(data, event, ctx) {
 
 /** Fill out the ballot with distinct house lies from the pack. */
 function fill(options, data, ctx) {
-  // The truth and up to ten distinct player lies take priority over house lies.
+  // Both difficulties keep the truth and every distinct player lie, even past six.
+  if (options.length >= TARGET_OPTIONS) return options;
   const item = currentItem(data, ctx);
-  const medium = item.difficulty === "medium";
-  const target = Math.min(MAX_OPTIONS, Math.max(medium ? 5 : MIN_OPTIONS, options.length + (medium ? 1 : MIN_HOUSE_LIES)));
-  if (options.length >= target) return options;
   const house = shuffle(item.lies, ctx.random);
   const list = options.slice();
   for (const text of house) {
-    if (list.length >= target) break;
+    if (list.length >= TARGET_OPTIONS) break;
     if (findMatch(text, item.aliases || []) >= 0 || list.some((option) => answersMatch(text, option.text))) continue;
     list.push({ id: "", text, writers: [], truth: false });
   }

@@ -17,13 +17,13 @@ test("bluff needs three people and uses the right title, length and rating", () 
   assertEqual(start(3, []).stage, "final");
 });
 
-test("Medium goes directly to voting with five choices for three players", () => {
+test("Medium offers six choices and hides each player's own lie", () => {
   let state = toWrite(3, ITEMS.map((item) => ({ ...item, difficulty: "medium" })));
   ["Paris", "London", "New York"].forEach((city, i) => { state = send(state, i + 1, "write", city); });
   state = expire(state);
   assertEqual(state.phase.name, "pick");
-  assertEqual(big(state).options.length, 5);
-  assertEqual(mine(state, 1).options.length, 4);
+  assertEqual(big(state).options.length, 6);
+  assertEqual(mine(state, 1).options.length, 5);
 });
 
 test("the narrator reads the prompt before writing and gives the answer only after the lies", () => {
@@ -41,8 +41,8 @@ test("the narrator reads the prompt before writing and gives the answer only aft
   state = expire(state);
   assertEqual([state.phase.name, state.phase.remainingMs], ["pick", 25000]);
   state = expire(state);
-  assertEqual([state.phase.name, state.phase.remainingMs], ["lies", 12000]);
-  assertEqual(big(state).reveal.length, 6);
+  assertEqual([state.phase.name, state.phase.remainingMs], ["lies", 10000]);
+  assertEqual(big(state).reveal.length, 5);
   assert(big(state).reveal.every((row) => !row.truth));
   state = expire(state);
   assertEqual(state.phase.name, "reveal");
@@ -86,7 +86,7 @@ test("the deadline adopts drafts including aliases, and ignores cleared drafts",
   assert(mine(state, 1).matchedTruth);
   assert(mine(state, 2).submitted && !mine(state, 3).submitted);
   assert(!mine(state, 2).options.some((o) => o.text === "Thunder Bay"));
-  assertEqual(big(state).options.length, 7);
+  assertEqual(big(state).options.length, 6);
   assert(big(state).options.some((o) => o.text === "Thunder Bay"));
   assert(!big(state).options.some((o) => o.text === "Other" || o.text === "The Bytown"));
   assert(!mine(state, 1).canPick);
@@ -108,7 +108,7 @@ test("a merged lie hides from all authors and shares its points", () => {
   assertEqual(state.phase.remainingMs, 1000);
   state = expire(state);
   const options = big(state).options;
-  assertEqual(options.length, 7);
+  assertEqual(options.length, 6);
   assertEqual(options.filter((o) => o.text === "Toronto").length, 1);
   assertEqual(options.filter((o) => answersMatch(o.text, "desert")).length, 1);
   assert(options.every((o) => Object.keys(o).sort().join(",") === "id,text"));
@@ -122,10 +122,10 @@ test("a merged lie hides from all authors and shares its points", () => {
   state = vote(state, 3, "The Desert");
   state = expire(expire(state));
   const rows = big(state).reveal;
-  assertEqual(rows.map((row) => row.pickers.length), [0, 0, 0, 0, 1, 2, 0]);
-  assertEqual(rows[4].writers, ["s1", "s2"]);
-  assertEqual(rows[5].writers, ["s3"]);
-  assert(rows[6].truth);
+  assertEqual(rows.map((row) => row.pickers.length), [0, 0, 0, 1, 2, 0]);
+  assertEqual(rows[3].writers, ["s1", "s2"]);
+  assertEqual(rows[4].writers, ["s3"]);
+  assert(rows[5].truth);
   assertEqual(big(state).changes, { s1: 500, s2: 500, s3: 1000, s4: 500 });
 });
 
@@ -192,7 +192,7 @@ test("a saved host review opens on a fresh vote with the existing ballot", () =>
   saved.mode.data.submitted = ["s1"];
   saved.mode.data.removed = ["s1"];
   saved.mode.data.nextId = 9;
-  options[6].id = "o8";
+  options.push({ id: "o8", text: "Calgary", writers: [], truth: false });
   Object.assign(saved.phase, { name: "review", totalMs: 8000, remainingMs: 100, elapsedMs: 7900 });
   const loaded = loadState(JSON.stringify(saved), modes);
   assert(loaded.paused && loaded.held);
@@ -244,16 +244,18 @@ test("Hogwash leaves the individual lie cues to the display clock", () => {
   }
 });
 
-test("the ballot includes every player lie and at least three house lies when they fit", () => {
-  for (let count = 0; count <= 10; count++) {
-    let state = toWrite(10);
-    for (let i = 1; i <= count; i++) state = send(state, i, "write", "Town " + i);
-    const options = expire(state).mode.data.options;
-    assertEqual(options.length, Math.min(11, Math.max(7, count + 4)));
-    assertEqual(options.filter((o) => o.truth).length, 1);
-    for (let i = 1; i <= count; i++) assert(options.some((o) => o.writers.includes("s" + i)));
-    const house = options.filter((o) => !o.truth && !o.writers.length);
-    assert(house.length >= Math.min(3, 10 - count));
+test("both difficulties add house lies only to reach six choices and keep every player lie", () => {
+  for (const difficulty of ["medium", "hard"]) {
+    for (let count = 0; count <= 10; count++) {
+      let state = toWrite(10, [{ ...ITEMS[0], difficulty }]);
+      for (let i = 1; i <= count; i++) state = send(state, i, "write", "Town " + i);
+      const options = expire(state).mode.data.options;
+      assertEqual(options.length, Math.max(6, count + 1));
+      assertEqual(options.filter((o) => o.truth).length, 1);
+      for (let i = 1; i <= count; i++) assert(options.some((o) => o.writers.includes("s" + i)));
+      const house = options.filter((o) => !o.truth && !o.writers.length);
+      assertEqual(house.length, Math.max(0, 5 - count));
+    }
   }
 });
 
@@ -337,14 +339,14 @@ test("a game of ten saves and restores in every phase without losing private inp
   assertEqual(state.stage, "final");
 });
 
-test("each pack item offers as many distinct house choices as the pack allows", async () => {
+test("each pack item offers six distinct choices without player lies", async () => {
   const items = await (await fetch("/site/content/packs/bluff.json")).json();
   assert(items.length >= 30);
   const positions = new Set();
   for (const item of items) {
     const state = expire(toWrite(3, [item], positions.size + 5, "rated"));
     const options = big(state).options;
-    assertEqual(options.length, Math.min(7, item.lies.length + 1), item.id);
+    assertEqual(options.length, 6, item.id);
     assertEqual(new Set(options.map((o) => o.id)).size, options.length);
     for (const option of options) {
       assertEqual(options.filter((other) => answersMatch(option.text, other.text)).length, 1, item.id);

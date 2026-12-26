@@ -84,10 +84,10 @@ def play(browser, base, out, local):
                 page.click("#send-lie")
             phase("pick")
             shot(host, "bluffs")
-            assert host.locator(".bluff-options li").count() == 7
+            assert host.locator(".bluff-options li").count() == 6
             for index, page in enumerate(phones):
                 page.wait_for_selector(".bluff-option")
-                assert page.locator(".bluff-option").count() == 6
+                assert page.locator(".bluff-option").count() == 5
                 assert lies[index] not in page.inner_text(".pick-list")
                 page.locator(".bluff-option").filter(has_text=lies[(index + 1) % 3]).click()
                 if index == 0:

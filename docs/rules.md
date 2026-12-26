@@ -153,9 +153,9 @@ Pack: `bluff`. Minimum 3 players.
   At timeout, the last selection the host received counts as a standard pick. Only an
   explicit lock can activate Double down.
   Writing and picking each end one second after every connected player who can act has done so.
-- Hard draws from the prompts with the most surprising answers and shows 7 to 11 choices.
-  The game adds at least three house lies when there is space. Medium uses more approachable
-  prompts and at least 5 choices. Players never see their own lie on their phone.
+- Hard draws from the prompts with the most surprising answers. Medium uses more approachable
+  prompts. Both include the truth and every distinct player lie. The game adds house lies
+  only to reach six choices. Players never see their own lie on their phone.
 - **Match rules:** the game compares answers without case, accents, punctuation, a leading "a",
   "an" or "the", and plural "s". It also accepts number words for numbers.
   - Typing errors: the game accepts one wrong, missing or extra letter in a word, when the typed
