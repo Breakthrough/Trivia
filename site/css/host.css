@@ -807,7 +807,7 @@
   .room[data-stage="playing"] .room-meta { gap: calc(.7 * var(--u)); }
   .room[data-stage="playing"] .room-meta .tool { padding-inline: .6em; }
   .bluff-options { font-size: var(--h-l); }
-  .bluff-options[data-compact="false"] li { padding-inline: calc(1.5 * var(--u)); }
+  .bluff-options li { padding-inline: calc(1.5 * var(--u)); }
   .room-meta:has(.chip-lock) .room-code-label { display: none; }
   .room-meta:has(.chip-lock) .rating { font-size: 0; border: 0; }
   .room-meta:has(.chip-lock) .rating-age { font-size: var(--h-s); }
@@ -848,6 +848,7 @@
   border-left: .24em solid var(--lie-ink);
   border-radius: calc(.9 * var(--u));
 }
+.lie-list li:not(:has(.lie-bonus)) .lie-text { grid-row: 1 / 3; }
 .lie-text { font-weight: 800; font-size: calc(1.73 * var(--u)); text-transform: uppercase; overflow-wrap: anywhere; text-wrap: balance; line-height: 1.1; }
 .lie-bonus { grid-column: 1; color: var(--accent); font-size: var(--h-m); line-height: 1.12; }
 .lie-credits { grid-row: 1 / 3; grid-column: 2; display: grid; gap: calc(.2 * var(--u)); }

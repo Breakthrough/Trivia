@@ -2,7 +2,7 @@
 // than guessing from character counts. Batch writes before each layout read.
 export function fitAnswers(labels, minimum, maximum, fits = () => true) {
   const slots = Array.from(labels).filter(label => label.textContent.trim()).map(label => {
-    const box = label.parentElement;
+    const box = label.closest(".ob-choice") || label.parentElement;
     const style = getComputedStyle(box);
     const height = box.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
     const text = document.createRange();

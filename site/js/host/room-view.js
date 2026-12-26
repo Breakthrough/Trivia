@@ -371,8 +371,12 @@ export function Room(props) {
       if (!matchMedia("(min-width: 64em) and (min-height: 38.75em)").matches) return;
       const unit = Math.max(Math.min(innerWidth / 100, innerHeight / 56.25), 12);
       const spacious = list.matches('.bluff-options[data-compact="false"]');
+      const boxes = [...list.children, ...list.querySelectorAll(".ob-choice-body")];
+      const lies = Array.from(list.querySelectorAll(".bluff-options bdi"));
+      // Allow space for glyphs which extend a little past the line box in WebKit.
       fitAnswers(labels, 1.18 * unit, (spacious ? 2.45 : 2.15) * unit,
-        () => Array.from(list.children).every(item => item.scrollHeight <= item.clientHeight + 1));
+        () => boxes.every(box => box.scrollHeight <= box.clientHeight + 1)
+          && lies.every(label => label.offsetHeight <= label.parentElement.clientHeight - 5));
     }
     fit();
     if (typeof ResizeObserver !== "function") return;
@@ -395,7 +399,7 @@ export function Room(props) {
   let sub = screen.locked ? "The room is locked. No new player can join." : "Each player joins with a phone.";
   if (game.stage === "lobby" && props.host?.name) title = props.host.name + "\u2019s room";
   if (game.stage === "playing" && game.mode) {
-    title = game.mode.view?.titleOnly ? "Song title" : game.mode.view?.twoPicks ? "Song & Date" : game.mode.title;
+    title = game.mode.view?.titleOnly ? "Name the Song" : game.mode.view?.twoPicks ? "Song & Date" : game.mode.title;
     sub = hasChoices ? rapidFireProgress(game) : "";
     if (game.mode.id === "open-book") sub = openBookProgress(game);
     if (game.mode.id === "draw") sub = fineLineProgress(game);
@@ -432,7 +436,7 @@ export function Room(props) {
       <div class="room-grid" inert=${game.paused}>
         <header class="room-head">
           <div class="room-title">
-            <h1 ref=${heading} tabindex="-1">${game.stage === "lobby" && props.host?.name && html`<span class="host-badge"><${AvatarArt} id=${props.host.avatar} /></span>`}${title}</h1>
+            <h1 ref=${heading} tabindex="-1">${game.stage === "lobby" && props.host?.name && html`<span class="host-badge"><${AvatarArt} id=${props.host.avatar} /></span>`}${game.stage === "playing" ? html`<${FitText} text=${title} />` : title}</h1>
             <p class="room-sub" data-mix-round=${game.show?.cycles ? game.show.round : null}>${sub}</p>
           </div>
           <div class="room-meta">
