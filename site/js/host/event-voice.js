@@ -25,6 +25,7 @@ export function highlight(game, before) {
     if (prior?.rank > 1) return "lead";
   }
   if (seats.some(({ id }) => view.streaks?.[id] === 3)) return "streak";
+  if (mode.id === "draw" && view.asked >= 1 && view.right === view.asked) return "drawing";
   if (mode.id === "bluff" && view.reveal.some((row) => !row.truth && row.writers.length && row.pickers.length >= 2)) return "lie";
   if (mode.id === "open-book" && view.reveal.some((row) => !row.truth && row.pickers.length > view.tally?.right)) return "forgery";
   const runner = seats.find((seat) => seat.rank === 2);

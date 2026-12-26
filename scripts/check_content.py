@@ -6,7 +6,7 @@ Examples:
   python scripts/check_content.py FOLDER       Check the packs in the folder FOLDER.
   python scripts/check_content.py --print      Print all items as text lines.
 
-The packs are trivia.json, bluff.json, years.json and music-year.json. Each pack is a JSON list with one item
+The packs are trivia.json, bluff.json, years.json, music-year.json, draw.json and personal.json. Each pack is a JSON list with one item
 on each line. The script always reads all packs, because it also finds an item that is in two
 packs.
 
@@ -42,15 +42,17 @@ ADULT_TOPIC = "adults-only"
 
 # For each pack: the prefix of the ids, the keys, the key of the question and the key of the answer.
 PACKS = {
+    "draw.json": ("dr", ("id", "tone", "words"), "words", None),
+    "personal.json": ("pe", ("id", "tone", "prompt", "decoys"), "prompt", None),
     "trivia.json": ("tr", ("id", "topic", "level", "tone", "q", "a", "w", "fact", "src"), "q", "a"),
     "bluff.json": ("bl", ("id", "topic", "tone", "prompt", "truth", "aliases", "lies", "fact", "src"), "prompt", "truth"),
     "years.json": ("yr", ("id", "topic", "tone", "q", "year", "fact", "src"), "q", "year"),
     "music-year.json": ("my", ("id", "tone", "title", "artist", "year", "mix", "src"), "title", "year"),
 }
 # For each key that holds a list of texts: the permitted numbers of texts.
-LISTS = {"w": (3, 3), "aliases": (0, 8), "lies": (7, 7)}
+LISTS = {"words": (6, 6), "decoys": (6, 6), "w": (3, 3), "aliases": (0, 8), "lies": (7, 7)}
 # For each pack: the minimum number of family items. An All ages game needs this many items.
-LEAST_FAMILY = {"trivia.json": 30, "bluff.json": 12, "years.json": 20, "music-year.json": 12}
+LEAST_FAMILY = {"draw.json": 40, "personal.json": 40, "trivia.json": 30, "bluff.json": 12, "years.json": 20, "music-year.json": 12}
 
 MOST_QUESTION = 140
 MOST_ANSWER = 40
@@ -188,9 +190,10 @@ def check_item(name, item):
         if item["mix"] == "oldies" and item["year"] >= 1980:
             findings.append("Rare Oldies must predate 1980")
 
-    parts = urlsplit(item["src"])
-    if parts.scheme != "https" or "." not in parts.netloc or re.search(r"[\s<>\"]", item["src"]):
-        findings.append("src must be one https URL")
+    if "src" in item:
+        parts = urlsplit(item["src"])
+        if parts.scheme != "https" or "." not in parts.netloc or re.search(r"[\s<>\"]", item["src"]):
+            findings.append("src must be one https URL")
 
     question = item[question_key]
     if len(question) > MOST_QUESTION:
@@ -199,7 +202,7 @@ def check_item(name, item):
         findings.append(f"artist has {len(item['artist'])} characters; the limit is {MOST_QUESTION}")
     if "fact" in keys and len(item["fact"]) > MOST_FACT:
         findings.append(f"fact has {len(item['fact'])} characters; the limit is {MOST_FACT}")
-    answers = [text for key in ("a", "w", "truth", "aliases", "lies") if key in item
+    answers = [text for key in ("a", "w", "truth", "aliases", "lies", "words", "decoys") if key in item
                for text in (item[key] if isinstance(item[key], list) else [item[key]])]
     for text in answers:
         if len(text) > MOST_ANSWER:
@@ -217,7 +220,14 @@ def check_item(name, item):
         if words:
             findings.append(f"an item with the tone family cannot contain these words: {', '.join(words)}")
 
-    if name == "trivia.json":
+    if name in ("draw.json", "personal.json"):
+        if item["tone"] != "family":
+            findings.append("drawing sets and personal prompts must be family safe")
+        if len({answer_key(text) for text in answers}) != 6:
+            findings.append("the six alternatives must all be different")
+        if name == "draw.json" and any(len(text) > 24 for text in answers):
+            findings.append("drawing choices must fit in 24 characters")
+    elif name == "trivia.json":
         if len({answer_key(choice) for choice in (item["a"], *item["w"])}) != 4:
             findings.append("the four choices are not different")
         if len(simplify(item["a"])) > 3 and f" {simplify(item['a'])} " in f" {simplify(question)} ":
@@ -260,7 +270,14 @@ def find_doubles(entries):
     findings = []
     texts = []
     singles = {}
+    prompts = {}
     for name, item in entries:
+        if name in ("draw.json", "personal.json"):
+            key = tuple(sorted(map(answer_key, item["words"]))) if "words" in item else simplify(item["prompt"])
+            if key in prompts:
+                findings.append(f"{name}: {item['id']}: duplicates {prompts[key]}")
+            prompts[key] = item["id"]
+            continue
         # Two artists can release different singles with the same title.
         if name == "music-year.json":
             single = (simplify(item["title"]), simplify(item["artist"]))
@@ -287,6 +304,8 @@ def find_flags(entries):
         words = sorted({word.lower() for text in texts_of(name, item) for word in FLAG_WORDS.findall(text)})
         if words:
             flags.append(f"{name}: {item['id']}: read this item for the explicit-sex limit (words: {', '.join(words)})")
+        if "src" not in item:
+            continue
         source = item["src"].split("#")[0].rstrip("/").lower()
         if source in sources:
             flags.append(f"{name}: {item['id']}: the source is the same as for {sources[source]}; "
@@ -339,14 +358,14 @@ def format_counts(entries):
         columns = [("level", level) for level in LEVELS if "level" in keys] + [("tone", tone) for tone in TONES]
         lines.append(f"{name}: {len(items)} items")
         lines.append(f"  {'topic':14}" + "".join(f"{value:>8}" for _, value in columns) + f"{'all':>8}")
-        for topic in (*TOPICS, "all"):
+        for topic in ((*TOPICS, "all") if "topic" in keys else ("all",)):
             rows = [item for item in items if topic in ("all", item.get("topic", "music"))]
             counts = [sum(item[key] == value for item in rows) for key, value in columns]
             lines.append(f"  {topic:14}" + "".join(f"{count:8}" for count in (*counts, len(rows))))
         tones = Counter(item["tone"] for item in items)
         lines.append("  Items for each tone: " + ", ".join(f"{tone} {tones[tone]}" for tone in TONES)
                      + f". The minimum for family is {LEAST_FAMILY[name]}.")
-        if items and "year" not in keys:
+        if items and name in ("trivia.json", "bluff.json"):
             share = sum(is_longest(name, item) for item in items) / len(items)
             lines.append(f"  The right answer is the longest one in {share:.0%} of the items.")
         if items and "year" in keys:

@@ -13,6 +13,7 @@ import { html, useLayoutEffect, useRef, useState } from "../ui/lib.js";
 import { ArmButton, FitText, RatingBadge } from "../ui/parts.js";
 import { Board } from "./board.js";
 import { BluffBody, bluffMarks } from "./bluff-view.js";
+import { OpenBookBody, openBookProgress, openBookMarks } from "./open-book-view.js";
 import { drawQr } from "./qr.js";
 import { RapidFireBody, rapidFireMarks, rapidFireNotes, rapidFireProgress } from "./rapid-fire-view.js";
 
@@ -306,6 +307,7 @@ export function Room(props) {
   if (game.stage === "playing" && game.mode) {
     title = game.mode.view?.titleOnly ? "Name the Song" : game.mode.view?.twoPicks ? "Song & Date" : game.mode.title;
     sub = hasChoices ? rapidFireProgress(game) : "";
+    if (game.mode.id === "open-book") sub = openBookProgress(game);
     if (isBluff) {
       const view = game.mode.view;
       sub = view.number ? "Prompt " + view.number + " of " + view.count : plural(view.count, "prompt", "prompts");
@@ -323,6 +325,7 @@ export function Room(props) {
   else if (game.stage === "between") body = html`<${BetweenBody} game=${game} actions=${actions} />`;
   else if (game.stage === "final") body = html`<${FinalBody} ...${props} />`;
   else if (hasChoices) body = html`<${RapidFireBody} game=${game} />`;
+  else if (game.mode?.id === "open-book") body = html`<${OpenBookBody} game=${game} />`;
   else if (isBluff) body = html`<${BluffBody} game=${game} />`;
   else body = html`<section class="between"><h2 class="between-title">This game has no screen yet.</h2></section>`;
 
@@ -346,7 +349,8 @@ export function Room(props) {
         </header>
         <main class="room-main">${body}</main>
         <aside class="room-board">
-          <${Board} game=${game} marks=${hasChoices ? rapidFireMarks(game) : isBluff ? bluffMarks(game) : {}} notes=${hasChoices ? rapidFireNotes(game) : {}}
+          <${Board} game=${game} marks=${hasChoices ? rapidFireMarks(game) : game.mode?.id === "open-book" ? openBookMarks(game)
+            : isBluff ? bluffMarks(game) : {}} notes=${hasChoices ? rapidFireNotes(game) : {}}
             manage=${showManage} onLead=${actions.setLead} onKick=${actions.kick} />
         </aside>
         <footer class="room-tools">

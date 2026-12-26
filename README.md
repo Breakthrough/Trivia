@@ -28,6 +28,8 @@ the controller. The site is static. It runs on GitHub Pages and needs no server 
 | Open Book | 3 to 10 | 4 / 6 prompts | Answer in private, then guess how a friend answered. |
 
 In Open Book, join the questionnaire or choose to guess only. Pass on any question.
+Lock in your answers before time runs out. Unsubmitted drafts expire. A locked answer may
+appear as an anonymous choice for another player. Withdrawing prevents the named reveal.
 Blend fills gaps with house answers. Room only (5+) uses replies from the group.
 Written decoys (4+) invites the other players to write fakes and rewards convincing ones.
 A featured player can withdraw before the reveal. Only share what you are comfortable

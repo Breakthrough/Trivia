@@ -35,6 +35,8 @@ test("a blank answer screen and a partial song guess never trigger a false sweep
 test("a successful player bluff and a decoy that beats the truth get different lines", () => {
   const reveal = [{ truth: false, writers: ["a"], pickers: ["b", "c"] }];
   const before = snapshot({});
+  assertEqual(highlight(snapshot({ right: 2, asked: 2 }, seats, "draw"), before), "drawing");
+  assertEqual(highlight(snapshot({ right: 1, asked: 2 }, seats, "draw"), before), null);
   assertEqual(highlight(snapshot({ reveal }, seats, "bluff"), before), "lie");
   assertEqual(highlight(snapshot({ reveal, tally: { right: 1 } }, seats, "open-book"), before), "forgery");
   assertEqual(highlight(snapshot({ reveal, tally: { right: 2 } }, seats, "open-book"), before), null);
