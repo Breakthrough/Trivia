@@ -13,6 +13,7 @@ also goes through a zero gain node. The title game uses the built-in text pack.
 """
 
 import argparse
+import base64
 import io
 import json
 import time
@@ -50,6 +51,7 @@ class Party:
         self.sockets = []
         self.base = base
         self.shots = shots
+        self.webkit_phones = phone_browser is not None
         self.host = self.tab(browser, "TV", False)
         self.phones = [self.tab(phone_browser or browser, name, True) for name in NAMES]
         self.lead = self.phones[0]
@@ -157,7 +159,8 @@ class Party:
             for page, label in zip([self.host] + self.phones, ["host", *NAMES]):
                 extra = page.evaluate("document.documentElement.scrollWidth - innerWidth")
                 assert extra <= 1, "%s %s %s overflows by %dpx" % (game, name, label, extra)
-                if self.shots:
+                # WebKit screenshots inject an inline stylesheet blocked by this site's CSP.
+                if self.shots and (page is self.host or not self.webkit_phones):
                     page.screenshot(caret="initial", path=str(self.shots / ("%s-%s-%s.png" % (game, name, label))))
         assert not self.errors, "\n".join(self.errors)
 
@@ -263,7 +266,11 @@ class Party:
         assert artist.text_content(".fl-word bdi") == word
         if self.shots:
             self.host.screenshot(caret="initial", path=str(self.shots / "draw-ink-host.png"))
-            artist.screenshot(caret="initial", path=str(self.shots / "draw-ink-artist.png"))
+            if self.webkit_phones:
+                png = paper.evaluate("canvas => canvas.toDataURL().split(',')[1]")
+                (self.shots / "draw-ink-paper.png").write_bytes(base64.b64decode(png))
+            else:
+                artist.screenshot(caret="initial", path=str(self.shots / "draw-ink-artist.png"))
         for page in guests:
             choices = page.locator(".fl-pick-word").all_text_contents()
             assert len(set(choices)) == 6 and word in choices
