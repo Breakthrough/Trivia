@@ -1,0 +1,236 @@
+// All video IDs and player events are synthetic. The iframe never opens a remote address.
+import { assert, assertEqual, test } from "../harness.js";
+import { inspectYouTubeLink, parseYouTubeLink, suggestedStartSeconds, YouTubeDock } from "../../site/js/host/youtube.js?mock";
+
+const ids = Array.from({ length: 9 }, (_, n) => "sample0000" + n);
+const playlist = "PLabcdefghijk123456";
+const pause = (time = 0) => new Promise((resolve) => setTimeout(resolve, time));
+
+test("music browse links become playlist IDs and watch times keep their units", () => {
+  for (const listId of [playlist, "OLAK5uy_ABCDEFGHIJK"]) {
+    assertEqual(inspectYouTubeLink("https://music.youtube.com/browse/VL" + listId), {
+      link: { videoId: "", listId, startSeconds: 0, index: 0 }, reason: null,
+    });
+  }
+  assertEqual(parseYouTubeLink("https://youtu.be/" + ids[0] + "?t=1h2m3s&list=" + playlist + "&index=3"),
+    { videoId: ids[0], listId: playlist, startSeconds: 3723, index: 2 });
+  assertEqual(parseYouTubeLink("youtube.com/watch?v=" + ids[1] + "#t=1m"), {
+    videoId: ids[1], listId: "", startSeconds: 60, index: 0,
+  });
+  assertEqual(parseYouTubeLink("youtube.com/embed/videoseries?list=" + playlist).videoId, "");
+  assertEqual(parseYouTubeLink("https://example.invalid/watch?v=" + ids[1]), null);
+  assertEqual([0, 1, 55, 89, 90, 240].map(suggestedStartSeconds), [0, 0, 13, 22, 30, 30]);
+});
+
+test("personal lists, radio and album links explain why they cannot be queued", () => {
+  for (const [path, reason] of [["playlist?list=LL", "liked"], ["browse/VLLM", "liked"],
+    ["playlist?list=LM", "liked"], ["watch?list=RDabcdefghi", "radio"],
+    ["playlist?list=RDCLAK5uy_abcdef", "radio"], ["playlist?list=WL", "watch-later"],
+    ["browse/MPREb_12345", "album-browse"], ["browse/unknown", "invalid"]]) {
+    const url = "https://music.youtube.com/" + path;
+    assertEqual(inspectYouTubeLink(url), { link: null, reason });
+    assertEqual(parseYouTubeLink(url), null);
+  }
+  const one = "https://music.youtube.com/watch?v=" + ids[1] + "&list=LL";
+  assertEqual(inspectYouTubeLink(one).reason, "liked");
+  assertEqual(parseYouTubeLink(one).videoId, ids[1]);
+  assertEqual(parseYouTubeLink(one).listId, "");
+});
+
+let player;
+
+class FakePlayer {
+  constructor(frame, { events }) {
+    // create() appends to a detached mount. Clear the source before mounting it.
+    assert(!frame.isConnected);
+    frame.removeAttribute("src");
+    player = this;
+    this.events = events;
+    this.seconds = 0;
+    this.id = "";
+    this.loads = [];
+    this.cues = [];
+    this.pauses = 0;
+    this.resumes = 0;
+    queueMicrotask(events.onReady);
+  }
+  state(data) { this.events.onStateChange({ data }); }
+  error(data) { this.events.onError({ data }); }
+  cuePlaylist(options) { this.cues.push(options); }
+  getPlaylist() { return ids.slice(); }
+  loadVideoById(options) {
+    this.loads.push(options);
+    this.id = options.videoId;
+    this.seconds = options.startSeconds;
+  }
+  getVideoData() { return { video_id: this.id, title: "Track", author: "Author" }; }
+  getVideoUrl() { return "https://youtu.be/" + this.id; }
+  getDuration() { return 120; }
+  getCurrentTime() { return this.seconds; }
+  getVolume() { return 0; }
+  isMuted() { return true; }
+  setVolume() {}
+  unMute() {}
+  pauseVideo() { this.pauses++; this.state(2); }
+  playVideo() { this.resumes++; this.state(1); }
+  stopVideo() { this.state(-1); }
+  destroy() {}
+}
+
+async function withDock(check) {
+  const previous = window.YT;
+  window.YT = { Player: FakePlayer };
+  const mount = document.createElement("div");
+  mount.style.cssText = "position:fixed;inset:0 auto auto 0;z-index:99999";
+  const errors = [];
+  const ready = [];
+  let dock;
+  try {
+    dock = await YouTubeDock.create(mount, {
+      width: 320, height: 210, volume: 0,
+      onError: (error) => errors.push(error.kind),
+      onClipReady: (info) => ready.push(info),
+    });
+    document.body.append(mount);
+    await check(dock, errors, ready);
+  } finally {
+    dock?.destroy();
+    mount.remove();
+    if (previous === undefined) delete window.YT;
+    else window.YT = previous;
+  }
+}
+
+test("a playlist cues once, skips blocked clusters, then exhausts without a loop", () => withDock((dock, errors) => {
+  assert(dock.startMusic(playlist));
+  player.state(5);
+  player.state(5);
+  assertEqual(player.loads.length, 1);
+  for (const code of [150, 101, 2, 100, 5, 150, 150]) player.error(code);
+  assertEqual(player.id, ids[7]);
+  player.state(1);
+  player.state(0);
+  assertEqual(player.id, ids[8]);
+  assert(dock.prev());
+  assertEqual(player.id, ids[7]);
+  assert(dock.next());
+  assertEqual(player.id, ids[8]);
+  player.error(150);
+  assertEqual(player.id, ids[7]);
+  player.error(150);
+  assertEqual(player.cues.length, 1);
+  assertEqual(dock.getStatus().mode, "idle");
+  assertEqual(errors.at(-1), "stopped");
+  assert(!dock.next());
+}));
+
+test("a shuffled queue visits each unique track and avoids a repeat on wraparound", () => withDock((dock) => {
+  assert(dock.startMusic([...ids, ids[0]], { shuffle: true }));
+  for (let i = 1; i <= ids.length; i++) dock.next();
+  assertEqual(new Set(player.loads.slice(0, -1).map((row) => row.videoId)).size, ids.length);
+  assert(player.id !== player.loads.at(-2).videoId);
+  const before = player.id;
+  dock.setShuffle(false);
+  const index = ids.indexOf(before);
+  assertEqual(dock.getTrackInfo(), {
+    videoId: before, title: "Track", author: "Author", duration: 120, index, count: ids.length, shuffle: false,
+  });
+  dock.next();
+  assertEqual(player.id, ids[(index + 1) % ids.length]);
+  dock.setShuffle(true);
+  assertEqual(player.loads.length, ids.length + 2);
+}));
+
+test("a quiz clip preserves the exact playlist position without cueing again", () => withDock((dock) => {
+  const link = parseYouTubeLink("https://youtu.be/" + ids[4] + "?t=18&list=" + playlist);
+  dock.startMusic(link);
+  player.state(5);
+  assertEqual(player.loads[0], { videoId: ids[4], startSeconds: 18 });
+  player.state(1);
+  player.seconds = 37.5;
+  dock.pause();
+  dock.playClip({ videoId: ids[8], startSeconds: 0, endSeconds: 20 }, () => {});
+  assert(!dock.next());
+  dock.stopClip();
+  dock.playClip({ videoId: ids[6], startSeconds: 5, endSeconds: 25 }, () => {});
+  player.error(150);
+  assert(dock.resumeMusic());
+  assertEqual(player.loads.at(-1), { videoId: ids[4], startSeconds: 37.5 });
+  assertEqual(player.cues.length, 1);
+}));
+
+test("a clip signals readiness once for the expected playing video near its start", () => withDock(async (dock, errors, ready) => {
+  const done = [];
+  const clip = { videoId: ids[3], startSeconds: 30, endSeconds: 80 };
+  dock.playClip(clip, (result) => done.push(result));
+  player.id = ids[0];
+  player.state(1);
+  assertEqual(ready, []);
+  player.id = clip.videoId;
+  player.seconds = 0;
+  player.state(1);
+  assertEqual(ready, []);
+  player.state(2);
+  player.seconds = 28;
+  await pause(240);
+  assertEqual(ready, []);
+  player.seconds = 20;
+  player.state(1);
+  player.seconds = 30;
+  await pause(240);
+  assertEqual(ready, [{ videoId: ids[3], seconds: 30 }]);
+  player.state(1);
+  player.state(0);
+  assertEqual(ready.length, 1);
+  assertEqual(done.length, 1);
+  assert(done[0].ok);
+  assertEqual(errors, []);
+}));
+
+test("a late player event cannot restart the dock after closing", () => withDock((dock, errors, ready) => {
+  dock.startMusic(ids);
+  player.state(1);
+  dock.destroy();
+  player.state(0);
+  player.error(150);
+  player.events.onAutoplayBlocked();
+  assertEqual(player.loads.length, 1);
+  assertEqual(errors, []);
+  assertEqual(ready, []);
+}));
+
+test("a single link loops at its offset and identity errors stop the queue", () => withDock((dock, errors) => {
+  assert(dock.startMusic("https://youtu.be/" + ids[2] + "?t=42"));
+  player.state(1);
+  player.state(0);
+  assertEqual(player.loads[1], { videoId: ids[2], startSeconds: 42 });
+  assert(!dock.next());
+  dock.startMusic(ids);
+  player.error(153);
+  assertEqual(dock.getStatus().mode, "idle");
+  assertEqual(errors, ["identity", "stopped"]);
+}));
+
+test("a modal pauses the dock quietly and only resumes an active track", () => withDock(async (dock, errors) => {
+  const dialog = document.createElement("dialog");
+  document.body.append(dialog);
+  try {
+    dock.startMusic(ids);
+    player.state(1);
+    dialog.showModal();
+    await pause();
+    assertEqual(player.pauses, 1);
+    assertEqual(errors, []);
+    dialog.close();
+    await pause();
+    assertEqual(player.resumes, 1);
+    dialog.showModal();
+    await pause();
+    dock.pause();
+    dialog.close();
+    await pause();
+    assertEqual(player.resumes, 1);
+  } finally {
+    dialog.remove();
+  }
+}));

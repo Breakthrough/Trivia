@@ -9,12 +9,14 @@
  * - The page shows nothing in front of the player.
  * - Playback starts only when more than half of the player is in view.
  * - Playback pauses while the page is hidden, or while the player is covered or not in view.
- * - The module uses only the documented functions of the IFrame Player API.
+ * - Playback uses the native IFrame Player API and its visible controls.
  *
  * The module makes no request to YouTube before YouTubeDock.create() runs.
  * Call YouTubeDock.create() only after the host turns music on.
  * The browser permits sound only after a click or a key press on the page.
  */
+
+import { shuffle as shuffled } from "../game/random.js";
 
 /** The address of the IFrame Player API. The privacy mode has no API address of its own. */
 const API_URL = "https://www.youtube.com/iframe_api";
@@ -33,16 +35,11 @@ export const DEFAULT_PLAYER_HEIGHT = 270;
 /** The module examines at this interval if the player is in view. */
 const VIEW_CHECK_MS = 1000;
 
-/** The module tries to load a playlist at this many positions before it stops the music. */
-const CUE_TRIES = 3;
-
 /** These are the same permissions as in the embed code that YouTube gives. */
 const FRAME_ALLOW = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
 
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 const LIST_ID = /^[A-Za-z0-9_-]{12,64}$/;
-/** A mix list and the private lists of a user do not play in an embedded player. */
-const PERSONAL_LIST = /^(RD|LL|WL)/;
 const VIDEO_PATH = /^\/(?:embed|v|e|shorts|live)\/([^/]+)/;
 const TIME_PARTS = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/;
 
@@ -129,38 +126,24 @@ const TIME_PARTS = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/;
  * @property {boolean} [privacy] True to use the privacy mode of YouTube (youtube-nocookie.com). The default is true.
  * @property {number} [volume] The first volume, from 0 to 100. The default is 100.
  * @property {number} [loadTimeoutMs] The time limit to load the API and the player. The default is 20000.
- * @property {number} [maxSkips] The module stops the music after this many videos in sequence cannot play. The default is 5.
- * @property {number} [cueTimeoutMs] The time limit for a playlist to get ready. The default is 4000.
- *   After this time the module loads the playlist at the next position. After three positions it stops the music
- *   and reports a "timeout" error.
+ * @property {number} [cueTimeoutMs] How long to wait for the playlist IDs. Defaults to 4000.
+ * @property {(event: { videoId: string, seconds: number }) => void} [onClipReady] Once the requested clip is playing at its start.
  * @property {(status: DockStatus) => void} [onState] The module calls this after each change of the player state.
  * @property {(error: MusicError) => void} [onError] The module calls this for each error.
  */
 
 /**
- * A place in the background music.
- * @typedef {Object} MusicPlace
- * @property {string} videoId The id of the video.
- * @property {number} index The position of the video in the playlist, from 0. It is 0 for one video alone.
- * @property {number} seconds The time in the video.
- */
-
-/**
- * The data of the background music.
+ * The playlist is read once. Navigation and resume use the host's copy.
  * @typedef {Object} MusicRun
- * @property {YouTubeLink} link The playlist or the video.
- * @property {boolean} shuffle True when the playlist plays in a random sequence.
- * @property {string[]} order The video ids of the playlist in the sequence of the playlist owner.
- * @property {boolean} cueing True while the module waits for the player to load the playlist.
- * @property {number} cueIndex The position at which the module loads the playlist.
- * @property {number} goodIndex A position at which the playlist loaded before, or -1.
- * @property {number} tries The number of positions that the module tried in this load.
- * @property {MusicPlace | null} target The place to continue at after a clip, or null for a new start.
- * @property {MusicPlace | null} seek The module goes to this place when the video of the place starts to play.
- * @property {boolean} shuffleLater True when the random sequence must start after the first video plays.
- * @property {boolean} started True when the current video reached the playing state.
- * @property {number} skips The number of videos in sequence that did not play.
- * @property {{ videoId: string, seconds: number } | null} position The place where the music stopped for a clip.
+ * @property {YouTubeLink} link
+ * @property {string[]} order The original sequence.
+ * @property {string[]} queue Playable videos in the current order.
+ * @property {Set<string>} badIds Unavailable videos for this run.
+ * @property {number} cursor Index in queue.
+ * @property {boolean} shuffle
+ * @property {boolean} cueing
+ * @property {boolean} started
+ * @property {number} seconds Resume point for the current video.
  */
 
 /**
@@ -171,11 +154,8 @@ const TIME_PARTS = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/;
  * @property {() => void} playVideo
  * @property {() => void} pauseVideo
  * @property {() => void} stopVideo
- * @property {() => void} nextVideo
- * @property {(index: number) => void} playVideoAt
- * @property {(seconds: number, allowSeekAhead: boolean) => void} seekTo
- * @property {(loop: boolean) => void} setLoop
- * @property {(shuffle: boolean) => void} setShuffle
+ * @property {() => { video_id?: string, title?: string, author?: string }} [getVideoData]
+ * @property {() => number} [getDuration]
  * @property {(volume: number) => void} setVolume
  * @property {() => number} getVolume
  * @property {() => void} unMute
@@ -183,7 +163,6 @@ const TIME_PARTS = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/;
  * @property {() => number} getCurrentTime
  * @property {() => string} getVideoUrl
  * @property {() => string[] | null} getPlaylist
- * @property {() => number} getPlaylistIndex
  * @property {() => void} destroy
  */
 
@@ -208,52 +187,80 @@ const ERRORS = {
 function readTime(text) {
   const parts = TIME_PARTS.exec(text || "");
   if (!parts || !parts[0]) return 0;
-  return Number(parts[1] || 0) * 3600 + Number(parts[2] || 0) * 60 + Number(parts[3] || 0);
+  const seconds = Number(parts[1] || 0) * 3600 + Number(parts[2] || 0) * 60 + Number(parts[3] || 0);
+  return Number.isSafeInteger(seconds) ? seconds : 0;
+}
+
+/** Suggest a cue point only for imports that have no explicit timestamp. */
+export function suggestedStartSeconds(duration) {
+  if (!Number.isFinite(duration) || duration <= 0) return 0;
+  return duration >= 90 ? 30 : Math.floor(duration / 4);
+}
+
+function listIssue(id) {
+  if (/^(LM|LL)/.test(id)) return "liked";
+  if (id.startsWith("RD")) return "radio";
+  if (id.startsWith("WL")) return "watch-later";
+  if (id.startsWith("MPREb_")) return "album-browse";
+  return null;
 }
 
 /**
- * Finds the video id and the playlist id in a link that a person pasted.
- * The function accepts a link to a video, a short link, an embed link, a playlist link and an id alone.
- * @param {string} text The pasted text.
- * @returns {YouTubeLink | null} The ids, or null when the text has no YouTube id.
+ * Inspect a pasted link locally. A watch URL from a private list still identifies
+ * an individual video for the clipboard importer, but cannot play as a list.
+ * @param {string} text
+ * @param {boolean} [single] Permit a usable video on an unsupported list.
+ * @returns {{ link: YouTubeLink | null, reason: string | null }}
  */
-export function parseYouTubeLink(text) {
+export function inspectYouTubeLink(text, single = false) {
   const input = String(text || "").trim();
-  if (VIDEO_ID.test(input)) return { videoId: input, listId: "", startSeconds: 0, index: 0 };
-  if (LIST_ID.test(input)) return PERSONAL_LIST.test(input) ? null : { videoId: "", listId: input, startSeconds: 0, index: 0 };
-
-  let url;
-  try {
-    url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(input) ? input : "https://" + input);
-  } catch {
-    return null;
-  }
-  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-  const host = url.hostname.toLowerCase().replace(/^(www|m|music)\./, "");
-
+  const invalid = { link: null, reason: "invalid" };
   let videoId = "";
-  if (host === "youtu.be") {
-    videoId = url.pathname.split("/")[1] || "";
-  } else if (host === "youtube.com" || host === "youtube-nocookie.com") {
-    const path = VIDEO_PATH.exec(url.pathname);
-    videoId = path ? path[1] : url.searchParams.get("v") || "";
-  } else {
-    return null;
+  let listId = "";
+  let index = 0;
+  let startSeconds = 0;
+  if (VIDEO_ID.test(input)) videoId = input;
+  else if (/^[A-Za-z0-9_-]+$/.test(input)) listId = input;
+  else {
+    let url;
+    try {
+      url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(input) ? input : "https://" + input);
+    } catch {
+      return invalid;
+    }
+    if (url.protocol !== "https:" && url.protocol !== "http:") return invalid;
+    const host = url.hostname.toLowerCase().replace(/^(www|m|music)\./, "");
+    if (host === "youtu.be") {
+      videoId = url.pathname.split("/")[1] || "";
+    } else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+      const path = VIDEO_PATH.exec(url.pathname);
+      videoId = path ? path[1] : url.searchParams.get("v") || "";
+      const browse = /^\/browse\/(VL[A-Za-z0-9_-]+|MPREb_[A-Za-z0-9_-]+)\/?$/.exec(url.pathname);
+      if (browse) listId = browse[1];
+    } else return invalid;
+    listId ||= url.searchParams.get("list") || "";
+    const position = Number(url.searchParams.get("index"));
+    if (Number.isSafeInteger(position) && position > 0) index = position - 1;
+    startSeconds = readTime(url.searchParams.get("t") || url.searchParams.get("start")
+      || new URLSearchParams(url.hash.slice(1)).get("t"));
   }
-  // The embed address of a playlist has "videoseries" in the place of the video id.
   if (!VIDEO_ID.test(videoId) || videoId === "videoseries") videoId = "";
+  listId = listId.replace(/^VL(?=PL|OLAK5uy_|LM|LL|RD|WL)/, "");
+  const reason = listIssue(listId);
+  if (reason && !(single && videoId)) return { link: null, reason };
+  if (reason || !LIST_ID.test(listId)) listId = "";
+  return videoId || listId ? { link: { videoId, listId, startSeconds, index }, reason: null } : invalid;
+}
 
-  let listId = url.searchParams.get("list") || "";
-  if (!LIST_ID.test(listId) || PERSONAL_LIST.test(listId)) listId = "";
-  if (!videoId && !listId) return null;
+/** @param {string} text @returns {YouTubeLink | null} */
+export function parseYouTubeLink(text) {
+  return inspectYouTubeLink(text, true).link;
+}
 
-  const position = Number(url.searchParams.get("index"));
-  return {
-    videoId,
-    listId,
-    startSeconds: readTime(url.searchParams.get("t") || url.searchParams.get("start")),
-    index: Number.isInteger(position) && position > 0 ? position - 1 : 0,
-  };
+/** Keep one playable entry per ID, even if a list contains duplicates. */
+function videoIds(ids) {
+  if (!Array.isArray(ids)) return [];
+  return [...new Set(ids.filter((id) => typeof id === "string" && VIDEO_ID.test(id) && id !== "videoseries"))];
 }
 
 /** @type {Promise<any> | null} */
@@ -318,6 +325,12 @@ export class YouTubeDock {
   #viewTimer;
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   #cueTimer;
+  /** @type {ReturnType<typeof setInterval> | undefined} */
+  #readyTimer;
+  #dialogs = new MutationObserver(() => this.#followView());
+  #hostPaused = false;
+  #pendingTrack = false;
+  #destroyed = false;
   /**
    * The background music. It stays set during a clip, so that resumeMusic() can continue it.
    * @type {MusicRun | null}
@@ -345,6 +358,7 @@ export class YouTubeDock {
     this.#volume = clampVolume(options.volume ?? 100);
     document.addEventListener("visibilitychange", this.#onPageVisibility);
     this.#viewTimer = setInterval(() => this.#followView(), VIEW_CHECK_MS);
+    this.#dialogs.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
   }
 
   /**
@@ -392,13 +406,16 @@ export class YouTubeDock {
     return new Promise((resolve, reject) => {
       /** @type {YouTubeDock | null} */
       let dock = null;
+      let expired = false;
       const timer = setTimeout(() => {
+        expired = true;
         frame.remove();
         reject(new Error("The YouTube player did not get ready in time."));
       }, timeoutMs);
       const player = new YT.Player(frame, {
         events: {
           onReady: () => {
+            if (expired || dock) return;
             clearTimeout(timer);
             dock = new YouTubeDock(player, frame, options);
             resolve(dock);
@@ -412,42 +429,40 @@ export class YouTubeDock {
   }
 
   /**
-   * Starts the background music. The music continues until stop() or playClip().
-   * A playlist starts again after its last video. One video alone also starts again.
-   * The player loads no more than the first 200 videos of a playlist.
-   * The player cannot load a playlist at the position of a YouTube Short. Then the module starts with a later video.
-   * @param {YouTubeLink} link The playlist or the video. The playlist has priority.
-   *   A link to one video of a playlist starts the playlist with that video.
-   * @param {{ shuffle?: boolean }} [options] Set shuffle to play the playlist in a random sequence.
-   * @returns {boolean} False when playback did not start. Then onError tells the cause.
+   * Play one supplied video, a list of video IDs, or a playlist link.
+   * @param {YouTubeLink | string | string[]} input
+   * @param {{ shuffle?: boolean }} [options]
    */
-  startMusic(link, { shuffle = false } = {}) {
-    if (!link.listId && !link.videoId) {
-      this.#report({ kind: "invalid", code: null, videoId: "", message: "The link has no video and no playlist.", skip: true });
+  startMusic(input, { shuffle = false } = {}) {
+    const link = typeof input === "string" ? parseYouTubeLink(input) : Array.isArray(input)
+      ? { videoId: "", listId: "", startSeconds: 0, index: 0 } : input;
+    const ids = videoIds(Array.isArray(input) ? input : [link?.videoId]);
+    if (!link || (!ids.length && !link.listId) || (link.listId && (!LIST_ID.test(link.listId) || listIssue(link.listId)))) {
+      this.#report({ kind: "invalid", code: null, videoId: "", message: "No usable video or playlist.", skip: true });
       return false;
     }
-    if (!this.#mayStart(link.videoId)) return false;
+    if (!this.#mayStart(link.videoId || ids[0] || "")) return false;
     this.#endClip("stopped", "The music replaced the clip.");
+    clearTimeout(this.#cueTimer);
     this.#music = {
-      link, shuffle, order: [], cueing: false, cueIndex: 0, goodIndex: -1, tries: 0,
-      target: null, seek: null, shuffleLater: false, started: false, skips: 0, position: null,
+      link, shuffle, order: [], queue: [], badIds: new Set(), cursor: 0, seconds: 0, cueing: false, started: false,
     };
-    this.#loadMusic(null);
+    this.#mode = "music";
+    this.#applySound();
+    if (link.listId) this.#cuePlaylist();
+    else this.#startQueue(ids);
     return true;
   }
 
-  /**
-   * Continues the background music after a clip, from the place where the music stopped.
-   * @returns {boolean} False when there is no music to continue, or when playback did not start.
-   */
+  /** Continue the saved video directly, even after several question clips. */
   resumeMusic() {
     const music = this.#music;
-    if (!music || this.#mode === "music" || !this.#mayStart(music.link.videoId)) return false;
+    if (!music || this.#mode === "music" || !this.#mayStart(music.queue[music.cursor] || "")) return false;
     this.#endClip("stopped", "The music replaced the clip.");
-    const position = music.position;
-    const index = !position ? -1 : music.link.listId ? music.order.indexOf(position.videoId) : 0;
-    // A video that is not in the playlist any more has no place. Then the music starts as new.
-    this.#loadMusic(position && index >= 0 ? { videoId: position.videoId, index, seconds: position.seconds } : null);
+    this.#mode = "music";
+    this.#applySound();
+    if (music.queue.length) this.#loadTrack(music.seconds);
+    else this.#cuePlaylist(); // A question interrupted the initial playlist lookup.
     return true;
   }
 
@@ -470,7 +485,8 @@ export class YouTubeDock {
       onDone({ ok: false, videoId: clip.videoId, seconds: 0, error });
     };
     const length = clip.endSeconds - clip.startSeconds;
-    if (!(clip.startSeconds >= 0) || !(length > 0)) {
+    if (!VIDEO_ID.test(clip.videoId) || !Number.isFinite(clip.startSeconds) || !Number.isFinite(clip.endSeconds)
+        || clip.startSeconds < 0 || length <= 0) {
       fail({ kind: "invalid", code: null, videoId: clip.videoId, message: "The clip range is not valid.", skip: true });
       return;
     }
@@ -483,10 +499,14 @@ export class YouTubeDock {
     clearTimeout(this.#cueTimer);
     if (this.#music) {
       // Keep the place in the music, so that resumeMusic() can continue there.
-      if (this.#mode === "music") this.#music.position = { videoId: this.#videoId(), seconds: this.#player.getCurrentTime() || 0 };
+      const music = this.#music;
+      if (this.#mode === "music" && music.started && this.#videoId() === music.queue[music.cursor]) {
+        music.seconds = this.#player.getCurrentTime() || 0;
+      }
       this.#music.cueing = false;
     }
     this.#mode = "clip";
+    this.#state = "unstarted";
     const timer = waitMs === null ? undefined : setTimeout(() => {
       this.#player.pauseVideo();
       this.#endClip("timeout", "The clip did not end in time.");
@@ -506,6 +526,7 @@ export class YouTubeDock {
 
   /** Pauses the music or the clip. */
   pause() {
+    this.#hostPaused = true;
     this.#pausedForView = false;
     this.#player.pauseVideo();
   }
@@ -516,19 +537,49 @@ export class YouTubeDock {
    */
   play() {
     if (this.#mode === "idle" || !this.#mayStart(this.#videoId())) return false;
-    this.#player.playVideo();
+    this.#hostPaused = false;
+    this.#pausedForView = false;
+    if (this.#pendingTrack && this.#music) this.#loadTrack(this.#music.seconds);
+    else this.#player.playVideo();
     return true;
   }
 
-  /**
-   * Goes to the next video of the playlist.
-   * @returns {boolean} False when the music is not a playlist.
-   */
   next() {
-    if (this.#mode !== "music" || !this.#music || !this.#music.link.listId) return false;
-    this.#music.seek = null;
-    this.#player.nextVideo();
+    return this.#move(1);
+  }
+
+  prev() {
+    return this.#move(-1);
+  }
+
+  /** Keep the current track and position when the host changes the order. */
+  setShuffle(on) {
+    const music = this.#music;
+    if (!music) return false;
+    if (music.shuffle === Boolean(on)) return true;
+    music.shuffle = Boolean(on);
+    if (!music.queue.length) return true;
+    const id = music.queue[music.cursor];
+    music.queue = music.shuffle
+      ? [id, ...shuffled(music.queue.filter((item) => item !== id), Math.random)]
+      : music.order.filter((item) => !music.badIds.has(item));
+    music.cursor = music.queue.indexOf(id);
     return true;
+  }
+
+  /** Metadata is optional and may arrive after the first state change. */
+  getTrackInfo() {
+    const music = this.#mode === "music" ? this.#music : null;
+    const data = this.#player.getVideoData?.();
+    return {
+      videoId: this.#videoId(),
+      title: data?.title || "",
+      author: data?.author || "",
+      duration: this.#player.getDuration?.() || 0,
+      index: music?.queue.length ? music.cursor : -1,
+      count: music?.queue.length || 0,
+      shuffle: music?.shuffle || false,
+    };
   }
 
   /** Stops the music or the clip. The player stays in view. */
@@ -537,6 +588,7 @@ export class YouTubeDock {
     clearTimeout(this.#cueTimer);
     this.#music = null;
     this.#mode = "idle";
+    this.#pendingTrack = false;
     this.#pausedForView = false;
     this.#player.stopVideo();
   }
@@ -569,7 +621,8 @@ export class YouTubeDock {
    * @returns {DockStatus} The status.
    */
   getStatus() {
-    const list = this.#player.getPlaylist();
+    const music = this.#mode === "music" ? this.#music : null;
+    const list = music && (music.link.listId || music.queue.length > 1) ? music : null;
     return {
       mode: this.#mode,
       state: this.#state,
@@ -577,8 +630,8 @@ export class YouTubeDock {
       muted: this.#player.isMuted(),
       videoId: this.#videoId(),
       seconds: this.#player.getCurrentTime() || 0,
-      listIndex: list ? this.#player.getPlaylistIndex() : -1,
-      listLength: list ? list.length : 0,
+      listIndex: list?.queue.length ? list.cursor : -1,
+      listLength: list?.queue.length || 0,
     };
   }
 
@@ -619,8 +672,11 @@ export class YouTubeDock {
 
   /** Removes the player from the page. The dock cannot be used after this call. */
   destroy() {
+    if (this.#destroyed) return;
+    this.#destroyed = true;
     document.removeEventListener("visibilitychange", this.#onPageVisibility);
     clearInterval(this.#viewTimer);
+    this.#dialogs.disconnect();
     clearInterval(this.#fadeTimer);
     clearTimeout(this.#cueTimer);
     this.#endClip("stopped", "The game removed the player.");
@@ -636,12 +692,13 @@ export class YouTubeDock {
    * @param {number} code The state code from the API.
    */
   #handleState(code) {
+    if (this.#destroyed) return;
     const state = STATES[code];
     if (!state) return;
     this.#state = state;
     if (this.#mode === "clip" && this.#clip) this.#followClip(state);
     else if (this.#mode === "music" && this.#music) this.#followMusic(state);
-    if (this.#options.onState) this.#options.onState(this.getStatus());
+    if (!this.#destroyed && this.#options.onState) this.#options.onState(this.getStatus());
   }
 
   /**
@@ -649,102 +706,73 @@ export class YouTubeDock {
    * @param {number} code The error code from the API.
    */
   #handleError(code) {
+    if (this.#destroyed) return;
     const [kind, message] = ERRORS[code] || ["unknown", `YouTube gave the error code ${code}.`];
     /** @type {MusicError} */
-    const error = { kind, code, videoId: this.#videoId(), message, skip: kind !== "identity" };
+    const error = { kind, code, videoId: this.#videoId(), message, skip: Boolean(ERRORS[code]) && kind !== "identity" };
     if (this.#mode === "clip" && this.#clip) {
       error.videoId = this.#clip.clip.videoId;
       this.#endClip(error);
       return;
     }
+    const music = this.#mode === "music" ? this.#music : null;
+    if (music?.queue.length) error.videoId = music.queue[music.cursor];
     this.#report(error);
-    const music = this.#music;
-    if (this.#mode !== "music" || !music || !error.skip) return;
-    music.seek = null;
-    music.skips += 1;
-    if (music.link.listId && music.skips < (this.#options.maxSkips ?? 5)) {
-      this.#player.nextVideo();
-    } else {
-      this.stop();
-      this.#report({ kind: "stopped", code: null, videoId: error.videoId, message: "The music stopped, because its videos cannot play.", skip: false });
+    if (!music || music !== this.#music || this.#mode !== "music") return;
+    // A playlist can expose its IDs even when the first entry cannot be cued.
+    if (music.cueing && error.skip && this.#capturePlaylist()) return;
+    if (error.skip && music.queue.length) {
+      music.badIds.add(error.videoId);
+      music.queue.splice(music.cursor, 1);
+      if (music.queue.length) {
+        music.cursor %= music.queue.length;
+        this.#loadTrack(0);
+        return;
+      }
     }
+    this.stop();
+    this.#report({ kind: "stopped", code: null, videoId: error.videoId, message: "No playable videos remain.", skip: false });
   }
 
   /** Handles the event that the browser does not permit playback. */
   #handleAutoplayBlocked() {
+    if (this.#destroyed) return;
     const videoId = this.#clip ? this.#clip.clip.videoId : this.#videoId();
     this.#report({ kind: "autoplay", code: null, videoId, message: "The browser stopped playback. Click on the page or on the player.", skip: false });
   }
 
-  /**
-   * Follows the player states during a clip.
-   * After a load, the player can repeat the "ended" state or the "paused" state of the last video.
-   * Thus the module accepts the end only after the clip reached the playing state.
-   * @param {PlayerState} state The new state.
-   */
+  /** A playing event can precede the requested ID or position. Poll until both agree. */
   #followClip(state) {
-    const current = /** @type {NonNullable<typeof this.#clip>} */ (this.#clip);
-    if (state === "playing") current.started = true;
-    else if (state === "ended" && current.started) this.#endClip(null);
+    if (state === "playing" && !this.#clip?.started) {
+      this.#readyTimer ??= setInterval(() => this.#checkReady(), 200);
+      this.#checkReady();
+    } else if (state === "ended" && this.#clip?.started) {
+      this.#endClip(null);
+    }
   }
 
-  /**
-   * Follows the player states during the background music.
-   * @param {PlayerState} state The new state.
-   */
+  #checkReady() {
+    const current = this.#clip;
+    if (!current || current.started || this.#state !== "playing" || this.#hostPaused || this.#pausedForView) return;
+    const { videoId, startSeconds } = current.clip;
+    const seconds = this.#player.getCurrentTime();
+    if (this.#videoId() !== videoId || !Number.isFinite(seconds)
+        || seconds < Math.max(0, startSeconds - 2) || !this.getView().ok) return;
+    current.started = true;
+    clearInterval(this.#readyTimer);
+    this.#readyTimer = undefined;
+    this.#options.onClipReady?.({ videoId, seconds });
+  }
+
   #followMusic(state) {
-    const music = /** @type {NonNullable<typeof this.#music>} */ (this.#music);
-    if (state === "cued" && music.link.listId) {
-      // The playlist is ready, and it is in the sequence of its owner. Keep the sequence for resumeMusic().
-      // After a load at a second position, the player can give the "cued" state two times. Each one starts the music.
-      music.cueing = false;
-      clearTimeout(this.#cueTimer);
-      music.goodIndex = music.cueIndex;
-      const list = this.#player.getPlaylist();
-      if (list && list.length) music.order = list;
-      this.#player.setLoop(true);
-      const target = music.target;
-      // A link to one video of a playlist starts with that video.
-      const linked = music.link.index === 0 ? music.order.indexOf(music.link.videoId) : -1;
-      if (target) {
-        // The music continues after a clip. The random sequence starts later, because it changes the positions.
-        this.#player.setShuffle(false);
-        music.shuffleLater = music.shuffle;
-        if (target.index === music.cueIndex) {
-          this.#player.playVideoAt(music.cueIndex);
-        } else {
-          music.seek = target;
-          this.#player.playVideoAt(target.index);
-        }
-      } else if (music.shuffle) {
-        // A random sequence starts with its first video.
-        this.#player.setShuffle(true);
-        this.#player.playVideoAt(0);
-      } else {
-        this.#player.setShuffle(false);
-        if (linked > 0 && linked !== music.cueIndex) this.#player.playVideoAt(linked);
-        else this.#player.playVideoAt(music.cueIndex);
-      }
-    } else if (state === "playing") {
-      music.started = true;
-      music.skips = 0;
-      const seek = music.seek;
-      if (seek && this.#videoId() === seek.videoId) {
-        music.seek = null;
-        if (seek.seconds >= 1) this.#player.seekTo(seek.seconds, true);
-      }
-      if (music.shuffleLater && !music.seek) {
-        // The player keeps the current video and puts the other videos into a random sequence.
-        music.shuffleLater = false;
-        this.#player.setShuffle(true);
-      }
-    } else if (state === "ended" && music.started && !music.link.listId) {
-      // One video alone has no loop setting. Start the video again.
-      // After a load, the player can repeat the "ended" state of the last video. "started" prevents a wrong start.
-      music.started = false;
-      this.#player.seekTo(music.link.startSeconds, true);
-      this.#player.playVideo();
+    const music = this.#music;
+    if (!music) return;
+    if (music.cueing) {
+      if (state === "cued") this.#capturePlaylist();
+      return;
     }
+    if (state === "playing") music.started = true;
+    if (state === "ended" && music.started) this.#move(1, true);
   }
 
   /**
@@ -757,6 +785,9 @@ export class YouTubeDock {
     if (!current) return;
     this.#clip = null;
     clearTimeout(current.timer);
+    clearInterval(this.#readyTimer);
+    this.#readyTimer = undefined;
+    this.#pausedForView = false;
     if (this.#mode === "clip") this.#mode = "idle";
     const videoId = current.clip.videoId;
     /** @type {MusicError | null} */
@@ -765,64 +796,78 @@ export class YouTubeDock {
     current.onDone({ ok: !error, videoId, seconds: this.#player.getCurrentTime() || 0, error });
   }
 
-  /**
-   * Loads the background music into the player and starts it.
-   * @param {MusicPlace | null} target The place to continue at after a clip, or null for a new start.
-   */
-  #loadMusic(target) {
-    const music = /** @type {NonNullable<typeof this.#music>} */ (this.#music);
-    this.#mode = "music";
-    music.position = null;
-    music.started = false;
-    music.cueing = false;
-    music.target = target;
-    music.seek = null;
-    music.shuffleLater = false;
-    music.tries = 0;
-    clearTimeout(this.#cueTimer);
-    this.#applySound();
-    if (music.link.listId) {
-      // Use a position at which the playlist loaded before. The position of the target can have a YouTube Short.
-      this.#cuePlaylist(music.goodIndex >= 0 ? music.goodIndex : music.link.index);
-    } else {
-      this.#player.loadVideoById({ videoId: music.link.videoId, startSeconds: target ? target.seconds : music.link.startSeconds });
-    }
+  /** Use the native playlist only to obtain the IDs. No extra API or playlist requests. */
+  #cuePlaylist() {
+    const music = this.#music;
+    if (!music) return;
+    music.cueing = true;
+    this.#state = "unstarted";
+    this.#cueTimer = setTimeout(() => {
+      if (this.#music !== music || !music.cueing || this.#capturePlaylist()) return;
+      this.stop();
+      this.#report({ kind: "timeout", code: null, videoId: "", message: "The playlist did not load.", skip: false });
+    }, this.#options.cueTimeoutMs ?? 4000);
+    this.#player.cuePlaylist({ listType: "playlist", list: music.link.listId, index: music.link.index || 0 });
   }
 
-  /**
-   * Loads the playlist of the background music at one position. The music starts when the player gives the "cued" state.
-   * In tests, the player did not load a playlist at the position of a YouTube Short. It gave no state and no error.
-   * Thus the module tries the next position after a time limit.
-   * @param {number} index The position in the playlist, from 0.
-   */
-  #cuePlaylist(index) {
-    const music = /** @type {NonNullable<typeof this.#music>} */ (this.#music);
-    const target = music.target;
-    music.cueing = true;
-    music.cueIndex = index;
-    music.tries += 1;
-    // The start time applies only when the video at this position is the first video to play.
-    let seconds = 0;
-    if (target && target.index === index) seconds = target.seconds;
-    else if (!target && index === music.link.index) seconds = music.link.startSeconds;
-    this.#player.cuePlaylist({ listType: "playlist", list: music.link.listId, index, startSeconds: seconds });
+  #capturePlaylist() {
+    const ids = videoIds(this.#player.getPlaylist() || []);
+    if (!ids.length) return false;
     clearTimeout(this.#cueTimer);
-    this.#cueTimer = setTimeout(() => {
-      if (this.#music !== music || !music.cueing) return;
-      if (music.tries < CUE_TRIES) {
-        this.#cuePlaylist(music.order.length ? (index + 1) % music.order.length : index + 1);
-        return;
-      }
-      this.stop();
-      this.#report({ kind: "timeout", code: null, videoId: "", message: "The playlist did not load. The music stopped.", skip: false });
-    }, this.#options.cueTimeoutMs ?? 4000);
+    this.#startQueue(ids);
+    return true;
+  }
+
+  #startQueue(ids) {
+    const music = this.#music;
+    if (!music) return;
+    music.cueing = false;
+    music.order = ids;
+    const { videoId, index, startSeconds } = music.link;
+    const first = ids.includes(videoId) ? videoId : index > 0 ? ids[index] : null;
+    music.queue = music.shuffle ? shuffled(ids, Math.random) : ids.slice();
+    if (music.shuffle && first) {
+      music.queue.splice(music.queue.indexOf(first), 1);
+      music.queue.unshift(first);
+    }
+    music.cursor = first ? music.queue.indexOf(first) : 0;
+    this.#loadTrack(videoId && videoId !== music.queue[music.cursor] ? 0 : startSeconds || 0);
+  }
+
+  #move(direction, automatic = false) {
+    const music = this.#music;
+    if (!music || this.#mode !== "music" || !music.queue.length) return false;
+    const count = music.queue.length;
+    if (!automatic && count === 1 && !music.link.listId && music.order.length === 1) return false;
+    const last = music.queue[music.cursor];
+    music.cursor = (music.cursor + direction + count) % count;
+    if (direction > 0 && music.cursor === 0 && music.shuffle && count > 1) {
+      music.queue = shuffled(music.queue, Math.random);
+      if (music.queue[0] === last) music.queue.push(music.queue.shift());
+    }
+    this.#loadTrack(music.order.length === 1 ? music.link.startSeconds || 0 : 0);
+    return true;
+  }
+
+  #loadTrack(seconds) {
+    const music = this.#music;
+    if (!music) return;
+    music.started = false;
+    music.seconds = seconds;
+    this.#pendingTrack = this.#hostPaused || !this.#mayStart(music.queue[music.cursor]);
+    if (this.#pendingTrack) return;
+    this.#pausedForView = false;
+    this.#state = "unstarted";
+    this.#player.loadVideoById({ videoId: music.queue[music.cursor], startSeconds: seconds });
   }
 
   /** Removes a mute and applies the volume of this module before playback starts. */
   #applySound() {
+    this.#hostPaused = false;
+    this.#pendingTrack = false;
     this.#pausedForView = false;
-    this.#player.unMute();
     this.#player.setVolume(this.#volume);
+    this.#player.unMute();
   }
 
   /**
@@ -843,10 +888,15 @@ export class YouTubeDock {
   #followView() {
     const view = this.getView();
     if (view.ok) {
-      if (!this.#pausedForView) return;
+      if (this.#hostPaused) return;
+      if (this.#pendingTrack && this.#music) {
+        this.#loadTrack(this.#music.seconds);
+        return;
+      }
+      if (!this.#pausedForView || this.#mode === "idle") return;
       this.#pausedForView = false;
       this.#player.playVideo();
-    } else if (this.#state === "playing" || this.#state === "buffering") {
+    } else if (!this.#pausedForView && (this.#state === "playing" || this.#state === "buffering")) {
       this.#pausedForView = true;
       this.#player.pauseVideo();
       this.#report({ kind: "hidden", code: null, videoId: this.#videoId(), message: view.reason, skip: false });
@@ -858,12 +908,16 @@ export class YouTubeDock {
    * @returns {string} The id, or "".
    */
   #videoId() {
-    const link = parseYouTubeLink(this.#player.getVideoUrl() || "");
+    const id = this.#player.getVideoData?.()?.video_id;
+    if (id) return id;
+    const link = parseYouTubeLink(this.#player.getVideoUrl?.() || "");
     return link ? link.videoId : "";
   }
 
   /** @param {MusicError} error The error to give to the game. */
   #report(error) {
+    // A modal temporarily covers the player by design. Keep the pause without a warning.
+    if (error.kind === "hidden" && document.querySelector("dialog:modal")) return;
     if (this.#options.onError) this.#options.onError(error);
   }
 }
