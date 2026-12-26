@@ -240,10 +240,14 @@ async function pages(get, method, params) {
 // The bearer token is private to this closure. Never accept an arbitrary API URL.
 export function createYouTubeClient({ fetcher = globalThis.fetch.bind(globalThis), identity = loadIdentity } = {}) {
   let account = null;
+  let expired = false;
   let generation = 0;
 
   function connected() {
-    if (account && Date.now() >= account.until) account = null;
+    if (account && Date.now() >= account.until) {
+      account = null;
+      expired = true;
+    }
     return Boolean(account);
   }
 
@@ -258,14 +262,17 @@ export function createYouTubeClient({ fetcher = globalThis.fetch.bind(globalThis
       await revoke(result);
       throw new Error("Sign-in cancelled.");
     }
+    expired = false;
     account = result;
   }
 
   async function disconnect() {
     const old = account;
+    const wasExpired = expired;
+    expired = false;
     account = null;
     generation++;
-    return old ? revoke(old) : true;
+    return old ? revoke(old) : !wasExpired;
   }
 
   // Bind one import to one account. Never resume an interrupted private import
@@ -298,6 +305,7 @@ export function createYouTubeClient({ fetcher = globalThis.fetch.bind(globalThis
       check();
       if (response.status === 401 && signedIn) {
         account = null;
+        expired = true;
         throw new Error("YouTube access expired. Connect again.");
       }
       const reason = data?.error?.errors?.[0]?.reason || "";
@@ -377,5 +385,5 @@ export function createYouTubeClient({ fetcher = globalThis.fetch.bind(globalThis
     return { tracks, blocked, duplicates, limited, skipped: entries.length - tracks.length };
   }
 
-  return { connect, connected, disconnect, playlists, importSongs };
+  return { connect, connected, expired: () => expired, disconnect, playlists, importSongs };
 }

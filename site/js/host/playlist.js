@@ -21,7 +21,7 @@ export function videoCredit(label, channel = "") {
     .replace(/\s+[-\u2013\u2014]\s+(?:\d{4} )?remaster(?:ed)?(?: \d{4})?$/i, "");
   const song = names(audio);
   const artist = topic?.[1] || song.artist || /^(.+)VEVO$/i.exec(channel)?.[1] || "";
-  return { artist: clean(artist), title: song.title };
+  return { artist: clean(artist), title: topic ? audio : song.title };
 }
 
 function videoLink(value) {
@@ -53,16 +53,21 @@ function copiedVideos(html) {
   template.innerHTML = html;
   const songs = [];
   let last = null;
+  let lastTitle = "";
   for (const anchor of template.content.querySelectorAll("a[href]")) {
     const href = anchor.getAttribute("href").trim();
     const label = clean(anchor.textContent) || clean(anchor.getAttribute("title"));
     const video = videoLink(href);
     if (!video) {
       // YouTube Music normally puts a channel link after the song and before the album.
-      if (last && !last.artist && /\/(?:channel\/|browse\/UC|@)/i.test(href)) last.artist = label;
+      if (last && label && /\/(?:channel\/|browse\/UC|@)/i.test(href)) {
+        if (/\s+-\s+Topic$/i.test(label)) Object.assign(last, videoCredit(lastTitle, label));
+        else if (!last.artist) last.artist = label;
+      }
       continue;
     }
     const title = videoLink(label) ? "" : label;
+    if (title || last?.videoId !== video.videoId) lastTitle = title;
     // A thumbnail and its title may link to the same video.
     if (last?.videoId === video.videoId && (!last.title || !title)) {
       if (title) Object.assign(last, names(title));

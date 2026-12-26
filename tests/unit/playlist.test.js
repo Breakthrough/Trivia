@@ -37,6 +37,12 @@ test("typed lists accept year, video and artist fields with pipes or spaces", ()
   assertEqual(new Set(tracks.map((item) => item.id)).size, 5);
 });
 
+test("copied Liked Music rows keep edition labels and use Topic channels as artists", () => {
+  const markup = '<a href="/watch?v=abcDEF12345&amp;list=LM">Blue - Radio Edit</a><a href="/channel/UC1">North - Topic</a>';
+  const { tracks } = parseSongs(editableSongLines("Blue - Radio Edit", markup), "");
+  assertEqual(tracks.map((row) => [row.videoId, row.artist, row.title]), [["abcDEF12345", "North", "Blue - Radio Edit"]]);
+});
+
 test("the catalog supplies missing release years and preserves the host's corrections", () => {
   const { tracks, skipped } = parseSongs("  NORTH \u2013 Lost\n2007 South - Lost\nName - Lost\n\n?!", "", catalog);
   assertEqual(tracks.map((item) => [item.artist, item.year]), [["North", 1985], ["South", 2007]]);

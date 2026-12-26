@@ -115,7 +115,7 @@ export function YouTubeImport({ catalog, onTracks, onDisconnect, busy, setBusy, 
     const request = parseImportSource(value);
     if (!request || (request.likes && !connected)) {
       setProblem(true);
-      setMessage(request?.likes ? "Connect YouTube first to import likes."
+      setMessage(request?.likes ? "Liked Music is private. Copy song rows into Paste songs below, or connect your account under API key, private playlists & liked music."
         : "Use a YouTube playlist or video link. For a radio mix, paste individual videos below.");
       return;
     }
@@ -212,8 +212,12 @@ export function YouTubeImport({ catalog, onTracks, onDisconnect, busy, setBusy, 
         </div>
         <div id="playlist-reader" ref=${reader} hidden></div>
         ${message ? html`<p role="status" class=${problem ? "yt-error" : "yt-result"}>${message}</p>` : null}
-        <details class="yt-advanced" open=${connected || hasKey}>
+        <details class="yt-advanced" open=${connected || hasKey || client.expired()}>
         <summary>API key, private playlists &amp; liked music</summary>
+        ${client.expired() ? html`<div class="yt-actions">
+          <p>Sign-in expired. Disconnect to remove imported account tracks from this game.</p>
+          <button type="button" class="btn" id="yt-disconnect" disabled=${busy} onClick=${disconnect}>Disconnect</button>
+        </div>` : null}
         <div class="yt-row">
           ${!connected ? html`
             <label>YouTube Data API key

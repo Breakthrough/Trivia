@@ -187,6 +187,9 @@ test("denied scope, closed popup, access expiry and quota errors remain local an
   state.status = 401;
   await failure(client.playlists(), /expired/);
   assert(!client.connected());
+  assert(client.expired());
+  assert(!await client.disconnect());
+  assert(!client.expired());
   state.status = 429;
   await failure(client.importSongs(list, { apiKey: "fixture-key" }), /limit/);
   const cancelled = new AbortController();

@@ -182,7 +182,9 @@ function Editor({ current, dialog, apply, dj, preview }) {
         </div>` : html`
       <${YouTubeImport} catalog=${catalog} dialog=${dialog} onTracks=${mergeTracks}
         onDisconnect=${disconnect} busy=${busy} setBusy=${setBusy} />
-      <p>Or paste individual video links or song rows from your playlist. Include release years if you know them.</p>
+      <p>For <a href="https://music.youtube.com/playlist?list=LM" target="_blank" rel="noopener">Liked Music</a>,
+        select a few rows in your signed-in tab. Copy the titles and artists together and paste below.
+        You can also paste individual video links with their release years.</p>
       <div class="paste-row">
         <textarea aria-label="Paste songs" rows="3" ref=${input} maxLength="100000" spellcheck="false"
           onPaste=${(event) => {
