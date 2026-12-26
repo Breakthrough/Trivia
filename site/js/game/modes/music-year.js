@@ -264,7 +264,9 @@ function hostView(data, ctx) {
     prepareVideo: ctx.phase?.name === "intro" && Boolean(ctx.items[data.playlist[0]]?.videoId),
     nextHasMedia: Boolean(ctx.items[data.playlist[data.index + 1]]?.videoId || ctx.items[data.playlist[data.index + 1]]?.fileKey),
     ...(playing && item?.videoId && data.media !== "text" ? {
-      videoId: item.videoId, startSeconds: item.startSeconds ?? 0, mediaKey: data.mediaKey ?? item.id,
+      videoId: item.videoId,
+      ...(item.fallbackVideoIds?.length ? { fallbackVideoIds: item.fallbackVideoIds } : {}),
+      startSeconds: item.startSeconds ?? 0, mediaKey: data.mediaKey ?? item.id,
       waitingForClip: data.media === "waiting",
     } : {}),
     ...(data.media === "text" ? { clipFallback: true } : {}),

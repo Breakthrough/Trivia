@@ -2,8 +2,10 @@ import { TITLE_LIMIT, ARTIST_LIMIT } from "./credit-limits.js";
 import { LAST_YEAR } from "../game/release-year.js";
 import { loadPack } from "../game/content.js";
 import { eligibleSongs, mixes, mixFor } from "../game/music-mixes.js";
+import { genresById } from "../game/song-genres.js";
 import { TRACK_COUNTS } from "../game/modes/music-year.js";
 import { html, render, useEffect, useMemo, useRef, useState } from "../ui/lib.js";
+import { catalogPlayableVideos } from "./catalog-credits.js";
 import { editableSongLines, parseSongs } from "./playlist.js";
 import { readLocalSong } from "./local-songs.js";
 import { matchLibrary, scanFolder } from "./mix-library.js";
@@ -42,30 +44,80 @@ export function songDefaults() {
   const { targetCount = 5, difficulty = "easy", guessMode = "both" } = picks || {};
   const songs = { difficulty, length: targetCount === 5 ? "short" : "full", targetCount,
     mix: mixFor(picks?.mix).id, guessMode, library, files: [], dj: false, folder: new Map() };
-  // A fresh host has a playable starter library, even before the credit pack loads.
-  // Resolve remembered links against the full catalog before drawing private picks.
-  if (!library.length) return catalogSelection(songs, []);
-  return { ...songs, tracks: [], source: "text" };
+  if (library.length && (picks?.custom || picks?.mix === "custom")) {
+    const tracks = customTracks(playableSongs(library, guessMode), []);
+    return { ...songs, mix: "custom", tracks, source: playbackSource(tracks), pool: null, catalogReady: false };
+  }
+  // Start with a playable built-in pool right away while the full catalog hydrates.
+  return catalogSelection(songs, []);
 }
 
-// A public credit is only a match key. Playable rows need a supplied link or file.
-// Keep public links out of the host's saved library and its Forget / edit actions.
+// Merge host-supplied links (highest priority), live-verified catalog entries,
+// and the starter linked library without duplicates. Keep public links out of
+// the host's saved library and its Forget / edit actions.
 function availablePools(catalog, matches, files, library) {
   const local = libraryPool(catalog, "files", matches, files, library);
   const personal = libraryPool(catalog, "videos", matches, files, library);
-  // Hosts who already saved some of these links keep their own start times
-  // without losing the genre and date information in the built-in library.
-  const byVideo = new Map(linkedSongs.map(row => [row.videoId, row]));
-  const byCredit = new Map(linkedSongs.map(row => [songKey(row), row]));
-  const videos = [];
-  const used = new Set();
-  for (const row of personal) {
-    const known = byVideo.get(row.videoId) || byCredit.get(songKey(row));
-    if (known && used.has(known.id)) continue;
-    if (known) used.add(known.id);
-    videos.push(known ? { ...row, genres: known.genres, mix: known.mix, year: row.year || known.year } : row);
+  const catalogVideos = [];
+  const bySongId = new Map();
+  const byVideo = new Map();
+  const byCredit = new Map();
+  for (const song of catalog) {
+    const ids = catalogPlayableVideos(song.id);
+    if (!ids?.length) continue;
+    const genres = song.genres ?? genresById[song.id];
+    const entry = {
+      ...song,
+      ...(genres ? { genres } : {}),
+      videoId: ids[0],
+      ...(ids.length > 1 ? { fallbackVideoIds: ids.slice(1) } : {}),
+      startSeconds: 20,
+      playbackUrl: "https://www.youtube.com/watch?v=" + ids[0] + "&t=20s",
+    };
+    catalogVideos.push(entry);
+    bySongId.set(entry.id, entry);
+    byCredit.set(songKey(entry), entry);
+    for (const id of ids) byVideo.set(id, entry);
   }
-  videos.push(...linkedSongs.filter(row => !used.has(row.id)));
+  for (const row of linkedSongs) {
+    const key = songKey(row);
+    if (!byCredit.has(key)) byCredit.set(key, row);
+    for (const id of [row.videoId, ...(row.fallbackVideoIds || [])]) {
+      if (!byVideo.has(id)) byVideo.set(id, row);
+    }
+  }
+  const videos = [];
+  const seenVideos = new Set();
+  const seenKeys = new Set();
+  for (const row of personal) {
+    const key = songKey(row);
+    const known = bySongId.get(row.id) || byVideo.get(row.videoId) || byCredit.get(key);
+    const knownKey = known ? songKey(known) : null;
+    if (seenVideos.has(row.videoId) || seenKeys.has(key) || (knownKey && seenKeys.has(knownKey))) continue;
+    seenVideos.add(row.videoId);
+    seenKeys.add(key);
+    if (known) {
+      seenVideos.add(known.videoId);
+      seenKeys.add(knownKey);
+    }
+    const fallbacks = known
+      ? [known.videoId, ...(known.fallbackVideoIds || [])].filter((id) => id !== row.videoId)
+      : [];
+    videos.push(known ? {
+      ...row,
+      ...(known.genres ? { genres: known.genres } : {}),
+      ...(known.mix ? { mix: known.mix } : {}),
+      year: row.year || known.year,
+      ...(fallbacks.length ? { fallbackVideoIds: fallbacks } : {}),
+    } : row);
+  }
+  for (const row of [...catalogVideos, ...linkedSongs]) {
+    const key = songKey(row);
+    if (seenVideos.has(row.videoId) || seenKeys.has(key)) continue;
+    seenVideos.add(row.videoId);
+    seenKeys.add(key);
+    videos.push(row);
+  }
   return { local, videos };
 }
 
@@ -76,9 +128,10 @@ export function catalogSelection(songs, catalog) {
   const pool = source === "files" ? local : videos;
   const eligible = eligibleSongs(pool, songs.guessMode);
   const selected = mixFor(songs.mix);
-  const mix = eligible.some(selected.accepts) ? selected.id : "all";
+  // Preserve an explicit built-in mix (e.g. reggae) until the full catalog loads.
+  const mix = eligible.some(selected.accepts) || !catalog.length ? selected.id : "all";
   return { ...songs, pool, mix, tracks: eligible.filter(mixFor(mix).accepts), source,
-    dj: source === "videos" && songs.dj };
+    dj: source === "videos" && songs.dj, catalogReady: catalog.length > 0 };
 }
 
 export function changeGuessMode(songs, guessMode) {
@@ -97,7 +150,7 @@ export function changeGuessMode(songs, guessMode) {
 // player receives a video ID and start time when that track comes up.
 function Editor({ current, dialog, apply, dj, preview }) {
   const [paired, setPaired] = useState(dj.connected());
-  const [secondScreen, setSecondScreen] = useState(current.dj || dj.connected());
+  const [secondScreen, setSecondScreen] = useState(Boolean(current.dj));
   const [checking, setChecking] = useState(null);
   const player = useRef(null);
   const [previewStatus, setPreviewStatus] = useState("");
@@ -234,7 +287,8 @@ function Editor({ current, dialog, apply, dj, preview }) {
     // File objects stay out of game snapshots, network messages and session storage.
     const selected = custom ? customTracks(tracks, files) : tracks;
     const pool = custom ? null : playableCatalog;
-    const next = { ...current, mix, guessMode, dj: usingDj, library: videos, files, length, targetCount, source, folder, pool, tracks: selected };
+    const next = { ...current, mix, guessMode, dj: usingDj, library: videos, files, length, targetCount, source, folder, pool,
+      tracks: selected, catalogReady: !custom && catalog.length > 0 };
     if (!forgot.current || keep) savePicks(next);
     apply(next, matches.local);
     dialog.close();
@@ -351,11 +405,11 @@ function Editor({ current, dialog, apply, dj, preview }) {
       <button id="setup-dj" class="btn" aria-pressed=${String(usingDj)}
         onClick=${() => {
           if (dj.open()) setSecondScreen(true);
-          else setMessage("Allow pop-ups on this site to open the DJ window.");
-        }}>${paired ? "Use DJ window" : "Open DJ player window"}</button>
-      <span>${usingDj ? "Keep the DJ player visible on a separate screen. The TV hides credits."
-        : needsDj ? "Click Connect in the DJ window, or select TV player."
-        : "The TV may show answers. Use the DJ window for a blind round. For fewer ads use standard YouTube with Premium. Ads may still appear."}</span>
+          else setMessage("Allow pop-ups on this site to open the DJ tab.");
+        }}>${paired ? "Use DJ tab" : "Open DJ player tab"}</button>
+      <span>${usingDj ? "Keep the DJ tab visible on a separate screen. The TV hides credits."
+        : needsDj ? "Click Connect in the DJ tab, or select TV player."
+        : "The TV may show answers. Use the DJ tab for a blind round. For fewer ads use standard YouTube with Premium. Ads may still appear."}</span>
     </div>` : null}
     <div class="mixes" role="group" aria-label="What to guess">
       ${[["title", "Title"], ["year", "Year"], ["both", "Both"]].map(([value, label]) => html`

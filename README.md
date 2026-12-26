@@ -86,16 +86,19 @@ In **Sound & music**, turn off Rae for a single narrator. Voice volume controls 
 
 ## Choose music
 
-**Music** starts with 75 linked songs. The visible YouTube player opens when a game
-uses a video. Ads, regional restrictions and browser playback settings can affect a round.
-A saved link for the same song takes priority on that host. The separate catalog of 943
-credits helps match additional files or links. Open **Genre or decade** to see the
-available counts under Party picks, Genres and Decades. The catalog covers the
-1950s through the 2020s. A single-decade selection asks for the exact year.
-Party Mix draws from rock, oldies, newer songs and other linked tracks. The host prioritizes
-unplayed songs, then the oldest plays. Playback failures and unused reserves are skipped.
-Choose **Songs & audio** to switch sources. To return from a playlist, choose
-**Built-in mixes** and a category with matches. Only tracks with audio can enter a round.
+**Music** starts with 428 linked songs merged with the 943-credit catalog. The visible
+YouTube player opens when a game uses a video. Ads, regional restrictions and browser
+playback settings can affect a round. A saved link for the same song takes priority on
+that host. The 943-credit catalog also helps match additional files or links. Open
+**Genre or decade** to see the available counts under Party picks, Genres and Decades.
+The catalog covers the 1950s through the 2020s. A single-decade selection asks for the
+exact year. Party Mix draws from rock, oldies, newer songs and other linked tracks. The
+host prioritizes unplayed songs, then the oldest plays. When a song has an alternate video
+ID, playback failures try the alternate automatically before skipping to a reserve track;
+unused reserves are not recorded as played. Choose **Songs & audio** to switch sources.
+To return from a playlist, choose **Built-in mixes** and a category with matches. Only
+tracks with audio can enter a round. See [docs/youtube.md](docs/youtube.md) for details on
+YouTube playback, Premium sign-in, privacy-enhanced mode and troubleshooting.
 
 **Title** works without a release year. **Both** asks for a title followed by a date.
 Each correct pick earns points. A track counts toward a streak when every pick is correct.
@@ -129,14 +132,16 @@ background video first. Only the host plays sound.
 - **TV player** shows the player on the host screen. It may give away a title or date.
   Title, Year and Both work here. Choose Year to avoid a title spoiler affecting the first pick.
   The lower-right player can be resized in **Sound & music**. Tiny sizes make controls hard to use.
-- **Open DJ player window** in **Songs & audio** opens a separate player on the same
-  computer. Move it to the laptop display, click **Connect** there and keep it visible.
-  Show the game window on the TV. Choose **Both** for two picks. Add the title
-  and artist to your videos so players can identify them. The DJ can pause, restart or
-  skip a clip. Closing the DJ during a blind clip pauses play. Reopen it in **Sound & music**.
+- **DJ tab** (the **DJ tab** checkbox on Music setup, or **Open DJ player tab** in
+  **Songs & audio** / **Sound & music**) opens `/host/dj/` in a new browser tab on the
+  same computer. Drag that tab to your laptop display, click **Connect to host** there and
+  keep it visible while showing the game on the TV. Choose **Both** for two blind picks.
+  The DJ tab can pause, restart or skip a clip. Closing the DJ during a blind clip pauses
+  play. Reopen it in **Sound & music**.
 - In **Sound & music**, paste a background playlist or video link and choose **Play**.
   The host remembers the link and Shuffle setting. Clear the field to forget the link.
-  The standard player is optional. Privacy-enhanced mode is the default. YouTube controls
+  Standard YouTube is on by default. Turn off **Use standard YouTube** in **Sound & music**
+  for privacy-enhanced mode. YouTube controls
   ads, sign-in and which videos can play in an embed.
   For fewer ads, host in a browser signed in to YouTube Premium with standard YouTube
   selected. Ads may still appear. No playlist sync or Google login is required by the game.
@@ -354,6 +359,7 @@ uv run scripts/tts_generate.py .tts-cache/bluff.json --out site/audio/bluff --na
 | `site/js/game/types.js` | The contract of the engine: the state, the events, the effects and the modes. |
 | `site/js/game/modes/` | One file for each game. |
 | `docs/rules.md` | The rules of all games. The game code and its tests must agree with it. |
+| `docs/youtube.md` | Guide to YouTube playback, standard vs privacy-enhanced embeds, Premium ads, errors and playlists. |
 | `tests/` | The unit tests, the tests page and a small test tool. |
 | `scripts/e2e/` | Tests that drive a browser. |
 | `scripts/` | Python scripts to serve and build the site, and to generate the voice clips. |

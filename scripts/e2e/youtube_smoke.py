@@ -268,6 +268,7 @@ def host_round(browser, base, mixed=False):
     expect(page.locator("iframe")).to_have_count(0)
     expect(page.locator(".song-clue")).to_contain_text("Listen closely")
     expect(dj.locator("iframe")).to_be_in_viewport(ratio=1)
+    assert dj.locator("iframe").evaluate("f => new URL(f.src).hostname") == "www.youtube.com"
     loads = dj.evaluate("fakePlayer.loads")
     assert len(loads) == 2 and loads[0]["videoId"] != loads[1]["videoId"], loads
     assert loads[1]["startSeconds"] == 23 and loads[1]["endSeconds"] >= 60, loads
@@ -335,11 +336,14 @@ def phone_host(browser, base, size):
     page.wait_for_selector(".seat[data-seat=bot-2]")
     page.check("input[name=game][value=music-year]")
     expect(page.locator("#start-game")).to_be_enabled()
+    # Fresh device hydrates all 428 linked tracks without opening Songs & audio.
     page.tap("#choose-category")
-    expect(page.locator('[data-category="party"] small')).to_contain_text("75")
+    expect(page.locator('[data-category="party"] small')).to_contain_text("428")
     page.tap('[data-group="1"]')
     expect(page.locator('[data-category="alternative"]')).to_be_enabled()
+    expect(page.locator('[data-category="reggae"]')).to_be_enabled()
     page.tap('[data-group="2"]')
+    expect(page.locator('[data-category="era-1950"]')).to_be_enabled()
     expect(page.locator('[data-category="era-2020"]')).to_be_enabled()
     page.tap('[data-group="0"]')
     page.tap('[data-category="party"]')
@@ -350,6 +354,11 @@ def phone_host(browser, base, size):
     page.wait_for_selector(".room[data-phase=identify]")
     page.evaluate("window.__demo.setSpeed(0)")
     expect(page.locator(".music-dock iframe")).to_be_in_viewport(ratio=0.99)
+    assert page.locator(".music-dock iframe").evaluate("""f => {
+      const url = new URL(f.src);
+      return url.hostname === "www.youtube.com" && url.searchParams.get("origin") === location.origin &&
+        f.referrerPolicy === "strict-origin-when-cross-origin";
+    }""")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     loads = page.evaluate("fakePlayer.loads")
     assert loads[0]["videoId"] != loads[1]["videoId"] and loads[1]["startSeconds"] == 20
@@ -369,20 +378,25 @@ def editor_sources(browser, base):
     page.click("#open-room")
     page.check("input[name=game][value=music-year]")
     expect(page.locator("#start-game")).to_be_enabled()
+    # Fresh-device hydration delivers all 428 tracks before ever opening Songs & audio.
+    page.click("#choose-category")
+    expect(page.locator('[data-category="all"] small')).to_contain_text("428")
+    page.keyboard.press("Escape")
     page.click("#edit-songs")
     expect(page.locator("[data-mix=party]")).to_have_attribute("aria-pressed", "true")
-    expect(page.locator('[data-category="all"] small')).to_contain_text("75")
+    expect(page.locator(".library-transfer")).to_have_count(0)
+    expect(page.locator('[data-category="all"] small')).to_contain_text("428")
     page.click("[data-mix=custom]")
     expect(page.locator(".yt-import, #yt-connect, #yt-client")).to_have_count(0)
     page.fill("textarea", "1992 Test Gamma - Silver Fixture\nhttps://music.youtube.com/playlist?list=PLsample12345678")
     page.click("#add-songs")
     expect(page.locator("#save-songs")).to_be_disabled()
     expect(page.locator(".song-row")).to_have_count(0)
-    page.fill("textarea", "1976 https://youtu.be/fakevideo01 ABBA - Dancing Queen")
+    page.fill("textarea", "1964 https://youtu.be/fakevideo01 The Beatles - A Hard Day's Night")
     page.click("#add-songs")
     page.click("#keep-songs")
     page.click("[data-mix=party]")
-    expect(page.locator('[data-category="all"] small')).to_contain_text("76")
+    expect(page.locator('[data-category="all"] small')).to_contain_text("429")
     page.click("#save-songs")
     expect(page.locator("#start-game")).to_be_enabled()
     for again in (False, True):
@@ -394,10 +408,114 @@ def editor_sources(browser, base):
         expect(page.locator(".setup-summary")).to_contain_text("5 tracks")
         expect(page.locator("iframe")).to_have_count(0)
         page.click("#choose-category")
-        expect(page.locator('[data-category="all"] small')).to_contain_text("76")
+        expect(page.locator('[data-category="all"] small')).to_contain_text("429")
         page.keyboard.press("Escape")
+        page.click("#tool-sound")
+        expect(page.locator("#yt-standard")).to_be_visible()
+        if not again:
+            expect(page.locator("#yt-standard")).to_be_checked()
+            page.uncheck("#yt-standard")
+        else:
+            expect(page.locator("#yt-standard")).not_to_be_checked()
+        page.click("#sound-done")
+    page.click("#edit-songs")
+    page.click("[data-mix=custom]")
+    page.locator(".check-video").first.click()
+    expect(page.locator(".video-check iframe")).to_have_count(1)
+    assert page.locator(".video-check iframe").evaluate("f => new URL(f.src).hostname") == "www.youtube-nocookie.com"
+    page.locator(".video-check button").click()
+    print("PASS  Standard by default, privacy-enhanced choice survives reload and controls previews")
     page.close()
-    print("PASS  Built-in playback available by default, one private credit merged and restored without autoplay")
+    print("PASS  Built-in playback hydrates to 428, merges one private credit to 429 and restores without autoplay")
+
+
+def custom_reload(browser, base):
+    """Remembering a custom-only selection stays isolated after reload and never mixes in built-in tracks."""
+    page = browser.new_page()
+    page.set_default_timeout(7500)
+    page.route("**/*", lambda r: r.continue_() if r.request.url.startswith(base + "/") else r.abort())
+    page.add_init_script(WATCH_POLICY + PLAYER + "window.AudioContext = undefined;")
+    page.goto(base + "/host/?demo=1&bots=3")
+    page.click("#open-room")
+    page.check("input[name=game][value=music-year]")
+    page.click("#edit-songs")
+    page.click("[data-mix=custom]")
+    page.fill("textarea", "\n".join(
+        f"199{i} https://youtu.be/customvid0{i}?t=11 Band {i} - Custom Track {i}" for i in range(1, 4)))
+    page.click("#add-songs")
+    page.click("#keep-songs")
+    expect(page.locator("#save-songs")).to_have_text("Use 3 tracks")
+    page.click("#save-songs")
+    expect(page.locator(".setup-summary")).to_contain_text("3 tracks")
+
+    page.reload()
+    page.click("#open-room")
+    page.check("input[name=game][value=music-year]")
+    expect(page.locator(".setup-summary")).to_contain_text("3 tracks")
+    expect(page.locator("#choose-category")).to_have_count(0)
+    page.click("#edit-songs")
+    expect(page.locator("[data-mix=custom]")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator(".song-row")).to_have_count(3)
+    expect(page.locator("#save-songs")).to_have_text("Use 3 tracks")
+    page.click(".song-setup header button")
+
+    page.evaluate("window.__demo.setSpeed(4)")
+    page.click("#start-game")
+    page.wait_for_selector(".room[data-phase=identify]")
+    page.evaluate("window.__demo.setSpeed(0)")
+    items = page.evaluate("window.__demo.state().mode.items")
+    assert len(items) == 3 and all(item["videoId"].startswith("customvid0") for item in items), items
+    page.close()
+    print("PASS  Custom-only remembered library stays isolated after reload without mixing in built-in tracks")
+
+
+def lobby_dj_tab(browser, base):
+    """Checking DJ tab on the host Music setup opens /host/dj/ in a new tab and toggles back cleanly."""
+    context = browser.new_context(viewport={"width": 1280, "height": 720}, service_workers="block")
+    context.route("**/*", lambda r: r.continue_() if r.request.url.startswith(base + "/") else r.abort())
+    context.add_init_script(WATCH_POLICY + PLAYER + "window.AudioContext = undefined;")
+    page = context.new_page()
+    page.set_default_timeout(7500)
+    watch = Watch(page, "lobby DJ host")
+    page.goto(base + "/host/?demo=1&bots=3")
+    page.click("#open-room")
+    page.check("input[name=game][value=music-year]")
+    expect(page.locator("#toggle-dj")).to_be_visible()
+    expect(page.locator("#toggle-dj")).not_to_be_checked()
+    overflow = page.evaluate("""() => {
+      const bounds = document.querySelector('.room-main').getBoundingClientRect();
+      return [...document.querySelectorAll('.lobby .setup button, .lobby .setup label, .lobby .qr')]
+        .filter(el => el.getBoundingClientRect().bottom > bounds.bottom + 1
+          || el.getBoundingClientRect().right > bounds.right + 1 || el.getBoundingClientRect().top < bounds.top - 1)
+        .map(el => el.innerText || el.id || el.tagName);
+    }""")
+    assert not overflow, overflow
+    with page.expect_popup() as popup:
+        page.check("#toggle-dj")
+    dj = popup.value
+    dj_watch = Watch(dj, "lobby DJ tab")
+    expect(page.locator("#toggle-dj")).to_be_checked()
+    expect(page.locator("#start-game")).to_have_text("Connect DJ")
+    dj.click("#dj-connect")
+    expect(page.locator("#start-game")).to_have_text("Start Music")
+    expect(page.locator(".setup-summary")).to_contain_text("DJ player ready")
+    page.uncheck("#toggle-dj")
+    expect(page.locator("#toggle-dj")).not_to_be_checked()
+    expect(page.locator(".setup-summary")).to_contain_text("TV player")
+    page.check("#toggle-dj")
+    expect(page.locator("#toggle-dj")).to_be_checked()
+    expect(page.locator(".setup-summary")).to_contain_text("DJ player ready")
+    page.evaluate("window.__demo.setSpeed(4)")
+    page.click("#start-game")
+    page.wait_for_selector(".room[data-phase=identify]")
+    page.evaluate("window.__demo.setSpeed(0)")
+    expect(page.locator("iframe")).to_have_count(0)
+    expect(dj.locator("iframe")).to_have_count(1)
+    expect(page.locator(".song-clue")).to_contain_text("Listen closely")
+    watch.check()
+    dj_watch.check()
+    context.close()
+    print("PASS  Lobby DJ tab checkbox opens /host/dj/ in a new tab, toggles cleanly and runs blind rounds")
 
 
 def main():
@@ -415,6 +533,8 @@ def main():
                 host_round(browser, base)
                 host_round(browser, base, mixed=True)
                 editor_sources(browser, base)
+                custom_reload(browser, base)
+                lobby_dj_tab(browser, base)
                 phone_host(browser, base, (390, 844))
             finally:
                 browser.close()

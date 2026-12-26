@@ -40,7 +40,7 @@ export function createDjBridge({ onChange = () => {}, onAction = () => {} } = {}
       url.hash = session;
       const bus = new BroadcastChannel("studio-live-dj-" + session);
       channel = bus;
-      popup = window.open(url.href, "_blank", "popup,width=860,height=830,resizable=yes,scrollbars=yes");
+      popup = window.open(url.href, "_blank");
       if (!popup) {
         close();
         return false;
@@ -140,6 +140,7 @@ export function createDjBridge({ onChange = () => {}, onAction = () => {} } = {}
       }
 
       const proxy = {
+        // (VISIBILITY CHECK)
         getView: () => live() ? { ...snapshot.view } : NO_VIEW,
         getStatus: () => ({ ...snapshot.status }),
         getTrackInfo: () => ({ ...snapshot.info }),

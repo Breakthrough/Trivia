@@ -92,7 +92,7 @@ function useLeadChoices(settings, apply, lead) {
     lineup: () => pending.current?.lineup ?? settings.lineup };
 }
 
-export function Setup({ settings, tone, connected, change: apply, editSongs, useCatalog, start, canStart, final, previous, away }) {
+export function Setup({ settings, tone, connected, change: apply, editSongs, useCatalog, toggleDj, start, canStart, final, previous, away }) {
   const host = Boolean(editSongs);
   const { choices: s, change, waiting, lineup } = useLeadChoices(settings, apply, !host && !away);
   const [panel, show] = useState("");
@@ -115,7 +115,7 @@ export function Setup({ settings, tone, connected, change: apply, editSongs, use
   const few = mixing && ids.length < 2;
   const blocked = s.mediaBlocked && ids.includes("music-year");
   const mediaHint = s.source === "dj"
-    ? host ? "Reconnect the DJ in Songs & audio." : "Ask the host to reconnect the DJ."
+    ? host ? "Click Connect in the DJ tab, or uncheck DJ tab." : "Ask the host to connect the DJ."
     : host ? "TV player off. Raise Player size in Sound & music." : "Ask the host to turn on the TV player.";
   const order = ids.map(nameOf).join("  /  ");
   const unit = music ? "track" : mode === "draw" ? "drawing" : mode === "bluff" ? "prompt" : "question";
@@ -215,13 +215,17 @@ export function Setup({ settings, tone, connected, change: apply, editSongs, use
         <span>${!few && reason || (blocked ? mediaHint : hint)}</span>
       </div>
       ${ids.includes("music-year") && host && html`
+        ${toggleDj && (s.source === "videos" || s.source === "dj") && html`<label class="setup-choice dj-toggle">
+          <input type="checkbox" id="toggle-dj" checked=${s.source === "dj"} disabled=${disabled}
+            onChange=${(e) => toggleDj(e.target.checked)} />
+          <span>DJ tab</span></label>`}
         ${custom && html`<button class="btn" type="button" disabled=${disabled} id="use-catalog" onClick=${useCatalog}>Built-in mixes</button>`}
         <button type="button" id="edit-songs" class="btn" aria-haspopup="dialog" disabled=${disabled}
           onClick=${editSongs}>Songs & audio</button>`}
       <button type="button" id=${host ? final ? "play-again" : "start-game" : "lead-start"} class="btn btn-primary setup-start"
-        disabled=${disabled || waiting || (!host && blocked) || !canStart || Boolean(reason)} onClick=${blocked && host && s.source === "dj" ? editSongs : start}>
+        disabled=${disabled || waiting || (!host && blocked) || !canStart || Boolean(reason)} onClick=${blocked && host && s.source === "dj" ? () => toggleDj ? toggleDj(true) : editSongs() : start}>
         ${empty ? "Need audio" : few ? "Pick 2+ games" : connected < need ? "Need " + need + " players" : blocked
-          ? host ? s.source === "dj" ? "Reconnect DJ" : "Set TV size" : "Waiting for host"
+          ? host ? s.source === "dj" ? "Connect DJ" : "Set TV size" : "Waiting for host"
           : final && previous === mode ? "Play again"
           : mixing ? "Start mix" : "Start " + nameOf(mode)}
       </button>

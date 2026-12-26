@@ -463,3 +463,33 @@ test("a playlist interrupted while cueing defers the next lookup until visible",
     dialog.remove();
   }
 }));
+
+test("one startup error 2 from an empty iframe is ignored across idle, music and clip, while real error 2 fails", async () => {
+  await withDock((dock, errors) => {
+    const done = [];
+    const clip = { videoId: ids[3], startSeconds: 20, endSeconds: 80 };
+    player.loadVideoById = (options) => { player.loads.push(options); };
+    player.id = "";
+    dock.playClip(clip, (result) => done.push(result), { waitMs: null });
+    // First empty-iframe startup error 2 before any state change or video_id is ignored once.
+    player.error(2);
+    assertEqual(done, []);
+    assertEqual(errors, []);
+    assertEqual(dock.getStatus().mode, "clip");
+    // A second error 2 on the same empty iframe is NOT swallowed.
+    player.error(2);
+    assertEqual(errors, ["invalid"]);
+    assertEqual(done.length, 1);
+    assert(!done[0].ok && done[0].error.code === 2 && done[0].error.skip);
+  });
+  await withDock((dock, errors) => {
+    // Also ignored once in idle/music mode before any state or video_id arrives.
+    player.id = "";
+    player.error(2);
+    assertEqual(errors, []);
+    assert(dock.startMusic(playlist));
+    player.state(5);
+    player.error(2);
+    assertEqual(errors, ["invalid"]);
+  });
+});

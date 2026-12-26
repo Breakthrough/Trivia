@@ -32,6 +32,7 @@ export const MIN_PLAYER_SIDE = 200;
 export const DEFAULT_PLAYER_WIDTH = 480;
 export const DEFAULT_PLAYER_HEIGHT = 270;
 
+// (VISIBILITY CHECK)
 /** The module examines at this interval if the player is in view. */
 const VIEW_CHECK_MS = 1000;
 
@@ -123,7 +124,7 @@ const TIME_PARTS = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/;
  * @typedef {Object} DockOptions
  * @property {number} [width] The width of the player in pixels. The default is 480.
  * @property {number} [height] The height of the player in pixels. The default is 270.
- * @property {boolean} [privacy] True to use the privacy mode of YouTube (youtube-nocookie.com). The default is true.
+ * @property {boolean} [privacy] True to use the privacy mode of YouTube (youtube-nocookie.com). The default is false.
  * @property {number} [volume] The first volume, from 0 to 100. The default is 100.
  * @property {number} [loadTimeoutMs] The time limit to load the API and the player. The default is 20000.
  * @property {number} [cueTimeoutMs] How long to wait for the playlist IDs. Defaults to 4000.
@@ -327,10 +328,12 @@ export class YouTubeDock {
   #cueTimer;
   /** @type {ReturnType<typeof setInterval> | undefined} */
   #readyTimer;
+  // (VISIBILITY CHECK)
   #dialogs = new MutationObserver(() => this.#followView());
   #hostPaused = false;
   #pendingTrack = false;
   #destroyed = false;
+  #ignoreEmptyStartupError = true;
   /**
    * The background music. It stays set during a clip, so that resumeMusic() can continue it.
    * @type {MusicRun | null}
@@ -341,6 +344,7 @@ export class YouTubeDock {
    * @type {{ clip: Clip, onDone: (result: ClipResult) => void, started: boolean, timer: ReturnType<typeof setTimeout> | undefined } | null}
    */
   #clip = null;
+  // (VISIBILITY CHECK)
   #onPageVisibility = () => this.#followView();
   /** One player per page, including the time spent waiting for the API or iframe.
    * @type {YouTubeDock | { mount: HTMLElement, cancel: () => void } | null}
@@ -358,6 +362,7 @@ export class YouTubeDock {
     this.#frame = frame;
     this.#options = options;
     this.#volume = clampVolume(options.volume ?? 100);
+    // (VISIBILITY CHECK)
     document.addEventListener("visibilitychange", this.#onPageVisibility);
     this.#viewTimer = setInterval(() => this.#followView(), VIEW_CHECK_MS);
     this.#dialogs.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
@@ -444,7 +449,7 @@ export class YouTubeDock {
     frame.style.border = "0";
     frame.style.display = "block";
     const query = new URLSearchParams({ enablejsapi: "1", origin: window.location.origin, playsinline: "1" });
-    frame.src = `${options.privacy === false ? PLAYER_HOST : PRIVACY_HOST}/embed/?${query}`;
+    frame.src = `${options.privacy ? PRIVACY_HOST : PLAYER_HOST}/embed/?${query}`;
     return frame;
   }
 
@@ -452,6 +457,7 @@ export class YouTubeDock {
   // This never starts the background queue or moves through individual videos.
   async readPlaylistIds(listId, signal) {
     if (this.#mode !== "idle" || !LIST_ID.test(listId) || listIssue(listId)) return [];
+    // (VISIBILITY CHECK)
     if (!this.getView().ok) throw new Error("Keep the playlist player visible and try again.");
     this.#player.cuePlaylist({ listType: "playlist", list: listId, index: 0 });
     for (let attempt = 0; attempt < 60 && !signal.aborted && !this.#destroyed; attempt++) {
@@ -475,6 +481,7 @@ export class YouTubeDock {
       this.#report({ kind: "invalid", code: null, videoId: "", message: "No usable video or playlist.", skip: true });
       return false;
     }
+    // (VISIBILITY CHECK)
     if (!this.#mayStart(link.videoId || ids[0] || "")) return false;
     this.#endClip("stopped", "The music replaced the clip.");
     clearTimeout(this.#cueTimer);
@@ -495,6 +502,7 @@ export class YouTubeDock {
     this.#endClip("stopped", "The music replaced the clip.");
     this.#mode = "music";
     this.#hostPaused = false;
+    // (VISIBILITY CHECK)
     this.#pendingTrack = !this.#mayStart(music.queue[music.cursor] || "");
     if (!this.#pendingTrack) this.#restoreTrack();
     return true;
@@ -534,6 +542,7 @@ export class YouTubeDock {
       fail({ kind: "invalid", code: null, videoId: clip.videoId, message: "The clip range is not valid.", skip: true });
       return;
     }
+    // (VISIBILITY CHECK)
     const view = this.getView();
     if (!view.ok) {
       fail({ kind: "hidden", code: null, videoId: clip.videoId, message: view.reason, skip: false });
@@ -580,6 +589,7 @@ export class YouTubeDock {
    * @returns {boolean} False when playback did not start.
    */
   play() {
+    // (VISIBILITY CHECK)
     if (this.#mode === "idle" || !this.#mayStart(this.#videoId())) return false;
     this.#hostPaused = false;
     this.#pausedForView = false;
@@ -679,27 +689,33 @@ export class YouTubeDock {
     };
   }
 
+  // (VISIBILITY CHECK)
   /**
    * Examines if the player may start playback: the page is in view, the player is large enough,
    * more than half of the player is in the window, and no element covers the player.
    * @returns {DockView} The result.
    */
   getView() {
+    // (VISIBILITY CHECK)
     if (document.visibilityState !== "visible") return { ok: false, reason: "The page is hidden." };
     const box = this.#frame.getBoundingClientRect();
+    // (VISIBILITY CHECK)
     // The compact host dock scales the whole frame. Check the layout viewport
     // here and use the visible, rendered bounds for all hit tests below.
     if (this.#frame.clientWidth < MIN_PLAYER_SIDE || this.#frame.clientHeight < MIN_PLAYER_SIDE) {
       return { ok: false, reason: "The player viewport is too small." };
     }
+    // (VISIBILITY CHECK)
     const shownWidth = Math.min(box.right, window.innerWidth) - Math.max(box.left, 0);
     const shownHeight = Math.min(box.bottom, window.innerHeight) - Math.max(box.top, 0);
     if (shownWidth <= 0 || shownHeight <= 0 || shownWidth * shownHeight <= (box.width * box.height) / 2) {
       return { ok: false, reason: "Less than half of the player is in the window." };
     }
+    // (VISIBILITY CHECK)
     if (typeof this.#frame.checkVisibility === "function" && !this.#frame.checkVisibility({ opacityProperty: true, visibilityProperty: true })) {
       return { ok: false, reason: "A style hides the player." };
     }
+    // (VISIBILITY CHECK)
     // An element in front of the player is against the policy. Examine the middle and the four corners.
     const inset = Math.min(4, box.width / 4, box.height / 4);
     const points = [
@@ -744,6 +760,7 @@ export class YouTubeDock {
     if (this.#destroyed) return;
     const state = STATES[code];
     if (!state) return;
+    this.#ignoreEmptyStartupError = false;
     this.#state = state;
     if (this.#mode === "clip" && this.#clip) this.#followClip(state);
     else if (this.#mode === "music" && this.#music) this.#followMusic(state);
@@ -756,6 +773,16 @@ export class YouTubeDock {
    */
   #handleError(code) {
     if (this.#destroyed) return;
+    // Ignore at most one startup error 2 emitted by the initial empty /embed/ iframe before any video loads.
+    if (code === 2 && this.#ignoreEmptyStartupError) {
+      let currentId = "";
+      try { currentId = this.#videoId(); } catch { /* Metadata unavailable. */ }
+      if (!currentId) {
+        this.#ignoreEmptyStartupError = false;
+        return;
+      }
+    }
+    this.#ignoreEmptyStartupError = false;
     const [kind, message] = ERRORS[code] || ["unknown", `YouTube gave the error code ${code}.`];
     /** @type {MusicError} */
     const error = { kind, code, videoId: this.#clip?.clip.videoId ?? this.#videoId(),
@@ -817,6 +844,7 @@ export class YouTubeDock {
     if (!current || current.started || this.#state !== "playing" || this.#hostPaused || this.#pausedForView) return;
     const { videoId, startSeconds } = current.clip;
     const seconds = this.#player.getCurrentTime();
+    // (VISIBILITY CHECK)
     if (this.#videoId() !== videoId || !Number.isFinite(seconds)
         || this.#pastEnd(startSeconds)
         || seconds < Math.max(0, startSeconds - 2) || !this.getView().ok) return;
@@ -918,6 +946,7 @@ export class YouTubeDock {
     if (!music) return;
     music.started = false;
     music.seconds = seconds;
+    // (VISIBILITY CHECK)
     this.#pendingTrack = this.#hostPaused || !this.#mayStart(music.queue[music.cursor]);
     if (this.#pendingTrack) return;
     this.#pausedForView = false;
@@ -934,6 +963,7 @@ export class YouTubeDock {
     this.#player.unMute();
   }
 
+  // (VISIBILITY CHECK)
   /**
    * Examines the view before playback starts, and reports an error when playback is not permitted.
    * @param {string} videoId The id of the video for the error.
@@ -945,6 +975,7 @@ export class YouTubeDock {
     return view.ok;
   }
 
+  // (VISIBILITY CHECK)
   /**
    * Pauses playback while the player is not in view, and continues it when the player is in view again.
    * The module calls this function at regular intervals, and when the page becomes hidden or shown.

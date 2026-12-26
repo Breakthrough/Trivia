@@ -148,3 +148,65 @@ test("Party Mix fills an exhausted genre's places with fresh songs before repeat
   const draw = selectMix("party", tracks, { tone: "family", count: 3, used: ["track-0"], random: () => 0 });
   assertEqual(draw.items.map((row) => row.id).sort(), ["track-1", "track-2", "track-3"]);
 });
+
+async function defaultsInFreshTab(saved) {
+  const frame = document.createElement("iframe");
+  const loaded = new Promise((resolve) => { frame.onload = resolve; });
+  const module = new URL("../../site/js/host/music-setup.js", import.meta.url);
+  frame.srcdoc = '<script type="module">import { songDefaults } from "' + module + '"; window.runDefaults = songDefaults;</script>';
+  frame.hidden = true;
+  document.body.append(frame);
+  try {
+    await loaded;
+    const win = frame.contentWindow;
+    const map = new Map(Object.entries(saved));
+    Object.defineProperty(win, "localStorage", {
+      value: {
+        getItem: (key) => map.get(key) ?? null,
+        setItem: (key, value) => map.set(key, String(value)),
+        removeItem: (key) => map.delete(key),
+      },
+    });
+    return JSON.parse(JSON.stringify(win.runDefaults()));
+  } finally {
+    frame.remove();
+  }
+}
+
+test("songDefaults initializes built-in defaults on a fresh device and preserves custom-only reload isolation", async () => {
+  const fresh = await defaultsInFreshTab({});
+  assertEqual([fresh.mix, fresh.guessMode, fresh.difficulty, fresh.targetCount, fresh.source, fresh.catalogReady],
+    ["party", "both", "easy", 5, "videos", false]);
+  assertEqual(fresh.tracks.length, 75);
+  assertEqual(fresh.pool.length, 75);
+
+  const customLibrary = [
+    { title: "Water Line", artist: "North", year: 1998, videoId: "customvid01", startSeconds: 12 },
+    { title: "Under Glass", artist: "South", year: 2002, videoId: "customvid02", startSeconds: 5 },
+  ];
+  for (const savedPick of [
+    { custom: true, mix: "custom", targetCount: 10, guessMode: "title", difficulty: "hard" },
+    { custom: false, mix: "custom", targetCount: 5, guessMode: "both", difficulty: "easy" },
+  ]) {
+    const restored = await defaultsInFreshTab({
+      "studio.song-library.v1": JSON.stringify(customLibrary),
+      "studio.song-picks.v1": JSON.stringify([savedPick]),
+    });
+    assertEqual([restored.mix, restored.source, restored.pool, restored.catalogReady], ["custom", "videos", null, false]);
+    assertEqual(restored.tracks.map((t) => t.videoId), ["customvid01", "customvid02"]);
+  }
+
+  // Remembered extra links with a built-in mix remain immediately playable while the full catalog hydrates.
+  const builtInWithExtra = await defaultsInFreshTab({
+    "studio.song-library.v1": JSON.stringify(customLibrary),
+    "studio.song-picks.v1": JSON.stringify([{ custom: false, mix: "all", targetCount: 5, guessMode: "both", difficulty: "easy" }]),
+  });
+  assertEqual([builtInWithExtra.mix, builtInWithExtra.source, builtInWithExtra.catalogReady], ["all", "videos", false]);
+  assertEqual(builtInWithExtra.tracks.length, 77);
+
+  // Remembered reggae mix (0 in starter 75, 6 in full 428) survives until the full catalog hydrates.
+  const reggaePending = await defaultsInFreshTab({
+    "studio.song-picks.v1": JSON.stringify([{ custom: false, mix: "reggae", targetCount: 5, guessMode: "both", difficulty: "easy" }]),
+  });
+  assertEqual([reggaePending.mix, reggaePending.catalogReady], ["reggae", false]);
+});

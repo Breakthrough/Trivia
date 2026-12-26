@@ -67,6 +67,7 @@ function refresh(entry, type = "snapshot") {
   const player = entry.player;
   const info = player.getTrackInfo();
   const state = player.getStatus();
+  // (VISIBILITY CHECK)
   const view = player.getView();
   const music = state.mode === "music";
   byId("mode").textContent = entry.clip ? "Question clip" : music ? "Background music" : "On standby";
@@ -233,6 +234,7 @@ try {
     if (Date.now() - lastPing > 7000) disconnect("Host connection lost. Reopen the DJ player from the host screen.");
   }, 1000);
   window.addEventListener("pagehide", () => disconnect("The DJ session ended."), { once: true });
+  // (VISIBILITY CHECK)
   document.addEventListener("visibilitychange", () => refresh(current));
   window.addEventListener("resize", () => refresh(current));
 } catch {

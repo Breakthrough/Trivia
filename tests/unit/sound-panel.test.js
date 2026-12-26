@@ -8,7 +8,7 @@ import { modes } from "../../site/js/game/modes/index.js";
 import { CLIP_WAIT_MS, LISTEN_MS } from "../../site/js/game/modes/music-year.js";
 import { INTRO_SILENT_MS } from "../../site/js/game/phases.js";
 
-async function withPanel(check, saved = {}) {
+async function withPanel(check, saved = {}, songExtras = []) {
   const frame = document.createElement("iframe");
   const loaded = new Promise((resolve) => { frame.onload = resolve; });
   const module = new URL("../../site/js/host/sound-panel.js", import.meta.url);
@@ -26,7 +26,7 @@ async function withPanel(check, saved = {}) {
     };
     const songs = Array.from({ length: 3 }, (_, i) => ({
       id: "id" + i, videoId: "sample0000" + i, title: "Track " + i, artist: "Artist", year: 2000,
-      blind: true, targetCount: 1, tone: "family",
+      blind: true, targetCount: 1, tone: "family", ...(songExtras[i] || {}),
     }));
     let state = run(createGame("BKTR", 55), modes, join(1), join(2), {
       type: "startShow", modes: ["music-year"], length: "short", items: { "music-year": songs },
@@ -178,3 +178,40 @@ test("a failed player load during a manual pause does not queue another pause on
     assert(!game().paused);
     assertEqual(game().mode.data.reserves, [1, 2]);
   }));
+
+test("an unavailable primary video automatically tries its alternate ID before spending a reserve", () =>
+  withPanel(async ({ panel, player, update, events, settle, game }) => {
+    update();
+    await settle();
+    assertEqual(player.clips, ["sample00000"]);
+    player.done({ ok: false, error: { kind: "blocked", skip: true } });
+    await settle();
+    assertEqual(player.clips, ["sample00000", "sampleAlt01"]);
+    assertEqual(events, []);
+    assertEqual(game().mode.data.reserves, [1, 2]);
+    player.options.onClipReady({ videoId: "sampleAlt01" });
+    await settle();
+    assertEqual(events, ["clipReady"]);
+    assertEqual(game().phase.remainingMs, LISTEN_MS);
+    assertEqual(game().mode.data.reserves, [1, 2]);
+    panel.restartClip();
+    assertEqual(player.clips, ["sample00000", "sampleAlt01", "sampleAlt01"]);
+  }, {}, [{ fallbackVideoIds: ["sampleAlt01"] }]));
+
+test("when both primary and fallback IDs fail, clipFailed spends one reserve", () =>
+  withPanel(async ({ player, update, events, settle, game }) => {
+    update();
+    await settle();
+    player.done({ ok: false, error: { kind: "blocked", skip: true } });
+    await settle();
+    assertEqual(player.clips, ["sample00000", "sampleAlt01"]);
+    assertEqual(events, []);
+    player.done({ ok: false, error: { kind: "blocked", skip: true } });
+    await settle();
+    assertEqual(player.clips, ["sample00000", "sampleAlt01", "sample00001"]);
+    assertEqual(game().mode.data.reserves, [2]);
+    player.options.onClipReady({ videoId: "sample00001" });
+    await settle();
+    assertEqual(events, ["clipFailed", "clipReady"]);
+    assertEqual(game().phase.remainingMs, LISTEN_MS);
+  }, {}, [{ fallbackVideoIds: ["sampleAlt01"] }]));

@@ -26,6 +26,7 @@ import { Room } from "./room-view.js";
 import { liePages } from "../game/modes/bluff.js";
 import { lieIndex } from "./bluff-view.js";
 import { catalogSelection, changeGuessMode, editSongs, songDefaults } from "./music-setup.js";
+import { matchLibrary } from "./mix-library.js";
 import { StartScreen, toneOf } from "./start-view.js";
 
 /** @typedef {import("../game/types.js").Effect} Effect */
@@ -90,25 +91,50 @@ function set(patch) {
 
 let lastSettings = "";
 let catalog = null;
-let loadingCatalog = false;
-function catalogSizes(songs) {
-  const pool = songs.pool && eligibleSongs(songs.pool, songs.guessMode);
-  if (pool) return mixes.map((mix) => pool.filter(mix.accepts).length).join(",");
-  if (!loadingCatalog && selectedGames(state).includes("music-year")) {
-    loadingCatalog = true;
-    loadPack("music-year").then((items) => {
-      catalog = items;
-      loadingCatalog = false;
-      const current = state.songs;
-      if (!current.pool && !["custom", "audio"].includes(current.mix)) {
-        set({ songs: catalogSelection(current, items) });
-      }
-    }, () => {
-      // The editor and Start expose the regular retry path if the pack is offline.
-      loadingCatalog = false;
-    });
+let loadingCatalog = null;
+function syncLocalFiles(songs, items, localMatches = null) {
+  const files = new Map(songs.files.map((row, i) => ["audio-" + i, row.file]));
+  const matches = localMatches ?? (items ? matchLibrary(items, songs.folder, songs.files, songs.library).local : songs.folder);
+  for (const [id, file] of matches) files.set("mix-" + id, file);
+  sound.setFiles(files);
+}
+function hydrateCatalog(items) {
+  catalog = items;
+  const current = state.songs;
+  if (!current.catalogReady && !["custom", "audio"].includes(current.mix)) {
+    const next = catalogSelection(current, items);
+    if (next.files.length || next.folder.size) syncLocalFiles(next, items);
+    set({ songs: next });
   }
-  return null;
+}
+function ensureCatalog() {
+  const current = state.songs;
+  if (current.catalogReady || ["custom", "audio"].includes(current.mix)) return;
+  if (catalog) {
+    if (!loadingCatalog) {
+      loadingCatalog = Promise.resolve(catalog).then((items) => {
+        loadingCatalog = null;
+        hydrateCatalog(items);
+        return items;
+      });
+    }
+    return;
+  }
+  if (loadingCatalog) return;
+  loadingCatalog = loadPack("music-year").then((items) => {
+    loadingCatalog = null;
+    hydrateCatalog(items);
+    return items;
+  }, () => {
+    // The editor and Start expose the regular retry path if the pack is offline.
+    loadingCatalog = null;
+    return null;
+  });
+}
+function catalogSizes(songs) {
+  if (!songs.catalogReady && !["custom", "audio"].includes(songs.mix)) ensureCatalog();
+  const pool = songs.pool && eligibleSongs(songs.pool, songs.guessMode);
+  return pool ? mixes.map((mix) => pool.filter(mix.accepts).length).join(",") : null;
 }
 let scheduled = false;
 function editingSongs() {
@@ -265,6 +291,7 @@ function attach(next) {
   session = next;
   listeners = [next.onScreen(showScreen), next.onEffect(doEffect)];
   showScreen(next.screen());
+  ensureCatalog();
 }
 
 let recap;
@@ -407,6 +434,18 @@ async function startShow() {
     return;
   }
   const music = ids.includes("music-year");
+  if (music && !["custom", "audio"].includes(state.songs.mix) && !state.songs.catalogReady) {
+    audio.unlock();
+    set({ starting: true });
+    try {
+      const pack = catalog ?? await (loadingCatalog || loadPack("music-year"));
+      if (session !== current) return;
+      if (pack) hydrateCatalog(pack);
+    } catch {
+      if (session !== current) return;
+    }
+    set({ starting: false });
+  }
   const length = rotation ? "full" : music ? state.songs.length : state.length;
   const videos = music && state.songs.tracks.some((song) => song.videoId);
   const limit = cycles || state.songs.targetCount;
@@ -426,7 +465,7 @@ async function startShow() {
     return;
   }
   if (blind && !dj.connected()) {
-    showNotice({ kind: "error", text: "Reconnect the DJ window in Songs & audio or choose the TV player." });
+    showNotice({ kind: "error", text: "Reconnect the DJ tab in Songs & audio or choose the TV player." });
     return;
   }
   audio.unlock();
@@ -485,7 +524,7 @@ async function startShow() {
     }
     if (session !== current) return;
     if (blind && !dj.connected()) {
-      showNotice({ kind: "error", text: "Reconnect the DJ window or choose the TV player." });
+      showNotice({ kind: "error", text: "Reconnect the DJ tab or choose the TV player." });
     } else {
       current.dispatch({ type: "startShow", answerGrace: true, modes: ids, length, lastIsFull: false, items, ...(rotation ? { cycles } : {}) });
     }
@@ -576,14 +615,31 @@ const actions = {
       if (current !== state.songs || editingSongs()) return;
       const source = current.folder.size || current.mix === "audio" ? "files" : "videos";
       const next = catalogSelection({ ...current, source, mix: "all" }, catalog);
-      if (next.tracks.length) chooseSongs(next);
+      if (next.tracks.length) {
+        if (next.files.length || next.folder.size) syncLocalFiles(next, catalog);
+        chooseSongs(next);
+      }
       else showNotice({ kind: "info", text: "No catalog matches yet. Check artist and title in Songs & audio." });
     } catch { showNotice({ kind: "error", text: "Could not load the music catalog. Try again." }); }
   },
+  toggleDj: (enabled) => {
+    if (editingSongs() || !state.songs.tracks.some((t) => t.videoId)) return;
+    if (!enabled) {
+      set({ songs: { ...state.songs, dj: false } });
+      return;
+    }
+    if (!dj.open()) {
+      showNotice({ kind: "info", text: "Allow pop-ups on this site to open the DJ tab." });
+      set({ songs: { ...state.songs, dj: false } });
+      return;
+    }
+    set({ songs: { ...state.songs, dj: true } });
+    if (!dj.connected()) {
+      showNotice({ kind: "info", text: "Click Connect to host in the DJ tab and drag it to your second screen." });
+    }
+  },
   editSongs: () => editSongs(state.songs, (songs, matches) => {
-    const files = new Map(songs.files.map((row, i) => ["audio-" + i, row.file]));
-    for (const [id, file] of matches) files.set("mix-" + id, file);
-    sound.setFiles(files);
+    syncLocalFiles(songs, null, matches);
     set({ songs });
   }, { dj, preview: sound.preview, onChange: publishSettings }),
 };

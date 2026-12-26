@@ -592,3 +592,22 @@ test("skipping a reveal cancels pending awards and reload preserves the next son
   const restored = loadState(saveState(state), modes);
   assertEqual(host(restored), host(state));
 });
+
+test("fallback video IDs stay host-only during active clip phases and never reach phones", () => {
+  const track = { ...dj, fallbackVideoIds: ["altVideo001", "altVideo002"] };
+  let state = start([track]);
+  assert(!("fallbackVideoIds" in host(state)));
+  assert(!("fallbackVideoIds" in phone(state)));
+  state = play(state, tick(4000));
+  for (const phase of ["reading", "identify", "input", "reveal"]) {
+    assertEqual(state.phase.name, phase);
+    assertEqual(host(state).fallbackVideoIds, ["altVideo001", "altVideo002"]);
+    assert(!("fallbackVideoIds" in phone(state)));
+    assert(!JSON.stringify(seatView(state, modes, "s1")).includes("altVideo001"));
+    if (phase === "reading") state = play(state, clip(state, "clipReady"));
+    state = play(state, tick(state.phase.remainingMs));
+  }
+  assertEqual(state.phase.name, "scores");
+  assert(!("fallbackVideoIds" in host(state)));
+  assert(!("fallbackVideoIds" in phone(state)));
+});

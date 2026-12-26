@@ -20,7 +20,7 @@ const entries = [
   ["Cornershop", "Brimful of Asha", 1997, "MHQ2GOIQpw4", "hits", "alternative pop"],
   ["Dave Dee, Dozy, Beaky, Mick & Tich", "Hold Tight!", 1966, "1iHG7YRorgM", "oldies", "classic-rock rock pop"],
   ["David McCallum", "The Edge", 1967, "y05mMRJrUnE", "oldies", "funk"],
-  ["Dire Straits", "Walk Of Life", 1985, "21bm9uJYuRo", "rock", "classic-rock rock pop"],
+  ["Dire Straits", "Walk Of Life", 1985, "kd9TlGDZGkI", "rock", "classic-rock rock pop", ["21bm9uJYuRo"]],
   ["Fai Laci", "Five", 2022, "UqD84c00piA", "modern", "rock alternative"],
   ["Fomies", "Reflections", 2025, "7BZSatICpt0", "modern", "rock alternative"],
   ["Freak Heat Waves", "In a Moment Divine", 2023, "ayEgs1U0Ggk", "modern", "alternative"],
@@ -39,11 +39,11 @@ const entries = [
   ["Luiz Bonf\u00e1", "Seville", 1967, "qPsYRy9HHsc", "oldies", "latin"],
   ["Madonna", "Beautiful Stranger", 1999, "GSigVLoGSrQ", "hits", "pop"],
   ["M\u00e5neskin", "Beggin'", 2017, "ZWKpPDI1M-o", "modern", "rock pop"],
-  ["Maurice Williams & The Zodiacs", "Stay", 1960, "uMeuj23S2yY", "oldies", "soul pop"],
+  ["Maurice Williams and the Zodiacs", "Stay", 1960, "uMeuj23S2yY", "oldies", "soul pop"],
   ["montegrande", "atlas", 2025, "r7nWGS2S3Tg", "modern", "alternative"],
   ["Night Beats", "Morocco Blues", 2023, "LkQrtDeDNz0", "modern", "rock alternative"],
   ["Night Beats", "That's All You Got (feat. Robert Levon Been)", 2020, "ar9akO3qCFw", "modern", "rock alternative"],
-  ["Oasis", "Wonderwall", 1995, "hpSrLjc5SMs", "hits", "rock alternative"],
+  ["Oasis", "Wonderwall", 1995, "bx1Bh8ZvH84", "hits", "rock alternative", ["hpSrLjc5SMs"]],
   ["OTE", "Act Calm", 2023, "D516nKlPUJ4", "modern", "funk"],
   ["OTE", "Purple, Pink and Orange", 2024, "DiIdcbCL7bM", "modern", "funk"],
   ["Parlor Greens", "Parlor Strut", 2024, "hcjRsUA4oxI", "modern", "funk soul"],
@@ -63,7 +63,7 @@ const entries = [
   ["The Brian Jonestown Massacre", "Super-Sonic", 1997, "6eqQ-GLV2Y4", "hits", "rock alternative"],
   ["The Budos Band", "Old Engine Oil", 2019, "_jfXXTVh0t4", "modern", "funk soul"],
   ["The Centurians", "Bullwinkle, Pt. II", 1963, "l2aYcC5JedQ", "oldies", "classic-rock rock"],
-  ["The Champs", "Tequila", 1958, "dbt5mq6JeK0", "oldies", "rock latin"],
+  ["The Champs", "Tequila", 1958, "dbt5mq6JeK0", "oldies", "rock latin", ["U_JFLb1IItM"]],
   ["The Irrepressibles", "In This Shirt", 2008, "UO5hm2WbVes", "modern", "alternative pop"],
   ["The Prodigy", "Breathe", 1996, "LhOjN4t0YsY", "hits", "alternative"],
   ["The Rolling Stones", "Little Red Rooster", 1964, "STBdNY5dgXA", "oldies", "classic-rock rock"],
@@ -78,7 +78,8 @@ const entries = [
   ["vhs sports", "house show", 2022, "Gqxpej7EyAE", "modern", "alternative"],
 ];
 
-export const linkedSongs = entries.map(([artist, title, year, videoId, mix, genres], index) => ({
+export const linkedSongs = entries.map(([artist, title, year, videoId, mix, genres, fallbackVideoIds], index) => ({
   id: "radio-" + (index + 1), artist, title, year, tone: "family", mix, genres: genres.split(" "),
-  videoId, startSeconds: 20, playbackUrl: "https://www.youtube.com/watch?v=" + videoId + "&t=20s",
+  videoId, ...(fallbackVideoIds?.length ? { fallbackVideoIds } : {}),
+  startSeconds: 20, playbackUrl: "https://www.youtube.com/watch?v=" + videoId + "&t=20s",
 }));

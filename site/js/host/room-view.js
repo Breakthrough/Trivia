@@ -51,6 +51,7 @@ import { RapidFireBody, rapidFireMarks, rapidFireNotes, rapidFireProgress } from
  * @property {(level: "medium" | "hard") => void} selectBluffLevel
  * @property {(difficulty: "easy" | "hard") => void} selectDifficulty
  * @property {() => void} editSongs
+ * @property {(enabled: boolean) => void} [toggleDj]
  */
 
 /**
@@ -140,7 +141,7 @@ function GamePicker({ screen, setup, actions }) {
   const playable = setup.selected === "mix" || playableModes({ seats: game.seats }, modes).some((mode) => mode.id === setup.selected);
   return html`<${Setup} settings=${setup} connected=${game.seats.filter((seat) => seat.connected).length}
     tone=${game.tone} canStart=${game.actions.start && playable} change=${(key, value) => actions.changeSettings({ key, value })}
-    editSongs=${actions.editSongs} useCatalog=${actions.useCatalog} start=${actions.start} final=${game.stage === "final"}
+    editSongs=${actions.editSongs} useCatalog=${actions.useCatalog} toggleDj=${actions.toggleDj} start=${actions.start} final=${game.stage === "final"}
     previous=${game.show?.cycles ? "mix" : game.show?.modes[game.show.index]?.id} />`;
 }
 
