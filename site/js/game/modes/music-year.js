@@ -120,6 +120,8 @@ function step(data, event, ctx) {
 /** @param {Data} data @param {ModeContext} ctx */
 function commonView(data, ctx) {
   const item = currentItem(data, ctx);
+  const blind = typeof item?.fileKey === "string" && !item.videoId;
+  const hideCredits = blind && !data.result;
   const easy = item?.difficulty === "easy";
   const question = easy ? "Which decade was this song released in?" : "What year was this song released?";
   return {
@@ -127,8 +129,9 @@ function commonView(data, ctx) {
     count: data.playlist.length,
     topic: TITLE,
     question: item ? question : null,
-    title: item?.title ?? null,
-    artist: item?.artist ?? null,
+    ...(blind ? { blind: true } : {}),
+    title: hideCredits ? null : item?.title ?? null,
+    artist: hideCredits ? null : item?.artist ?? null,
     difficulty: item?.difficulty ?? ctx.items[data.playlist[0]]?.difficulty ?? "hard",
     options: item && ctx.phase?.name !== "reading" ? data.options : null,
     correct: data.result ? data.correct : null,
@@ -141,11 +144,13 @@ function commonView(data, ctx) {
 /** @param {Data} data @param {ModeContext} ctx */
 function hostView(data, ctx) {
   const item = currentItem(data, ctx);
-  const showVideo = item?.videoId && ["reading", "input", "reveal"].includes(ctx.phase?.name);
+  const view = commonView(data, ctx);
+  const playing = ["reading", "input", "reveal"].includes(ctx.phase?.name);
   return {
-    ...commonView(data, ctx),
+    ...view,
     prepareVideo: ctx.phase?.name === "intro" && Boolean(ctx.items[data.playlist[0]]?.videoId),
-    ...(showVideo ? { videoId: item.videoId, startSeconds: item.startSeconds ?? 0 } : {}),
+    ...(playing && item?.videoId ? { videoId: item.videoId, startSeconds: item.startSeconds ?? 0 } : {}),
+    ...(playing && view.blind ? { fileKey: item.fileKey } : {}),
     answered: Object.keys(data.answers),
     picks: data.result ? data.answers : null,
     points: data.result ? withWeight(data.result.points, ctx.weight) : null,

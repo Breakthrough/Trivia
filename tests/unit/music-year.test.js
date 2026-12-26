@@ -75,6 +75,41 @@ test("the host gets video details during play and phones see only the song and t
   assertEqual(state.stage, "final");
 });
 
+test("local song credits stay hidden until reveal and the file key stays on the host", () => {
+  const local = { ...song, fileKey: "local-track-7" };
+  let state = start([local]);
+  for (const phase of ["intro", "reading", "input", "reveal", "scores"]) {
+    assertEqual(state.phase.name, phase);
+    const screen = host(state);
+    if (["reading", "input", "reveal"].includes(phase)) assertEqual(screen.fileKey, local.fileKey);
+    else assert(!("fileKey" in screen));
+    const mobile = phone(state);
+    assert(!("fileKey" in mobile));
+    assert(!JSON.stringify(seatView(state, modes, "s1")).includes(local.fileKey));
+    for (const view of [screen, mobile]) {
+      if (phase !== "intro") assertEqual(view.blind, true);
+      if (phase === "reveal" || phase === "scores") {
+        assertEqual([view.title, view.artist, view.year], [song.title, song.artist, song.year]);
+        assert(view.fact.includes(song.title) && view.fact.includes(song.artist));
+      } else {
+        assertEqual([view.title, view.artist, view.year, view.fact], [null, null, null, null]);
+        assert(!JSON.stringify(view).includes(song.title) && !JSON.stringify(view).includes(song.artist));
+      }
+    }
+    state = play(state, tick(state.phase.remainingMs));
+  }
+});
+
+test("video and text questions keep their credits and never expose a file key", () => {
+  for (const track of [song, { ...song, fileKey: 42 }, { ...video, fileKey: "unused" }]) {
+    const state = play(start([track]), tick(4000));
+    for (const view of [host(state), phone(state)]) {
+      assert(!("blind" in view || "fileKey" in view));
+      assertEqual([view.title, view.artist], [song.title, song.artist]);
+    }
+  }
+});
+
 test("both difficulties give four seeded choices near the release without future years", () => {
   for (const difficulty of ["easy", "hard"]) {
     for (const year of [1950, 1999, 2000, 2025, 2026]) {
