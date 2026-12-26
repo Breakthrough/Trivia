@@ -140,13 +140,25 @@ Run `uv run scripts/e2e/bluff_ui.py --built` to test the bluff screens with ten 
 Text with accents or symbols must use escapes, for example `\u00e9` in JSON and JavaScript, and
 `&eacute;` in HTML.
 
+## Sound and music
+
+On the host, choose **Sound & music** to set separate voice and music levels.
+The initial levels are 65% and 15%. The sliders remember your settings on this device.
+Music starts only when you choose it. The **Mute voice** button stops just the narrator.
+
+- **Play Studio Night** loops an original instrumental made for this game with OpenAI Sound.
+  It plays locally and fades down while the host reads a line.
+- **Use a YouTube video or playlist** accepts a share link to your own embeddable material.
+  Select Play to connect to YouTube. The video stays visible by the scoreboard. Use the
+  player to pause or continue. Stop music disconnects the player. A blocked or private
+  video may be unavailable. The phones never load the video.
+
 ## Voices
 
 The narrator reads each question, then the answer and a short fact at the reveal.
 In Hogwash, the narrator says "blank" where a player can fill in a word or phrase.
-Only the host plays audio. The files in `site/audio/` use the Schedar voice from Gemini TTS
-(`gemini-3.8-flash-tts`). The narrator targets 12 characters per second. The announcer voice
-for game events is Algenib.
+Only the host plays audio. The spoken lines use the Schedar voice from Gemini TTS
+(`gemini-3.8-flash-tts`) with conversational delivery at about 14.5 characters per second.
 
 You can play and check the game without an API key. This command compares each narrator caption,
 rating and file name with the current trivia pack and checks that the files exist.

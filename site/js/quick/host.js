@@ -3,6 +3,7 @@
 
 import { readFlags, saveFlagsFile } from "../host/flags.js";
 import { createAudioDirector } from "../host/audio-director.js";
+import { createSoundPanel } from "../host/sound-panel.js";
 import { showBuild, withBuild } from "../shared/build.js";
 import { isRoomCode, makeRoomCode } from "../shared/codes.js";
 import { deriveRoomKeys } from "../shared/crypto.js";
@@ -17,6 +18,7 @@ const root = document.documentElement;
 /** @type {HostRoom | null} */
 let room = null;
 const audio = createAudioDirector((event) => room?.dispatch(event));
+const sound = createSoundPanel(audio);
 /** @type {any[]} */
 let items = [];
 /** The key of the screen that the page shows now. */
@@ -157,6 +159,7 @@ function showControls(view) {
     current.newGame();
   }, view.stage === "lobby");
   controls.replaceChildren(
+    control("Sound & music", sound.open),
     control(audio.isEnabled() ? "Mute voice" : "Enable voice", () => {
       audio.setEnabled(!audio.isEnabled());
       current.settings.voice = audio.isEnabled();

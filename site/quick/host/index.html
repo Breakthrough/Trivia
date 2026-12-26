@@ -9,11 +9,12 @@
   <meta name="theme-color" content="#0b0f17">
   <meta name="build" content="dev">
   <!-- 'self' lets the page load the question pack. The two brokers carry the messages of the relay. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'self' wss://broker.emqx.io:8084 wss://mqtt-dashboard.com:8884; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'self' wss://broker.emqx.io:8084 wss://mqtt-dashboard.com:8884; script-src 'self' https://www.youtube.com/iframe_api https://www.youtube.com/s/player/; frame-src https://www.youtube-nocookie.com/embed/ https://www.youtube.com/embed/; base-uri 'none'; form-action 'none'">
   <link rel="icon" href="../../img/icon.svg">
   <link rel="stylesheet" href="../../css/tokens.css">
   <link rel="stylesheet" href="../../css/base.css">
   <link rel="stylesheet" href="../../css/quick.css">
+  <link rel="stylesheet" href="../../css/sound.css">
   <script type="module" src="../../js/quick/host.js"></script>
 </head>
 <body class="quick host">

@@ -24,6 +24,7 @@ import { RapidFireBody, rapidFireMarks, rapidFireNotes, rapidFireProgress } from
  * @property {() => void} pause
  * @property {() => boolean} voiceEnabled
  * @property {() => void} toggleVoice
+ * @property {() => void} sound
  * @property {() => void} resume
  * @property {() => void} skipQuestion
  * @property {() => void} flagItem
@@ -288,6 +289,7 @@ function PauseCover(props) {
         <div class="body-actions">
           <button type="button" class="btn btn-primary btn-big" id="resume-game" ref=${button} disabled=${!game.actions.resume}
             onClick=${actions.resume}>${props.reloaded ? "Continue the game" : "Continue"}</button>
+          <button type="button" class="btn btn-big" onClick=${actions.sound}>Sound & music</button>
           ${game.stage === "playing" || game.stage === "between"
             ? html`<${ArmButton} class="btn btn-big" label="End the show" sure="End the show now?" onConfirm=${actions.endShow} />`
             : null}
@@ -354,6 +356,7 @@ export function Room(props) {
             <p class="room-sub">${sub}</p>
           </div>
           <div class="room-meta">
+            <button type="button" class="tool sound-open" id="tool-sound" onClick=${actions.sound}>Sound & music</button>
             ${screen.locked ? html`<span class="chip chip-lock"><${Icon} name="lock" />Locked</span>` : null}
             <${RatingBadge} tone=${game.tone} />
             ${game.stage === "lobby"

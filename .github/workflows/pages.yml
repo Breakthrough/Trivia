@@ -23,7 +23,7 @@ jobs:
           python-version: '3.13'
       - name: Check that the tracked files are ASCII
         run: python check_ascii.py
-      - name: Check the packs and Rapid Fire narration
+      - name: Check the packs and narration for both games
         run: |
           python scripts/check_content.py
           python tests/scripts/test_narrator_lines.py

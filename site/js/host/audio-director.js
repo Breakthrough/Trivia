@@ -27,6 +27,9 @@ async function readClips(folder, signal) {
  */
 export function createAudioDirector(dispatch) {
   let context = null;
+  let output = null;
+  let level = 65;
+  let onSpeech = () => {};
   let ready = Promise.resolve();
   let enabled = true;
   const manifests = new Map();
@@ -34,23 +37,33 @@ export function createAudioDirector(dispatch) {
   let queue = Promise.resolve();
   let active = null;
 
+  function getManifest(folder) {
+    if (!manifests.has(folder)) {
+      const request = new AbortController();
+      const timeout = setTimeout(() => request.abort(), 4000);
+      manifests.set(folder, readClips(folder, request.signal).catch(() => {
+        manifests.delete(folder);
+        return null;
+      }).finally(() => clearTimeout(timeout)));
+    }
+    return manifests.get(folder);
+  }
+
   function unlock() {
     if (!enabled) return;
     try {
-      if (!context) context = new AudioContext();
+      if (!context) {
+        context = new AudioContext();
+        output = context.createGain();
+        output.gain.value = level / 100;
+        output.connect(context.destination);
+      }
       if (context.state !== "running") {
         // A suspended audio device can take a moment to resume after a pause.
         ready = Promise.race([context.resume(), new Promise((resolve) => setTimeout(resolve, 1500))]).catch(() => {});
       }
-      for (const folder of ["", "bluff/"]) {
-        if (manifests.has(folder)) continue;
-        const request = new AbortController();
-        const timeout = setTimeout(() => request.abort(), 4000);
-        manifests.set(folder, readClips(folder, request.signal).catch(() => {
-          manifests.delete(folder);
-          return null;
-        }).finally(() => clearTimeout(timeout)));
-      }
+      getManifest("");
+      getManifest("bluff/");
     } catch {
       // If the browser cannot play sound, captions still follow the engine clock.
     }
@@ -63,6 +76,7 @@ export function createAudioDirector(dispatch) {
       active.request.abort();
       if (active.source) active.source.stop();
       active = null;
+      onSpeech(false);
     }
   }
 
@@ -74,7 +88,7 @@ export function createAudioDirector(dispatch) {
     try {
       if (!enabled || !context || effect.role !== "narrator") return;
       await ready;
-      const clips = await manifests.get(effect.lines[0]?.startsWith("bluff/") ? "bluff/" : "");
+      const clips = await getManifest(effect.lines[0]?.startsWith("bluff/") ? "bluff/" : "");
       if (!clips || ticket !== generation || context.state !== "running") return;
       const files = effect.lines.map((line) => clips.get(line));
       if (!files.length || files.some((file) => !file)) return;
@@ -93,8 +107,9 @@ export function createAudioDirector(dispatch) {
         if (ticket !== generation || context.state !== "running") return;
         const source = context.createBufferSource();
         source.buffer = buffer;
-        source.connect(context.destination);
+        source.connect(output);
         job.source = source;
+        if (buffer === buffers[0]) onSpeech(true);
         await new Promise((resolve) => {
           source.onended = resolve;
           source.start();
@@ -106,7 +121,10 @@ export function createAudioDirector(dispatch) {
     } catch {
       // Missing, blocked and undecodable clips all fall back to the text on screen.
     } finally {
-      if (active === job) active = null;
+      if (active === job) {
+        active = null;
+        onSpeech(false);
+      }
       if (ticket === generation && effect.phaseId !== null) {
         dispatch({ type: "narrationDone", phaseId: effect.phaseId, played });
       }
@@ -115,6 +133,11 @@ export function createAudioDirector(dispatch) {
 
   return {
     unlock,
+    setVolume(value) {
+      level = Math.max(0, Math.min(100, value));
+      if (output) output.gain.setTargetAtTime(level / 100, context.currentTime, 0.02);
+    },
+    onSpeech(callback) { onSpeech = callback; },
     isUnlocked: () => context?.state === "running",
     isEnabled: () => enabled,
     setEnabled(on) {

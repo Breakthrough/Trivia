@@ -14,6 +14,7 @@ import { modes } from "../game/modes/index.js";
 import { withLinks } from "../ui/format.js";
 import { html, render, useEffect, useState } from "../ui/lib.js";
 import { createAudioDirector } from "./audio-director.js";
+import { createSoundPanel } from "./sound-panel.js";
 import { addFlag, readFlags, saveFlagsFile } from "./flags.js";
 import { Room } from "./room-view.js";
 import { StartScreen, toneOf } from "./start-view.js";
@@ -103,6 +104,7 @@ let noticeTimer = 0;
 const audio = createAudioDirector((event) => {
   if (session) session.dispatch(event);
 });
+const sound = createSoundPanel(audio);
 
 /** @returns {Promise<any>} The module of the session. A failed load is tried again the next time. */
 function getSessionModule() {
@@ -200,6 +202,7 @@ async function openRoom(kind) {
 /** Closes the room and forgets it. The page shows the start screen again. */
 function closeRoom() {
   if (!session) return;
+  sound.close();
   audio.handle({ type: "stopVoice" });
   listeners.forEach((remove) => remove());
   listeners = [];
@@ -281,6 +284,7 @@ function saveFlags() {
 
 /** @type {import("./room-view.js").RoomActions} */
 const actions = {
+  sound: sound.open,
   voiceEnabled: audio.isEnabled,
   toggleVoice: () => {
     audio.setEnabled(!audio.isEnabled());
