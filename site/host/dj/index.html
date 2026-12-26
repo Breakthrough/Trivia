@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DJ player | STUDIO LIVE</title>
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#0b0f17">
+  <meta name="build" content="dev">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'self'; script-src 'self' https://www.youtube.com/iframe_api https://www.youtube.com/s/player/; frame-src https://www.youtube-nocookie.com/embed/ https://www.youtube.com/embed/; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="../../img/icon.svg">
+  <link rel="stylesheet" href="../../css/studio.css">
+  <link rel="stylesheet" href="../../css/dj.css">
+  <script type="module" src="../../js/host/dj.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div><p class="eyebrow">Studio Live</p><h1>DJ player</h1></div>
+      <span id="connection">Waiting for host</span>
+    </header>
+    <section id="setup">
+      <div class="record" aria-hidden="true"></div>
+      <h2>Keep this window on your screen</h2>
+      <p id="instruction">Show the game on the TV. Keep the player visible here so the audience can hear each song without seeing the answer.</p>
+      <button class="btn btn-primary" id="dj-connect" disabled>Connect to host</button>
+      <noscript>This window needs JavaScript.</noscript>
+    </section>
+    <section id="deck" hidden>
+      <div id="standby">
+        <div class="record" aria-hidden="true"></div>
+        <h2>Ready for your first track</h2>
+        <p>Choose music or start a video round on the host screen.</p>
+      </div>
+      <div id="player" hidden></div>
+      <div class="strip">
+        <div>
+          <p id="mode" class="eyebrow">On standby</p>
+          <h2 id="track">No track selected</h2>
+          <p id="author" class="muted"></p>
+        </div>
+        <button id="disconnect" class="btn btn-quiet">Disconnect</button>
+      </div>
+      <p id="status" role="status">Keep this window open and the player visible.</p>
+      <div class="controls" aria-label="Playback controls" role="group">
+        <button class="btn btn-primary" id="hold" disabled>Hold for ad</button>
+        <button class="btn" id="restart" disabled>Restart clip</button>
+        <button class="btn" id="skip" disabled>Skip track</button>
+        <button class="btn" id="next" disabled>Next BGM</button>
+      </div>
+      <p id="upcoming" class="muted">Waiting for the host.</p>
+    </section>
+    <footer>Play only videos you have permission to use. Starting playback connects to YouTube.
+      <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">YouTube Terms</a> &middot;
+      <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a>
+    </footer>
+  </main>
+</body>
+</html>
