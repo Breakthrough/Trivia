@@ -56,7 +56,7 @@ function Write({ game, send, away }) {
 /** @param {Props} props */
 function Pick({ game, send, away }) {
   const view = game.mode.view;
-  const [id, setId] = useState("");
+  const [id, setId] = useState(view.selection || "");
   const [double, setDouble] = useState(false);
   const [pending, setPending] = useState(false);
   const pick = view.pick;
@@ -73,11 +73,13 @@ function Pick({ game, send, away }) {
     <p class="muted">${pick.double ? "Double down" : "Standard pick"}</p>
   </div>`;
   return html`
-    <h2>Pick the truth <small>${view.options.length} choices</small></h2>
+    <h2>Pick the truth <small>${id && id === view.selection ? "Saved for timeout" : view.options.length + " choices"}</small></h2>
     <div class="pick-list" data-scrolls="true">
       ${view.options.map((option) => html`
-        <button type="button" class="btn bluff-option" key=${option.id} data-id=${option.id} disabled=${pending}
-          aria-pressed=${String(id === option.id)} onClick=${() => setId(option.id)}>
+        <button type="button" class="btn bluff-option" key=${option.id} data-id=${option.id} disabled=${pending || away}
+          aria-pressed=${String(id === option.id)} onClick=${() => {
+            if (send("hold", { id: option.id, double: false })) setId(option.id);
+          }}>
           <bdi>${option.text}</bdi>
           <span class="pick-mark" aria-hidden="true">${id === option.id ? html`<${Icon} name="check" />` : null}</span>
         </button>`)}

@@ -123,6 +123,28 @@ test("a merged lie hides from all authors and shares its points", () => {
   assertEqual(big(state).changes, { s1: 500, s2: 500, s3: 1000, s4: 500 });
 });
 
+test("the last tapped bluff answer counts at timeout without locking or risking a penalty", () => {
+  let state = expire(expire(toWrite()));
+  const house = big(state).options.find((row) => row.text !== "Ottawa");
+  const truth = big(state).options.find((row) => row.text === "Ottawa");
+  const other = mine(state, 2);
+  state = send(state, 1, "hold", { id: house.id, double: false });
+  state = send(state, 1, "hold", { id: truth.id, double: true });
+  assertEqual(mine(state, 1).selection, truth.id);
+  assertEqual(mine(state, 1).pick, null);
+  assertEqual(mine(state, 2), other);
+  state = vote(state, 2, "Ottawa", true);
+  state = vote(state, 3, "Ottawa");
+  assert(send(state, 2, "hold", { id: house.id, double: false }) === state);
+  assertEqual(big(state).answered, ["s2", "s3"]);
+  assertEqual(state.phase.remainingMs, 25000);
+  assertEqual(mine(expire(expire(state)), 1).pick.id, truth.id);
+  assertEqual(big(expire(expire(state))).changes, { s1: 1000, s2: 1500, s3: 1000 });
+  state = vote(state, 1, "Ottawa", true);
+  assertEqual(state.phase.remainingMs, 1000);
+  assertEqual(big(expire(expire(state))).changes.s1, 1500);
+});
+
 test("picks stay private until the reveal and can change during the pick", () => {
   let state = expire(expire(toWrite()));
   const [house] = big(state).options.filter((row) => row.text !== "Ottawa");

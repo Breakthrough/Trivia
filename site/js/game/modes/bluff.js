@@ -10,7 +10,7 @@ import { answersMatch, findMatch } from "../text-match.js";
 /** @typedef {import("../types.js").ModeStep} ModeStep */
 /** @typedef {import("../types.js").Seat} Seat */
 /** @typedef {{ id: string, text: string, truth: boolean, writers: string[] }} Option */
-/** @typedef {{ id: string, double: boolean }} Pick */
+/** @typedef {{ id: string, double: boolean, held?: boolean }} Pick */
 /**
  * @typedef {Object} Data
  * @property {number} index
@@ -85,12 +85,17 @@ function submit(data, seatId, ctx) {
   };
 }
 
+function lockedPick(data, id) {
+  const vote = own(data.picks, id);
+  return vote && !vote.held ? vote : null;
+}
+
 /** The clock does not wait for an away seat or a player who found the truth. */
 function finished(data, ctx) {
   const writing = ctx.phase.name === "write";
   const connected = ctx.seats.filter((seat) => seat.connected);
   const done = connected.length && connected.every(({ id }) =>
-    writing ? data.submitted.includes(id) : data.matched.includes(id) || own(data.picks, id));
+    writing ? data.submitted.includes(id) : data.matched.includes(id) || lockedPick(data, id));
   return done ? { data, endPhaseInMs: ALL_ANSWERED_MS } : { data };
 }
 
@@ -154,7 +159,9 @@ function pick(data, event, ctx) {
   if (data.matched.includes(seatId) || !value || typeof value.double !== "boolean") return { data };
   const option = data.options.find((row) => row.id === value.id);
   if (!option || option.writers.includes(seatId)) return { data };
-  const vote = { id: option.id, double: value.double };
+  // A tap counts at timeout, but only an explicit confirmation can risk points.
+  if (event.kind === "hold" && lockedPick(data, seatId)) return { data };
+  const vote = event.kind === "hold" ? { id: option.id, double: false, held: true } : { id: option.id, double: value.double };
   return finished({ ...data, picks: { ...data.picks, [seatId]: vote } }, ctx);
 }
 
@@ -224,7 +231,7 @@ function step(data, event, ctx) {
   }
   if (event.type === "intent") {
     if (name === "write" && (event.kind === "draft" || event.kind === "write")) return write(data, event, ctx);
-    if (name === "pick" && event.kind === "pick") return pick(data, event, ctx);
+    if (name === "pick" && (event.kind === "pick" || event.kind === "hold")) return pick(data, event, ctx);
   }
   if (name === "review" && event.type === "removeAnswer") return removeAnswer(data, event.answerId, ctx);
   if (event.type === "seatsChanged" && (name === "write" || name === "pick")) return finished(data, ctx);
@@ -252,7 +259,8 @@ function commonView(data, ctx, seat) {
 
 function hostView(data, ctx) {
   const name = ctx.phase?.name;
-  const answered = name === "write" ? data.submitted : name === "pick" ? [...data.matched, ...Object.keys(data.picks)] : [];
+  const answered = name === "write" ? data.submitted : name === "pick"
+    ? [...data.matched, ...Object.keys(data.picks).filter((id) => lockedPick(data, id))] : [];
   return {
     ...commonView(data, ctx, null),
     answered,
@@ -270,7 +278,8 @@ function seatView(data, ctx, seat) {
     matchedTruth,
     removed: data.removed.includes(seat.id),
     canPick: name === "pick" && seat.connected && !matchedTruth,
-    pick: own(data.picks, seat.id) || null,
+    pick: name === "pick" ? lockedPick(data, seat.id) : own(data.picks, seat.id) || null,
+    selection: own(data.picks, seat.id)?.id || "",
     change: name === "reveal" || name === "scores" ? own(data.changes, seat.id) ?? 0 : null,
   };
 }
