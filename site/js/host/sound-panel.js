@@ -546,7 +546,6 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia } = {
     item.started = true;
     mix();
     const { videoId, startSeconds } = item;
-    dock.setUpcoming?.(item.number < item.count ? "Next up: track " + (item.number + 1) + " of " + item.count : "Last track");
     // The reveal stops the clip immediately, including after two fast votes.
     dock.playClip({ videoId, startSeconds, endSeconds: startSeconds + 60 }, ({ ok, error }) => {
       if (item !== year || !item.active || error?.kind === "stopped") return;
@@ -554,10 +553,11 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia } = {
       if (ok) status.textContent = "Question video finished.";
       else media(item, "clipFailed");
     }, { waitMs: null });
+    dock.setUpcoming?.(item.number < item.count ? "Next up is track " + (item.number + 1) + " of " + item.count : "Last track");
   }
 
   function restartClip() {
-    if (!year?.active || !year.videoId || !dock) return;
+    if (!year?.active || year.paused || !year.videoId || !dock) return;
     dock.stopClip();
     year.pending = null;
     year.started = year.done = false;

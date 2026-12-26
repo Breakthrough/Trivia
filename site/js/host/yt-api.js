@@ -3,7 +3,7 @@
 // https://developers.google.com/identity/oauth2/web/guides/use-token-model
 import { createCatalogMatcher } from "./local-songs.js";
 import { videoCredit } from "./playlist.js";
-import { parseYouTubeLink } from "./youtube.js";
+import { parseYouTubeLink, suggestedStartSeconds } from "./youtube.js";
 
 const SERVICE = "https://youtube.googleapis.com/youtube/v3/";
 const SCOPE = "https://www.googleapis.com/auth/youtube.readonly";
@@ -104,7 +104,7 @@ export function mapYouTubeVideos(rows, videos, { catalog = [], region = "", like
     const song = videoCredit(title, channelTitle);
     const found = match(song);
     const start = row.startSeconds;
-    const offset = seconds >= 90 ? 30 : Math.floor((seconds || 0) / 4);
+    const offset = suggestedStartSeconds(seconds);
     tracks.push({
       id: "yt-" + video.id, tone: "family", videoId: video.id,
       startSeconds: start > 0 && (!seconds || start < seconds) ? start : offset,

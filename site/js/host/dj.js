@@ -50,7 +50,8 @@ function disconnect(message) {
 }
 
 function controls(clip, music) {
-  byId("hold").disabled = byId("restart").disabled = byId("skip").disabled = !clip;
+  byId("hold").disabled = !clip;
+  byId("restart").disabled = byId("skip").disabled = !clip || current?.held;
   byId("hold").textContent = current?.held ? "Resume game" : "Hold for ad";
   byId("next").disabled = !music;
 }
@@ -77,7 +78,7 @@ function refresh(entry, type = "snapshot") {
       : entry.clip ? "The host will cue the next track." : "Waiting for the host.";
   }
   status.textContent = !view.ok ? "Keep the entire player visible. " + view.reason
-    : entry.held ? "Game on hold. Resume when the ad ends."
+    : entry.held ? "Game on hold. Resume to continue playback."
     : entry.problem || (state.muted ? "Unmute in the player." : state.state === "playing" ? "Playing"
       : state.state === "paused" ? "Playback paused." : "Ready for playback.");
   report(entry, type, { snapshot: { status: state, info, view } });

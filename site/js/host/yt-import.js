@@ -91,7 +91,10 @@ export function YouTubeImport({ catalog, onTracks, onDisconnect, busy, setBusy, 
     run(connected ? "Reading playlists..." : "Waiting for Google sign-in...", async (signal) => {
       if (!connected) {
         await client.connect(clientId);
-        if (signal.aborted || dialog?.open === false) return;
+        if (signal.aborted || dialog?.open === false) {
+          await client.disconnect();
+          return;
+        }
         setMessage("Reading playlists...");
       }
       const choices = await client.playlists({ signal });

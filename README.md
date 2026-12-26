@@ -59,18 +59,56 @@ For video rounds, open **Songs & audio** and select **YouTube links**. Copy song
 your YouTube Music likes or playlist and paste them into the box. Click **Add songs**.
 The host reads individual video links from the pasted rows and tries to match the catalog.
 Pick a built-in mix with matches to play just those videos, or stay on **YouTube links**
-to play your own list. A playlist address alone cannot supply individual song rows.
+to play your own list. For a playlist address, use **Import from YouTube** below.
 If your browser copied only plain text, paste one video link per line instead. A release
 year can go before each link. Check the years, add missing ones, edit any titles that give
 away an answer and click **Use tracks**. The host shuffles ready rows and can start with one.
 The draft stays in this tab. The host saves the current game locally for recovery.
 
-Use your own embeddable videos or ones you have permission to play. The player can reveal
-titles or dates, so these rounds only ask for the year or decade. The host window needs
-at least 900 by 540 pixels for the visible YouTube player. If a clip cannot play, check
-**Sound & music**, use the title clue or skip that question. The game has no access to your
-private account or recommendations. To play a shareable playlist in the background, paste
-its link in **Sound & music**. Use **Track** in the same panel to pick a background loop.
+### Video playback
+
+Use your own embeddable videos or ones you have permission to play. Individual links and
+the visible player work without an API key. **Check playable** previews one clip. Stop any
+background video first. Only the host plays sound.
+
+- **TV player** shows the player on the host screen. It may give away a title or date.
+  These rounds ask only for the year or decade. Use a window at least 900 by 540 pixels.
+- **Open DJ player window** in **Songs & audio** opens a separate player on the same
+  computer. Move it to the laptop display, click **Connect** there and keep it visible.
+  Show the game window on the TV. Choose **Song, then year** for two picks. Add the title
+  and artist to your videos so players can identify them. The DJ can pause, restart or
+  skip a clip. Closing the DJ during a blind clip pauses play. Reopen it in **Sound & music**.
+- In **Sound & music**, paste a background playlist or video link and choose **Play**.
+  The host remembers the link and Shuffle setting. Clear the field to forget the link.
+  The standard player is optional. Privacy-enhanced mode is the default. YouTube controls
+  ads, sign-in and which videos can play in an embed. A Chrome sign-in does not connect
+  the game's library importer.
+
+### Optional YouTube imports
+
+In **YouTube links**, expand **Import from YouTube**. The host can check up to 500
+entries at a time. It looks for playable videos, matches the catalog and checks release
+information in descriptions. Check the credits and supply missing years. An upload date
+can be decades later than a song's release. Dynamic radio links need individual videos.
+
+1. Enable the [YouTube Data API](https://developers.google.com/youtube/v3/getting-started)
+   in your Google Cloud project.
+2. For public and unlisted playlists, supply a browser API key restricted to YouTube Data
+   API v3 and the host website. For this deployment the referrer is
+   `https://breakthrough.github.io/*`. The key stays in tab memory.
+3. For your own playlists and liked music, configure a
+   [web OAuth client](https://developers.google.com/identity/oauth2/web/guides/get-google-api-clientid)
+   with JavaScript origin `https://breakthrough.github.io` or `http://localhost:8000` for
+   development. Set up the consent screen and add testers while the app is in testing.
+   Enter the client ID in the host tab. Keep client secrets out of the game.
+4. Choose **Connect YouTube**, grant read-only access, then pick a playlist or choose
+   **Import liked music**. This checks YouTube likes for music videos. It can differ from
+   YouTube Music's library. **Disconnect** clears the active sign-in and asks Google to
+   revoke access. See the [privacy policy](https://breakthrough.github.io/Trivia/privacy/).
+
+The [player diagnostics](https://breakthrough.github.io/Trivia/diag/youtube.html) accept
+your own links. Run `uv run scripts/e2e/youtube_smoke.py` for a silent offline simulation.
+`python scripts/check_youtube.py --help` explains the metadata checker.
 
 ## Connection test
 

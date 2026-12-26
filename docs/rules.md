@@ -306,9 +306,12 @@ Each pick has four choices. Easy uses decades and Hard uses individual years. Th
 mixes use artist clues. Blind listening uses host audio and conceals the credits until reveal.
 
 - Allow four seconds to read the clue, 14 seconds to identify the song, then 20 seconds
-  for the date. The first tap for each pick counts. Year only and YouTube skip the song pick.
-- Play a supplied video on the host from the chosen start time through the answer period.
-  Stop when the round advances. A skipped question gives no points.
+  for the date. The first tap for each pick counts. Year only and the TV video player
+  skip the song pick. A connected DJ window allows both picks for a video with credits.
+- For video, wait up to 15 seconds for the selected clip to start. Allow 2.5 seconds to
+  listen before offering choices. Play through both picks and stop at the reveal.
+  If a video fails before voting, try a spare without using up a question. Without a
+  spare, use a title clue on the TV or skip a blind track. A skip gives no points.
 - Reveal the original release year for six seconds. Every correct answer earns 1,000 points.
 
 ### Music Round
