@@ -8,7 +8,7 @@ import { Setup } from "../ui/setup.js";
 import { BUILD_ID } from "../shared/build.js";
 import { AvatarArt } from "../ui/avatar-art.js";
 import { Celebration } from "../ui/celebration.js";
-import { formatPoints, joinLink, plural, shortAddress } from "../ui/format.js";
+import { gameTitle, formatPoints, joinLink, plural, shortAddress } from "../ui/format.js";
 import { Icon } from "../ui/icons.js";
 import { html, useLayoutEffect, useRef, useState } from "../ui/lib.js";
 import { ArmButton, FitText, RatingBadge } from "../ui/parts.js";
@@ -188,8 +188,8 @@ function BetweenBody(props) {
   const next = game.next;
   return html`
     <section class="between">
-      <p class="eyebrow">${game.show?.cycles ? "Waiting for players" : "Next game"}</p>
-      <h2 class="between-title">${next ? next.title : "The last game is done"}</h2>
+      <p class="eyebrow">${game.show?.cycles && next && !next.ready ? "Waiting for players" : "Next game"}</p>
+      <h2 class="between-title">${gameTitle(next) || "The last game is done"}</h2>
       <p class="between-line">
         ${next && !next.ready ? "This game needs " + next.minPlayers + " players or more." : "The scores so far are on the right."}
       </p>
@@ -399,7 +399,7 @@ export function Room(props) {
   let sub = screen.locked ? "The room is locked. No new player can join." : "Each player joins with a phone.";
   if (game.stage === "lobby" && props.host?.name) title = props.host.name + "\u2019s room";
   if (game.stage === "playing" && game.mode) {
-    title = game.mode.view?.titleOnly ? "Name the Song" : game.mode.view?.twoPicks ? "Song & Date" : game.mode.title;
+    title = gameTitle(game.mode);
     sub = hasChoices ? rapidFireProgress(game) : "";
     if (game.mode.id === "open-book") sub = openBookProgress(game);
     if (game.mode.id === "draw") sub = fineLineProgress(game);
@@ -413,8 +413,10 @@ export function Room(props) {
       sub = "Mix " + round + "/" + rounds + (name ? " \u00b7 Up next " + name : " \u00b7 Last turn");
     }
   } else if (game.stage === "between") {
-    title = game.show?.cycles ? "Mix paused" : "Scores so far";
-    sub = game.show?.cycles ? "Bring a player back to continue." : game.show ? "Game " + (game.show.index + 1) + " of " + game.show.modes.length + " is done." : "";
+    const waiting = game.next && !game.next.ready;
+    title = game.show?.cycles ? waiting ? "Mix paused" : "Mix on hold" : "Scores so far";
+    sub = game.show?.cycles ? waiting ? "Waiting for players." : "Select Continue mix."
+      : game.show ? "Game " + (game.show.index + 1) + " of " + game.show.modes.length + " is done." : "";
   } else if (game.stage === "final") {
     title = "Game over";
     sub = "Final standings";

@@ -167,3 +167,10 @@ export function shortAddress(site) {
 export function optionLetter(index) {
   return String.fromCharCode(65 + index);
 }
+
+// The lobby and handoff do not have a Music view yet.
+export function gameTitle(mode) {
+  if (mode?.id !== "music-year") return mode?.title;
+  if (!mode.view) return "Music";
+  return mode.view.titleOnly ? "Name the Song" : mode.view.twoPicks ? "Song & Date" : mode.title;
+}

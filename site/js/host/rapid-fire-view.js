@@ -3,7 +3,7 @@
 
 import { scoreNext } from "../ui/mix-progress.js";
 import { AvatarArt } from "../ui/avatar-art.js";
-import { formatChange, formatPoints, optionLetter, plural, wedgeEffect, wedgeLabel } from "../ui/format.js";
+import { gameTitle, formatChange, formatPoints, optionLetter, plural, wedgeEffect, wedgeLabel } from "../ui/format.js";
 import { Icon } from "../ui/icons.js";
 import { html, useLayoutEffect, useRef, useState } from "../ui/lib.js";
 import { FitText, TimerBar } from "../ui/parts.js";
@@ -108,7 +108,7 @@ function Intro(props) {
     <section class="intro">
       <span class="vinyl" aria-hidden="true"></span>
       <p class="eyebrow">${mode.view.titleOnly ? "Title" : mode.view.difficulty === "easy" ? "Easy" : "Hard"} / ${plural(mode.view.count, "track", "tracks")}</p>
-      <h2 class="intro-title">${mode.view.titleOnly ? "Name the Song" : mode.title}</h2>
+      <h2 class="intro-title">${gameTitle(mode)}</h2>
       <p class="intro-line">${mode.view.titleOnly ? "Pick the matching song title."
         : (mode.view.twoPicks ? "Name the song, then pick the " : "Pick the release ") + (mode.view.difficulty === "easy" ? "decade." : "year.")}</p>
       <ul class="intro-rules">

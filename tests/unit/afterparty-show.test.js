@@ -1,4 +1,5 @@
 import { assert, assertEqual, test } from "../harness.js";
+import { gameTitle } from "../../site/js/ui/format.js";
 import { createMotionTracker, stepMotionTracker } from "../../site/js/host/show-motion.js";
 import { catalogSelection } from "../../site/js/host/music-setup.js";
 import { createCatalogMatcher } from "../../site/js/host/local-songs.js";
@@ -28,4 +29,13 @@ test("the shared index only recognizes a link the host provided", () => {
   assertEqual(catalogSelection(empty, [row]).tracks, []);
   assertEqual(catalogSelection({ ...empty, library: [supplied] }, [row]).tracks,
     [{ ...row, videoId: supplied.videoId, startSeconds: 0 }]);
+});
+
+test("Music names agree across handoffs, the host and the controller", () => {
+  const music = { id: "music-year", title: "Guess the Year" };
+  assertEqual(gameTitle(music), "Music");
+  assertEqual(gameTitle({ ...music, view: {} }), "Guess the Year");
+  assertEqual(gameTitle({ ...music, view: { titleOnly: true } }), "Name the Song");
+  assertEqual(gameTitle({ ...music, view: { twoPicks: true } }), "Song & Date");
+  assertEqual(gameTitle({ id: "bluff", title: "Hogwash" }), "Hogwash");
 });

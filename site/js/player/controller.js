@@ -2,7 +2,7 @@
 // number to each intent and handles retries until the host acknowledges it.
 import { AvatarArt } from "../ui/avatar-art.js";
 import { Celebration } from "../ui/celebration.js";
-import { formatChange, formatPoints, optionLetter, ordinal, plural, wedgeLabel } from "../ui/format.js";
+import { gameTitle, formatChange, formatPoints, optionLetter, ordinal, plural, wedgeLabel } from "../ui/format.js";
 import { Icon } from "../ui/icons.js";
 import { html, useEffect, useLayoutEffect, useMemo, useState } from "../ui/lib.js";
 import { fitPhoneText } from "../ui/phone-type.js";
@@ -129,7 +129,7 @@ function Playing({ game, send, away }) {
     <section class="centered">
       <span class="vinyl" aria-hidden="true"></span>
       <p class="eyebrow">${plural(view.count, "track", "tracks")}</p>
-      <h1>${view.titleOnly ? "Name the Song" : game.mode.title}</h1>
+      <h1>${gameTitle(game.mode)}</h1>
       <p>${view.titleOnly ? "Pick the song title."
         : (view.twoPicks ? "Name the song, then pick the " : "Pick the release ") + (view.difficulty === "easy" ? "decade." : "year.")} Each hit earns 1,000 points.</p>
     </section>`;
@@ -241,7 +241,7 @@ export function Controller({ game, session, away, exit }) {
     body = html`
       <section class="centered">
         <p class="eyebrow">Up next</p>
-        <h1>${game.next?.title || "Watch the big screen"}</h1>
+        <h1>${gameTitle(game.next) || "Watch the big screen"}</h1>
         ${game.can.nextMode ? html`<button class="btn btn-primary action" disabled=${away}
           onClick=${() => send("lead:nextMode")}>${game.show?.cycles ? "Continue mix" : "Start next game"}</button>` : null}
       </section>`;
