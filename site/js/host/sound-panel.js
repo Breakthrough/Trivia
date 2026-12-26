@@ -42,6 +42,7 @@ export function createSoundPanel(voice) {
   const narration = find("#voice-level");
   let dock = null;
   let speaking = false;
+  let playingTheme = false;
   let generation = 0;
   let fade = 0;
 
@@ -50,6 +51,7 @@ export function createSoundPanel(voice) {
   }
 
   function mix(duration = 0) {
+    if (document.hidden) duration = 0;
     const target = targetLevel();
     if (dock) dock.setVolume(Math.round(target), duration);
     cancelAnimationFrame(fade);
@@ -62,6 +64,7 @@ export function createSoundPanel(voice) {
     }
     step();
   }
+  document.addEventListener("visibilitychange", () => mix());
   voice.onSpeech((active) => {
     speaking = active;
     mix(active ? 150 : 600);
@@ -88,6 +91,7 @@ export function createSoundPanel(voice) {
 
   function stop(message = "Music is off. Studio Night is the original game soundtrack.") {
     generation++;
+    playingTheme = false;
     theme.pause();
     if (dock) dock.destroy();
     dock = null;
@@ -106,11 +110,15 @@ export function createSoundPanel(voice) {
     if (panel.open && !panel.contains(event.target)) panel.close();
   });
   stopButton.onclick = () => stop();
+  theme.onerror = () => {
+    if (playingTheme) stop("The soundtrack could not play. Try again.");
+  };
   find("#play-theme").onclick = async () => {
     stop("Studio Night plays quietly under the narrator.");
     const ticket = generation;
     stopButton.disabled = false;
-    if (!theme.src) theme.src = withBuild(THEME.href);
+    playingTheme = true;
+    if (!theme.src || theme.error) theme.src = withBuild(THEME.href);
     theme.currentTime = 0;
     mix();
     try {

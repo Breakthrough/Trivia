@@ -34,8 +34,12 @@ export function fitPhoneText() {
   });
   labels.forEach((label, i) => {
     if (!label.textContent) return;
+    // Grow only while words stay whole. The CSS fallback still wraps a very
+    // long name or player submission that cannot fit at the minimum size.
+    label.style.overflowWrap = "normal";
     enlarge(label, 36, () => label.scrollHeight <= slots[i] && label.scrollWidth <= label.clientWidth
       && listFits() && document.body.scrollHeight <= bottom);
+    label.style.removeProperty("overflow-wrap");
   });
 }
 

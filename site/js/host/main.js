@@ -234,6 +234,7 @@ async function startShow() {
     showNotice({ kind: "error", text: "Wait for more players or choose a different game." });
     return;
   }
+  audio.unlock();
   showNotice(null);
   set({ starting: true });
   try {

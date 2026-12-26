@@ -87,6 +87,7 @@ export function createAudioDirector(dispatch) {
     active = job;
     try {
       if (!enabled || !context || effect.role !== "narrator") return;
+      if (context.state !== "running") unlock();
       await ready;
       const clips = await getManifest(effect.lines[0]?.startsWith("bluff/") ? "bluff/" : "");
       if (!clips || ticket !== generation || context.state !== "running") return;
