@@ -325,7 +325,7 @@ export class YouTubeDock {
   #music = null;
   /**
    * The current clip. "started" is true when the clip reached the playing state.
-   * @type {{ clip: Clip, onDone: (result: ClipResult) => void, started: boolean, timer: ReturnType<typeof setTimeout> } | null}
+   * @type {{ clip: Clip, onDone: (result: ClipResult) => void, started: boolean, timer: ReturnType<typeof setTimeout> | undefined } | null}
    */
   #clip = null;
   #onPageVisibility = () => this.#followView();
@@ -461,7 +461,8 @@ export class YouTubeDock {
    * The player shows the title and the channel of the video. A question must not ask for them.
    * @param {Clip} clip The video and the range.
    * @param {(result: ClipResult) => void} onDone The function to call when the clip is done.
-   * @param {{ waitMs?: number }} [options] The time limit is the length of the clip plus waitMs. The default is 60000.
+   * @param {{ waitMs?: number | null }} [options] The time limit is the length of the clip plus waitMs.
+   * Pass null when the game clock calls stopClip() and can pause indefinitely.
    */
   playClip(clip, onDone, { waitMs = 60000 } = {}) {
     const fail = (/** @type {MusicError} */ error) => {
@@ -486,13 +487,21 @@ export class YouTubeDock {
       this.#music.cueing = false;
     }
     this.#mode = "clip";
-    const timer = setTimeout(() => {
+    const timer = waitMs === null ? undefined : setTimeout(() => {
       this.#player.pauseVideo();
       this.#endClip("timeout", "The clip did not end in time.");
     }, length * 1000 + waitMs);
     this.#clip = { clip, onDone, started: false, timer };
     this.#applySound();
     this.#player.loadVideoById({ videoId: clip.videoId, startSeconds: clip.startSeconds, endSeconds: clip.endSeconds });
+  }
+
+  /** Stop at the phase boundary, retaining the background track and its place. */
+  stopClip() {
+    if (this.#mode !== "clip") return;
+    this.#pausedForView = false;
+    this.#endClip("stopped", "The game stopped the clip.");
+    this.#player.stopVideo();
   }
 
   /** Pauses the music or the clip. */

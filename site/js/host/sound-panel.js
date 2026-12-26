@@ -43,6 +43,11 @@ export function createSoundPanel(voice) {
   let dock = null;
   let speaking = false;
   let playingTheme = false;
+  let background = null;
+  let loading = false;
+  let year = null;
+  let skipVideos = false;
+  let retry = 0;
   let generation = 0;
   let fade = 0;
 
@@ -89,15 +94,23 @@ export function createSoundPanel(voice) {
     find("#sound-done").focus();
   }
 
-  function stop(message = "Music is off. Studio Night is the original game soundtrack.") {
+  function removeDock() {
     generation++;
-    playingTheme = false;
-    theme.pause();
+    loading = false;
     if (dock) dock.destroy();
     dock = null;
     mount.replaceChildren();
     mount.hidden = true;
     document.body.classList.remove("has-video");
+  }
+
+  function stop(message = "Music is off. Studio Night is the original game soundtrack.") {
+    clearTimeout(retry);
+    year = null;
+    background = null;
+    playingTheme = false;
+    theme.pause();
+    removeDock();
     stopButton.disabled = true;
     status.textContent = message;
   }
@@ -109,26 +122,31 @@ export function createSoundPanel(voice) {
   document.addEventListener("pointerdown", (event) => {
     if (panel.open && !panel.contains(event.target)) panel.close();
   });
-  stopButton.onclick = () => stop();
+  function takeControl() {
+    // A manual stop or replacement wins over later screen updates in this game.
+    if (year) skipVideos = true;
+  }
+  stopButton.onclick = () => { takeControl(); stop(); };
   theme.onerror = () => {
     if (playingTheme) stop("The soundtrack could not play. Try again.");
   };
-  find("#play-theme").onclick = async () => {
+  find("#play-theme").onclick = () => { takeControl(); playTheme(); };
+  async function playTheme(resume = false) {
     stop("Studio Night plays quietly under the narrator.");
     const ticket = generation;
     stopButton.disabled = false;
     playingTheme = true;
     if (!theme.src || theme.error) theme.src = withBuild(THEME.href);
-    theme.currentTime = 0;
+    if (!resume) theme.currentTime = 0;
     mix();
     try {
       await theme.play();
     } catch {
-      if (ticket === generation) stop("The soundtrack could not play. Try again.");
+      if (ticket === generation && !year) stop("The soundtrack could not play. Try again.");
     }
-  };
+  }
 
-  find("form").onsubmit = async (event) => {
+  find("form").onsubmit = (event) => {
     event.preventDefault();
     const link = parseYouTubeLink(find("form input").value);
     if (!link) {
@@ -139,7 +157,15 @@ export function createSoundPanel(voice) {
       status.textContent = "Enlarge the host window to make room for YouTube.";
       return;
     }
-    stop("Opening the YouTube player...");
+    takeControl();
+    stop();
+    background = link;
+    openDock();
+  };
+
+  async function openDock() {
+    loading = true;
+    status.textContent = "Opening the YouTube player...";
     const ticket = generation;
     stopButton.disabled = false;
     mount.hidden = false;
@@ -149,11 +175,16 @@ export function createSoundPanel(voice) {
     try {
       const player = await YouTubeDock.create(slot, {
         width: mount.clientWidth, height: mount.clientHeight, volume: Math.round(targetLevel()),
-        onState: ({ state }) => {
-          if (ticket === generation && state === "playing") status.textContent = "YouTube is playing.";
+        onState: ({ state, muted }) => {
+          if (ticket !== generation || state !== "playing") return;
+          if (year && (!year.active || year.paused)) {
+            dock?.pause();
+            return;
+          }
+          status.textContent = muted ? "Unmute in the YouTube player." : "YouTube is playing.";
         },
         onError: ({ kind }) => {
-          if (ticket !== generation) return;
+          if (ticket !== generation || kind === "stopped") return;
           status.textContent = kind === "autoplay" ? "Press Play in the YouTube player." :
             kind === "hidden" ? "Keep the YouTube player visible." : "YouTube could not play that video here.";
         },
@@ -163,12 +194,86 @@ export function createSoundPanel(voice) {
         return;
       }
       dock = player;
+      loading = false;
       mix();
       status.textContent = "Use the YouTube player to pause or continue.";
-      dock.startMusic(link);
+      if (year) playQuestion();
+      else if (background) dock.startMusic(background);
     } catch {
-      if (ticket === generation) stop("YouTube could not load. You can still play Studio Night.");
+      if (ticket !== generation) return;
+      const message = "YouTube could not load. You can still play Studio Night.";
+      if (!year) return stop(message);
+      year.done = true;
+      removeDock();
+      status.textContent = message;
     }
-  };
-  return { open, close: () => { panel.close(); stop(); } };
+  }
+
+  // Read the latest question after a slow player load or a covered screen.
+  function playQuestion() {
+    clearTimeout(retry);
+    const item = year;
+    if (!item?.active || item.paused || item.done || loading) return;
+    if (innerWidth < 900 || innerHeight < 540 || document.hidden || (dock && !dock.getView().ok)) {
+      status.textContent = "Keep the host window large and the YouTube player visible.";
+      retry = setTimeout(playQuestion, 500);
+      return;
+    }
+    if (!dock) {
+      openDock();
+      return;
+    }
+    if (item.started) {
+      dock.play();
+      return;
+    }
+    item.started = true;
+    const { videoId, startSeconds } = item;
+    // Four seconds to read, then at most twenty to answer. Early advances stop immediately.
+    dock.playClip({ videoId, startSeconds, endSeconds: startSeconds + 24 }, ({ ok }) => {
+      item.done = true;
+      if (ok && item === year) status.textContent = "Question video finished.";
+    }, { waitMs: null });
+  }
+
+  function syncGame(game) {
+    if (game?.mode?.id !== "music-year" || (game.stage && game.stage !== "playing")) {
+      skipVideos = false;
+      if (!year) return;
+      clearTimeout(retry);
+      year = null;
+      if (playingTheme) playTheme(true);
+      else if (background) {
+        dock?.stopClip();
+        if (dock?.getStatus().mode === "music") dock.play();
+        else if (dock && !dock.resumeMusic()) dock.startMusic(background);
+      } else stop();
+      return;
+    }
+    if (skipVideos) return;
+    const { videoId, number, startSeconds = 0 } = game.mode.view;
+    const phase = game.phase?.name;
+    if (!videoId || (phase !== "reading" && phase !== "input")) {
+      if (year?.active) {
+        clearTimeout(retry);
+        year.active = false;
+        dock?.stopClip();
+        status.textContent = "Question video stopped.";
+      }
+      return;
+    }
+    if (!year || year.number !== number || year.videoId !== videoId) {
+      dock?.stopClip();
+      if (background && dock?.getStatus().mode === "music") dock.pause();
+      if (playingTheme) theme.pause();
+      year = { number, videoId, startSeconds, active: true, paused: false, started: false, done: false };
+    } else if (year.paused === game.paused) return;
+    year.paused = game.paused;
+    if (game.paused) {
+      clearTimeout(retry);
+      dock?.pause();
+    } else playQuestion();
+  }
+
+  return { open, syncGame, close: () => { panel.close(); skipVideos = false; stop(); } };
 }
