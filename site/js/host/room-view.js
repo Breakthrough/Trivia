@@ -123,7 +123,7 @@ function GamePicker(props) {
             <label key=${length}>
               <input type="radio" name="length" value=${length} checked=${props.length === length}
                 onChange=${() => actions.selectLength(length)} />
-              ${length === "short" ? "Short" : "Full"} (${selected.itemCount(length)} ${unit})
+              ${length === "short" ? "Short" : "Full"} (${selected.itemCount(length)}${replay && selected.id === "bluff" ? "" : " " + unit})
             </label>`)}
         </fieldset>`}
         ${selected.id === "bluff" ? html`<fieldset class="length" disabled=${props.starting}>

@@ -38,6 +38,18 @@ test("Hogwash draws separate, age-appropriate games on each difficulty without e
   }
 });
 
+test("Hogwash keeps the whole last ballot in history across a pack rollover", async () => {
+  const pack = await loadPack("bluff");
+  const pending = ["bl-0061", "bl-0062"];
+  const used = pack.map((item) => item.id).filter((id) => !pending.includes(id));
+  const options = { tone: "family", count: 4, used, random: randomSource(19).random };
+  const last = selectBluffs(pack, options, "hard");
+  assert(pending.every((id) => last.items.some((item) => item.id === id)));
+  const next = selectBluffs(pack, { ...options, used: last.used }, "hard");
+  assert(next.items.every((item) => !last.items.some((prior) => prior.id === item.id)));
+  assert(next.used.includes("bl-0074"));
+});
+
 test("a folder with a single genre can fill a party mix without repeated tracks", async () => {
   const songs = (await loadPack("music-year")).filter(mixFor("rock").accepts).slice(0, 7);
   const random = randomSource(9).random;

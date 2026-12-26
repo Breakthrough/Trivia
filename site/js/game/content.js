@@ -214,20 +214,25 @@ const HARD_BLUFFS = new Set([1, 5, 6, 7, 8, 9, 10, 16, 19, 22, 25, 28, 29, 31, 3
 const HELD_BLUFFS = new Set([3, 11, 13, 17, 20, 21, 23, 36, 38, 49, 58]);
 
 export function selectBluffs(pack, options, level) {
+  const numberOf = (item) => Number(String(item.id).replace(/^bl-/, ""));
   const pool = pack.filter((item) => {
-    const number = Number(item.id.slice(3));
+    const number = numberOf(item);
     return !HELD_BLUFFS.has(number) && HARD_BLUFFS.has(number) === (level === "hard");
   });
   // Let returning hosts hear fresh material in the very next game. Reserve
   // one slot while the new batch has unseen prompts, respecting room ratings.
-  const recent = pool.filter((item) => Number(item.id.slice(3)) >= 61
-    && isItemForTone(item, options.tone) && !options.used.includes(item.id));
+  const recent = pool.filter((item) => numberOf(item) >= 61
+    && isItemForTone(item, options.tone) && !options.used.includes(String(item.id)));
   const first = options.count > 0 && recent.length ? shuffle(recent, options.random)[0] : null;
   const draw = first ? selectItems(pool.filter((item) => item !== first), {
-    ...options, count: options.count - 1, used: [...options.used, first.id],
+    ...options, count: options.count - 1, used: [...options.used, String(first.id)],
   }) : selectItems(pool, options);
   if (first) draw.items.unshift(first);
-  return { ...draw, items: draw.items.map((item) => ({ ...item, difficulty: level })) };
+  // If this game spans two cycles, keep the last few fresh prompts from the
+  // old cycle in history too. They must not become the next game's opener.
+  const used = new Set(draw.used);
+  for (const item of draw.items) used.add(String(item.id));
+  return { used: [...used], items: draw.items.map((item) => ({ ...item, difficulty: level })) };
 }
 
 /**
