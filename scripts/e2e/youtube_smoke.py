@@ -188,6 +188,9 @@ def host_round(browser, base):
     page.evaluate("window.__demo.setSpeed(0)")
     assert page.evaluate("window.__demo.state().mode.data.index") == 0
     assert page.evaluate("window.__demo.state().mode.data.playlist.length") == 5
+    # Pasted songs and unused spares must stay out of the host recovery snapshot.
+    assert page.evaluate("window.__demo.state().mode.items.every(item => item.privateSource)")
+    assert not page.evaluate("JSON.stringify(localStorage).includes('fakevideo0')")
     expect(page.locator("iframe")).to_have_count(0)
     expect(page.locator(".song-clue")).to_contain_text("Listen closely")
     expect(dj.locator("iframe")).to_be_in_viewport(ratio=1)
@@ -211,6 +214,7 @@ def host_round(browser, base):
     dj_watch.check()
     dj.click("#disconnect")
     page.wait_for_selector("#resume-game")
+    assert page.evaluate("window.__demo.state().held")
     expect(page.locator("iframe")).to_have_count(0)
     page.locator(".cover").get_by_text("Sound & music").click()
     expect(page.locator("#sound-dj")).to_be_visible()

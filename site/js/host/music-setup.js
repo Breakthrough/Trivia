@@ -269,7 +269,7 @@ function Editor({ current, dialog, apply, dj, preview }) {
           }}>Forget saved library</button>
           <span>${ready.filter((song) => !history.has(songKey(song))).length} unplayed. Oldest plays return first.</span>
         </div>
-        <p>Use tracks saves your pasted songs and public links when enabled. Public imports expire after 30 days. Signed-in imports stay in this tab.</p>` : null}
+        <p>When enabled, Use tracks saves pasted songs and public links. Public imports expire after 30 days. Signed-in imports stay in this tab. Reloading the host ends the round.</p>` : null}
         ${!audio || review ? html`<div class="song-list">
           ${library.map((row, i) => html`
             <div class="song-row" key=${i} inert=${busy}>

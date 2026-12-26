@@ -404,7 +404,9 @@ async function startShow() {
       for (const [index, row] of items[modeId].entries()) {
         const { youtubeAccount, ...item } = row;
         item.targetCount = limit;
-        if (item.fileKey || youtubeAccount || tracks.some((song) => song.youtubeAccount)) item.privateSource = true;
+        // The library is the only opt-in copy of imports. A recovery
+        // snapshot must not also store pasted rows, matched links or spares.
+        if (tracks.length) item.privateSource = true;
         item.historyKey = songKey(item);
         if (youtubeAccount) item.historyInTab = true;
         if (item.videoId) item.blind = blind;

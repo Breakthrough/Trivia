@@ -34,7 +34,7 @@ Blend fills gaps with house answers. Room only (5+) uses replies from the group.
 Written decoys (4+) invites the other players to write fakes and rewards convincing ones.
 A featured player can withdraw before the reveal. Only share what you are comfortable
 showing the group. A host reload returns Open Book, Fine Line, and Music games using
-local files or account playlists to the lobby.
+local files or imported songs to the lobby. A library you choose to remember stays available.
 Phone reconnects work while the host stays open.
 
 In Hogwash, choose **Medium** for familiar topics or **Hard** for surprising answers.
