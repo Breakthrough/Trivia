@@ -40,13 +40,15 @@ const TITLE = "Guess the Year";
  * @property {BySeat | null} changes
  */
 
+function validYear(year) {
+  return Number.isInteger(year) && year >= 1000 && year <= LAST_YEAR;
+}
+
 /** @param {ModeContext} ctx @returns {ModeStep} */
 function start(ctx) {
   const playlist = [];
   for (const [index, item] of ctx.items.entries()) {
-    if (item.titleOnly === true && !hasSongChoices(item)) continue;
-    const knownYear = Number.isInteger(item.year) && item.year > 0 && item.year <= LAST_YEAR;
-    if (knownYear || (item.titleOnly === true && item.year == null)) playlist.push(index);
+    if (item.titleOnly === true ? hasSongChoices(item) : validYear(item.year)) playlist.push(index);
   }
   const requested = ctx.items.find((item) => item.videoId && Number.isInteger(item.targetCount) && item.targetCount > 0)?.targetCount;
   const limit = ctx.cycles ?? trackLimit(ctx.length, ctx.items);
@@ -171,8 +173,9 @@ function step(data, event, ctx) {
   if (event.type === "media") {
     if (!data.mediaKey) return { data };
     if (event.status === "failed") {
-      const guessingTitle = data.songAnswers || currentItem(data, ctx)?.titleOnly === true;
-      if (name === "reading" || (guessingTitle && (name === "identify" || name === "input"))) return failedClip(data, ctx);
+      const item = currentItem(data, ctx);
+      const needsClip = data.songAnswers || item?.titleOnly === true || item?.blind === true;
+      if (name === "reading" || (needsClip && (name === "identify" || name === "input"))) return failedClip(data, ctx);
     }
     if (name !== "reading" || data.media !== "waiting") return { data };
     // A fresh timer gives the full listening window even if playback started just before timeout.
@@ -215,6 +218,7 @@ function commonView(data, ctx) {
   const askSong = (titleOnly && item) || (twoPicks && (name === "reading" || name === "identify"));
   const blind = item?.videoId ? item.blind === true : typeof item?.fileKey === "string";
   const hideCredits = !data.result && (blind || (item?.videoId && (titleOnly || twoPicks)));
+  const year = data.result && validYear(item?.year) ? item.year : null;
   const easy = item?.difficulty === "easy";
   const question = easy ? "Which decade was this song released in?" : "What year was this song released?";
   return {
@@ -232,8 +236,8 @@ function commonView(data, ctx) {
     difficulty: item?.difficulty ?? ctx.items[data.playlist[0]]?.difficulty ?? "hard",
     options: name === "identify" ? item.songOptions : item && name !== "reading" ? data.options : null,
     correct: data.result ? data.correct : null,
-    year: data.result ? item.year ?? null : null,
-    fact: data.result ? item.title + (item.artist ? " by " + item.artist : "") + (item.year ? " (" + item.year + ")" : "") : null,
+    year,
+    fact: data.result ? item.title + (item.artist ? " by " + item.artist : "") + (year ? " (" + year + ")" : "") : null,
     wheel: null,
   };
 }
@@ -252,7 +256,9 @@ function hostView(data, ctx) {
   return {
     ...view,
     ...(counted && item?.historyKey ? { historyKey: item.historyKey, ...(item.historyInTab ? { historyInTab: true } : {}) } : {}),
-    usesDj: data.playlist.slice(Math.max(0, data.index)).some((i) => ctx.items[i]?.videoId && ctx.items[i].blind === true),
+    // Playback ends on reveal. Only a later blind track still needs the DJ.
+    usesDj: data.playlist.slice(Math.max(0, data.index + (data.result ? 1 : 0)))
+      .some((i) => ctx.items[i]?.videoId && ctx.items[i].blind === true),
     prepareVideo: ctx.phase?.name === "intro" && Boolean(ctx.items[data.playlist[0]]?.videoId),
     nextHasMedia: Boolean(ctx.items[data.playlist[data.index + 1]]?.videoId || ctx.items[data.playlist[data.index + 1]]?.fileKey),
     ...(playing && item?.videoId && data.media !== "text" ? {

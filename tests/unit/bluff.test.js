@@ -129,6 +129,21 @@ test("a merged lie hides from all authors and shares its points", () => {
   assertEqual(big(state).changes, { s1: 500, s2: 500, s3: 1000, s4: 500 });
 });
 
+test("identical symbol-only lies merge with player and house choices without merging different symbols", () => {
+  const item = { ...ITEMS[0], lies: ["???", "!!!", "!!!", "London", "Toronto"] };
+  let state = send(toWrite(4, [item]), 1, "write", "???");
+  state = send(state, 2, "draft", " ??? ");
+  state = expire(state);
+  assertEqual(big(state).options.map((row) => row.text).sort(), ["!!!", "???", "London", "Ottawa", "Toronto"]);
+  for (const id of [1, 2]) {
+    assert(!mine(state, id).options.some((row) => row.text === "???"));
+    assert(vote(state, id, "???") === state);
+  }
+  state = expire(expire(vote(vote(state, 3, "???"), 4, "???")));
+  assertEqual(big(state).reveal.find((row) => row.text === "???").writers, ["s1", "s2"]);
+  assertEqual(big(state).changes, { s1: 500, s2: 500, s3: 0, s4: 0 });
+});
+
 test("the last tapped bluff answer counts at timeout without locking or risking a penalty", () => {
   let state = expire(toWrite());
   const house = big(state).options.find((row) => row.text !== "Ottawa");
@@ -151,7 +166,7 @@ test("the last tapped bluff answer counts at timeout without locking or risking 
   assertEqual(big(expire(expire(state))).changes.s1, 1500);
 });
 
-test("picks stay private until the reveal and can change during the pick", () => {
+test("without answer changes, a locked pick and its Double Down stay private and final", () => {
   let state = expire(toWrite());
   const [house] = big(state).options.filter((row) => row.text !== "Ottawa");
   for (const value of [null, {}, { id: house.id }, { id: house.id, double: 1 }, { id: "missing", double: true }]) {
@@ -166,22 +181,24 @@ test("picks stay private until the reveal and can change during the pick", () =>
     assertEqual([view.truth, view.fact, view.reveal], [null, null, []]);
     assert(!JSON.stringify(view).includes("Bytown"));
   }
-  state = vote(state, 1, "Ottawa", true);
+  assert(vote(state, 1, "Ottawa", true) === state);
+  assert(vote(state, 1, house.text, false) === state);
+  assert(!mine(state, 1).canChange);
   state = vote(state, 2, house.text, true);
   state = vote(state, 3, "Ottawa");
   state = expire(expire(state));
-  assertEqual(big(state).changes, { s1: 1500, s2: -500, s3: 1000 });
+  assertEqual(big(state).changes, { s1: -500, s2: -500, s3: 1000 });
   assertEqual(mine(state, 2).change, -500);
   assertEqual(state.seats.map((seat) => seat.score), [0, 0, 0]);
   state = expire(state);
-  assertEqual(state.seats.map((seat) => seat.score), [1500, -500, 1000]);
+  assertEqual(state.seats.map((seat) => seat.score), [-500, -500, 1000]);
   assertEqual(loadState(saveState(state), modes).seats[1].score, -500);
   state = expire(expire(expire(state)));
   const wrong = big(state).options.find((o) => o.text !== "Ottawa");
   state = vote(state, 1, wrong.text, true);
   state = expire(expire(expire(state)));
   assertEqual(mine(state, 1).change, -500);
-  assertEqual(state.seats.map((seat) => seat.score), [1000, -500, 1000]);
+  assertEqual(state.seats.map((seat) => seat.score), [-1000, -500, 1000]);
 });
 
 test("a saved host review opens on a fresh vote with the existing ballot", () => {

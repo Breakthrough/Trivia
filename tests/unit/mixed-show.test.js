@@ -113,7 +113,8 @@ test("all five games rotate in order for twenty turns with a single board and no
     } else if (id === "open-book") {
       if (number === 1) state = submitSheet(state, replies);
       state = until(state, "reading");
-      assertEqual(phone(state).mode.view.mine, replies[number - 1]);
+      assertEqual(state.mode.data.spot.truth, replies[number - 1]);
+      assert(!JSON.stringify(phone(state)).includes(replies[number - 1]));
       assertEqual(phone(state, "s2").mode.view.consent, false);
       const truth = state.mode.data.spot.choices.find((option) => option.truth);
       state = intent(send(state, tick), "s2", "guess", { id: truth.id });
@@ -254,7 +255,8 @@ test("a parked Open Book keeps consent and private replies through a reconnect a
   assert(!JSON.stringify(phone(state)).includes(last));
   state = send(until(state, "scores"), tick);
   assertEqual([state.phase.name, view(state).mode.view.number, view(state).show.rounds], ["reading", 3, 5]);
-  assertEqual([phone(state).mode.view.consent, phone(state).mode.view.mine], [true, last]);
+  assertEqual([phone(state).mode.view.consent, state.mode.data.spot.truth], [true, last]);
+  assert(!JSON.stringify(phone(state)).includes(last));
   checkPrivate(state, last);
   state = intent(state, "s1", "withdraw");
   assertEqual(state.phase.name, "closed");
@@ -274,6 +276,9 @@ test("no books, no usable replies and no remaining replies finish only Open Book
   }
   const last = until(submitSheet(start(ids), ["Reading", null]), "scores");
   assertEqual(view(last).show.rounds, 3);
+  assertEqual([view(last).mode.reaction, last.phase.remainingMs], ["mixmusic", 4000]);
+  const final = until(submitSheet(send(until(start(["music-year", "open-book"], 1), "scores"), tick), ["Reading"]), "scores");
+  assertEqual([view(final).mode.reaction, view(final).show.nextId], [undefined, null]);
   const music = send(last, skip);
   assertEqual(view(music).show.nextId, "music-year");
   assert(!JSON.stringify(music).includes("Reading"));
@@ -369,7 +374,7 @@ test("a Mix discards a skipped Hogwash draft as soon as the room moves on", () =
   const secret = "Do not show this draft";
   let state = until(start(["bluff", "rapid-fire"]), "write");
   state = intent(state, "s1", "draft", secret);
-  checkPrivate(state, secret);
+  assert(!saveState(state).includes(secret));
   state = send(state, skip);
   assertEqual(state.mode.id, "rapid-fire");
   assert(!JSON.stringify(state).includes(secret));
@@ -378,6 +383,113 @@ test("a Mix discards a skipped Hogwash draft as soon as the room moves on", () =
   state = send(loaded, join(1), join(2), join(3), { type: "resume" });
   state = send(until(state, "scores"), tick);
   assertEqual([state.mode.id, phone(state).mode.view.draft], ["bluff", ""]);
+});
+
+test("a Mix host reload restarts private Hogwash writing without losing the prior board or accepting stale answers", () => {
+  for (const answerGrace of [false, true]) {
+    let state = send(lobby(), { ...show(["music-year", "bluff"]), answerGrace });
+    state = until(send(until(answerCorrectly(state), "scores"), tick), "write");
+    const draft = "Private Madrid";
+    const written = "Submitted Vienna";
+    state = intent(state, "s1", "draft", draft);
+    state = intent(state, "s2", "write", written);
+    state = intent(state, "s3", "write", "Paris");
+    state = send(state, { type: "seatStatus", seatId: "s1", connected: false }, join(1));
+    assertEqual(phone(state).mode.view.draft, draft);
+    assert(!JSON.stringify(phone(state, "s2")).includes(draft));
+    assert(!JSON.stringify(view(state)).includes(written));
+    state = send(state, { type: "tick", ms: state.phase.remainingMs + (answerGrace ? 500 : -1) });
+    const old = state.phase.id;
+    const saved = saveState(state);
+    assert(!saved.includes(draft) && !saved.includes(written));
+    assertEqual(phone(state).mode.view.draft, draft);
+    let loaded = loadState(saved, modes);
+    assert(loaded.held && loaded.paused && loaded.seats.every((seat) => !seat.connected));
+    assertEqual([loaded.phase.name, loaded.phase.id, loaded.phase.remainingMs, loaded.phase.elapsedMs], ["write", old + 1, 40000, 0]);
+    assertEqual(loaded.phase.graceMs, answerGrace ? 1000 : undefined);
+    assertEqual([scores(loaded).s1, view(loaded).show, loaded.parked], [1000, view(state).show, state.parked]);
+    assertEqual([view(loaded).mode.view.answered, loaded.mode.data.drafts, loaded.mode.data.matched], [[], {}, []]);
+    assertEqual(loadState(saveState(loaded), modes), loaded);
+    loaded = send(loaded, join(1), join(2), join(3), { type: "resume" });
+    assert(send(loaded, { type: "intent", phaseId: old, seatId: "s2", kind: "write", value: written }) === loaded);
+    loaded = until(intent(loaded, "s3", "write", "Paris"), "scores");
+    assertEqual(scores(loaded), { s1: 1000, s2: 0, s3: 500 });
+    loaded = send(loaded, skip);
+    assertEqual([loaded.mode.id, view(loaded).mode.view.number, scores(loaded).s3], ["music-year", 2, 500]);
+  }
+});
+
+test("a Mix reload after the ballot drops unfinished votes and keeps a closed verdict exactly once", () => {
+  for (const cycles of [1, 2]) {
+    let state = send(lobby(), { ...show(["music-year", "bluff"], cycles), answerGrace: true });
+    state = until(send(until(answerCorrectly(state), "scores"), tick), "write");
+    const lie = "Never persist this";
+    state = intent(state, "s1", "write", lie);
+    state = until(intent(state, "s3", "write", "Paris"), "pick");
+    const truth = state.mode.data.options.find((option) => option.truth);
+    const fake = state.mode.data.options.find((option) => option.text === lie);
+    state = intent(state, "s1", "pick", { id: truth.id, double: false });
+    state = intent(state, "s2", "pick", { id: fake.id, double: true });
+    const board = { s1: 3000, s2: -500, s3: 500 };
+    for (const phase of ["pick", "lies", "reveal", "scores"]) {
+      assertEqual(state.phase.name, phase);
+      const saved = saveState(state);
+      assert(!saved.includes(lie));
+      const expected = phase === "pick" ? { s1: 1000, s2: 0, s3: 0 } : board;
+      let loaded = loadState(saved, modes);
+      assert(loaded.held && loaded.paused);
+      assertEqual([loaded.stage, scores(loaded), loaded.phaseCount], [cycles === 1 ? "final" : "between", expected, state.phase.id + 1]);
+      assertEqual(loadState(saveState(loaded), modes), loaded);
+      loaded = send(loaded, join(1), join(2), join(3), { type: "resume" });
+      if (cycles === 2) {
+        assertEqual([loaded.parked.bluff.mode.data.options, loaded.parked.bluff.mode.data.picks], [[], {}]);
+        loaded = send(loaded, { type: "nextMode" });
+        assertEqual([loaded.mode.id, view(loaded).mode.view.number, view(loaded).show.round], ["music-year", 2, 3]);
+        loaded = send(loaded, skip);
+        assertEqual([loaded.mode.id, view(loaded).mode.view.number, phone(loaded).mode.view.draft], ["bluff", 2, ""]);
+        loaded = send(loaded, skip);
+      }
+      assertEqual([loaded.stage, scores(loaded)], ["final", expected]);
+      state = send(state, tick);
+    }
+    assertEqual(scores(state), board);
+  }
+});
+
+test("a clean older Mix ballot still reloads in place and other private modes retain the lobby safeguard", () => {
+  const state = until(start(["bluff", "music-year"]), "pick");
+  const legacy = loadState(JSON.stringify(state), modes);
+  assert(legacy.paused && legacy.held);
+  assertEqual([legacy.phase, legacy.mode, legacy.show], [state.phase, state.mode, state.show]);
+  const secret = "Do not store this";
+  const mixed = send(until(start(["draw", "bluff"]), "scores"), tick);
+  const writing = intent(until(mixed, "write"), "s1", "draft", secret);
+  checkPrivate(writing, secret);
+});
+
+test("a final Hogwash turn keeps the next game and an older parked turn loses all text on the next save", () => {
+  const secret = "Private reply in an old turn";
+  for (const cycles of [1, 2]) {
+    const writing = until(start(["bluff", "music-year"], cycles), "write");
+    const ballot = until(intent(writing, "s1", "write", secret), "pick");
+    let loaded = loadState(saveState(ballot), modes);
+    assertEqual([loaded.stage, Boolean(loaded.parked.bluff)], ["between", cycles === 2]);
+    loaded = send(loaded, join(1), join(2), { type: "resume" }, { type: "nextMode" }, tick);
+    assertEqual([loaded.mode.id, view(loaded).mode.view.number], ["music-year", 1]);
+    if (cycles === 1) {
+      assertEqual(send(loaded, skip).stage, "final");
+      continue;
+    }
+    // A prior snapshot can carry a skipped ballot in a sleeping game.
+    const older = JSON.parse(JSON.stringify(loaded));
+    older.parked.bluff.mode.data = ballot.mode.data;
+    const previous = loadState(JSON.stringify(older), modes);
+    assert(previous && !JSON.stringify(phone(previous)).includes(secret));
+    const clean = saveState(previous);
+    assert(!clean.includes(secret));
+    const restored = send(loadState(clean, modes), join(1), join(2), join(3), { type: "resume" }, skip);
+    assertEqual([restored.mode.id, view(restored).mode.view.number, phone(restored).mode.view.draft], ["bluff", 2, ""]);
+  }
 });
 
 test("ordinary mixed games reload held, preserving a negative Hogwash score and every game position", () => {

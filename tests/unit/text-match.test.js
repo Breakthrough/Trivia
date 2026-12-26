@@ -23,6 +23,13 @@ const MATCH = [
   ["The Eiffel Tower", "eiffel tower", "leading the"],
   ["An apple", "apple", "leading an"],
   ["a banana", "Banana", "leading a"],
+  ["thrown against the wall", "thrown against a wall", "internal article changes"],
+  ["fire a cannon", "fire cannons", "internal article and plural"],
+  ["fly in an airplane", "fly in airplanes", "internal an and plural"],
+  ["The ducks on the lake", "ducks on lake", "leading and internal articles"],
+  ["Sail in a boat on the river", "sail in boats on rivers", "two internal articles"],
+  ["Pay 50 cents for a ticket", "pay fifty cents for tickets", "equal amounts alongside an internal article"],
+  ["Eat at THE  caf\u00e9!", "eat at cafes", "case, spacing, accent and punctuation"],
   ["dogs", "dog", "plural s"],
   ["The Rolling Stones", "rolling stone", "leading article and plural s"],
   ["two cats", "2 cat", "number word and plural s"],
@@ -148,6 +155,21 @@ const NO_MATCH = [
   ["", "paris", "one empty answer"],
   ["?!", "...", "only punctuation"],
   ["the", "", "an article and nothing"],
+  // The extra article comparison does not add a typo, join words or erase a label.
+  ["fire a cannon", "fire canyon", "a different noun one letter away"],
+  ["buy a house", "buy the horse", "article change and a one-letter difference"],
+  ["send a space ship", "send spaceship", "word joining alongside an article change"],
+  ["grade A eggs", "grade eggs", "a grade"],
+  ["type A blood", "type blood", "a blood type"],
+  ["Vitamin A tablets", "vitamin tablets", "a vitamin name"],
+  ["Model A Ford", "model Ford", "a model name"],
+  ["plan A", "plan", "a final letter"],
+  ["join A.B.C.", "join B.C.", "a letter in initials"],
+  ["join the A-team", "join the team", "a hyphenated name"],
+  ["twenty a five", "25", "removing an article cannot join two number words"],
+  ["pay 50 cents for a ticket", "pay 15 cents for tickets", "changing the amount"],
+  ["pay -5 dollars for a ticket", "pay 5 dollars for tickets", "changing a sign"],
+  ["a flight in an airplane", "a flight from an airplane", "a changed preposition"],
   // Two numbers are never one number.
   ["1 2", "12", "two numbers with a space"],
   ["3/4", "34", "two numbers with a slash"],
@@ -300,4 +322,21 @@ test("findMatch gives the position of the first answer that matches", () => {
   assertEqual(findMatch("42", answers), 2);
   assertEqual(findMatch("venus", answers), -1);
   assertEqual(findMatch("moon", []), -1);
+});
+
+test("article variants of Hogwash truths, aliases and house lies stay distinct from other choices", async () => {
+  const { loadPack } = await import("../../site/js/game/content.js");
+  const checked = new Set();
+  for (const item of await loadPack("bluff")) {
+    const keys = [item.truth, ...item.aliases];
+    for (const [index, answer] of [...keys, ...item.lies].entries()) {
+      const variant = answer.replace(/\s+(?:a|an|the)\s+/gi, " ");
+      // A letter label such as "grade A eggs" is deliberately unchanged.
+      if (variant === answer || !answersMatch(answer, variant)) continue;
+      const rivals = index < keys.length ? item.lies : [...keys, ...item.lies.filter((lie) => lie !== answer)];
+      assertEqual(findMatch(variant, rivals), -1, item.id + " also matches " + variant);
+      checked.add(index === 0 ? "truth" : index < keys.length ? "alias" : "lie");
+    }
+  }
+  assertEqual([...checked].sort(), ["alias", "lie", "truth"]);
 });

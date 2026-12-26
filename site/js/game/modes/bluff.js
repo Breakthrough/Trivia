@@ -3,7 +3,7 @@
 import { ALL_ANSWERED_MS, introPhase, readingPhase, revealPhase, scoresPhase } from "../phases.js";
 import { shuffle } from "../random.js";
 import { weighted } from "../scoring.js";
-import { answersMatch, findMatch } from "../text-match.js";
+import { answersMatch } from "../text-match.js";
 
 /** @typedef {import("../types.js").ModeContext} ModeContext */
 /** @typedef {import("../types.js").ModeEvent} ModeEvent */
@@ -44,12 +44,24 @@ export function cleanLie(value) {
   return Array.from(text).slice(0, MAX_LIE_LENGTH).join("").trim();
 }
 
+// The word matcher deliberately ignores punctuation. Identical answers
+// made entirely of symbols still belong on a single ballot line.
+export function sameAnswer(a, b) {
+  return a.toLowerCase() === b.toLowerCase() || answersMatch(a, b);
+}
+
 /** @returns {Data} */
 function empty(index) {
   return {
     index, drafts: {}, submitted: [], matched: [], options: [],
     picks: {}, rows: [], points: {}, changes: null,
   };
+}
+
+// A parked turn only needs its position and public score changes. This
+// also strips drafts, ballot text and votes from a Mix recovery snapshot.
+export function clearBluffTurn(data) {
+  return { ...empty(data.index), changes: data.changes };
 }
 
 function currentItem(data, ctx) {
@@ -74,7 +86,7 @@ function submit(data, seatId, ctx) {
   const item = currentItem(data, ctx);
   const text = own(data.drafts, seatId);
   if (!text || data.submitted.includes(seatId)) return data;
-  const found = findMatch(text, [item.truth, ...(item.aliases || [])]) >= 0;
+  const found = [item.truth, ...(item.aliases || [])].some((answer) => sameAnswer(text, answer));
   return {
     ...data,
     submitted: [...data.submitted, seatId],
@@ -116,7 +128,7 @@ function fill(options, data, ctx) {
   const list = options.slice();
   for (const text of house) {
     if (list.length >= TARGET_OPTIONS) break;
-    if (findMatch(text, item.aliases || []) >= 0 || list.some((option) => answersMatch(text, option.text))) continue;
+    if (item.aliases?.some((alias) => sameAnswer(text, alias)) || list.some((option) => sameAnswer(text, option.text))) continue;
     list.push({ id: "", text, writers: [], truth: false });
   }
   return list;
@@ -135,7 +147,7 @@ function ballot(data, ctx) {
     next = submit(next, id, ctx);
     if (!next.submitted.includes(id) || next.matched.includes(id)) continue;
     const text = own(next.drafts, id);
-    const match = choices.find((row) => answersMatch(row.text, text));
+    const match = choices.find((row) => sameAnswer(row.text, text));
     if (match) match.writers.push(id);
     else choices.push({ id: "", text, writers: [id], truth: false });
   }
@@ -158,7 +170,9 @@ function pick(data, event, ctx) {
   const option = data.options.find((row) => row.id === value.id);
   if (!option || option.writers.includes(seatId)) return { data };
   // A tap counts at timeout, but only an explicit confirmation can risk points.
-  if (event.kind === "hold" && lockedPick(data, seatId)) return { data };
+  const before = lockedPick(data, seatId);
+  if (before && (!ctx.answerGrace || event.kind === "hold"
+      || (before.id === option.id && before.double === value.double))) return { data };
   const vote = event.kind === "hold" ? { id: option.id, double: false, held: true } : { id: option.id, double: value.double };
   return finished({ ...data, picks: { ...data.picks, [seatId]: vote } }, ctx);
 }
@@ -291,7 +305,7 @@ export const mode = {
   itemCount: (length) => length === "short" ? 2 : 4,
   start,
   step,
-  betweenTurns: (data) => ({ ...empty(data.index), changes: data.changes }),
+  betweenTurns: clearBluffTurn,
   currentItem,
   hostView,
   seatView,

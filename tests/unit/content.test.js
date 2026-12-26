@@ -167,7 +167,7 @@ function memoryStorage() {
 
 /** Makes a complete item of the pack "trivia". */
 function item(id, tone = "family") {
-  return { id, topic: "T", level: 1, tone, q: "Question " + id + "?", a: "Right", w: ["A", "B", "C"], fact: "", src: "" };
+  return { id, topic: "T", level: "easy", tone, q: "Question " + id + "?", a: "Right", w: ["A", "B", "C"], fact: "", src: "" };
 }
 
 /** Gives the ids of items. */

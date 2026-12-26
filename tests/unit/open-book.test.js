@@ -298,8 +298,9 @@ test("Blend mixes three anonymous replies with house fakes and hides a player's 
   const truth = answerOf(subject, 0);
   assertEqual([state.phase.name, big(state).number, big(state).count, big(state).prompt], ["reading", 1, 6, PROMPT]);
   assertEqual([big(state).decoyMode, big(state).fallback, big(state).options], ["blend", false, []]);
-  assertEqual([mine(state, subject).role, mine(state, subject).mine], ["subject", truth]);
-  for (const number of others(state)) assertEqual([mine(state, number).role, mine(state, number).mine], ["guesser", null]);
+  assertEqual(mine(state, subject).role, "subject");
+  for (const number of others(state)) assertEqual(mine(state, number).role, "guesser");
+  for (const { id } of state.seats) assert(!JSON.stringify(seatView(state, MODES, id)).includes(truth));
   assert(!JSON.stringify(big(state)).includes(truth));
   state = expire(state);
   assertEqual([state.phase.name, state.phase.remainingMs], ["guess", GUESS_MS]);
@@ -580,7 +581,7 @@ test("right guesses score 1,500 and the subject scores in proportion to the righ
   // The reveal is final. The subject cannot close the book now.
   assert(!mine(state, subject).canWithdraw);
   assert(send(state, subject, "withdraw") === state);
-  assertEqual([mine(state, subject).mine, mine(state, d).truth], [null, truth]);
+  assertEqual([mine(state, subject).truth, mine(state, d).truth], [truth, truth]);
   assertEqual([mine(state, d).right, mine(state, d).selection, mine(state, d).change], [false, "", 0]);
   const rows = big(state).reveal;
   assert(rows.every((row) => Object.keys(row).sort().join(",") === "id,pickers,text,truth,writers"));
@@ -998,7 +999,8 @@ test("the big screen and the phone draw each phase and show the text of a player
       assert(text.length > 0 && !box.querySelector("i, b, img, script"), label + ": the phone of " + seat.id);
       if (game.mode.view.canWithdraw) {
         assert(box.querySelector("#ob-withdraw:not(:disabled)"), label + ": keep withdrawal available");
-        assert(text.includes("Answer saved") && !text.includes(game.mode.view.mine), label + ": private spotlight");
+        assert(!("mine" in game.mode.view) && !JSON.stringify(game).includes(state.mode.data.spot.truth));
+        assert(text.includes("Answer saved") && !text.includes(state.mode.data.spot.truth), label + ": private spotlight");
       }
       render(null, box);
       return text;

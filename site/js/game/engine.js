@@ -5,6 +5,7 @@
 import { scorePacing } from "./score-pacing.js";
 import { SCORES_PHASE } from "./phases.js";
 import { mixes } from "./music-mixes.js";
+import { WRITE_MS, clearBluffTurn } from "./modes/bluff.js";
 import { games, cycles, validLineup } from "./show-options.js";
 import { randomSource } from "./random.js";
 import { addPoints, modeWeight, ranks, weighted } from "./scoring.js";
@@ -844,7 +845,9 @@ function callMode(state, modes, event, effects) {
   // receive the same timer even when the host has narration turned off.
   if (next.phase?.name === SCORES_PHASE && state.phase?.id !== next.phase.id && next.mode?.id === mode.id) {
     const board = makeModeView(next, modes, null);
-    if (!step?.lastScore && Number.isInteger(board?.view?.number) && Number.isInteger(board?.view?.count)) {
+    // A game's last playable prompt can still hand off to another game in a Mix.
+    if ((!step?.lastScore || next.show?.pending?.length)
+        && Number.isInteger(board?.view?.number) && Number.isInteger(board?.view?.count)) {
       const position = readyTurn(next, modes);
       const show = next.show?.pending && { cycles: next.show.cycles, nextId: next.show.modes[next.show.pending[position]] };
       const { ms, line } = scorePacing({ mode: board, seats: listSeats(next), show }, { seats: listSeats(state) }, mode.lastReaction);
@@ -1387,6 +1390,37 @@ export function seatView(state, modes, seatId) {
 // ---------------------------------------------------------------------------------------------
 
 /**
+ * Recover a Mix without saving any Hogwash text. Once a ballot has been
+ * shown, replaying it would give some players the answer. Hold at the
+ * standings instead, keeping the verdict if voting already finished.
+ * @param {GameState} state
+ * @returns {GameState}
+ */
+function saveMixedBluff(state) {
+  const { show, mode, phase } = state;
+  if (!show?.pending) return state;
+  // Older snapshots may have parked a turn before the mode cleared its data.
+  const held = state.parked?.bluff;
+  if (held) {
+    const clean = { ...held.mode, data: clearBluffTurn(held.mode.data) };
+    return { ...state, parked: { ...state.parked, bluff: { ...held, mode: clean } } };
+  }
+  if (!phase || mode?.id !== "bluff" || !Object.values(mode.data?.drafts || {}).some(Boolean)) return state;
+  const clean = { ...mode, data: clearBluffTurn(mode.data) };
+  if (phase.name === "write") {
+    // A fresh phase also invalidates unacknowledged submissions from the old clock.
+    return startPhase({ ...state, mode: clean }, { name: "write", timerMs: WRITE_MS }, []);
+  }
+  // The mode computes points at the end of voting but normally posts them at scores.
+  const seats = phase.name === "lies" || phase.name === "reveal"
+    ? givePoints(state.seats, mode.data.points, mode.weight, true) : state.seats;
+  if (!show.pending.length) return toFinal({ ...state, seats }, []);
+  const parked = { ...state.parked };
+  if (show.pending.includes(show.index)) parked.bluff = { mode: clean, phase, reason: "skip" };
+  return { ...withoutPhase(state), stage: "between", seats, parked };
+}
+
+/**
  * Turns the state into text. The host page saves the text.
  * @param {GameState} state
  * @returns {string}
@@ -1397,13 +1431,12 @@ export function saveState(state) {
   // personal answers, sketches or a signed-in playlist to disk.
   const started = [state.mode, ...Object.values(state.parked || {}).map((entry) => entry.mode)];
   if (started.some((mode) => mode && (["open-book", "draw"].includes(mode.id)
-      || (state.show?.cycles && mode.id === "bluff" && Object.keys(mode.data?.drafts || {}).length)
       || mode.items?.some((item) => item.privateSource)))
       || state.queue?.["music-year"]?.some((item) => item.privateSource)) {
     return JSON.stringify({ ...createGame(state.room, state.seed), tone: state.tone,
       leadId: state.leadId, seats: state.seats.map((seat) => ({ ...seat, score: 0 })), phaseCount: state.phaseCount + 1 });
   }
-  return JSON.stringify(saved);
+  return JSON.stringify(saveMixedBluff(saved));
 }
 
 /** @type {GameState["stage"][]} */

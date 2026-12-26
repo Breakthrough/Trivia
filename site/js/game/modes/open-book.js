@@ -5,8 +5,7 @@
 import { ALL_ANSWERED_MS, INTRO_SILENT_MS, readTimeMs, scoresPhase } from "../phases.js";
 import { shuffle } from "../random.js";
 import { roundTo, weighted } from "../scoring.js";
-import { answersMatch } from "../text-match.js";
-import { MAX_LIE_LENGTH, cleanLie } from "./bluff.js";
+import { MAX_LIE_LENGTH, cleanLie, sameAnswer as same } from "./bluff.js";
 
 /** @typedef {import("../types.js").ModeContext} ModeContext */
 /** @typedef {import("../types.js").ModeEvent} ModeEvent */
@@ -89,11 +88,6 @@ function own(map, key) {
 /** Cleans a text that a player wrote. The game uses the text filter of Hogwash. */
 export function cleanAnswer(value) {
   return cleanLie(value);
-}
-
-/** Tells if two answers are the same answer. Text without letters must be equal. */
-function same(a, b) {
-  return answersMatch(a, b) || a.toLowerCase() === b.toLowerCase();
 }
 
 function promptOf(item) {
@@ -633,7 +627,6 @@ function seatView(data, ctx, seat) {
     sheet: answering ? sheetOf(data, seat.id) : [],
     submitted: data.submitted.includes(seat.id),
     role: subject ? "subject" : guesser ? "guesser" : null,
-    mine: subject && !revealed ? spot.truth : null,
     canWithdraw: subject && seat.connected && OPEN_PHASES.includes(name),
     fake: guesser && name === "forge" ? own(spot.fakes, seat.id) || "" : "",
     forged: guesser && name === "forge" && spot.forged.includes(seat.id),

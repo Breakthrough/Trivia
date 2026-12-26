@@ -3,91 +3,91 @@
   "note": "A small pack for the tests of the screens. It is not the pack of the game.",
   "items": [
     {
-      "id": "fx-01", "topic": "Space", "level": 1, "tone": "family",
+      "id": "fx-01", "topic": "Space", "level": "easy", "tone": "family",
       "q": "Which planet has the most known moons?",
       "a": "Saturn", "w": ["Jupiter", "Uranus", "Neptune"],
       "fact": "Saturn has more than 140 known moons.",
       "src": "https://en.wikipedia.org/wiki/Moons_of_Saturn"
     },
     {
-      "id": "fx-02", "topic": "Science", "level": 1, "tone": "family",
+      "id": "fx-02", "topic": "Science", "level": "easy", "tone": "family",
       "q": "What is the hardest natural material?",
       "a": "Diamond", "w": ["Quartz", "Topaz", "Granite"],
       "fact": "Diamond has the value 10 on the Mohs scale of hardness.",
       "src": "https://en.wikipedia.org/wiki/Mohs_scale"
     },
     {
-      "id": "fx-03", "topic": "Animals", "level": 2, "tone": "family",
+      "id": "fx-03", "topic": "Animals", "level": "medium", "tone": "family",
       "q": "Which animal has fingerprints that look almost the same as the fingerprints of a human?",
       "a": "The koala", "w": ["The raccoon", "The sloth", "The otter"],
       "fact": "Koala fingerprints have loops and whorls, as human fingerprints have.",
       "src": "https://en.wikipedia.org/wiki/Koala"
     },
     {
-      "id": "fx-04", "topic": "Food", "level": 1, "tone": "family",
+      "id": "fx-04", "topic": "Food", "level": "easy", "tone": "family",
       "q": "In which country did the sandwich get its name?",
       "a": "England", "w": ["France", "Italy", "Denmark"],
       "fact": "It has the name of John Montagu, the 4th Earl of Sandwich.",
       "src": "https://en.wikipedia.org/wiki/Sandwich"
     },
     {
-      "id": "fx-05", "topic": "Animals", "level": 1, "tone": "family",
+      "id": "fx-05", "topic": "Animals", "level": "easy", "tone": "family",
       "q": "How many hearts does an octopus have?",
       "a": "Three", "w": ["One", "Two", "Four"],
       "fact": "Two hearts move blood through the gills. The third heart moves it through the body.",
       "src": "https://en.wikipedia.org/wiki/Octopus"
     },
     {
-      "id": "fx-06", "topic": "Geography", "level": 2, "tone": "family",
+      "id": "fx-06", "topic": "Geography", "level": "medium", "tone": "family",
       "q": "Which letter is in the name of no state of the USA?",
       "a": "Q", "w": ["J", "Z", "X"],
       "fact": "J is in New Jersey, Z is in Arizona and X is in Texas.",
       "src": "https://en.wikipedia.org/wiki/List_of_states_and_territories_of_the_United_States"
     },
     {
-      "id": "fx-07", "topic": "Science", "level": 2, "tone": "family",
+      "id": "fx-07", "topic": "Science", "level": "medium", "tone": "family",
       "q": "In the equation E = mc\u00b2, what does the letter c mean?",
       "a": "The speed of light", "w": ["The charge of an electron", "The heat capacity", "A constant of gravity"],
       "fact": "Light moves at about 300,000 kilometres each second.",
       "src": "https://en.wikipedia.org/wiki/Mass%E2%80%93energy_equivalence"
     },
     {
-      "id": "fx-08", "topic": "History", "level": 3, "tone": "family",
+      "id": "fx-08", "topic": "History", "level": "hard", "tone": "family",
       "q": "The Great Fire of London started in 1666 in a bakery, on a street with a name that the street still has today. What is the name of that street?",
       "a": "Pudding Lane", "w": ["Baker Street", "Fleet Street", "Threadneedle Street"],
       "fact": "The bakery was the property of Thomas Farriner, a baker of King Charles II.",
       "src": "https://en.wikipedia.org/wiki/Great_Fire_of_London"
     },
     {
-      "id": "fx-09", "topic": "Games", "level": 1, "tone": "family",
+      "id": "fx-09", "topic": "Games", "level": "easy", "tone": "family",
       "q": "Which chess piece moves only on diagonal lines?",
       "a": "The bishop", "w": ["The knight", "The rook", "The queen"],
       "fact": "A bishop stays on squares of one colour for the full game.",
       "src": "https://en.wikipedia.org/wiki/Bishop_(chess)"
     },
     {
-      "id": "fx-10", "topic": "Geography", "level": 1, "tone": "family",
+      "id": "fx-10", "topic": "Geography", "level": "easy", "tone": "family",
       "q": "Which country is the smallest in the world?",
       "a": "Vatican City", "w": ["Monaco", "San Marino", "Liechtenstein"],
       "fact": "Vatican City is smaller than half a square kilometre.",
       "src": "https://en.wikipedia.org/wiki/Vatican_City"
     },
     {
-      "id": "fx-11", "topic": "Music", "level": 1, "tone": "family",
+      "id": "fx-11", "topic": "Music", "level": "easy", "tone": "family",
       "q": "Which instrument has 88 keys?",
       "a": "The piano", "w": ["The organ", "The accordion", "The harpsichord"],
       "fact": "A piano has 52 white keys and 36 black keys.",
       "src": "https://en.wikipedia.org/wiki/Piano"
     },
     {
-      "id": "fx-12", "topic": "Technology", "level": 2, "tone": "family",
+      "id": "fx-12", "topic": "Technology", "level": "medium", "tone": "family",
       "q": "What colour is the flight recorder of an aircraft, which people call the black box?",
       "a": "Bright orange", "w": ["Black", "Yellow", "Silver"],
       "fact": "The colour helps the search teams to find the recorder.",
       "src": "https://en.wikipedia.org/wiki/Flight_recorder"
     },
     {
-      "id": "fx-13", "topic": "Words", "level": 3, "tone": "family",
+      "id": "fx-13", "topic": "Words", "level": "hard", "tone": "family",
       "q": "What does a luthier do?",
       "a": "Builds and repairs string instruments",
       "w": ["Repairs watches and other small clocks", "Trains horses for dressage contests", "Writes the words for opera songs"],
@@ -95,28 +95,28 @@
       "src": "https://en.wikipedia.org/wiki/Luthier"
     },
     {
-      "id": "fx-14", "topic": "Games", "level": 1, "tone": "family",
+      "id": "fx-14", "topic": "Games", "level": "easy", "tone": "family",
       "q": "In which game do you find the Pok\u00e9mon named Pikachu?",
       "a": "Pok\u00e9mon", "w": ["Zelda", "Minecraft", "Tetris"],
       "fact": "",
       "src": "https://en.wikipedia.org/wiki/Pikachu"
     },
     {
-      "id": "fx-15", "topic": "Drinks", "level": 2, "tone": "mild",
+      "id": "fx-15", "topic": "Drinks", "level": "medium", "tone": "mild",
       "q": "Which drink has the name \"the green fairy\"?",
       "a": "Absinthe", "w": ["Chartreuse", "Limoncello", "Sambuca"],
       "fact": "Many countries did not permit absinthe for most of the 20th century.",
       "src": "https://en.wikipedia.org/wiki/Absinthe"
     },
     {
-      "id": "fx-16", "topic": "Drinks", "level": 1, "tone": "mild",
+      "id": "fx-16", "topic": "Drinks", "level": "easy", "tone": "mild",
       "q": "What do the letters IPA mean on a bottle of beer?",
       "a": "India Pale Ale", "w": ["Imperial Pilsner Ale", "Irish Porter Ale", "Iced Premium Ale"],
       "fact": "",
       "src": "https://en.wikipedia.org/wiki/India_pale_ale"
     },
     {
-      "id": "fx-17", "topic": "Film", "level": 2, "tone": "spicy",
+      "id": "fx-17", "topic": "Film", "level": "medium", "tone": "spicy",
       "q": "Which swear word does the film \"The Wolf of Wall Street\" use more than 500 times?",
       "a": "The F-word", "w": ["The S-word", "The B-word", "The D-word"],
       "fact": "The film was a record for a drama when it came out in 2013.",

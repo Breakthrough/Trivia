@@ -156,8 +156,8 @@ test("title mode uses one ordinary input, scores the first choice and gives stre
   assertEqual([state.stage, scores(state)], ["final", { s1: 3000, s2: 1000 }]);
 });
 
-test("imported tracks without release dates work only in title mode and omit the year at reveal", () => {
-  for (const year of [null, undefined]) {
+test("title votes ignore missing or invalid years and omit them from the reveal", () => {
+  for (const year of [null, undefined, 999, 2099, 1980.5, "2099", "1980.5"]) {
     const track = { ...video, ...title, year };
     assertEqual(start([{ ...track, titleOnly: false }]).stage, "final");
     assertEqual(start([{ ...track, titleOnly: false, twoPicks: true, allowTitle: true }]).stage, "final");
@@ -168,6 +168,12 @@ test("imported tracks without release dates work only in title mode and omit the
       assertEqual([view.year, view.fact], [null, song.title + " by " + song.artist]);
     }
     assertEqual(scores(play(state, tick(6000))), { s1: 1000, s2: 0 });
+  }
+});
+
+test("title votes still require a valid set of title choices even when the year is usable", () => {
+  for (const track of [{ ...title, songCorrect: 4 }, { ...title, songOptions: [] }]) {
+    assertEqual(start([track]).stage, "final");
   }
 });
 
@@ -262,6 +268,7 @@ test("DJ tracks keep credits, player metadata and correct picks off the phones u
   for (const phase of ["reading", "identify", "input", "reveal", "scores"]) {
     assertEqual(state.phase.name, phase);
     const screen = host(state);
+    assertEqual(screen.usesDj, !["reveal", "scores"].includes(phase));
     if (phase !== "scores") assertEqual([screen.mediaKey, screen.videoId, screen.startSeconds], [key, dj.videoId, 21]);
     else assert(!("mediaKey" in screen || "videoId" in screen));
     const mobile = phone(state);
@@ -284,6 +291,47 @@ test("DJ tracks keep credits, player metadata and correct picks off the phones u
     state = play(state, tick(state.phase.remainingMs));
   }
   assertEqual(scores(state), { s1: 2000, s2: 0 });
+});
+
+test("the DJ remains required only while a scheduled blind track still needs playback", () => {
+  const first = { ...video, blind: true, targetCount: 2 };
+  for (const next of [song, video, first]) {
+    let state = start([first, { ...next, id: "second" }, { ...first, id: "unused" }]);
+    assert(host(state).usesDj);
+    state = play(state, tick(4000));
+    state = play(state, clip(state, "clipReady"), tick(2500));
+    assert(host(state).usesDj);
+    state = play(state, tick(20000));
+    for (const name of ["reveal", "scores", "reading"]) {
+      assertEqual([state.phase.name, host(state).usesDj], [name, next === first]);
+      assert(!("usesDj" in phone(state)));
+      state = play(state, tick(state.phase.remainingMs));
+    }
+  }
+});
+
+test("a failed blind year vote clears answers and uses a reserve or safely exhausts the game", () => {
+  const track = { ...video, blind: true, targetCount: 1, historyKey: "unplayed" };
+  const spare = { ...track, id: "second", videoId: "backup", historyKey: "spare" };
+  let state = play(start([track, spare]), tick(4000));
+  for (const current of [track, spare]) {
+    state = play(state, clip(state, "clipReady"), tick(2500));
+    assertEqual([state.phase.name, phone(state).answer, phone(state).title, phone(state).artist], ["input", null, null, null]);
+    state = play(state, intent(state, "s1", "answer", state.mode.data.correct));
+    const failed = clip(state, "clipFailed");
+    const result = run(state, modes, failed);
+    state = result.state;
+    assertEqual(scores(state), { s1: 0, s2: 0 });
+    assert(play(state, failed) === state);
+    if (current === track) {
+      assertEqual(result.effects, []);
+      assertEqual([state.phase.name, host(state).videoId, host(state).number], ["reading", "backup", 1]);
+      assertEqual([phone(state).answer, host(state).answered, host(state).historyKey], [null, [], undefined]);
+    } else {
+      assertEqual(ofType(result.effects, "clipUnavailable"), [{ type: "clipUnavailable", reason: "exhausted" }]);
+      assertEqual(state.stage, "final");
+    }
+  }
 });
 
 test("failed and timed out clips consume reserves without changing song number or awarding points", () => {

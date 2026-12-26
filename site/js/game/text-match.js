@@ -1,7 +1,8 @@
 // The match rules for answers that players type. docs/rules.md, mode "Bulls**t", has the rules:
 // the game compares answers without case, accents, punctuation, a leading "a", "an" or "the", and
 // plural "s". It accepts number words for numbers, and one wrong, missing or extra letter when the
-// two words each have 5 letters or more. Numbers must be exact.
+// two words each have 5 letters or more. Numbers must be exact. An internal article can also
+// differ when the remaining words match without a typing error or a change of word boundaries.
 
 /** Two words of this many letters or more can be the same word with one typing error. */
 export const TYPO_MIN_LETTERS = 5;
@@ -9,6 +10,11 @@ export const TYPO_MIN_LETTERS = 5;
 // A leading article, with the punctuation before it. An article is a word of its own before more
 // text: the "a" of "A.B.C." is not an article.
 const LEADING_ARTICLE = /^[^\p{L}\p{N}]*(?:an|a|the)\s+(?=\S)/u;
+
+// Require ordinary words on both sides. Keep the A in initials, codes and
+// labels such as "grade A eggs" or "type A blood".
+const INTERNAL_ARTICLE = /(^|[^\p{L}\p{N}])(\p{L}{2,})\s+(a|an|the)\s+(?=\p{L}{2})/giu;
+const LETTER_LABELS = new Set(["class", "grade", "letter", "model", "plan", "team", "type", "vitamin"]);
 
 // Letters that the Unicode form NFKD does not divide into a letter and an accent.
 /** @type {Map<string, string>} */
@@ -379,6 +385,21 @@ function wordsMatch(first, second) {
 }
 
 /**
+ * @param {string} text
+ * @param {string[]} original The answer with number words already parsed.
+ * @returns {string[]}
+ */
+function omitArticles(text, original) {
+  const shortened = String(text).replace(INTERNAL_ARTICLE, (phrase, prefix, word, article) =>
+    article.toLowerCase() === "a" && LETTER_LABELS.has(word.toLowerCase()) ? phrase : prefix + word + " ");
+  if (shortened === text) return original;
+  const words = readWords(shortened, true);
+  // Deleting an article must never turn two numbers into one ("twenty a five").
+  const numbers = (/** @type {string[]} */ list) => list.filter((word) => NUMBER.test(word)).join(" ");
+  return numbers(words) === numbers(original) ? words : original;
+}
+
+/**
  * Tells if two answers match by the rules of docs/rules.md. An empty answer matches nothing.
  * Number words in two parts can be a year or two numbers: "nineteen eighty four" matches "1984",
  * and "fifty fifty" matches "50/50". The answers match when they match in one of the two ways.
@@ -387,7 +408,15 @@ function wordsMatch(first, second) {
  * @returns {boolean}
  */
 export function answersMatch(a, b) {
-  return wordsMatch(readWords(a, true), readWords(b, true)) || wordsMatch(readWords(a, false), readWords(b, false));
+  const first = readWords(a, true);
+  const second = readWords(b, true);
+  if (wordsMatch(first, second) || wordsMatch(readWords(a, false), readWords(b, false))) return true;
+  const left = omitArticles(a, first);
+  const right = omitArticles(b, second);
+  if (left === first && right === second) return false;
+  // Do not stack the new allowance with a typo or with joined words.
+  return left.length > 0 && left.length === right.length
+    && left.every((word, i) => removePlural(word) === removePlural(right[i]));
 }
 
 /**
