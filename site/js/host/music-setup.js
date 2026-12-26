@@ -10,6 +10,17 @@ import { YouTubeImport } from "./yt-import.js";
 import { parseImportSource } from "./yt-api.js";
 import { clearSongs, forgetAccountSongs, recentSongs, rememberSongs, savedLibrary, savedPicks, saveLibrary, songKey } from "./song-library.js";
 
+// Show the same number of distinct songs the host will actually deal.
+function playableSongs(rows, guessMode) {
+  const seen = new Set();
+  return eligibleSongs(rows, guessMode).filter((row) => {
+    const key = songKey(row);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 function customTracks(rows, files) {
   return rows.map(({ file, ...track }, i) => ({
     ...track, id: "custom-" + (i + 1), tone: "family", year: Number(track.year) || null,
@@ -21,7 +32,7 @@ export function songDefaults() {
   const library = savedLibrary();
   const picks = savedPicks();
   const { targetCount = 5, difficulty = "easy", guessMode = library.length ? "year" : "both" } = picks || {};
-  const tracks = picks?.custom === false ? [] : customTracks(eligibleSongs(library, guessMode), []);
+  const tracks = picks?.custom === false ? [] : customTracks(playableSongs(library, guessMode), []);
   return { difficulty, length: targetCount === 5 ? "short" : "full", targetCount,
     mix: tracks.length ? "custom" : mixFor(picks?.mix).id, guessMode, tracks, library, files: [],
     source: "text", dj: false, folder: new Map() };
@@ -30,7 +41,7 @@ export function songDefaults() {
 export function changeGuessMode(songs, guessMode) {
   const rows = songs.mix === "custom" ? songs.library : songs.mix === "audio" ? songs.files : null;
   if (!rows) return { ...songs, guessMode };
-  const tracks = customTracks(eligibleSongs(rows, guessMode), songs.files);
+  const tracks = customTracks(playableSongs(rows, guessMode), songs.files);
   return tracks.length ? { ...songs, guessMode, tracks } : null;
 }
 
@@ -72,7 +83,7 @@ function Editor({ current, dialog, apply, dj, preview }) {
     player.current.scrollIntoView({ block: "center" });
     return preview(player.current, checking, setPreviewStatus);
   }, [checking]);
-  const ready = eligibleSongs(library, guessMode);
+  const ready = playableSongs(library, guessMode);
   const matches = useMemo(() => matchLibrary(catalog, folder, files, videos), [catalog, folder, files, videos]);
   // An edit or removal can leave a source with no matches in the entire catalog.
   const source = preferredSource === "files" && matches.local.size ? "files"
@@ -83,8 +94,8 @@ function Editor({ current, dialog, apply, dj, preview }) {
   const usingDj = videoRound && paired && secondScreen;
   const needsDj = videoRound && secondScreen && !paired;
   const count = Math.min(targetCount, tracks.length);
-  const titled = eligibleSongs(library, "title").length;
-  const dated = eligibleSongs(library, "both").length;
+  const titled = playableSongs(library, "title").length;
+  const dated = playableSongs(library, "both").length;
   const update = (index, field, value) => {
     setLibrary(library.map((row, i) => i === index ? { ...row, [field]: value } : row));
   };

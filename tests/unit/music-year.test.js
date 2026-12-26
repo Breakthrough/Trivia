@@ -172,6 +172,31 @@ test("a shared video can explicitly allow both guesses without disclosing credit
   assertEqual([phone(state).title, phone(state).artist, phone(state).points], [song.title, song.artist, 2000]);
 });
 
+test("only revealed media updates host song history, excluding failed clips and unused reserves", () => {
+  const track = { ...dj, targetCount: 1, historyKey: "first" };
+  let state = play(start([track, { ...track, id: "spare", historyKey: "second", historyInTab: true }]), tick(4000));
+  state = play(state, clip(state, "clipReady"), tick(2500));
+  assertEqual(state.phase.name, "identify");
+  assert(!host(state).historyKey);
+  state = play(state, clip(state, "clipFailed"));
+  assert(!host(state).historyKey);
+  state = play(state, clip(state, "clipReady"));
+  for (const name of ["reading", "identify", "input"]) {
+    assertEqual(state.phase.name, name);
+    assert(!host(state).historyKey);
+    state = play(state, tick(state.phase.remainingMs));
+  }
+  assertEqual([state.phase.name, host(state).historyKey, host(state).historyInTab], ["reveal", "second", true]);
+  assert(!phone(state).historyKey && !phone(state).historyInTab);
+  state = play(start([{ ...video, historyKey: "failed" }]), tick(4000));
+  state = play(state, clip(state, "clipFailed"));
+  for (const name of ["reading", "input", "reveal"]) {
+    assertEqual(state.phase.name, name);
+    assert(host(state).clipFallback && !host(state).historyKey);
+    state = play(state, tick(state.phase.remainingMs));
+  }
+});
+
 test("failed title clips use reserves or end without a text answer, including during voting", () => {
   for (const row of [title, { ...pair, allowTitle: true }]) {
     const track = { ...video, ...row, targetCount: 1 };

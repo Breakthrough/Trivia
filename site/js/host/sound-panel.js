@@ -273,7 +273,7 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia } = {
     files = new Map(next);
     if (key && year.active && files.get(key) !== previous) {
       releaseFile();
-      year.done = false;
+      year.started = year.done = false;
       playQuestion();
     }
   }
@@ -300,6 +300,7 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia } = {
     const finish = (message) => {
       if (url !== fileUrl) return;
       item.done = true;
+      item.started = !message;
       releaseFile();
       if (message) playbackHint(message);
       else status.textContent = "Question audio finished.";
@@ -315,6 +316,7 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia } = {
       }
       await local.play();
       if (url !== fileUrl || item.paused) return;
+      item.started = true;
       if (clips.value === "0") playbackHint(MUTED_CLIPS);
       else status.textContent = "Question audio is playing.";
     } catch (error) {
@@ -717,5 +719,6 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia } = {
     stop();
     files.clear();
   }
-  return { open, activate, syncGame, setFiles, close, djChanged, restartClip, holdClock, preview };
+  const playedFile = (key) => year?.fileKey === key && year.started;
+  return { open, activate, syncGame, setFiles, playedFile, close, djChanged, restartClip, holdClock, preview };
 }

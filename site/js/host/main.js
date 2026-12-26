@@ -248,7 +248,8 @@ function showScreen(screen) {
   sound.syncGame(screen.game);
   audio.syncEvents(screen.game);
   const game = screen.game;
-  const song = game.mode?.view?.historyKey;
+  const track = game.mode?.view;
+  const song = track?.fileKey && !sound.playedFile(track.fileKey) ? null : track?.historyKey;
   if (song && song !== lastSong) rememberSongs([song], game.mode.view.historyInTab);
   lastSong = song;
   if (game.mode?.id === "bluff" && game.phase?.name === "lies") {

@@ -243,10 +243,15 @@ function hostView(data, ctx) {
   const item = currentItem(data, ctx);
   const view = commonView(data, ctx);
   const playing = ["reading", "identify", "input", "reveal"].includes(ctx.phase?.name);
+  // A video can fail and be replaced during either vote. Only advance
+  // media history at reveal, and never for a failed clip's text backup.
+  const counted = item?.videoId || item?.fileKey
+    ? ctx.phase?.name === "reveal" && data.media !== "text"
+    : ["identify", "input", "reveal"].includes(ctx.phase?.name);
   const answers = ctx.phase?.name === "identify" ? data.songAnswers : data.answers;
   return {
     ...view,
-    ...(["identify", "input", "reveal"].includes(ctx.phase?.name) && item?.historyKey ? { historyKey: item.historyKey, ...(item.historyInTab ? { historyInTab: true } : {}) } : {}),
+    ...(counted && item?.historyKey ? { historyKey: item.historyKey, ...(item.historyInTab ? { historyInTab: true } : {}) } : {}),
     usesDj: data.playlist.slice(Math.max(0, data.index)).some((i) => ctx.items[i]?.videoId && ctx.items[i].blind === true),
     prepareVideo: ctx.phase?.name === "intro" && Boolean(ctx.items[data.playlist[0]]?.videoId),
     ...(playing && item?.videoId && data.media !== "text" ? {
