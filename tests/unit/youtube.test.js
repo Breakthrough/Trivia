@@ -1,6 +1,7 @@
 // All video IDs and player events are synthetic. The iframe never opens a remote address.
 import { assert, assertEqual, test } from "../harness.js";
 import { inspectYouTubeLink, parseYouTubeLink, suggestedStartSeconds, YouTubeDock } from "../../site/js/host/youtube.js?mock";
+import { previewVideo } from "../../site/js/host/sound-panel.js";
 
 const ids = Array.from({ length: 9 }, (_, n) => "sample0000" + n);
 const playlist = "PLabcdefghijk123456";
@@ -260,6 +261,129 @@ test("a late player event cannot restart the dock after closing", () => withDock
   assertEqual(errors, []);
   assertEqual(ready, []);
 }));
+
+test("closing a still-loading clip frees the slot even if the iframe API is gone", () => withDock(async (dock) => {
+  const done = [];
+  dock.playClip({ videoId: ids[0], startSeconds: 0, endSeconds: 10 }, (result) => done.push(result));
+  const old = player;
+  old.getCurrentTime = () => { throw new Error("Player not ready"); };
+  old.destroy = () => { throw new Error("Frame detached"); };
+  dock.destroy();
+  assertEqual(done.map((result) => [result.error.kind, result.seconds]), [["stopped", 0]]);
+  const next = await YouTubeDock.create(document.createElement("div"));
+  try {
+    old.state(1);
+    old.error(150);
+    assert(!player.destroyed);
+    assertEqual(done.length, 1);
+  } finally {
+    next.destroy();
+  }
+}));
+
+test("a stalled clip still reports its timeout if the iframe stops accepting commands", () =>
+  withDock(async (dock) => {
+    const done = [];
+    dock.playClip({ videoId: ids[0], startSeconds: 0, endSeconds: 0.01 },
+      (result) => done.push(result.error.kind), { waitMs: 0 });
+    player.pauseVideo = () => { throw new Error("Frame detached"); };
+    await pause(40);
+    assertEqual(done, ["timeout"]);
+  }));
+
+test("an error before player readiness frees the slot and late events cannot affect a retry", async () => {
+  const previous = window.YT;
+  window.YT = { Player: FakePlayer };
+  const slot = document.createElement("div");
+  let next;
+  try {
+    FakePlayer.deferReady = true;
+    const opening = YouTubeDock.create(slot).catch((error) => error.message);
+    await pause();
+    const stale = player;
+    stale.error(150);
+    assert(stale.destroyed && !slot.childElementCount);
+    assert(/could not open/.test(await opening));
+    FakePlayer.deferReady = false;
+    next = await YouTubeDock.create(slot);
+    stale.events.onReady();
+    stale.error(150);
+    assert(!player.destroyed && slot.childElementCount === 1);
+  } finally {
+    FakePlayer.deferReady = false;
+    YouTubeDock.cancelPending(slot);
+    next?.destroy();
+    if (previous === undefined) delete window.YT;
+    else window.YT = previous;
+  }
+});
+
+async function withPreview(check, hidden = false) {
+  const previous = window.YT;
+  window.YT = { Player: FakePlayer };
+  const dialog = document.createElement("dialog");
+  const slot = document.createElement("div");
+  dialog.append(slot);
+  slot.hidden = hidden;
+  const messages = [];
+  let close;
+  try {
+    // Leave the dialog detached until the fake has removed the iframe source.
+    FakePlayer.deferReady = true;
+    close = previewVideo(slot, { videoId: ids[0] }, (text) => messages.push(text),
+      { privacy: true, volume: 0 }, YouTubeDock);
+    await pause();
+    assert(slot.querySelector("iframe:not([src])"));
+    document.body.append(dialog);
+    dialog.showModal();
+    player.events.onReady();
+    await pause();
+    await check(messages, slot, close);
+  } finally {
+    FakePlayer.deferReady = false;
+    close?.();
+    dialog.remove();
+    if (previous === undefined) delete window.YT;
+    else window.YT = previous;
+  }
+}
+
+test("a hidden preview inside its own dialog reports how to retry and releases the player", () =>
+  withPreview((messages, slot) => {
+    assertEqual(player.loads.length, 0);
+    assert(/visible/i.test(messages.at(-1)) && /again/i.test(messages.at(-1)));
+    assert(player.destroyed && !slot.childElementCount);
+  }, true));
+
+test("a preview hidden during playback pauses and can finish when visible again", () =>
+  withPreview((messages, slot) => {
+    player.state(1);
+    slot.hidden = true;
+    document.dispatchEvent(new Event("visibilitychange"));
+    assertEqual(player.pauses, 1);
+    assert(/visible/.test(messages.at(-1)) && !player.destroyed);
+    slot.hidden = false;
+    document.dispatchEvent(new Event("visibilitychange"));
+    assertEqual(player.resumes, 1);
+    player.state(0);
+    assert(/finished/.test(messages.at(-1)));
+  }));
+
+test("preview allows manual play after autoplay blocking, then releases failed clips", () =>
+  withPreview((messages, slot) => {
+    assertEqual(player.loads.length, 1);
+    player.events.onAutoplayBlocked();
+    assert(/Press Play/.test(messages.at(-1)) && !player.destroyed);
+    player.state(1);
+    assert(/Playback started/.test(messages.at(-1)));
+    player.getVideoData = () => { throw new Error("Video metadata unavailable"); };
+    player.error(150);
+    assert(/does not play/.test(messages.at(-1)));
+    assert(player.destroyed && !slot.childElementCount);
+    const count = messages.length;
+    player.events.onAutoplayBlocked();
+    assertEqual(messages.length, count);
+  }));
 
 test("a single link loops at its offset and identity errors stop the queue", () => withDock((dock, errors) => {
   assert(dock.startMusic("https://youtu.be/" + ids[2] + "?t=42"));

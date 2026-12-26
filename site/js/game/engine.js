@@ -2,6 +2,7 @@
 // of effects, and it never changes its input. It does not read the clock, does not use Math.random
 // and does not touch the page or the network. types.js has the contract. docs/rules.md has the rules.
 
+import { cleanText } from "../shared/plain-text.js";
 import { scorePacing } from "./score-pacing.js";
 import { SCORES_PHASE } from "./phases.js";
 import { mixes } from "./music-mixes.js";
@@ -38,9 +39,6 @@ export const MAX_SEAT_ID_LENGTH = 64;
 
 /** The longest name of a player, in characters. The messages of the phones have the same limit. */
 export const MAX_NAME_LENGTH = 16;
-
-// The engine reads no more than this many characters of a name that a phone sends.
-const NAME_READ_LENGTH = 256;
 
 /** An avatar id is a part of a clip id, so it has only lower case letters, digits and "-". */
 const AVATAR_ID = /^[a-z0-9-]{1,32}$/;
@@ -228,15 +226,7 @@ function isSeatId(id) {
  * @returns {string} The clean name. It is empty when the name is not text or has nothing to show.
  */
 export function cleanName(name) {
-  if (typeof name !== "string") return "";
-  const text = name
-    .slice(0, NAME_READ_LENGTH)
-    .replace(/[\u0000-\u001f\u007f-\u009f]/g, " ")
-    .replace(/[\u200b\u200e\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-  // Array.from counts a character outside the basic plane, such as an emoji, as one character.
-  return Array.from(text).slice(0, MAX_NAME_LENGTH).join("").trim();
+  return cleanText(name, MAX_NAME_LENGTH);
 }
 
 /**

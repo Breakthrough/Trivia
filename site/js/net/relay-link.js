@@ -37,7 +37,7 @@
 // intervals, and each end calls the other end absent when it hears nothing for some time.
 
 import { decryptJson, encryptJson } from "../shared/crypto.js";
-import { Handlers, LINK_AWAY_MS, LINK_DROP_MS, MAX_LINKS, isPeerName, onWake, toWireText } from "./link.js";
+import { Handlers, LINK_AWAY_MS, LINK_DROP_MS, MAX_LINKS, isPeerName, onWake, toWireText, wireBytes } from "./link.js";
 import { MqttClient } from "./mqtt-client.js";
 
 /** @typedef {import("./link.js").Link} Link */
@@ -64,6 +64,12 @@ const PUBLISH_GAP_MS = 125;
 
 /** One publication holds items up to this size. One item that is larger goes alone. */
 const BATCH_BYTES = 32000;
+
+// Include the ["m", message] wrapper and separator in the queue's byte
+// budget. Host messages also wrap that entry in [peer, entry]. Peer IDs
+// are ASCII, while player names, guesses and drawings can contain Unicode.
+const MESSAGE_OVERHEAD = 7;
+const TARGET_OVERHEAD = 5;
 
 /** An end refuses new messages while more than this size waits for publication. */
 const MAX_WAITING_BYTES = 256000;
@@ -270,7 +276,7 @@ class RelayLink {
   send(message) {
     if (this.state !== "open") return false;
     const text = toWireText(message);
-    return text !== null && this._outbox.add(["m", message], text.length);
+    return text !== null && this._outbox.add(["m", message], wireBytes(text) + MESSAGE_OVERHEAD);
   }
 
   close() {
@@ -453,7 +459,8 @@ class RelayHostLink {
   send(message) {
     if (this.state !== "open") return false;
     const text = toWireText(message);
-    return text !== null && this._host._add(this._via, this.peer, ["m", message], text.length);
+    return text !== null && this._host._add(this._via, this.peer, ["m", message],
+      wireBytes(text) + MESSAGE_OVERHEAD + this.peer.length + TARGET_OVERHEAD);
   }
 
   close() {

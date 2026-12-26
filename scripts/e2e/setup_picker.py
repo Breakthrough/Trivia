@@ -72,6 +72,7 @@ def check_setup(party, out):
     host.evaluate("""() => localStorage.setItem("studio.song-history.v1", JSON.stringify(["example"]))""")
     host.click("#edit-songs")
     expect(lead.locator("#lead-start")).to_be_disabled()
+    assert host.evaluate("localStorage.getItem('studio.song-picks.v1')")
     host.click("#forget-songs")
     expect(host.locator(".song-setup [role=status]")).to_contain_text("play history cleared")
     assert host.evaluate("localStorage.getItem('studio.song-history.v1')") is None
@@ -80,6 +81,8 @@ def check_setup(party, out):
     snap(host, "editor")
     host.click("#save-songs")
     expect(lead.locator("#choose-category")).to_contain_text("Classic Rock")
+    for key in ("picks", "history", "library"):
+        assert host.evaluate("k => localStorage.getItem(k)", f"studio.song-{key}.v1") is None
     expect(lead.locator("button[name=difficulty][value=easy]")).to_be_enabled()
     host.click("#choose-mix")
     host.click("#lineup-all")

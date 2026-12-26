@@ -1,4 +1,5 @@
 import { assert, assertEqual, test } from "../harness.js";
+import { LAST_YEAR } from "../../site/js/game/release-year.js";
 import { createCatalogMatcher, readLocalSong } from "../../site/js/host/local-songs.js";
 import { matchLibrary, scanFolder, tracksForSource } from "../../site/js/host/mix-library.js";
 
@@ -55,7 +56,7 @@ test("local matches need a unique title or an exact artist and title", async () 
   assertEqual(await read("1999 NORTH - Outside.mp3"), catalog[1]);
   assertEqual((await read("Outside.mp3")).year, null);
   assertEqual((await read("Another Band - Good Morning.mp3")).year, null);
-  assertEqual((await read("2027 Sky Club - Good Morning Live.mp3")).year, null);
+  assertEqual((await read(`${LAST_YEAR + 1} Sky Club - Good Morning Live.mp3`)).year, null);
 });
 
 test("ID3v2.3 text frames override generic names and the catalog beats reissue dates", async () => {

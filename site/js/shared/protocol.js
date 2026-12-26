@@ -1,3 +1,6 @@
+import { cleanText } from "./plain-text.js";
+export { cleanText };
+
 // The messages between the host screen and a phone.
 //
 // A message is a plain JSON object with a "type". The links carry the messages. A link does
@@ -96,24 +99,6 @@ const ID = /^[A-Za-z0-9_-]{1,40}$/;
 
 /** The kind of an intent. The kinds of the lead seat have a colon, for example "lead:pause". */
 const KIND = /^[A-Za-z0-9_:-]{1,40}$/;
-
-/** Characters that have no place in a name: control characters, and marks that hide text or change its direction. */
-const UNSAFE = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb]+/g;
-
-/**
- * Makes a player text safe to keep and to compare: no control characters, no line breaks, no
- * marks that hide text or change its direction, single spaces, no spaces at the ends, and not
- * longer than the limit. The page must still show the text as plain text.
- * @param {any} text
- * @param {number} max The most characters.
- * @returns {string} The clean text. Empty when the input is not a text.
- */
-export function cleanText(text, max) {
-  if (typeof text !== "string") return "";
-  // A very long text is cut before the slow steps.
-  const clean = text.slice(0, max * 8).normalize("NFC").replace(UNSAFE, " ").replace(/\s+/g, " ").trim();
-  return Array.from(clean).filter(isWholeCharacter).slice(0, max).join("").trim();
-}
 
 /**
  * Checks a message that a phone sent.
@@ -221,15 +206,6 @@ function isKind(value) {
  */
 function isCount(value) {
   return Number.isSafeInteger(value) && value >= 0;
-}
-
-/**
- * @param {string} character One character of a text, as Array.from gives it.
- * @returns {boolean} False for one half of a character that needs two halves.
- */
-function isWholeCharacter(character) {
-  const code = character.charCodeAt(0);
-  return character.length > 1 || code < 0xd800 || code > 0xdfff;
 }
 
 /**

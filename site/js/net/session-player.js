@@ -201,7 +201,7 @@ class PlayerCore {
     /** The reason why the session stopped. @type {string | null} */
     this._closedReason = null;
     /** The intents that the host did not confirm.
-     * @type {{ i: number, phaseId: number, kind: string, value: any, sentAt: number }[]} */
+     * @type {{ i: number, phaseId: number, kind: string, value: any, sentAt: number, renumber?: boolean }[]} */
     this._pending = [];
 
     /** @type {PlayerStatus} */
@@ -255,6 +255,8 @@ class PlayerCore {
       // Retain only the latest edit to each field. An Open Book sheet can
       // have multiple drafts, whereas Hogwash has just one text field.
       this._pending = this._pending.filter(old => old.kind !== "draft" || old.value?.index !== item.value?.index);
+    } else if (kind === "lead:settings") {
+      this._pending = this._pending.filter(old => old.kind !== kind || old.value?.key !== item.value?.key);
     } else if (kind === "hold" || kind === "withdraw" || kind === "consent") {
       this._pending = this._pending.filter(old => old.kind !== kind);
     } else if (kind === "write" || kind === "forge" || kind === "submit") {
@@ -397,6 +399,13 @@ class PlayerCore {
       case "ack":
         this._pending = this._pending.filter((item) => {
           if (item.i > message.i) return true;
+          // A later field can arrive first. Keep the earlier edit's number
+          // until its retry so a delayed receipt can still confirm it.
+          const field = item.kind === "lead:settings" || (item.kind === "draft" && Number.isInteger(item.value?.index));
+          if (field && item.i < message.i) {
+            item.renumber = true;
+            return true;
+          }
           // A -> B -> A can leave the host view unchanged. Refresh the phone
           // when the latest input is acknowledged, even without a new view.
           if (RECEIPTS.has(item.kind)) fresh = this.view;
@@ -535,6 +544,12 @@ class PlayerCore {
       const urgent = SUBMISSIONS.has(item.kind) || (item.kind === "draft" && this.view?.mode?.id === "bluff")
         || (PICKS.has(item.kind) && this.view?.mode?.view?.canChange);
       if (now - item.sentAt < (urgent ? PICK_RETRY_MS : RESEND_MS)) continue;
+      // The host ignores numbers below its latest one. Only independent
+      // field assignments may retry as new edits, never one-shot actions.
+      if (item.renumber) {
+        item.i = this._nextN();
+        item.renumber = false;
+      }
       item.sentAt = now;
       this._sendAll({
         type: "intent", k: this._seat.token, n: this._nextN(), i: item.i,

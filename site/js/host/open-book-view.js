@@ -167,7 +167,6 @@ function Stage({ game }) {
   const subject = findSeat(game, view.subjectId);
   const name = subject ? subject.name : "A player";
   const who = html`<bdi>${name}</bdi>`;
-  const forge = view.decoyMode === "forge";
   const revealed = phase === "reveal";
   const timed = phase === "forge" || phase === "guess";
   const rows = revealed ? view.reveal : view.options;
@@ -179,7 +178,7 @@ function Stage({ game }) {
     middle = html`
       <div class="ob-wait">
         <p class="ob-wait-line">${who} answered this in private.</p>
-        <p class="ob-wait-sub">${forge ? "Next: write a fake answer on your phone." : "Next: find the real answer between the fakes."}</p>
+        <p class="ob-wait-sub">${view.willForge ? "Get ready to write a fake answer on your phone." : "Get ready to find the real answer."}</p>
       </div>`;
   } else if (phase === "forge") {
     middle = html`

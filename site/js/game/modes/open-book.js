@@ -25,6 +25,7 @@ import { MAX_LIE_LENGTH, cleanLie, sameAnswer as same } from "./bluff.js";
 /**
  * @typedef {Object} Spot The spotlight that runs now.
  * @property {string} subject
+ * @property {number} [readingId]           Phase where the subject first saw the Withdraw button.
  * @property {string} truth                  The real answer of the subject.
  * @property {Object<string, string>} fakes  The Forge drafts by seat id.
  * @property {string[]} forged               The seats that locked a fake.
@@ -260,7 +261,7 @@ function candidates(data, ctx, position) {
 function nextSpotlight(data, ctx) {
   const base = { ...data, spot: null, closed: null };
   for (let position = data.index + 1; position < data.order.length; position++) {
-    if (ctx.seats.filter((seat) => seat.connected).length < 2) return close(base, "nobody", null);
+    if (ctx.seats.filter((seat) => seat.connected).length < 2) return close({ ...base, index: position }, "nobody", null);
     for (const { id } of candidates(base, ctx, position)) {
       const spot = openSpot(base, ctx, position, id);
       if (!spot) continue;
@@ -283,11 +284,14 @@ function canContinue(spot, ctx) {
   return ctx.seats.some(({ id, connected }) => connected && id !== spot.subject);
 }
 
+function hasWriter(data, ctx) {
+  return ctx.seats.some(({ id, connected }) => id !== data.spot.subject && connected && isIn(data, id));
+}
+
 function startForge(data, ctx) {
   if (!hasSeat(ctx, data.spot.subject)) return close(data, "left", data.spot.subject);
   if (!canContinue(data.spot, ctx)) return close(data, "nobody", data.spot.subject);
-  const available = ctx.seats.some(({ id, connected }) => id !== data.spot.subject && connected && isIn(data, id));
-  if (!available) return startGuess(sealFakes(data, ctx), ctx);
+  if (!hasWriter(data, ctx)) return startGuess(sealFakes(data, ctx), ctx);
   return { data, phase: { name: "forge", timerMs: FORGE_MS }, effects: [{ type: "sfx", name: "go" }] };
 }
 
@@ -508,7 +512,11 @@ function step(data, event, ctx) {
         ctx.seats.filter((seat) => seat.connected).length < 2)) return { data, done: true };
     // A skip in a spotlight drops the points and the reveal.
     if (name === "closed" || name === "scores" || event.reason === "skip" || !data.spot) return nextSpotlight(data, ctx);
-    if (name === "reading") return data.decoyMode === "forge" ? startForge(data, ctx) : startGuess(data, ctx);
+    if (name === "reading") {
+      // Forge is optional. Keep the actual start of the spotlight across either path.
+      const next = { ...data, spot: { ...data.spot, readingId: ctx.phase.id } };
+      return data.decoyMode === "forge" ? startForge(next, ctx) : startGuess(next, ctx);
+    }
     if (name === "forge") return startGuess(sealFakes(data, ctx), ctx);
     if (name === "guess") return reveal(data, ctx);
     if (name === "reveal") {
@@ -594,6 +602,7 @@ function hostView(data, ctx) {
   const revealed = Boolean(spot) && (name === "reveal" || name === "scores");
   return {
     ...commonView(data, ctx),
+    ...(name === "reading" && spot && data.decoyMode === "forge" ? { willForge: hasWriter(data, ctx) } : {}),
     options: name === "guess" && spot ? spot.choices.map(({ id, text }) => ({ id, text })) : [],
     answered: ctx.seats.filter(({ id }) => done(id)).map(({ id }) => id),
     pending: waiting ? waiting.map(({ id }) => id) : [],
@@ -628,6 +637,7 @@ function seatView(data, ctx, seat) {
     submitted: data.submitted.includes(seat.id),
     role: subject ? "subject" : guesser ? "guesser" : null,
     canWithdraw: subject && seat.connected && OPEN_PHASES.includes(name),
+    ...(subject && OPEN_PHASES.includes(name) ? { spotlightId: spot.readingId ?? ctx.phase.id } : {}),
     fake: guesser && name === "forge" ? own(spot.fakes, seat.id) || "" : "",
     forged: guesser && name === "forge" && spot.forged.includes(seat.id),
     options: guessing

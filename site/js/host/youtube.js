@@ -420,7 +420,10 @@ export class YouTubeDock {
               resolve(dock);
             },
             onStateChange: (/** @type {{ data: number }} */ event) => dock && dock.#handleState(event.data),
-            onError: (/** @type {{ data: number }} */ event) => dock && dock.#handleError(event.data),
+            onError: (/** @type {{ data: number }} */ event) => {
+              if (dock) dock.#handleError(event.data);
+              else fail(new Error("The YouTube player could not open."));
+            },
             onAutoplayBlocked: () => dock && dock.#handleAutoplayBlocked(),
           },
         });
@@ -549,7 +552,7 @@ export class YouTubeDock {
     this.#mode = "clip";
     this.#state = "unstarted";
     const timer = waitMs === null ? undefined : setTimeout(() => {
-      this.#player.pauseVideo();
+      try { this.#player.pauseVideo(); } catch { /* A stalled iframe can lose its API. */ }
       this.#endClip("timeout", "The clip did not end in time.");
     }, length * 1000 + waitMs);
     this.#clip = { clip, onDone, started: false, timer };
@@ -722,12 +725,12 @@ export class YouTubeDock {
     this.#dialogs.disconnect();
     clearInterval(this.#fadeTimer);
     clearTimeout(this.#cueTimer);
-    this.#endClip("stopped", "The game removed the player.");
-    this.#music = null;
-    this.#mode = "idle";
     try {
-      this.#player.destroy();
+      this.#endClip("stopped", "The game removed the player.");
     } finally {
+      this.#music = null;
+      this.#mode = "idle";
+      try { this.#player.destroy(); } catch { /* The iframe may already be gone. */ }
       this.#frame.remove();
       if (YouTubeDock.#inUse === this) YouTubeDock.#inUse = null;
     }
@@ -755,9 +758,9 @@ export class YouTubeDock {
     if (this.#destroyed) return;
     const [kind, message] = ERRORS[code] || ["unknown", `YouTube gave the error code ${code}.`];
     /** @type {MusicError} */
-    const error = { kind, code, videoId: this.#videoId(), message, skip: Boolean(ERRORS[code]) && kind !== "identity" };
+    const error = { kind, code, videoId: this.#clip?.clip.videoId ?? this.#videoId(),
+      message, skip: Boolean(ERRORS[code]) && kind !== "identity" };
     if (this.#mode === "clip" && this.#clip) {
-      error.videoId = this.#clip.clip.videoId;
       this.#endClip(error);
       return;
     }
@@ -851,8 +854,10 @@ export class YouTubeDock {
     const videoId = current.clip.videoId;
     /** @type {MusicError | null} */
     const error = typeof cause === "string" ? { kind: cause, code: null, videoId, message, skip: false } : cause;
+    let seconds = 0;
+    try { seconds = this.#player.getCurrentTime() || 0; } catch { /* No clock during load or teardown. */ }
     if (error) this.#report(error);
-    current.onDone({ ok: !error, videoId, seconds: this.#player.getCurrentTime() || 0, error });
+    current.onDone({ ok: !error, videoId, seconds, error });
   }
 
   /** Use the native playlist only to obtain the IDs. No extra API or playlist requests. */
@@ -975,8 +980,8 @@ export class YouTubeDock {
 
   /** @param {MusicError} error The error to give to the game. */
   #report(error) {
-    // A modal temporarily covers the player by design. Keep the pause without a warning.
-    if (error.kind === "hidden" && document.querySelector("dialog:modal")) return;
+    // Suppress pauses behind a modal, but let a preview inside it explain why it cannot play.
+    if (error.kind === "hidden" && document.querySelector("dialog:modal") && !this.#frame.closest("dialog:modal")) return;
     if (this.#options.onError) this.#options.onError(error);
   }
 }

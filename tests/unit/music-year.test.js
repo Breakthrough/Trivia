@@ -1,4 +1,5 @@
 import { assert, assertEqual, test } from "../harness.js";
+import { LAST_YEAR } from "../../site/js/game/release-year.js";
 import { join, ofType, run, scores } from "../helpers.js";
 import { intent, tick } from "../rapid-fire-tools.js";
 import { createGame, hostView, loadState, saveState, seatView } from "../../site/js/game/engine.js";
@@ -33,7 +34,7 @@ test("Guess the Year accepts one song and caps short and full games at five and 
   assertEqual(host(start(items, 7, "full")).count, 10);
   assertEqual(host(start([song])).count, 1);
   assertEqual(start([]).stage, "final");
-  assertEqual(start([{ ...song, year: 2027 }]).stage, "final");
+  assertEqual(start([{ ...song, year: LAST_YEAR + 1 }]).stage, "final");
 });
 
 test("long music games keep the chosen number of questions separate from video spares", () => {
@@ -482,6 +483,7 @@ test("the song and year each lock once and reveal together after both votes", ()
     const second = phone(state, "s2");
     assertEqual([first.songPoints, first.yearPoints, first.points], [1000, 1000, 2000]);
     assertEqual([second.songPoints, second.yearPoints, second.points], [0, 1000, 1000]);
+    assertEqual([first.streak, second.streak], [1, 0]);
     if (phase === "reveal") state = play(state, tick(6000));
   }
   assertEqual(scores(state), { s1: 2000, s2: 1000 });
@@ -528,7 +530,7 @@ test("disabled or malformed identification questions fall back to the original y
 
 test("both difficulties give four seeded choices near the release without future years", () => {
   for (const difficulty of ["easy", "hard"]) {
-    for (const year of [1950, 1999, 2000, 2025, 2026]) {
+    for (const year of [1950, 1999, 2000, LAST_YEAR - 1, LAST_YEAR]) {
       const item = { ...song, difficulty, year };
       const optionsFor = (seed) => {
         const state = play(start([item], seed), tick(4000), tick(4000));
@@ -541,7 +543,7 @@ test("both difficulties give four seeded choices near the release without future
         for (const option of options) {
           assert((easy ? /^[0-9]{3}0s$/ : /^[0-9]{4}$/).test(option));
           const choice = parseInt(option, 10);
-          assert(choice <= 2026 && Math.abs(choice - target) <= (easy ? 30 : 5));
+          assert(choice <= LAST_YEAR && Math.abs(choice - target) <= (easy ? 30 : 5));
         }
         return options.join(",");
       };

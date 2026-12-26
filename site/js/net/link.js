@@ -134,6 +134,11 @@ export function isPeerName(value) {
   return typeof value === "string" && PEER_NAME.test(value);
 }
 
+/** Count UTF-8 bytes for both individual messages and queued batches. */
+export function wireBytes(text) {
+  return encoder.encode(text).byteLength;
+}
+
 /**
  * Makes the JSON text of a message, if a link can send the message.
  * @param {unknown} message
@@ -148,7 +153,7 @@ export function toWireText(message) {
   }
   if (typeof text !== "string") return null;
   // One UTF-16 unit is at most 3 bytes in UTF-8, so the first test is sufficient for short texts.
-  if (text.length * 3 > MAX_MESSAGE_BYTES && encoder.encode(text).length > MAX_MESSAGE_BYTES) return null;
+  if (text.length * 3 > MAX_MESSAGE_BYTES && wireBytes(text) > MAX_MESSAGE_BYTES) return null;
   return text;
 }
 

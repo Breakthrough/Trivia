@@ -82,7 +82,6 @@ let redraw = () => {};
 function set(patch) {
   Object.assign(state, patch);
   saveDefaults(state, patch);
-  if (patch.songs) savePicks(patch.songs);
   redraw();
   publishSettings();
 }
@@ -144,6 +143,13 @@ function publicChoices() {
     trackCount: tracks.length, busy: editingSongs(), mix, source, ...(blocked ? { mediaBlocked: true } : {}) };
 }
 
+// Save explicit choices only. Resetting a room or disconnecting an account
+// must not recreate the preferences that the host just cleared.
+function chooseSongs(songs) {
+  savePicks(songs);
+  set({ songs });
+}
+
 function changeSettings({ key, value }) {
   if (editingSongs() || !["lobby", "final"].includes(state.screen?.game.stage)) return;
   if (["selected", "length", "triviaLevel", "bluffLevel", "decoyMode", "cycles"].includes(key)) set({ [key]: value });
@@ -151,13 +157,13 @@ function changeSettings({ key, value }) {
   if (key === "mix" && mixFor(value).id === value && !["custom", "audio"].includes(state.songs.mix)) {
     const tracks = state.songs.pool?.filter(mixFor(value).accepts) || [];
     if (state.songs.tracks.length && !tracks.length) return;
-    set({ songs: { ...state.songs, mix: value, tracks } });
+    chooseSongs({ ...state.songs, mix: value, tracks });
   }
-  if (key === "difficulty") set({ songs: { ...state.songs, difficulty: value } });
-  if (key === "targetCount") set({ songs: { ...state.songs, targetCount: value, length: value === 5 ? "short" : "full" } });
+  if (key === "difficulty") chooseSongs({ ...state.songs, difficulty: value });
+  if (key === "targetCount") chooseSongs({ ...state.songs, targetCount: value, length: value === 5 ? "short" : "full" });
   if (key === "guessMode") {
     const songs = changeGuessMode(state.songs, value);
-    if (songs) set({ songs });
+    if (songs) chooseSongs(songs);
     else showNotice({ kind: "info", text: "Add release years in Songs & audio to play with dates." });
   }
 }
@@ -548,7 +554,7 @@ const actions = {
   dismissNotice: () => showNotice(null),
   useCatalog: () => {
     if (editingSongs()) return;
-    set({ songs: { ...state.songs, tracks: [], pool: null, source: "text", mix: "party", dj: false } });
+    chooseSongs({ ...state.songs, tracks: [], pool: null, source: "text", mix: "party", dj: false });
   },
   editSongs: () => editSongs(state.songs, (songs, matches) => {
     const files = new Map(songs.files.map((row, i) => ["audio-" + i, row.file]));

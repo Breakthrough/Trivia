@@ -1,4 +1,5 @@
 import { assert, assertEqual, test } from "../harness.js";
+import { LAST_YEAR } from "../../site/js/game/release-year.js";
 import { editableSongLines, parseSongs } from "../../site/js/host/playlist.js";
 
 test("large playlist pastes never parse oversized markup or partially import long text", () => {
@@ -68,7 +69,7 @@ test("video labels can omit guest credits without assigning years to covers or a
 
 test("bare video links wait for a year and unrelated or playlist-only links are skipped", () => {
   const { tracks, skipped } = parseSongs([url, "https://example.org/watch?v=abcDEF12345",
-    "https://music.youtube.com/playlist?list=LL", "2027 Someone - Tomorrow", url].join("\n"));
+    "https://music.youtube.com/playlist?list=LL", `${LAST_YEAR + 1} Someone - Tomorrow`, url].join("\n"));
   assertEqual(skipped, 3);
   assertEqual(tracks.map((item) => [item.year, item.videoId]), [[null, "abcDEF12345"], [null, "abcDEF12345"]]);
 });

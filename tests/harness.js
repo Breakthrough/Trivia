@@ -76,7 +76,8 @@ export function assertThrows(fn, message) {
 }
 
 /**
- * Compares two values. Lists and plain objects are equal when their contents are equal.
+ * Compare acyclic test data by content. Maps and sets ignore insertion order.
+ * Unrecognized object types only compare equal by identity.
  * @param {any} a
  * @param {any} b
  * @returns {boolean}
@@ -85,10 +86,38 @@ export function isEqual(a, b) {
   if (a === b) return true;
   if (typeof a === "number" && typeof b === "number") return Number.isNaN(a) && Number.isNaN(b);
   if (a === null || b === null || typeof a !== "object" || typeof b !== "object") return false;
-  if (Array.isArray(a) !== Array.isArray(b)) return false;
-  if (Array.isArray(a)) {
-    return a.length === b.length && a.every((item, index) => isEqual(item, b[index]));
+  const prototype = Object.getPrototypeOf(a);
+  if (prototype !== Object.getPrototypeOf(b)) return false;
+  if (a instanceof Set || a instanceof Map) {
+    if (a.size !== b.size) return false;
+    // Each member or [key, value] entry matches exactly once, even when
+    // two different object keys have the same contents.
+    const remaining = [...b];
+    for (const entry of a) {
+      const index = remaining.findIndex(other => isEqual(entry, other));
+      if (index < 0) return false;
+      remaining.splice(index, 1);
+    }
+    return true;
   }
+  if (a instanceof Date) return isEqual(a.getTime(), b.getTime());
+  if (a instanceof RegExp) return a.source === b.source && a.flags === b.flags && a.lastIndex === b.lastIndex;
+  if (a instanceof ArrayBuffer) return isEqual(new Uint8Array(a), new Uint8Array(b));
+  if (ArrayBuffer.isView(a)) {
+    if (a.byteLength !== b.byteLength) return false;
+    const left = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
+    const right = new Uint8Array(b.buffer, b.byteOffset, b.byteLength);
+    return left.every((byte, index) => byte === right[index]);
+  }
+  if (a instanceof Error) {
+    if (a.name !== b.name || a.message !== b.message || !isEqual(a.cause, b.cause)) return false;
+    if (a instanceof AggregateError && !isEqual(a.errors, b.errors)) return false;
+  } else if (Array.isArray(a)) {
+    if (a.length !== b.length) return false;
+  } else if (prototype !== Object.prototype && prototype !== null) {
+    return false;
+  }
+  // Compare the present keys as well as length to catch holes in sparse arrays.
   const keys = Object.keys(a);
   if (keys.length !== Object.keys(b).length) return false;
   return keys.every((key) => Object.prototype.hasOwnProperty.call(b, key) && isEqual(a[key], b[key]));
@@ -102,7 +131,12 @@ export function isEqual(a, b) {
 function show(value) {
   let text;
   try {
-    text = JSON.stringify(value);
+    text = JSON.stringify(value, (key, item) => {
+      if (item instanceof Set) return { Set: [...item] };
+      if (item instanceof Map) return { Map: [...item] };
+      if (item instanceof Error || item instanceof RegExp) return String(item);
+      return item;
+    });
   } catch (error) {
     text = undefined;
   }

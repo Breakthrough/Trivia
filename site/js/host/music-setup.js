@@ -10,7 +10,7 @@ import { matchLibrary, scanFolder, tracksForSource } from "./mix-library.js";
 import { MixPicker } from "../ui/mix-picker.js";
 import { YouTubeImport } from "./yt-import.js";
 import { parseImportSource } from "./yt-api.js";
-import { clearSongs, forgetAccountSongs, recentSongs, rememberSongs, savedLibrary, savedPicks, saveLibrary, songKey } from "./song-library.js";
+import { clearSongs, forgetAccountSongs, recentSongs, rememberSongs, savedLibrary, savedPicks, saveLibrary, savePicks, songKey } from "./song-library.js";
 
 // Show the same number of distinct songs the host will actually deal.
 function playableSongs(rows, guessMode) {
@@ -69,6 +69,7 @@ function Editor({ current, dialog, apply, dj, preview }) {
   const length = targetCount === 5 ? "short" : "full";
   const [videos, setVideos] = useState(current.library);
   const [keep, setKeep] = useState(() => savedLibrary().length > 0);
+  const forgot = useRef(false);
   const [history, setHistory] = useState(recentSongs);
   const [files, setFiles] = useState(current.files);
   const [folder, setFolder] = useState(current.folder);
@@ -225,7 +226,9 @@ function Editor({ current, dialog, apply, dj, preview }) {
     // File objects stay out of game snapshots, network messages and session storage.
     const selected = custom ? customTracks(tracks, files) : source === "text" ? [] : tracks;
     const pool = custom || source === "text" ? null : tracksForSource(catalog, source, matches);
-    apply({ ...current, mix, guessMode, dj: usingDj, library: videos, files, length, targetCount, source, folder, pool, tracks: selected }, matches.local);
+    const next = { ...current, mix, guessMode, dj: usingDj, library: videos, files, length, targetCount, source, folder, pool, tracks: selected };
+    if (!forgot.current || keep) savePicks(next);
+    apply(next, matches.local);
     dialog.close();
   }
   return html`
@@ -296,7 +299,7 @@ function Editor({ current, dialog, apply, dj, preview }) {
             <div class="song-row" key=${i} inert=${busy}>
             ${!row.year && guessMode !== "title" && html`<small class="missing-year">Track ${i + 1} needs a date or Title mode.</small>`}
               ${row.videoId ? html`<button class="btn check-video" aria-label=${"Check playable video " + (i + 1)}
-                onClick=${() => setChecking(row)}>Check playable</button>` : html`<span>${audio ? "Track" : "Text"} ${i + 1}</span>`}
+                onClick=${() => setChecking({ ...row })}>Check playable</button>` : html`<span>${audio ? "Track" : "Text"} ${i + 1}</span>`}
               <input placeholder="Title" aria-label=${"Song " + (i + 1)} value=${row.title} maxlength=${TITLE_LIMIT}
                 onInput=${(e) => update(i, "title", e.target.value)} />
               <input aria-label=${"Artist " + (i + 1)} value=${row.artist} placeholder="Artist" maxlength=${ARTIST_LIMIT}
@@ -361,6 +364,7 @@ function Editor({ current, dialog, apply, dj, preview }) {
     ${keep || history.size || savedPicks() ? html`<div class="mixes">
       <button class="btn" id="forget-songs" disabled=${busy} onClick=${() => {
         const cleared = clearSongs();
+        forgot.current = true;
         setKeep(false);
         setHistory(recentSongs());
         setMessage(cleared

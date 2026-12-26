@@ -618,6 +618,71 @@ test("the subject can close the book before the reveal, and the answer leaves th
   }
 });
 
+// Use the actual controller key, two-tap confirmation and input guard, rather
+// than dispatching a withdrawal straight to the reducer.
+async function confirmWithdrawal(before, after) {
+  const { html, render } = await import("../../site/js/ui/lib.js");
+  const { Controller } = await import("../../site/js/player/controller.js");
+  const box = document.createElement("div");
+  const id = big(before).subjectId;
+  let state = before;
+  const session = {
+    view: () => seatView(state, MODES, id),
+    intent(kind, value) {
+      state = send(state, numberOf(id), kind, value);
+      return true;
+    },
+  };
+  function button() {
+    render(html`<${Controller} game=${session.view()} session=${session} away=${false} />`, box);
+    const control = box.querySelector("#ob-withdraw:not(:disabled)");
+    assert(control, "Withdrawal available in " + state.phase.name);
+    return control;
+  }
+  try {
+    button().click();
+    await Promise.resolve();
+    assert(state === before, "First tap only arms the button");
+    state = after;
+    const confirm = button();
+    assert(confirm.textContent.includes("Tap again"), "Confirmation survives the phase change");
+    confirm.click();
+    assertEqual([state.phase.name, big(state).closed, big(state).truth], ["closed", "withdrawn", null]);
+    assertEqual(state.seats.map((seat) => seat.score), [0, 0, 0, 0]);
+  } finally {
+    render(null, box);
+  }
+}
+
+test("Withdraw stays armed across reading and guessing with or without a Forge phase", async () => {
+  for (const open of [[1], [1, 2]]) {
+    const reading = toSpot(4, items("forge"), open);
+    assertEqual(big(reading).willForge, open.length > 1);
+    const next = expire(reading);
+    assertEqual(next.phase.name, open.length === 1 ? "guess" : "forge");
+    const ballot = next.phase.name === "forge" ? expire(next) : next;
+    // The subject may receive only the reading and guessing views.
+    await confirmWithdrawal(reading, ballot);
+  }
+});
+
+test("the subject can withdraw while Forge and guess inputs are locked for delivery", async () => {
+  const finish = (state) => apply(state, { type: "tick", ms: state.phase.remainingMs + (state.phase.graceMs || 0) });
+  let state = apply(lobby(4), { type: "startShow", modes: ["open-book"], length: "short", lastIsFull: false,
+    answerGrace: true, items: { "open-book": items("forge") } });
+  state = finish(consentAll(finish(state), [1, 2]));
+  state = finish(fill(state, fullSheets(state, [1, 2])));
+  for (const name of ["forge", "guess"]) {
+    state = finish(state);
+    const last = apply(state, { type: "tick", ms: state.phase.remainingMs + state.phase.graceMs - 1 });
+    assertEqual([last.phase.name, last.phase.remainingMs, last.phase.graceMs], [name, 0, 1]);
+    assert(seatView(last, MODES, big(last).subjectId).phase.locked);
+    await confirmWithdrawal(last, last);
+  }
+  const reveal = finish(state);
+  assertEqual([reveal.phase.name, mine(reveal, subjectOf(reveal)).canWithdraw], ["reveal", false]);
+});
+
 test("a spotlight closes immediately when its subject disconnects or leaves, even if they reconnect", () => {
   let state = expire(toSpot(4));
   const subject = subjectOf(state);
@@ -667,6 +732,24 @@ test("the last guesser disconnecting closes the spotlight without a reveal or an
     assertEqual([state.phase.name, state.phase.remainingMs, big(state).closed, big(state).truth], ["closed", CLOSED_MS, "nobody", null]);
     const end = expire(state);
     assertEqual([end.stage, end.seats.map((seat) => seat.score)], ["final", [0, 0, 0, 0]]);
+  }
+});
+
+test("a nobody closure between spotlights identifies the upcoming prompt, never the previous one", () => {
+  const answers = toAnswers(4);
+  const sealed = fill(answers, fullSheets(answers, range(4)));
+  const scores = expire(expire(expire(expire(sealed))));
+  assertEqual(scores.phase.name, "scores");
+  for (const [before, number] of [[sealed, 1], [scores, 2]]) {
+    let state = before;
+    for (const seatId of ["s2", "s3", "s4"]) state = apply(state, { type: "seatStatus", seatId, connected: false });
+    state = expire(state);
+    assertEqual([big(state).closed, big(state).subjectId, big(state).number], ["nobody", null, number]);
+    for (const type of ["flagItem", "skipQuestion"]) {
+      const flags = ofType(reduce(state, { type }, MODES).effects, "flagItem");
+      assertEqual(flags.map((flag) => flag.itemId), ["pe-000" + number]);
+    }
+    assertEqual(expire(state).stage, "final");
   }
 });
 

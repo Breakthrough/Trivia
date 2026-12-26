@@ -226,9 +226,10 @@ export function Controller({ game, session, away, exit }) {
     // The subject can confirm Withdraw across reading, forge and guess, but
     // never carry an armed button into another spotlight or another seat.
     const view = game.mode.view;
+    // Older hosts did not include the reading phase id in the subject's view.
     const offset = phase.name === "reading" ? 0 : phase.name === "guess" && view.decoyMode === "forge" ? 2 : 1;
     const key = view.role === "subject" && view.canWithdraw
-      ? JSON.stringify([game.room, seat.id, game.phaseId - offset, view.number, view.prompt]) : game.phaseId;
+      ? JSON.stringify([game.room, seat.id, view.spotlightId ?? game.phaseId - offset, view.number, view.prompt]) : game.phaseId;
     body = html`<${PrivatePlay} key=${key} receipt=${receipt} screen=${OpenBook} game=${game} send=${send} away=${away} />`;
   } else if (game.stage === "playing" && game.mode?.id === "draw") {
     body = html`<${PrivatePlay} key=${game.phaseId} receipt=${receipt} screen=${FineLine} game=${game} send=${send} away=${away} />`;

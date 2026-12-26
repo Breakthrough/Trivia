@@ -1,6 +1,14 @@
 // Tests of the messages between the host and a phone.
 import { assert, assertEqual, test } from "../harness.js";
 import { LIMITS, checkHostMessage, checkPhoneMessage, cleanText } from "../../site/js/shared/protocol.js";
+import { MAX_MESSAGE_BYTES, toWireText, wireBytes } from "../../site/js/net/link.js";
+
+test("phone message sizes count UTF-8 bytes, including emoji and non-Latin letters", () => {
+  assertEqual(wireBytes("Hi \u00e9 \u6771 \ud83c\udfb6"), 14);
+  const phrase = "\u6771".repeat(Math.floor((MAX_MESSAGE_BYTES - 2) / 3));
+  assertEqual(wireBytes(toWireText(phrase)), 2 + 3 * phrase.length);
+  assertEqual(toWireText(phrase + "\u6771"), null);
+});
 
 const TOKEN = "0123456789abcdef0123";
 
@@ -16,6 +24,16 @@ test("cleanText removes the marks that hide text or change its direction", () =>
   assertEqual(cleanText("ab\u202ecd", 16), "ab cd");
   assertEqual(cleanText("\u200bSam\ufeff", 16), "Sam");
   assertEqual(cleanText("a\u2066b\u2069c", 16), "a b c");
+});
+
+test("player text preserves joined emoji without keeping loose joiners", () => {
+  const name = "Sam \u{1f469}\u{1f3fd}\u200d\u{1f4bb}";
+  assertEqual(cleanText(name, 16), name);
+  assertEqual(cleanText(name, 7), "Sam \u{1f469}\u{1f3fd}");
+  assertEqual(cleanText("\u200d\u200c", 16), "");
+  assertEqual(cleanText("a\u200db", 16), "a b");
+  assertEqual(cleanText("\u0645\u06cc\u200c\u0631\u0648\u062f", 16), "\u0645\u06cc\u200c\u0631\u0648\u062f");
+  assertEqual(cleanText("Zoe\u0308", 16), "Zo\u00eb");
 });
 
 test("cleanText cuts a long text and counts a character of two halves as one", () => {

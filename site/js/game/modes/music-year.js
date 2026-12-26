@@ -148,7 +148,9 @@ function reveal(data, ctx) {
     const songRight = data.songAnswers && data.songAnswers[id] === item.songCorrect;
     const total = (inputRight ? BASE_POINTS : 0) + (songRight ? BASE_POINTS : 0);
     if (total) points[id] = total;
-    streaks[id] = inputRight ? (data.streaks[id] || 0) + 1 : 0;
+    // Each pick earns its own points. A streak counts complete tracks.
+    const perfect = inputRight && (!data.songAnswers || songRight);
+    streaks[id] = perfect ? (data.streaks[id] || 0) + 1 : 0;
   }
   return {
     data: { ...data, result: { points, streaks } },

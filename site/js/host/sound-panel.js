@@ -4,6 +4,46 @@ import { inspectYouTubeLink, YouTubeDock } from "./youtube.js";
 
 const MUTED_CLIPS = "Clips muted. Raise Clips in Sound & music to hear this track.";
 
+export function previewVideo(slot, track, report, { privacy, volume }, Dock = YouTubeDock) {
+  let active = true;
+  let player;
+  function close() {
+    if (!active) return;
+    active = false;
+    player?.destroy();
+    Dock.cancelPending(slot);
+    slot.replaceChildren();
+  }
+  function fail(message) {
+    if (!active) return;
+    close();
+    report(message);
+  }
+  report("Checking the video...");
+  const { videoId, startSeconds = 0 } = track;
+  Dock.create(slot, {
+    privacy, volume, width: 480, height: 270, loadTimeoutMs: 10000,
+    onClipReady: () => { if (active) report("Playback started. Check the title and release year."); },
+    onError: ({ kind }) => {
+      if (!active) return;
+      if (kind === "autoplay") report("Press Play in the player.");
+      if (kind === "hidden") report("Keep the preview player visible to continue.");
+    },
+  }).then((result) => {
+    if (!active) return result.destroy();
+    player = result;
+    slot.scrollIntoView({ block: "center" });
+    player.playClip({ videoId, startSeconds, endSeconds: startSeconds + 10 }, ({ ok, error }) => {
+      if (!active) return;
+      if (ok) report("Preview finished. Check the title and release year.");
+      else if (error.kind === "hidden") fail("Keep the player visible and choose Check playable again.");
+      else if (error.kind === "timeout") fail("Preview timed out. Choose Check playable to try again.");
+      else fail(error.message);
+    }, { waitMs: 10000 });
+  }).catch(() => fail("Preview could not load. Check the connection and try again."));
+  return close;
+}
+
 export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVoiceChange, onPlayerChange } = {}) {
   const panel = document.createElement("dialog");
   panel.className = "sound-panel";
@@ -516,28 +556,7 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
       report("Stop the background video in Sound & music before previewing.");
       return;
     }
-    let active = true;
-    let player;
-    report("Checking the video...");
-    const { videoId, startSeconds = 0 } = track;
-    YouTubeDock.create(slot, {
-      privacy: !standard.checked, volume: Number(clips.value), width: 480, height: 270,
-      onClipReady: () => { if (active) report("Playback started. Check the title and release year."); },
-      onError: ({ kind, message }) => {
-        if (active && kind !== "stopped") report(kind === "autoplay" ? "Press Play in the player." : message);
-      },
-    }).then((result) => {
-      if (!active) return result.destroy();
-      player = result;
-      slot.scrollIntoView({ block: "center" });
-      player.playClip({ videoId, startSeconds, endSeconds: startSeconds + 10 }, () => {});
-    }).catch(() => { if (active) report("Preview could not load. Check the connection and try again."); });
-    return () => {
-      active = false;
-      player?.destroy();
-      YouTubeDock.cancelPending(slot);
-      slot.replaceChildren();
-    };
+    return previewVideo(slot, track, report, { privacy: !standard.checked, volume: Number(clips.value) });
   }
 
   function djChanged(connected, inRound = false) {
@@ -621,10 +640,20 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
       const message = "YouTube could not load. You can still play " + trackName() + ".";
       if (!year) return stop(message);
       removeDock();
-      if (year.fileKey) return;
-      year.done = true;
-      playbackHint("YouTube could not load. Check the connection or skip this track.");
-      media(year, "clipFailed");
+      const item = year;
+      if (!item.active || !item.videoId) return;
+      // A player outage affects every video. Preserve this turn and the reserves.
+      // Continue reopens the player for this same track, even after a failed retry.
+      item.started = item.done = false;
+      item.pending = null;
+      status.textContent = "YouTube could not load. Check your connection, then press Done and Continue to retry this track.";
+      if (!item.paused) media(item, "pause");
+      // Wait for the pause cover to mount and focus its Continue button first.
+      requestAnimationFrame(() => {
+        if (year !== item || !item.active || !item.paused || loading || dock) return;
+        open(document.getElementById("resume-game"));
+        status.scrollIntoView({ block: "nearest" });
+      });
     }
   }
 

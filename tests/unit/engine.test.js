@@ -276,6 +276,9 @@ test("the engine cleans the name of a seat and cuts it to 16 characters", () => 
     // An emoji is one character.
     ["\ud83d\ude00".repeat(20), "\ud83d\ude00".repeat(16)],
     ["Zo\u00eb", "Zo\u00eb"],
+    ["Zoe\u0308", "Zo\u00eb"],
+    ["Sam \u{1f469}\u200d\u{1f4bb}", "Sam \u{1f469}\u200d\u{1f4bb}"],
+    ["Ada\u2060Lee", "Ada Lee"],
   ];
   for (const [given, name] of cases) {
     assertEqual(cleanName(given), name);
