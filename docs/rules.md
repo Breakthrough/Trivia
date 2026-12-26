@@ -114,6 +114,7 @@ Each question goes through these phases. A mode can add phases of its own.
 
 Multiple choice, speed, and a bonus wheel. Pack: `trivia`.
 
+- Difficulty is Mixed, Easy, Medium or Hard. Each level respects the room rating.
 - Length: 10 questions (short: 6). Timer: 12 seconds. Four options. The screen shows the options
   when the `input` phase starts. The `reveal` phase is at least 3 seconds.
 - A correct answer gets speed points with a base of 1,000 (so 500 to 1,000). A wrong answer or no
@@ -172,11 +173,12 @@ Pack: `bluff`. Minimum 3 players.
   - A lie that matches a house lie belongs to the player, and the house lie is not added.
 - **Points for each prompt (budget 2,500):**
   - You pick the truth: 1,000. With Double down: 1,500.
-    - A wrong Double Down costs 500 points even if the total goes below zero.
+  - A wrong Double Down costs 500 points even if the total goes below zero.
   - For each other player who picks your lie: `1,000 / (players who can pick, not counting you)`.
   - A pick of a house lie gives points to no one.
 - **Lies:** the screen shows each lie with its pickers and its writers, from the least picked
-  to the most picked, for two seconds per lie. The **reveal** shows the truth and fact for
+  to the most picked, for two seconds per lie. Each lie gets a rising sound cue. Lies with
+  votes get a different sound. The **reveal** shows the truth and fact for
   at least four seconds. Scores follow.
 
 ### Time Stamp

@@ -24,8 +24,10 @@ the controller. The site is static. It runs on GitHub Pages and needs no server 
 
 In Hogwash, choose **Medium** for familiar topics and at least five choices or **Hard**
 for surprising answers and at least seven choices. Hard is the default. Voting starts
-right after writing. Each phone hides its owner's lie. Rapid Fire has 60 voiced
-questions. Hogwash has 65 active prompts across both difficulties and all ratings.
+right after writing. Each phone hides its owner's lie. A missed Double Down costs
+500 points, even below zero. Hogwash has 77 active prompts across both difficulties
+and all ratings. Rapid Fire has 100 voiced questions. Choose Mixed, Easy, Medium or
+Hard in the lobby or at the final scores.
 
 Only the host plays audio. The host can
 mute the voice, pause, skip and save flagged questions. Keep the host tab open. The game
@@ -37,7 +39,7 @@ with its own [phone page](https://breakthrough.github.io/Trivia/quick/).
 
 ## Choose music
 
-**Guess the Year** has 110 title and artist clues. The default Party Mix draws evenly from
+**Guess the Year** has 150 title and artist clues. The default Party Mix draws evenly from
 Classic Rock, Rare Oldies and 2000s & Newer. Choose **Songs & audio** to pick one collection,
 change the length or switch to **Year only**. Each correct guess earns 1,000 points.
 With **Text clues** the artist is the clue. The catalog contains no song recordings.
