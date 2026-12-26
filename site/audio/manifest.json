@@ -1441,6 +1441,966 @@
       "ms": 6345,
       "text": "The area has had the name since at least 1711. Nobody knows how that came to be.",
       "hash": "8b03075caa461e7b"
+    },
+    {
+      "id": "trivia.tr-0061.q.family.1",
+      "file": "trivia.tr-0061.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5793,
+      "text": "What part of Canada's Centre Block survived the Parliament fire of 1916?",
+      "hash": "9e6bb4bad17ca44b"
+    },
+    {
+      "id": "trivia.tr-0061.a.family.1",
+      "file": "trivia.tr-0061.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1928,
+      "text": "The answer is: The library.",
+      "hash": "09ea771d7f6ce2fa"
+    },
+    {
+      "id": "trivia.tr-0061.fact.family.1",
+      "file": "trivia.tr-0061.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 4544,
+      "text": "Heavy iron doors and a connecting corridor helped keep the flames out.",
+      "hash": "bdd424a912ddd9aa"
+    },
+    {
+      "id": "trivia.tr-0062.q.family.1",
+      "file": "trivia.tr-0062.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6638,
+      "text": "On Canada's 1954 bank notes, where did people spot what looked like a devil's face?",
+      "hash": "a74cbccd3902bc52"
+    },
+    {
+      "id": "trivia.tr-0062.a.family.1",
+      "file": "trivia.tr-0062.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2420,
+      "text": "The answer is: In the Queen's hair.",
+      "hash": "d79e0c4f91287d12"
+    },
+    {
+      "id": "trivia.tr-0062.fact.family.1",
+      "file": "trivia.tr-0062.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6552,
+      "text": "An engraver changed the curls behind her ear. The revised notes appeared in 1956.",
+      "hash": "56ba056d227f95ac"
+    },
+    {
+      "id": "trivia.tr-0063.q.family.1",
+      "file": "trivia.tr-0063.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5655,
+      "text": "Which famous Canadian mail recipient gets letters at postal code H0H 0H0?",
+      "hash": "6ed8ca7bb72fa277"
+    },
+    {
+      "id": "trivia.tr-0063.a.family.1",
+      "file": "trivia.tr-0063.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1928,
+      "text": "The answer is: Santa Claus.",
+      "hash": "afbc38b38a046f3f"
+    },
+    {
+      "id": "trivia.tr-0063.fact.family.1",
+      "file": "trivia.tr-0063.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 4483,
+      "text": "Letters to Santa sent from within Canada don't even need a stamp.",
+      "hash": "93d9df791f23f935"
+    },
+    {
+      "id": "trivia.tr-0064.q.family.1",
+      "file": "trivia.tr-0064.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5685,
+      "text": "Before tomatoes took over, which ingredient went into some English ketchup recipes?",
+      "hash": "be3558fd70cb7c20"
+    },
+    {
+      "id": "trivia.tr-0064.a.family.1",
+      "file": "trivia.tr-0064.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2260,
+      "text": "The answer is: Pickled walnuts.",
+      "hash": "b92f48a594a1a691"
+    },
+    {
+      "id": "trivia.tr-0064.fact.family.1",
+      "file": "trivia.tr-0064.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5862,
+      "text": "Early ketchup came in lots of flavours. One English recipe even called for anchovies.",
+      "hash": "c774c4b5a2f2a342"
+    },
+    {
+      "id": "trivia.tr-0065.q.family.1",
+      "file": "trivia.tr-0065.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6249,
+      "text": "England and the Dutch once fought over the Banda Islands. What spice made them so valuable?",
+      "hash": "1487c13f43ae389b"
+    },
+    {
+      "id": "trivia.tr-0065.a.family.1",
+      "file": "trivia.tr-0065.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1988,
+      "text": "The answer is: Nutmeg.",
+      "hash": "f0353a9ca724b7f0"
+    },
+    {
+      "id": "trivia.tr-0065.fact.family.1",
+      "file": "trivia.tr-0065.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5332,
+      "text": "The struggle over the spice trade eventually helped England gain control of Manhattan.",
+      "hash": "fb43559e69dd7dce"
+    },
+    {
+      "id": "trivia.tr-0066.q.family.1",
+      "file": "trivia.tr-0066.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5379,
+      "text": "Which schoolyard contest was an Olympic event until the 1920 Games?",
+      "hash": "74435371d1c02a3c"
+    },
+    {
+      "id": "trivia.tr-0066.a.family.1",
+      "file": "trivia.tr-0066.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1975,
+      "text": "The answer is: Tug of war.",
+      "hash": "7a87c5a84432b5c2"
+    },
+    {
+      "id": "trivia.tr-0066.fact.family.1",
+      "file": "trivia.tr-0066.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5931,
+      "text": "It joined the Olympic programme in Paris in 1900 and bowed out in Antwerp.",
+      "hash": "9b08b12c458a5ac2"
+    },
+    {
+      "id": "trivia.tr-0067.q.family.1",
+      "file": "trivia.tr-0067.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5103,
+      "text": "At the 1912 Olympics, a Swiss team won gold for designing what?",
+      "hash": "6d7487c8b3440f78"
+    },
+    {
+      "id": "trivia.tr-0067.a.family.1",
+      "file": "trivia.tr-0067.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2180,
+      "text": "The answer is: A stadium.",
+      "hash": "21ef77c28c74646c"
+    },
+    {
+      "id": "trivia.tr-0067.fact.family.1",
+      "file": "trivia.tr-0067.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6552,
+      "text": "The Games awarded medals for architecture, alongside painting, music, literature and sculpture.",
+      "hash": "01fa7255ef5a4648"
+    },
+    {
+      "id": "trivia.tr-0068.q.family.1",
+      "file": "trivia.tr-0068.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5931,
+      "text": "Which frozen treat did Frank Epperson say he discovered after leaving a drink outside?",
+      "hash": "7086c93348f4176b"
+    },
+    {
+      "id": "trivia.tr-0068.a.family.1",
+      "file": "trivia.tr-0068.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2129,
+      "text": "The answer is: The Popsicle.",
+      "hash": "49855019fd0682c6"
+    },
+    {
+      "id": "trivia.tr-0068.fact.family.1",
+      "file": "trivia.tr-0068.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 4759,
+      "text": "He was eleven. The drink froze around the stick he'd used to stir it.",
+      "hash": "3513f7035fe920e0"
+    },
+    {
+      "id": "trivia.tr-0069.q.family.1",
+      "file": "trivia.tr-0069.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5567,
+      "text": "What flooded the streets of Boston in 1919 when a giant storage tank burst?",
+      "hash": "553e754e7ff3c0c1"
+    },
+    {
+      "id": "trivia.tr-0069.a.family.1",
+      "file": "trivia.tr-0069.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2328,
+      "text": "The answer is: Molasses.",
+      "hash": "b990c75a9bca2908"
+    },
+    {
+      "id": "trivia.tr-0069.fact.family.1",
+      "file": "trivia.tr-0069.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 4991,
+      "text": "More than two million gallons of the sticky stuff spilled into Boston's North End.",
+      "hash": "5a92e01569615d34"
+    },
+    {
+      "id": "trivia.tr-0070.q.family.1",
+      "file": "trivia.tr-0070.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5967,
+      "text": "Which scientist interviewed criminals to catch counterfeiters for Britain's Royal Mint?",
+      "hash": "d6532e291dd3ce21"
+    },
+    {
+      "id": "trivia.tr-0070.a.family.1",
+      "file": "trivia.tr-0070.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2201,
+      "text": "The answer is: Isaac Newton.",
+      "hash": "82b40cb0a4d3bd6e"
+    },
+    {
+      "id": "trivia.tr-0070.fact.family.1",
+      "file": "trivia.tr-0070.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5144,
+      "text": "He eventually became Master of the Mint, a job he held for the rest of his life.",
+      "hash": "efc26e6d6da13138"
+    },
+    {
+      "id": "trivia.tr-0071.q.family.1",
+      "file": "trivia.tr-0071.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5931,
+      "text": "In World War One, what kind of animal carried a vital message from the Lost Battalion?",
+      "hash": "33faf43d22bc2707"
+    },
+    {
+      "id": "trivia.tr-0071.a.family.1",
+      "file": "trivia.tr-0071.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1665,
+      "text": "The answer is: A pigeon.",
+      "hash": "687de021741e9e2b"
+    },
+    {
+      "id": "trivia.tr-0071.fact.family.1",
+      "file": "trivia.tr-0071.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 4544,
+      "text": "The messenger was named Cher Ami, which means dear friend in French.",
+      "hash": "cf0b242a0cfbe8d0"
+    },
+    {
+      "id": "trivia.tr-0072.q.family.1",
+      "file": "trivia.tr-0072.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6759,
+      "text": "On Shackleton's expedition, penguins seemed to enjoy the banjo. What instrument sent them running?",
+      "hash": "62b9f17f1534e3fd"
+    },
+    {
+      "id": "trivia.tr-0072.a.family.1",
+      "file": "trivia.tr-0072.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2337,
+      "text": "The answer is: Bagpipes.",
+      "hash": "4baa0ac784bb1242"
+    },
+    {
+      "id": "trivia.tr-0072.fact.family.1",
+      "file": "trivia.tr-0072.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 4355,
+      "text": "It was a Scottish member of the expedition who cleared the audience.",
+      "hash": "cf9e93e8a088c64b"
+    },
+    {
+      "id": "trivia.tr-0073.q.family.1",
+      "file": "trivia.tr-0073.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4898,
+      "text": "Which toy brand takes its name from two Danish words meaning play well?",
+      "hash": "9a1fdbcaa4440b74"
+    },
+    {
+      "id": "trivia.tr-0073.a.family.1",
+      "file": "trivia.tr-0073.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1671,
+      "text": "The answer is: LEGO.",
+      "hash": "e94d410021f91d66"
+    },
+    {
+      "id": "trivia.tr-0073.fact.family.1",
+      "file": "trivia.tr-0073.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 4276,
+      "text": "The name is a shortened version of the Danish phrase leg godt.",
+      "hash": "ab4c5f1307488a07"
+    },
+    {
+      "id": "trivia.tr-0074.q.family.1",
+      "file": "trivia.tr-0074.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 3426,
+      "text": "What do people race down Cooper's Hill in England to chase?",
+      "hash": "546dd2055db598e6"
+    },
+    {
+      "id": "trivia.tr-0074.a.family.1",
+      "file": "trivia.tr-0074.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2283,
+      "text": "The answer is: A wheel of cheese.",
+      "hash": "4e2b99becd4870ab"
+    },
+    {
+      "id": "trivia.tr-0074.fact.family.1",
+      "file": "trivia.tr-0074.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5172,
+      "text": "The prize rolling down the hill is about eight pounds of Double Gloucester.",
+      "hash": "3afe0508b3be8931"
+    },
+    {
+      "id": "trivia.tr-0075.q.family.1",
+      "file": "trivia.tr-0075.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6000,
+      "text": "Which snack got its name from the nickname of a restaurant worker called Ignacio Anaya?",
+      "hash": "f1ae53252e9ce7c7"
+    },
+    {
+      "id": "trivia.tr-0075.a.family.1",
+      "file": "trivia.tr-0075.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2081,
+      "text": "The answer is: Nachos.",
+      "hash": "455929c8264fe923"
+    },
+    {
+      "id": "trivia.tr-0075.fact.family.1",
+      "file": "trivia.tr-0075.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6767,
+      "text": "In 1943, he topped tortilla chips with cheese and jalapenos for a group of hungry visitors.",
+      "hash": "adf7db2875875716"
+    },
+    {
+      "id": "trivia.tr-0076.q.family.1",
+      "file": "trivia.tr-0076.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5002,
+      "text": "When the Statue of Liberty was brand new, what colour was its outer skin?",
+      "hash": "8319f196c75f05a4"
+    },
+    {
+      "id": "trivia.tr-0076.a.family.1",
+      "file": "trivia.tr-0076.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2040,
+      "text": "The answer is: Copper brown.",
+      "hash": "bf4fd14d48c279fb"
+    },
+    {
+      "id": "trivia.tr-0076.fact.family.1",
+      "file": "trivia.tr-0076.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 4073,
+      "text": "It took about thirty years for the copper to turn its familiar green.",
+      "hash": "05ccc56a523b1b91"
+    },
+    {
+      "id": "trivia.tr-0077.q.family.1",
+      "file": "trivia.tr-0077.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7172,
+      "text": "Which element did scientists spot in sunlight in 1868, before they isolated it on Earth?",
+      "hash": "55bf555dcf38672c"
+    },
+    {
+      "id": "trivia.tr-0077.a.family.1",
+      "file": "trivia.tr-0077.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1593,
+      "text": "The answer is: Helium.",
+      "hash": "5f539f66a7ae2e9d"
+    },
+    {
+      "id": "trivia.tr-0077.fact.family.1",
+      "file": "trivia.tr-0077.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7310,
+      "text": "Its name honours Helios, the Greek sun god. In 1895, William Ramsay found it in a mineral.",
+      "hash": "7dea05555cf1b7f8"
+    },
+    {
+      "id": "trivia.tr-0078.q.family.1",
+      "file": "trivia.tr-0078.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7522,
+      "text": "In 1997, underwater microphones picked up a mysterious noise dubbed the Bloop. What made it?",
+      "hash": "ac155d37f0ad6d20"
+    },
+    {
+      "id": "trivia.tr-0078.a.family.1",
+      "file": "trivia.tr-0078.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2407,
+      "text": "The answer is: A cracking iceberg.",
+      "hash": "c9d2f2e2bf775653"
+    },
+    {
+      "id": "trivia.tr-0078.fact.family.1",
+      "file": "trivia.tr-0078.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5967,
+      "text": "Scientists traced it to an icequake as an iceberg broke away from an Antarctic glacier.",
+      "hash": "169388b2c2919fec"
+    },
+    {
+      "id": "trivia.tr-0079.q.family.1",
+      "file": "trivia.tr-0079.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6285,
+      "text": "Red sprites are flashes of light that can look like glowing jellyfish. Where do they appear?",
+      "hash": "ca0b115dc7e21f09"
+    },
+    {
+      "id": "trivia.tr-0079.a.family.1",
+      "file": "trivia.tr-0079.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2648,
+      "text": "The answer is: Above thunderstorms.",
+      "hash": "ea2be6383c344a25"
+    },
+    {
+      "id": "trivia.tr-0079.fact.family.1",
+      "file": "trivia.tr-0079.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6779,
+      "text": "They last just milliseconds. A camera caught the first known image by accident in 1989.",
+      "hash": "52ab5b547fa4d2e6"
+    },
+    {
+      "id": "trivia.tr-0080.q.family.1",
+      "file": "trivia.tr-0080.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6552,
+      "text": "When a male satin bowerbird collects bottle caps to impress a mate, what colour does he prefer?",
+      "hash": "184ec0701e45cb2d"
+    },
+    {
+      "id": "trivia.tr-0080.a.family.1",
+      "file": "trivia.tr-0080.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1641,
+      "text": "The answer is: Blue.",
+      "hash": "5b8048703a659326"
+    },
+    {
+      "id": "trivia.tr-0080.fact.family.1",
+      "file": "trivia.tr-0080.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7172,
+      "text": "He builds two walls of sticks and decorates his courtship arena with finds like straws and clothes pegs.",
+      "hash": "bc5b139c5face1a3"
+    },
+    {
+      "id": "trivia.tr-0081.q.family.1",
+      "file": "trivia.tr-0081.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6483,
+      "text": "Divers off Japan spotted intricate sand circles two metres wide on the seabed. What made them?",
+      "hash": "4de6356383f9a153"
+    },
+    {
+      "id": "trivia.tr-0081.a.family.1",
+      "file": "trivia.tr-0081.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2272,
+      "text": "The answer is: A pufferfish.",
+      "hash": "351ea81ac3833e7c"
+    },
+    {
+      "id": "trivia.tr-0081.fact.family.1",
+      "file": "trivia.tr-0081.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6000,
+      "text": "The male digs grooves with his fins. Females inspect the patterns when choosing a mate.",
+      "hash": "f29f1e5d0f6b96f6"
+    },
+    {
+      "id": "trivia.tr-0082.q.family.1",
+      "file": "trivia.tr-0082.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6220,
+      "text": "Why does a bird called the fork-tailed drongo sometimes trick meerkats with a false alarm?",
+      "hash": "9893a2e887f3ee46"
+    },
+    {
+      "id": "trivia.tr-0082.a.family.1",
+      "file": "trivia.tr-0082.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2414,
+      "text": "The answer is: To steal their food.",
+      "hash": "21b28f111ded446c"
+    },
+    {
+      "id": "trivia.tr-0082.fact.family.1",
+      "file": "trivia.tr-0082.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7172,
+      "text": "Meerkats run for cover and leave food behind. If they stop falling for it, the bird can change its call.",
+      "hash": "22afd84218f17161"
+    },
+    {
+      "id": "trivia.tr-0083.q.family.1",
+      "file": "trivia.tr-0083.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4000,
+      "text": "What gives Blood Falls in Antarctica its eerie red colour?",
+      "hash": "cd6defd3aa6510e0"
+    },
+    {
+      "id": "trivia.tr-0083.a.family.1",
+      "file": "trivia.tr-0083.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2429,
+      "text": "The answer is: Oxidizing iron.",
+      "hash": "00544c53af38ab0e"
+    },
+    {
+      "id": "trivia.tr-0083.fact.family.1",
+      "file": "trivia.tr-0083.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6690,
+      "text": "Researchers found tiny iron-rich spheres in the water. They turn red when they react with oxygen.",
+      "hash": "b5af95910f5c9645"
+    },
+    {
+      "id": "trivia.tr-0084.q.family.1",
+      "file": "trivia.tr-0084.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7310,
+      "text": "In Baarle, a home can straddle Belgium and the Netherlands. What usually decides where residents register?",
+      "hash": "857116f43e33b62b"
+    },
+    {
+      "id": "trivia.tr-0084.a.family.1",
+      "file": "trivia.tr-0084.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2335,
+      "text": "The answer is: The front door.",
+      "hash": "59b537376cfcaa0a"
+    },
+    {
+      "id": "trivia.tr-0084.fact.family.1",
+      "file": "trivia.tr-0084.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7448,
+      "text": "One front door straddles the border. That home has Dutch house number 19 and Belgian house number 2.",
+      "hash": "33f730fb2ec81105"
+    },
+    {
+      "id": "trivia.tr-0085.q.family.1",
+      "file": "trivia.tr-0085.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7379,
+      "text": "In Death Valley, scientists watched rocks slide across a lakebed. What did the wind push against the rocks?",
+      "hash": "4baaae34fd07927a"
+    },
+    {
+      "id": "trivia.tr-0085.a.family.1",
+      "file": "trivia.tr-0085.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2360,
+      "text": "The answer is: Thin sheets of ice.",
+      "hash": "77261e6057be6468"
+    },
+    {
+      "id": "trivia.tr-0085.fact.family.1",
+      "file": "trivia.tr-0085.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6207,
+      "text": "The floating ice was less than five millimetres thick. A light wind was enough to move it.",
+      "hash": "dc709fd658455621"
+    },
+    {
+      "id": "trivia.tr-0086.q.family.1",
+      "file": "trivia.tr-0086.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5310,
+      "text": "What unusual living arrangement do most residents of Whittier, Alaska, share?",
+      "hash": "36ce05077fe8e3ce"
+    },
+    {
+      "id": "trivia.tr-0086.a.family.1",
+      "file": "trivia.tr-0086.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 3050,
+      "text": "The answer is: One 14-storey building.",
+      "hash": "49465e742bcb03d7"
+    },
+    {
+      "id": "trivia.tr-0086.fact.family.1",
+      "file": "trivia.tr-0086.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5814,
+      "text": "The building has 196 units. A tunnel connects it to the local school.",
+      "hash": "ebdbf7466480e8f4"
+    },
+    {
+      "id": "trivia.tr-0087.q.family.1",
+      "file": "trivia.tr-0087.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6690,
+      "text": "On the Moon, Alan Shepard turned a sample collector's handle into what piece of sports equipment?",
+      "hash": "523b420222aa27a0"
+    },
+    {
+      "id": "trivia.tr-0087.a.family.1",
+      "file": "trivia.tr-0087.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1959,
+      "text": "The answer is: A golf club.",
+      "hash": "a5ca00134dbda162"
+    },
+    {
+      "id": "trivia.tr-0087.fact.family.1",
+      "file": "trivia.tr-0087.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6552,
+      "text": "He fitted a six-iron head to the handle. His spacesuit was so stiff he had to swing one-handed.",
+      "hash": "dc1a2593f60ac7b5"
+    },
+    {
+      "id": "trivia.tr-0088.q.family.1",
+      "file": "trivia.tr-0088.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7310,
+      "text": "In Australia's Pitch Drop Experiment, how long did the first drop take to fall once the funnel was opened?",
+      "hash": "d4dd137468dc013a"
+    },
+    {
+      "id": "trivia.tr-0088.a.family.1",
+      "file": "trivia.tr-0088.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2214,
+      "text": "The answer is: Eight years.",
+      "hash": "eaa706ba02a70722"
+    },
+    {
+      "id": "trivia.tr-0088.fact.family.1",
+      "file": "trivia.tr-0088.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7862,
+      "text": "Scientists opened the funnel in 1930. The ninth drop of the thick liquid fell in April 2014.",
+      "hash": "c7d11f9156e5393c"
+    },
+    {
+      "id": "trivia.tr-0089.q.family.1",
+      "file": "trivia.tr-0089.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6120,
+      "text": "Oscar the Grouch is green today. What colour was he in the first season of Sesame Street?",
+      "hash": "925083bf468ef9e0"
+    },
+    {
+      "id": "trivia.tr-0089.a.family.1",
+      "file": "trivia.tr-0089.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1998,
+      "text": "The answer is: Orange.",
+      "hash": "1e0b30dff83f52af"
+    },
+    {
+      "id": "trivia.tr-0089.fact.family.1",
+      "file": "trivia.tr-0089.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6759,
+      "text": "He turned green in season two. He said a holiday at the damp Swamp Mushy Muddy changed his colour.",
+      "hash": "a641b9894fcf8aa2"
+    },
+    {
+      "id": "trivia.tr-0090.q.family.1",
+      "file": "trivia.tr-0090.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 3767,
+      "text": "Who inspired the nickname Indiana in the Indiana Jones films?",
+      "hash": "1c1ac41a08c29255"
+    },
+    {
+      "id": "trivia.tr-0090.a.family.1",
+      "file": "trivia.tr-0090.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2975,
+      "text": "The answer is: The pet dog of George Lucas.",
+      "hash": "f9de79d265d13707"
+    },
+    {
+      "id": "trivia.tr-0090.fact.family.1",
+      "file": "trivia.tr-0090.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6828,
+      "text": "George Lucas had an Alaskan malamute named Indiana. In the films, the family dog had that name too.",
+      "hash": "598fdf500083c973"
+    },
+    {
+      "id": "trivia.tr-0091.q.family.1",
+      "file": "trivia.tr-0091.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4850,
+      "text": "Which machine's motor helped create the hum of a lightsaber in Star Wars?",
+      "hash": "90370bd2d6dac4dc"
+    },
+    {
+      "id": "trivia.tr-0091.a.family.1",
+      "file": "trivia.tr-0091.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2216,
+      "text": "The answer is: A film projector.",
+      "hash": "64183e53bb73b7a8"
+    },
+    {
+      "id": "trivia.tr-0091.fact.family.1",
+      "file": "trivia.tr-0091.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6038,
+      "text": "Sound designer Ben Burtt recorded an old projector motor at the University of Southern California.",
+      "hash": "8464e0c7eada29c0"
+    },
+    {
+      "id": "trivia.tr-0092.q.family.1",
+      "file": "trivia.tr-0092.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7085,
+      "text": "In 2013, which band played Antarctica to complete a tour of all seven continents in one year?",
+      "hash": "f268c88af87f86c4"
+    },
+    {
+      "id": "trivia.tr-0092.a.family.1",
+      "file": "trivia.tr-0092.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1739,
+      "text": "The answer is: Metallica.",
+      "hash": "e38a97ab4b3ffba8"
+    },
+    {
+      "id": "trivia.tr-0092.fact.family.1",
+      "file": "trivia.tr-0092.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5908,
+      "text": "The band played in a small dome with no amps. The crowd heard the show through headphones.",
+      "hash": "67a754734fea3844"
+    },
+    {
+      "id": "trivia.tr-0093.q.family.1",
+      "file": "trivia.tr-0093.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6552,
+      "text": "Michael Jackson shared a US patent for special stage shoes. What did the shoes let a dancer do?",
+      "hash": "95d8c98a11116961"
+    },
+    {
+      "id": "trivia.tr-0093.a.family.1",
+      "file": "trivia.tr-0093.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 3160,
+      "text": "The answer is: Lean forward without falling.",
+      "hash": "aca9fd74f8d9ef5a"
+    },
+    {
+      "id": "trivia.tr-0093.fact.family.1",
+      "file": "trivia.tr-0093.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6621,
+      "text": "A slot in each heel caught a metal peg on the stage. That let the dancer lean far past the toes.",
+      "hash": "2b423eeec5d6c4a0"
+    },
+    {
+      "id": "trivia.tr-0094.q.family.1",
+      "file": "trivia.tr-0094.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7103,
+      "text": "A church organ in Germany plays one John Cage piece as slowly as possible. How long will the show last?",
+      "hash": "78adf329381b3a63"
+    },
+    {
+      "id": "trivia.tr-0094.a.family.1",
+      "file": "trivia.tr-0094.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 3395,
+      "text": "The answer is: 639 years.",
+      "hash": "3d15a1a3ed49a54b"
+    },
+    {
+      "id": "trivia.tr-0094.fact.family.1",
+      "file": "trivia.tr-0094.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 9517,
+      "text": "It began in 2001 and will end in 2640. People travel to Halberstadt to hear each change of note.",
+      "hash": "a7ef43f519c1fa0c"
+    },
+    {
+      "id": "trivia.tr-0095.q.family.1",
+      "file": "trivia.tr-0095.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5655,
+      "text": "The famous music of Tetris on the Game Boy is an old folk tune from which country?",
+      "hash": "7f48a5c988f6db47"
+    },
+    {
+      "id": "trivia.tr-0095.a.family.1",
+      "file": "trivia.tr-0095.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1695,
+      "text": "The answer is: Russia.",
+      "hash": "e7a8644cf984d6e7"
+    },
+    {
+      "id": "trivia.tr-0095.fact.family.1",
+      "file": "trivia.tr-0095.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7034,
+      "text": "The tune is Korobeiniki. It comes from a poem of 1861 about a peddler who courts a girl.",
+      "hash": "ae844c0972bf40fb"
+    },
+    {
+      "id": "trivia.tr-0096.q.family.1",
+      "file": "trivia.tr-0096.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5685,
+      "text": "Which Nintendo arcade game did lawyer John Kirby defend in court against a movie studio?",
+      "hash": "5b052c2974e7096d"
+    },
+    {
+      "id": "trivia.tr-0096.a.family.1",
+      "file": "trivia.tr-0096.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2123,
+      "text": "The answer is: Donkey Kong.",
+      "hash": "f56eb01ee5703587"
+    },
+    {
+      "id": "trivia.tr-0096.fact.family.1",
+      "file": "trivia.tr-0096.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 4414,
+      "text": "After the win, Nintendo gave Kirby a sailboat named Donkey Kong.",
+      "hash": "3ca245808c452dc9"
+    },
+    {
+      "id": "trivia.tr-0097.q.family.1",
+      "file": "trivia.tr-0097.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5614,
+      "text": "Game designer Will Wright got the idea for The Sims after which event in his own life?",
+      "hash": "1ab6d6f8428e5d52"
+    },
+    {
+      "id": "trivia.tr-0097.a.family.1",
+      "file": "trivia.tr-0097.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 3180,
+      "text": "The answer is: His home burned down in a fire.",
+      "hash": "340d7ee96d398fbe"
+    },
+    {
+      "id": "trivia.tr-0097.fact.family.1",
+      "file": "trivia.tr-0097.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7517,
+      "text": "He lost his house in the 1991 Oakland firestorm. He then had to rebuild his life item by item.",
+      "hash": "eb21c310b8bd897a"
+    },
+    {
+      "id": "trivia.tr-0098.q.family.1",
+      "file": "trivia.tr-0098.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7172,
+      "text": "A scorched Nintendo Game Boy from the Gulf War spent years on display in New York. What game did it run?",
+      "hash": "fb1e86ef4ee22c2e"
+    },
+    {
+      "id": "trivia.tr-0098.a.family.1",
+      "file": "trivia.tr-0098.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1672,
+      "text": "The answer is: Tetris.",
+      "hash": "c6ac6bbfcb1a11ca"
+    },
+    {
+      "id": "trivia.tr-0098.fact.family.1",
+      "file": "trivia.tr-0098.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6002,
+      "text": "The front of the console had melted, but the falling blocks still showed up on its screen.",
+      "hash": "3938b892e34749a4"
+    },
+    {
+      "id": "trivia.tr-0099.q.family.1",
+      "file": "trivia.tr-0099.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6138,
+      "text": "Hello Kitty's official profile gives her height in fruit. She is as tall as five of what?",
+      "hash": "96e1c24efba4acf9"
+    },
+    {
+      "id": "trivia.tr-0099.a.family.1",
+      "file": "trivia.tr-0099.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1922,
+      "text": "The answer is: Apples.",
+      "hash": "3e88b975d129c606"
+    },
+    {
+      "id": "trivia.tr-0099.fact.family.1",
+      "file": "trivia.tr-0099.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6081,
+      "text": "She also weighs three apples. Her full name is Kitty White, and her home is near London.",
+      "hash": "d3f09c0b2eaf3779"
+    },
+    {
+      "id": "trivia.tr-0100.q.family.1",
+      "file": "trivia.tr-0100.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6759,
+      "text": "Brian Eno composed the startup sound of Windows 95. Which computer did he use to make it?",
+      "hash": "eca33627ad65d7c1"
+    },
+    {
+      "id": "trivia.tr-0100.a.family.1",
+      "file": "trivia.tr-0100.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2345,
+      "text": "The answer is: An Apple Macintosh.",
+      "hash": "599a2913c44d7e9f"
+    },
+    {
+      "id": "trivia.tr-0100.fact.family.1",
+      "file": "trivia.tr-0100.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5530,
+      "text": "Microsoft asked for a tiny piece of music. Eno made dozens of versions on a Mac.",
+      "hash": "9e1ccf47ddeb7bf5"
     }
   ]
 }
