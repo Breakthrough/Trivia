@@ -140,6 +140,21 @@ test("title mode uses one ordinary input, scores the first choice and gives stre
   assertEqual([state.stage, scores(state)], ["final", { s1: 3000, s2: 1000 }]);
 });
 
+test("imported tracks without release dates work only in title mode and omit the year at reveal", () => {
+  for (const year of [null, undefined]) {
+    const track = { ...video, ...title, year };
+    assertEqual(start([{ ...track, titleOnly: false }]).stage, "final");
+    assertEqual(start([{ ...track, titleOnly: false, twoPicks: true, allowTitle: true }]).stage, "final");
+    let state = play(start([track]), tick(4000));
+    state = play(state, clip(state, "clipReady"), tick(2500));
+    state = play(state, intent(state, "s1", "answer", track.songCorrect), tick(20000));
+    for (const view of [host(state), phone(state)]) {
+      assertEqual([view.year, view.fact], [null, song.title + " by " + song.artist]);
+    }
+    assertEqual(scores(play(state, tick(6000))), { s1: 1000, s2: 0 });
+  }
+});
+
 test("a shared video can explicitly allow both guesses without disclosing credits", () => {
   const track = { ...video, ...pair, allowTitle: true };
   let state = play(start([track]), tick(4000));

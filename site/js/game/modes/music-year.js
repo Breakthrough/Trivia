@@ -45,7 +45,8 @@ function start(ctx) {
   const playlist = [];
   for (const [index, item] of ctx.items.entries()) {
     if (item.titleOnly === true && !hasSongChoices(item)) continue;
-    if (Number.isInteger(item.year) && item.year > 0 && item.year <= LAST_YEAR) playlist.push(index);
+    const knownYear = Number.isInteger(item.year) && item.year > 0 && item.year <= LAST_YEAR;
+    if (knownYear || (item.titleOnly === true && item.year == null)) playlist.push(index);
   }
   const requested = ctx.items.find((item) => item.videoId && Number.isInteger(item.targetCount) && item.targetCount > 0)?.targetCount;
   const limit = trackLimit(ctx.length, ctx.items);
@@ -231,8 +232,8 @@ function commonView(data, ctx) {
     difficulty: item?.difficulty ?? ctx.items[data.playlist[0]]?.difficulty ?? "hard",
     options: name === "identify" ? item.songOptions : item && name !== "reading" ? data.options : null,
     correct: data.result ? data.correct : null,
-    year: data.result ? item.year : null,
-    fact: data.result ? item.title + (item.artist ? " by " + item.artist : "") + " (" + item.year + ")" : null,
+    year: data.result ? item.year ?? null : null,
+    fact: data.result ? item.title + (item.artist ? " by " + item.artist : "") + (item.year ? " (" + item.year + ")" : "") : null,
     wheel: null,
   };
 }
