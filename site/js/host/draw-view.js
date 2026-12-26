@@ -1,15 +1,14 @@
 // The big screen of Fine Line: the live picture and the six choices.
 // The screen shows the target only from the reveal.
-import { countPoints, paintInk } from "../game/modes/draw.js";
+import { countPoints, paintPaper } from "../game/modes/draw.js";
 import { AvatarArt } from "../ui/avatar-art.js";
 import { formatChange, optionLetter, plural } from "../ui/format.js";
-import { html, useEffect, useRef } from "../ui/lib.js";
+import { html, useEffect, useLayoutEffect, useRef } from "../ui/lib.js";
 import { TimerBar, wantsLessMotion } from "../ui/parts.js";
 
 /** @typedef {import("../game/types.js").HostView} HostView */
 /** @typedef {{ game: HostView }} Props */
 
-const INK = "#1b2440";
 /** New points appear over this time. The line then moves smoothly between two chunks. */
 const FOLLOW_MS = 260;
 /** The most faces next to one choice. A number shows the rest. */
@@ -63,13 +62,10 @@ function Paper({ strokes, live, label }) {
   // The function reads only refs, so each effect can use the function of the first render.
   const paint = () => {
     const element = canvas.current;
-    const context = element && element.getContext("2d");
-    if (!element || !context) return;
-    context.clearRect(0, 0, element.width, element.height);
-    paintInk(context, memo.current.strokes, element.width, INK, memo.current.shown);
+    if (element) paintPaper(element, memo.current.strokes, memo.current.shown);
   };
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = canvas.current;
     if (!element) return undefined;
     // A change of the size clears the canvas, so paint again each time.
@@ -83,10 +79,13 @@ function Paper({ strokes, live, label }) {
       paint();
     };
     fit();
-    if (typeof ResizeObserver !== "function") return undefined;
-    const observer = new ResizeObserver(fit);
-    observer.observe(element);
-    return () => observer.disconnect();
+    element.addEventListener("contextrestored", fit);
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(fit) : null;
+    observer?.observe(element);
+    return () => {
+      observer?.disconnect();
+      element.removeEventListener("contextrestored", fit);
+    };
   }, []);
 
   useEffect(() => {

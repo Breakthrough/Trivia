@@ -118,6 +118,20 @@ export function paintInk(context, strokes, side, color, limit = Infinity) {
   }
 }
 
+/** Paint the background into the bitmap. Even on a dark page the ink
+ * has opaque, light paper under it when the browser composites the canvas.
+ * @param {HTMLCanvasElement} canvas
+ * @param {number[][]} strokes
+ * @param {number} [limit]
+ */
+export function paintPaper(canvas, strokes, limit = Infinity) {
+  const context = canvas.getContext("2d", { alpha: false });
+  if (!context) return;
+  context.fillStyle = "#fffdf5";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  paintInk(context, strokes, canvas.width, "#101b36", limit);
+}
+
 /** @returns {Ink} */
 function blankInk() {
   return { seq: 0, strokes: [], points: 0, pen: false, echo: false };

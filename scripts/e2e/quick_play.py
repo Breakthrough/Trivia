@@ -42,27 +42,30 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 # The page tells each violation of its policy in the console, so the test can find it.
 REPORT_POLICY = """
 // Decode and time real clips without sending samples to the computer speakers.
-const connectNode = AudioNode.prototype.connect;
-AudioNode.prototype.connect = function (target, ...args) {
-  if (target === this.context.destination) {
-    const silent = this.context.createGain();
-    silent.gain.value = 0;
-    connectNode.call(silent, target);
-    return connectNode.call(this, silent, ...args);
-  }
-  return connectNode.call(this, target, ...args);
-};
 window.speech = [];
 window.effectsPlayed = [];
-const startSource = AudioBufferSourceNode.prototype.start;
-AudioBufferSourceNode.prototype.start = function (...args) {
-  const clip = { start: performance.now(), ms: this.buffer.duration * 1000,
-    phase: document.querySelector(".room")?.dataset.phase };
-  this.addEventListener("ended", () => { clip.end = performance.now(); });
-  if (args.length === 3) window.effectsPlayed.push({ offset: args[1], seconds: args[2] });
-  else window.speech.push(clip);
-  return startSource.apply(this, args);
-};
+// The WebKit phone build on Windows does not expose Web Audio.
+if (typeof AudioNode !== "undefined") {
+  const connectNode = AudioNode.prototype.connect;
+  AudioNode.prototype.connect = function (target, ...args) {
+    if (target === this.context.destination) {
+      const silent = this.context.createGain();
+      silent.gain.value = 0;
+      connectNode.call(silent, target);
+      return connectNode.call(this, silent, ...args);
+    }
+    return connectNode.call(this, target, ...args);
+  };
+  const startSource = AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start = function (...args) {
+    const clip = { start: performance.now(), ms: this.buffer.duration * 1000,
+      phase: document.querySelector(".room")?.dataset.phase };
+    this.addEventListener("ended", () => { clip.end = performance.now(); });
+    if (args.length === 3) window.effectsPlayed.push({ offset: args[1], seconds: args[2] });
+    else window.speech.push(clip);
+    return startSource.apply(this, args);
+  };
+}
 document.addEventListener("securitypolicyviolation", (event) => {
   console.error("POLICY-VIOLATION " + event.violatedDirective + " " + event.blockedURI);
 });

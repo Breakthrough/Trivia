@@ -5,6 +5,7 @@ import { html } from "./lib.js";
 
 /** The path of each icon, in a box of 24 x 24 units. @type {Object<string, string>} */
 const PATHS = {
+  qr: "M3 3H9V9H3ZM15 3H21V9H15ZM3 15H9V21H3ZM14 14H17V17H21M14 20V21M21 21H20M21 13V13.01",
   check: "M5 12.5 10 17.5 19.5 7",
   cross: "M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5",
   minus: "M6.5 12H17.5",

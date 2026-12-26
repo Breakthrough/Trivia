@@ -220,7 +220,7 @@
   text-overflow: ellipsis;
 }
 .room-sub { margin-top: calc(0.3 * var(--u)); font-size: var(--h-m); font-weight: 600; }
-.room-meta { flex: none; display: flex; align-items: center; gap: calc(1.2 * var(--u)); font-size: var(--h-s); }
+.room-meta { max-width: 100%; flex: none; display: flex; align-items: center; gap: calc(1.2 * var(--u)); font-size: var(--h-s); }
 .chip-lock { color: var(--accent); }
 .room-code { font-size: var(--h-m); white-space: nowrap; }
 .room-code-label { color: var(--muted); }
@@ -440,8 +440,47 @@
   height: calc(19 * var(--u));
   border-radius: calc(0.8 * var(--u));
   forced-color-adjust: none;
+  color-scheme: only light;
   image-rendering: pixelated;
   background: #ffffff;
+}
+/* Keep the question and the host controls available while players scan. */
+.room-qr { display: flex; }
+.room-qr .qr-toggle {
+  min-height: max(44px, calc(2.8 * var(--u)));
+  font-size: var(--h-s);
+  color: var(--accent-strong);
+  padding-inline: var(--u);
+}
+.qr-toggle[aria-expanded="true"] { background: var(--accent-wash); border-color: var(--accent); }
+.room-qr-panel {
+  position: fixed;
+  z-index: 8;
+  right: var(--edge-x);
+  top: min(var(--edge-y), 1.6 * var(--u));
+  width: min(max(19rem, var(--board-w)), 100vw - 2 * var(--edge-x));
+  max-height: calc(100dvh - 2 * var(--edge-y));
+  overflow: auto;
+  padding: .8em 1em 1em;
+  border-radius: 1.1em;
+  border: 2px solid var(--accent);
+  box-shadow: 0 .8em 3em #02060ccc;
+  background: var(--panel);
+  color: var(--text);
+  font-size: var(--h-s);
+  text-align: center;
+}
+.room-qr-panel header { display: flex; align-items: center; justify-content: space-between; gap: .4em; margin-bottom: .65em; }
+.room-qr-panel h2 { font-size: 1.25em; text-align: left; }
+.room-qr-panel .tool { font-size: 1.1em; }
+.room .room-qr-panel .qr { width: min(100%, 44vh); height: auto; display: block; margin: auto; }
+.room-qr-panel strong { display: block; letter-spacing: .12em; font-size: 2.25em; line-height: 1.35; }
+.room-qr-panel a { display: block; overflow-wrap: anywhere; font-weight: 700; }
+.room-qr-panel p { margin-top: .55em; color: var(--muted); }
+.has-video .room-qr-panel { max-height: calc(100dvh - var(--video-height) - var(--edge-y) - 24px); }
+.has-video .room-qr-panel .qr { width: clamp(10rem, 100dvh - var(--video-height) - 16em, 100%); }
+@media (max-height: 550px) and (min-width: 600px) {
+  .has-video .room-qr-panel { right: calc(var(--video-width) + 24px); max-height: calc(100dvh - 2 * var(--edge-y)); }
 }
 .qr.is-missing { display: grid; place-items: center; padding: calc(2 * var(--u)); color: #0b0f17; text-align: center; }
 .lobby-steps { display: grid; gap: calc(0.9 * var(--u)); min-width: 0; }

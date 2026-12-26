@@ -12,6 +12,8 @@ the controller. The site is static. It runs on GitHub Pages and needs no server 
    on 18+ mode and choose Cheeky or R-rated.
 2. Open a room. Each player scans the QR code or opens the
    [phone page](https://breakthrough.github.io/Trivia/) and enters the four letters.
+   Use **Show QR** beside **Sound & music** or on the pause screen to display the link again.
+   Players can reconnect during play. New players can join between games when the room is unlocked.
    Choose a nickname and an avatar. Each device remembers its profile until you use Forget.
    The optional host name and avatar are separate from the players.
 3. The host or current lead can choose a game, set options and review the setup. Start when

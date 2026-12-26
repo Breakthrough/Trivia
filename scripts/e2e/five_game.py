@@ -6,6 +6,7 @@
 
 uv run scripts/e2e/five_game.py
 uv run scripts/e2e/five_game.py --built --game music-year --game draw
+uv run scripts/e2e/five_game.py --game draw --webkit-phones
 
 Only the local hub is allowed. Chromium stays headless and muted. Web Audio
 also goes through a zero gain node. The title game uses the built-in text pack.
@@ -44,19 +45,20 @@ window.WebSocket = class extends WebSocket {
 
 
 class Party:
-    def __init__(self, browser, base, shots):
+    def __init__(self, browser, base, shots, phone_browser=None):
         self.errors = []
         self.sockets = []
         self.base = base
         self.shots = shots
         self.host = self.tab(browser, "TV", False)
-        self.phones = [self.tab(browser, name, True) for name in NAMES]
+        self.phones = [self.tab(phone_browser or browser, name, True) for name in NAMES]
         self.lead = self.phones[0]
 
     def tab(self, browser, label, phone):
         mobile = {"width": 360, "height": 780} if label == NAMES[-1] else {"width": 390, "height": 844}
         page = browser.new_page(viewport=mobile if phone else {"width": 1280, "height": 720},
-                                is_mobile=phone, has_touch=phone, service_workers="block")
+                                is_mobile=phone, has_touch=phone, service_workers="block",
+                                color_scheme="dark", device_scale_factor=2 if phone else 1)
         page.set_default_timeout(10000)
         page.add_init_script(REPORT_POLICY)
         page.add_init_script(LOCAL_ONLY)
@@ -87,6 +89,7 @@ class Party:
         code = host.inner_text(".lobby-code").strip()
         qr = zxingcpp.read_barcode(Image.open(io.BytesIO(host.locator(".qr").screenshot())))
         assert qr and qr.text.startswith(self.base + "?"), "QR code should point at this host"
+        self.join_url = qr.text
         query = parse_qs(urlsplit(qr.text).query)
         assert query.get("room") == [code] and query.get("hub") == ["1"]
         for page, name, avatar in zip(self.phones, NAMES, AVATARS):
@@ -104,6 +107,15 @@ class Party:
         assert len(self.sockets) >= 4 and set(self.sockets) == {self.base.replace("http:", "ws:") + "hub"}
         self.check()
         print("PASS local QR, three players and lead-only settings", flush=True)
+
+    def show_qr(self):
+        self.host.click("#tool-qr")
+        image = self.host.locator("#room-qr-panel canvas").screenshot()
+        code = zxingcpp.read_barcode(Image.open(io.BytesIO(image)))
+        assert code and code.text == self.join_url
+        self.host.keyboard.press("Escape")
+        self.host.wait_for_selector("#room-qr-panel", state="detached")
+        assert self.host.evaluate("document.activeElement.id") == "tool-qr"
 
     def choose(self, field, value):
         button = 'button[name="%s"][value="%s"]' % (field, value)
@@ -146,7 +158,7 @@ class Party:
                 extra = page.evaluate("document.documentElement.scrollWidth - innerWidth")
                 assert extra <= 1, "%s %s %s overflows by %dpx" % (game, name, label, extra)
                 if self.shots:
-                    page.screenshot(path=str(self.shots / ("%s-%s-%s.png" % (game, name, label))))
+                    page.screenshot(caret="initial", path=str(self.shots / ("%s-%s-%s.png" % (game, name, label))))
         assert not self.errors, "\n".join(self.errors)
 
     def choices(self, music):
@@ -166,6 +178,7 @@ class Party:
         else:
             self.lead.click("#lead-pause")
             self.host.wait_for_selector('.room[data-paused="true"]')
+            self.show_qr()
             self.lead.click("#lead-resume")
             self.host.wait_for_selector('.room[data-paused="false"]')
         clue = self.lead.text_content("#question")
@@ -236,9 +249,12 @@ class Party:
             const canvas = document.querySelector(selector);
             if (!canvas) return false;
             const side = canvas.width;
-            const ink = (x, y, margin = .04) => canvas.getContext("2d").getImageData(
+            const ctx = canvas.getContext("2d");
+            const paper = ctx.getImageData(2, 2, 1, 1).data;
+            if (paper[3] !== 255 || Math.min(...paper.slice(0, 3)) < 235) return false;
+            const ink = (x, y, margin = .04) => ctx.getImageData(
                 (x - margin) * side, (y - margin) * side, side * margin * 2, side * margin * 2
-            ).data.some(Boolean);
+            ).data.some((v, i) => i % 4 === 0 && v < 60);
             return ink(.235, .7, .01) && ink(.5, .2) && ink(.77, .67);
         }"""
         self.host.wait_for_function(has_triangle, arg=".fl-canvas")
@@ -246,8 +262,8 @@ class Party:
         artist.wait_for_function(has_triangle, arg='.fl-paper[data-ready="true"] canvas')
         assert artist.text_content(".fl-word bdi") == word
         if self.shots:
-            self.host.screenshot(path=str(self.shots / "draw-ink-host.png"))
-            artist.screenshot(path=str(self.shots / "draw-ink-artist.png"))
+            self.host.screenshot(caret="initial", path=str(self.shots / "draw-ink-host.png"))
+            artist.screenshot(caret="initial", path=str(self.shots / "draw-ink-artist.png"))
         for page in guests:
             choices = page.locator(".fl-pick-word").all_text_contents()
             assert len(set(choices)) == 6 and word in choices
@@ -311,6 +327,7 @@ class Party:
         self.host.get_by_role("button", name="End show", exact=True).click()
         self.host.get_by_role("button", name="Really end?", exact=True).click()
         self.host.wait_for_selector('.room[data-stage="final"]')
+        self.show_qr()
         for page, score in zip(self.phones, scores):
             page.wait_for_selector('.controller[data-stage="final"]')
             assert page.inner_text(".profile .score") == score
@@ -321,6 +338,7 @@ class Party:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--built", action="store_true", help="Build and serve _site")
+    parser.add_argument("--webkit-phones", action="store_true", help="Run dark-mode mobile controllers in WebKit")
     parser.add_argument("--game", choices=GAMES, action="append", help="Run only this game, repeat as needed")
     parser.add_argument("--shots", type=Path, help="Optional folder for host and phone screenshots")
     args = parser.parse_args()
@@ -328,9 +346,10 @@ def main():
     started = time.monotonic()
     with server(args) as url, sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True, args=["--mute-audio"])
+        phones = playwright.webkit.launch(headless=True) if args.webkit_phones else None
         party = None
         try:
-            party = Party(browser, url.split("test/")[0], args.shots)
+            party = Party(browser, url.split("test/")[0], args.shots, phones)
             party.join()
             for game in args.game or GAMES:
                 party.play(game)
@@ -341,6 +360,8 @@ def main():
                 print(party.errors)
             raise
         finally:
+            if phones:
+                phones.close()
             browser.close()
     print("PASS in %.1fs" % (time.monotonic() - started))
 

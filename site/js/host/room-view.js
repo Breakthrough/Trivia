@@ -1,7 +1,7 @@
 // The host screen of an open room: the lobby, the game, the end of the game, the host tools and
 // the pause. The layout has the same parts in all stages, so nothing moves when a phase changes.
 
-import { playableModes } from "../game/engine.js";
+import { canJoin, playableModes } from "../game/engine.js";
 import { modes } from "../game/modes/index.js";
 import { Setup } from "../ui/setup.js";
 import { BUILD_ID } from "../shared/build.js";
@@ -70,6 +70,59 @@ function QrPicture(props) {
   }, [props.link]);
   return html`<div class="join-code"><canvas class="qr" ref=${canvas} role="img" aria-label="QR code with the join link"></canvas>
     ${failed && html`<p role="status">QR unavailable. Join with the code.</p>`}</div>`;
+}
+
+/** A host-only disclosure. Opening it never changes the game or the room lock.
+ * @param {{ screen: HostScreen, site: string }} props
+ */
+function RoomQr({ screen, site }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef(null);
+  const trigger = useRef(null);
+  const close = () => {
+    setOpen(false);
+    trigger.current?.focus({ preventScroll: true });
+  };
+  useLayoutEffect(() => {
+    if (!open) return;
+    const outside = (event) => {
+      if (!root.current?.contains(event.target)) setOpen(false);
+    };
+    const escape = (event) => { if (event.key === "Escape") close(); };
+    document.addEventListener("pointerdown", outside, true);
+    document.addEventListener("focusin", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside, true);
+      document.removeEventListener("focusin", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
+
+  const { game, room, locked } = screen;
+  const link = joinLink(site, room);
+  const joining = !locked && canJoin(game);
+  const hint = locked ? "Room locked. Returning players can reconnect."
+    : game.stage === "playing" ? "New players can join between games."
+    : joining ? "Scan with your phone or enter the code." : "Room full. Returning players can reconnect.";
+  return html`
+    <div class="room-qr" ref=${root}>
+      <button type="button" class="tool qr-toggle" id="tool-qr" ref=${trigger}
+        aria-expanded=${String(open)} aria-controls=${open ? "room-qr-panel" : null} onClick=${() => setOpen(!open)}>
+        <${Icon} name="qr" />${open ? "Hide QR" : "Show QR"}
+      </button>
+      ${open && html`
+        <section class="room-qr-panel" id="room-qr-panel" aria-label="Room QR code">
+          <header>
+            <h2>${joining ? "Scan to join" : "Scan to reconnect"}</h2>
+            <button type="button" class="tool" aria-label="Close QR code" onClick=${close}><${Icon} name="cross" /></button>
+          </header>
+          <${QrPicture} link=${link} />
+          <strong aria-label=${"Room code " + room.split("").join(" ")}>${room}</strong>
+          <a href=${link} target="_blank" rel="noopener">${shortAddress(site)}</a>
+          <p>${hint}</p>
+        </section>`}
+    </div>`;
 }
 
 /**
@@ -242,7 +295,7 @@ function Tools(props) {
 
 /**
  * The cover of a paused game, with the button to continue.
- * @param {{ screen: HostScreen, reloaded: boolean, actions: RoomActions }} props
+ * @param {{ screen: HostScreen, site: string, reloaded: boolean, actions: RoomActions }} props
  */
 function PauseCover(props) {
   const { screen, actions } = props;
@@ -270,6 +323,7 @@ function PauseCover(props) {
           <button type="button" class="btn btn-primary btn-big" id="resume-game" ref=${button} disabled=${!game.actions.resume}
             onClick=${actions.resume}>${lobby ? "Open lobby" : props.reloaded ? "Continue the game" : "Continue"}</button>
           <button type="button" class="btn btn-big" onClick=${actions.sound}>Sound & music</button>
+          <${RoomQr} screen=${screen} site=${props.site} />
           ${game.stage === "playing" || game.stage === "between"
             ? html`<${ArmButton} class="btn btn-big" label="End the show" sure="End the show now?" onConfirm=${actions.endShow} />`
             : null}
@@ -351,6 +405,7 @@ export function Room(props) {
             <p class="room-sub">${sub}</p>
           </div>
           <div class="room-meta">
+            ${!game.paused && html`<${RoomQr} key=${game.stage} screen=${screen} site=${props.site} />`}
             <button type="button" class="tool sound-open" id="tool-sound" onClick=${actions.sound}>Sound & music</button>
             ${screen.locked ? html`<span class="chip chip-lock"><${Icon} name="lock" />Locked</span>` : null}
             <${RatingBadge} tone=${game.tone} />
@@ -380,7 +435,7 @@ export function Room(props) {
             : null}
         </div>
       </div>
-      ${game.paused ? html`<${PauseCover} screen=${screen} reloaded=${props.reloaded} actions=${actions} />` : null}
+      ${game.paused ? html`<${PauseCover} screen=${screen} site=${props.site} reloaded=${props.reloaded} actions=${actions} />` : null}
     </div>
   `;
 }

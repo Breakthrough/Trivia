@@ -1,10 +1,10 @@
 // The phone of Fine Line. The artist draws on a canvas and the phone sends the lines in small
 // chunks. All other players tap one of six words. Only the big screen shows the picture.
 import {
-  GRID, MAX_CHUNK_OPS, MAX_CHUNK_POINTS, MAX_POINTS, MAX_STROKES, OP, countPoints, packPoint, paintInk,
+  GRID, MAX_CHUNK_OPS, MAX_CHUNK_POINTS, MAX_POINTS, MAX_STROKES, OP, countPoints, packPoint, paintPaper,
 } from "../game/modes/draw.js";
 import { formatChange, optionLetter, ordinal } from "../ui/format.js";
-import { html, useEffect, useRef, useState } from "../ui/lib.js";
+import { html, useEffect, useLayoutEffect, useRef, useState } from "../ui/lib.js";
 import { ArmButton, TimerBar } from "../ui/parts.js";
 
 /** @typedef {{ game: import("../game/types.js").SeatView, send: (kind: string, value?: unknown) => boolean, away: boolean }} Props */
@@ -22,7 +22,6 @@ const MAX_OP_POINTS = 200;
 const MIN_STEP = 4;
 /** A tap that the host did not confirm unlocks the choices after this time. */
 const PENDING_MS = 4000;
-const INK = "#1b2440";
 /** The canvas has no more device pixels than this on each side. */
 const MAX_SIDE = 1200;
 
@@ -318,7 +317,7 @@ function Easel({ game, send, away }) {
   }, [away]);
 
   // Paint when the picture changed, one time for each frame at most.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = canvas.current;
     if (!element) return undefined;
     let frame = 0;
@@ -334,20 +333,18 @@ function Easel({ game, send, away }) {
     const loop = () => {
       if (pen.dirty) {
         pen.dirty = false;
-        const context = element.getContext("2d");
-        if (context) {
-          context.clearRect(0, 0, element.width, element.height);
-          paintInk(context, pen.strokes, element.width, INK);
-        }
+        paintPaper(element, pen.strokes);
       }
       frame = requestAnimationFrame(loop);
     };
+    element.addEventListener("contextrestored", fit);
     fit();
     loop();
     const observer = typeof ResizeObserver === "function" ? new ResizeObserver(fit) : null;
     if (observer) observer.observe(element);
     return () => {
       cancelAnimationFrame(frame);
+      element.removeEventListener("contextrestored", fit);
       if (observer) observer.disconnect();
     };
   }, []);
