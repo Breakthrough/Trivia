@@ -76,7 +76,7 @@ with its own [phone page](https://breakthrough.github.io/Trivia/quick/).
 
 ## Choose music
 
-**Music** has 796 title and artist clues. Open **Genre or decade** to see the
+**Music** has 943 title and artist clues. Open **Genre or decade** to see the
 available counts under Party picks, Genres and Decades. The catalog covers the
 1950s through the 2020s. A single-decade selection asks for the exact year.
 Party Mix draws from rock, oldies and newer songs. The host prioritizes
