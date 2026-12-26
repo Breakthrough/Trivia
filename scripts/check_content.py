@@ -6,7 +6,7 @@ Examples:
   python scripts/check_content.py FOLDER       Check the packs in the folder FOLDER.
   python scripts/check_content.py --print      Print all items as text lines.
 
-The packs are trivia.json, bluff.json and years.json. Each pack is a JSON list with one item
+The packs are trivia.json, bluff.json, years.json and music-year.json. Each pack is a JSON list with one item
 on each line. The script always reads all packs, because it also finds an item that is in two
 packs.
 
@@ -45,11 +45,12 @@ PACKS = {
     "trivia.json": ("tr", ("id", "topic", "level", "tone", "q", "a", "w", "fact", "src"), "q", "a"),
     "bluff.json": ("bl", ("id", "topic", "tone", "prompt", "truth", "aliases", "lies", "fact", "src"), "prompt", "truth"),
     "years.json": ("yr", ("id", "topic", "tone", "q", "year", "fact", "src"), "q", "year"),
+    "music-year.json": ("my", ("id", "tone", "title", "artist", "year", "src"), "title", "year"),
 }
 # For each key that holds a list of texts: the permitted numbers of texts.
 LISTS = {"w": (3, 3), "aliases": (0, 8), "lies": (5, 5)}
 # For each pack: the minimum number of family items. An All ages game needs this many items.
-LEAST_FAMILY = {"trivia.json": 30, "bluff.json": 12, "years.json": 20}
+LEAST_FAMILY = {"trivia.json": 30, "bluff.json": 12, "years.json": 20, "music-year.json": 12}
 
 MOST_QUESTION = 140
 MOST_ANSWER = 40
@@ -173,7 +174,7 @@ def check_item(name, item):
     findings = []
     if not re.fullmatch(prefix + r"-\d{4}", item["id"]):
         findings.append(f"the id must look like {prefix}-0001")
-    if item["topic"] not in TOPICS:
+    if "topic" in keys and item["topic"] not in TOPICS:
         findings.append(f"the topic {item['topic']} does not exist")
     if item["tone"] not in TONES:
         findings.append(f"the tone {item['tone']} does not exist")
@@ -187,7 +188,9 @@ def check_item(name, item):
     question = item[question_key]
     if len(question) > MOST_QUESTION:
         findings.append(f"{question_key} has {len(question)} characters; the limit is {MOST_QUESTION}")
-    if len(item["fact"]) > MOST_FACT:
+    if "artist" in keys and len(item["artist"]) > MOST_QUESTION:
+        findings.append(f"artist has {len(item['artist'])} characters; the limit is {MOST_QUESTION}")
+    if "fact" in keys and len(item["fact"]) > MOST_FACT:
         findings.append(f"fact has {len(item['fact'])} characters; the limit is {MOST_FACT}")
     answers = [text for key in ("a", "w", "truth", "aliases", "lies") if key in item
                for text in (item[key] if isinstance(item[key], list) else [item[key]])]
@@ -201,7 +204,7 @@ def check_item(name, item):
         findings.append("the characters < and > are not permitted")
 
     if item["tone"] == "family":
-        if item["topic"] == ADULT_TOPIC:
+        if item.get("topic") == ADULT_TOPIC:
             findings.append(f"an item with the topic {ADULT_TOPIC} cannot have the tone family")
         words = sorted({word for text in texts for word in re.findall(r"[a-z]+", text.lower())} & FAMILY_WORDS)
         if words:
@@ -231,7 +234,7 @@ def check_item(name, item):
     else:
         if not FIRST_YEAR <= item["year"] <= LAST_YEAR:
             findings.append(f"the year must be from {FIRST_YEAR} to {LAST_YEAR}")
-        if str(item["year"]) in question:
+        if str(item["year"]) in question or str(item["year"]) in item.get("artist", ""):
             findings.append("the question contains the year")
     return findings
 
@@ -249,7 +252,15 @@ def find_doubles(entries):
     """Returns the findings about items that are almost the same. The items can be in different packs."""
     findings = []
     texts = []
+    singles = {}
     for name, item in entries:
+        # Two artists can release different singles with the same title.
+        if name == "music-year.json":
+            single = (simplify(item["title"]), simplify(item["artist"]))
+            if single in singles:
+                findings.append(f"{name}: {item['id']}: the artist and title match {singles[single]}")
+            singles[single] = item["id"]
+            continue
         _, _, question_key, answer = PACKS[name]
         words = set(simplify(item[question_key]).split()) - SMALL_WORDS
         texts.append((name, item["id"], words, answer_key(item[answer])))
@@ -322,16 +333,16 @@ def format_counts(entries):
         lines.append(f"{name}: {len(items)} items")
         lines.append(f"  {'topic':14}" + "".join(f"{value:>8}" for _, value in columns) + f"{'all':>8}")
         for topic in (*TOPICS, "all"):
-            rows = [item for item in items if topic in ("all", item["topic"])]
+            rows = [item for item in items if topic in ("all", item.get("topic", "music"))]
             counts = [sum(item[key] == value for item in rows) for key, value in columns]
             lines.append(f"  {topic:14}" + "".join(f"{count:8}" for count in (*counts, len(rows))))
         tones = Counter(item["tone"] for item in items)
         lines.append("  Items for each tone: " + ", ".join(f"{tone} {tones[tone]}" for tone in TONES)
                      + f". The minimum for family is {LEAST_FAMILY[name]}.")
-        if items and name != "years.json":
+        if items and "year" not in keys:
             share = sum(is_longest(name, item) for item in items) / len(items)
             lines.append(f"  The right answer is the longest one in {share:.0%} of the items.")
-        if items and name == "years.json":
+        if items and "year" in keys:
             decades = Counter(item["year"] // 10 * 10 for item in items)
             lines.append("  Items for each decade: " + ", ".join(f"{decade}s {decades[decade]}" for decade in sorted(decades)))
     return "\n".join(lines)

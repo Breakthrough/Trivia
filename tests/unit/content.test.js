@@ -1,12 +1,30 @@
 // Tests of the content packs: the checks of a pack file and the selection of the items of a show.
 import { assert, assertEqual, assertThrows, test } from "../harness.js";
 import { join, run } from "../helpers.js";
-import { PackError, isBluffItem, isItemForTone, isTriviaItem, loadShowItems, packUrl, readPack, selectItems } from "../../site/js/game/content.js";
+import { PackError, isBluffItem, isItemForTone, isMusicYearItem, isTriviaItem, itemText, loadPack, loadShowItems,
+  packUrl, readPack, selectItems } from "../../site/js/game/content.js";
 import { createGame } from "../../site/js/game/engine.js";
 import { modes } from "../../site/js/game/modes/index.js";
 import { randomSource } from "../../site/js/game/random.js";
 
 const FIXTURE = new URL("../fixtures/trivia.json", import.meta.url).href;
+
+test("music year questions need a title, artist, rating, release year and source", () => {
+  const song = { id: "my-0001", tone: "family", title: "Example", artist: "Someone", year: 1999, src: "https://example.org/song" };
+  assert(isMusicYearItem(song));
+  for (const change of [{ title: " " }, { artist: null }, { tone: "clean" }, { year: 1999.5 }, { year: "1999" },
+    { year: 1949 }, { year: 2026 }, { src: "http://example.org/song" }, { id: "tr-0001" }]) {
+    assert(!isMusicYearItem({ ...song, ...change }));
+  }
+  assertEqual(readPack("music-year", [{ ...song, artist: "" }, song, song]), [song]);
+});
+
+test("a flagged music year item identifies the song and the artist", async () => {
+  const items = await loadPack("music-year");
+  assert(items.filter((entry) => entry.tone === "family").length >= 12);
+  const song = items[0];
+  assertEqual(await itemText("music-year", song.id), song.title + " by " + song.artist);
+});
 
 test("bluff packs need a blank, a truth, aliases and at least four house lies", () => {
   const valid = { id: "b1", tone: "family", prompt: "A ____", truth: "bike", aliases: [], lies: ["car", "truck", "bus", "train"] };

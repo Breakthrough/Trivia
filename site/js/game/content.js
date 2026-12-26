@@ -70,6 +70,14 @@ export function isBluffItem(item) {
     && item.aliases.every(isText) && Array.isArray(item.lies) && item.lies.length >= 4 && item.lies.every(isText);
 }
 
+/** Checks a text question about a single's release year. @param {any} item */
+export function isMusicYearItem(item) {
+  return isAnyItem(item) && typeof item.id === "string" && /^my-[0-9]{4}$/.test(item.id)
+    && isText(item.title) && isText(item.artist) && ["family", "mild", "spicy"].includes(item.tone)
+    && Number.isInteger(item.year) && item.year >= 1950 && item.year <= 2025
+    && isText(item.src) && /^https:\/\/[^\s/]+\.[^\s/]+(?:\/\S*)?$/.test(item.src);
+}
+
 /**
  * Tells if the value can be an item of a pack that this file has no rule for.
  * @param {any} item
@@ -80,7 +88,7 @@ function isAnyItem(item) {
 }
 
 /** The check of the items of each pack. @type {Object<string, (item: any) => boolean>} */
-const ITEM_CHECKS = { trivia: isTriviaItem, bluff: isBluffItem };
+const ITEM_CHECKS = { trivia: isTriviaItem, bluff: isBluffItem, "music-year": isMusicYearItem };
 
 /**
  * Reads the items from the data of a pack file. It leaves out each item that is not complete
@@ -261,6 +269,7 @@ export async function loadShowItems({ modeIds, modes, tone, length, lastIsFull =
 export async function itemText(pack, itemId) {
   try {
     const item = (await loadPack(pack)).find((entry) => String(entry.id) === itemId);
+    if (item && pack === "music-year") return item.title + " by " + item.artist;
     const text = item && (item.prompt || item.q);
     return typeof text === "string" ? text : "";
   } catch (error) {
