@@ -12,7 +12,7 @@ import { PackError, itemText, loadPack, loadShowItems, selectBluffs, selectTrivi
 import { playableModes } from "../game/engine.js";
 import { modes } from "../game/modes/index.js";
 import { addSongChoices, mixFor, selectMix } from "../game/music-mixes.js";
-import { shuffle } from "../game/random.js";
+import { drawSongs, recentSongs, rememberSongs, songKey } from "./song-library.js";
 import { withLinks } from "../ui/format.js";
 import { html, render, useEffect, useState } from "../ui/lib.js";
 import { createAudioDirector } from "./audio-director.js";
@@ -186,10 +186,14 @@ function attach(next) {
 }
 
 let lastLie = "";
+let lastSong = null;
 /** @param {HostScreen} screen */
 function showScreen(screen) {
   sound.syncGame(screen.game);
   const game = screen.game;
+  const song = game.mode?.view?.historyKey;
+  if (song && song !== lastSong) rememberSongs([song]);
+  lastSong = song;
   if (game.mode?.id === "bluff" && game.phase?.name === "lies") {
     const rows = game.mode.view.reveal;
     const index = lieIndex(game.phase, rows.length);
@@ -309,16 +313,19 @@ async function startShow() {
       bluff: (pack, options) => selectBluffs(pack, options, state.bluffLevel),
       "music-year": (songs, options) => {
         const pool = state.songs.tracks.length ? state.songs.tracks : songs;
-        const draw = selectMix(state.songs.mix, pool, { ...options, count: limit });
+        const history = recentSongs();
+        const ordered = drawSongs(pool, history);
+        const used = ordered.filter((row) => history.has(songKey(row))).map((row) => row.id);
+        const draw = selectMix(state.songs.mix, pool, { ...options, used: used.length ? used : options.used, count: limit });
         if (videos) {
-          const extras = pool.filter((song) => !draw.items.includes(song));
-          draw.items.push(...shuffle(extras, Math.random).slice(0, limit * 2));
+          const extras = ordered.filter((song) => !draw.items.includes(song));
+          draw.items.push(...extras.slice(0, limit * 2));
         }
         return draw;
       },
     };
     const items = music && ["custom", "audio"].includes(state.songs.mix)
-      ? { [modeId]: shuffle(state.songs.tracks, Math.random).slice(0, videos ? limit * 3 : limit) }
+      ? { [modeId]: drawSongs(state.songs.tracks).slice(0, videos ? limit * 3 : limit) }
       : await loadShowItems({ modeIds: [modeId], modes, tone: game.tone, length, select: selectors[modeId] });
     if (music) {
       const { mix, tracks, difficulty, twoPicks } = state.songs;
@@ -328,6 +335,7 @@ async function startShow() {
       for (const [index, row] of items[modeId].entries()) {
         const { youtubeAccount, ...item } = row;
         item.targetCount = limit;
+        item.historyKey = songKey(item);
         if (item.videoId) item.blind = blind;
         const identify = askSong && (!videos || (item.videoId && item.title !== "YouTube video"));
         let question = identify ? addSongChoices(item, pool) : item;

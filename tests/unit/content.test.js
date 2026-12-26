@@ -7,6 +7,7 @@ import { createGame } from "../../site/js/game/engine.js";
 import { modes } from "../../site/js/game/modes/index.js";
 import { randomSource } from "../../site/js/game/random.js";
 import { addSongChoices, mixFor, selectMix } from "../../site/js/game/music-mixes.js";
+import { drawSongs, songKey } from "../../site/js/host/song-library.js";
 import { findMatch } from "../../site/js/game/text-match.js";
 
 test("all seven house lies stay distinct under Hogwash typo and alias rules", async () => {
@@ -240,6 +241,16 @@ test("Rapid Fire deals distinct family questions at each chosen level across rem
       last = next;
     }
   }
+});
+
+test("custom songs return oldest first after all unplayed songs, independent of input order", () => {
+  const tracks = Array.from({ length: 30 }, (_, i) => ({ id: "custom-" + i, title: "Tune " + i, artist: "Everybody" }));
+  const first = drawSongs(tracks, new Map(), randomSource(3).random).slice(0, 20);
+  const used = new Map(first.map((song, i) => [songKey(song), i]));
+  const next = drawSongs([...tracks.reverse(), first[0]], used, randomSource(8).random);
+  assertEqual(next.length, 30);
+  assert(next.slice(0, 10).every((item) => !used.has(songKey(item))));
+  assertEqual(next.slice(10), first);
 });
 
 test("the selection has only items for the tone, and each item one time", () => {

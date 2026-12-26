@@ -7,9 +7,10 @@ import { readLocalSong } from "./local-songs.js";
 import { matchLibrary, scanFolder, tracksForSource } from "./mix-library.js";
 import { YouTubeImport } from "./yt-import.js";
 import { parseImportSource } from "./yt-api.js";
+import { clearSongs, recentSongs, rememberSongs, savedLibrary, saveLibrary, songKey } from "./song-library.js";
 
 export function songDefaults() {
-  return { difficulty: "easy", length: "short", targetCount: 5, mix: "party", twoPicks: true, tracks: [], library: [], files: [],
+  return { difficulty: "easy", length: "short", targetCount: 5, mix: "party", twoPicks: true, tracks: [], library: savedLibrary(), files: [],
     source: "text", dj: false, folder: new Map() };
 }
 
@@ -26,6 +27,8 @@ function Editor({ current, dialog, apply, dj, preview }) {
   const [targetCount, setTargetCount] = useState(current.targetCount);
   const length = targetCount === 5 ? "short" : "full";
   const [videos, setVideos] = useState(current.library);
+  const [keep, setKeep] = useState(() => savedLibrary().length > 0);
+  const [history, setHistory] = useState(recentSongs);
   const [files, setFiles] = useState(current.files);
   const [folder, setFolder] = useState(current.folder);
   const [preferredSource, setSource] = useState(current.source);
@@ -153,6 +156,11 @@ function Editor({ current, dialog, apply, dj, preview }) {
     }
   }
   function save() {
+    if (!saveLibrary(keep ? videos : []) && keep) {
+      setKeep(false);
+      setMessage("Storage unavailable. Choose Use tracks again to play in this tab.");
+      return;
+    }
     // File objects stay out of game snapshots, network messages and session storage.
     const selected = custom ? tracks.map(({ file, ...track }, i) => ({
       ...track, id: "custom-" + (i + 1), tone: "family", year: Number(track.year),
@@ -215,6 +223,22 @@ function Editor({ current, dialog, apply, dj, preview }) {
         <button class="btn" onClick=${() => setChecking(null)}>End preview</button>
       </div>` : null}
       ${library.length ? html`
+        ${!audio ? html`<div class="mixes">
+          <button class="btn" id="keep-songs" aria-pressed=${String(keep)} onClick=${() => setKeep(!keep)}>
+            ${keep ? "Saving on this device" : "Remember songs on this device"}</button>
+          <button class="btn" id="mark-played" disabled=${busy || !ready.length} onClick=${() => {
+            rememberSongs(ready.map(songKey));
+            setHistory(recentSongs());
+          }}>Mark listed songs played</button>
+          <button class="btn" id="forget-songs" disabled=${busy} onClick=${() => {
+            clearSongs();
+            setKeep(false);
+            setHistory(recentSongs());
+            setMessage("Saved library and play history cleared. This draft is still open.");
+          }}>Forget saved library</button>
+          <span>${ready.filter((song) => !history.has(songKey(song))).length} unplayed. Oldest plays return first.</span>
+        </div>
+        <p>Use tracks saves your pasted songs and public links when enabled. Signed-in imports stay in this tab.</p>` : null}
         ${!audio || review ? html`<div class="song-list">
           ${library.map((row, i) => html`
             <div class="song-row" key=${i} inert=${busy}>

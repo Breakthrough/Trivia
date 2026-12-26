@@ -199,7 +199,9 @@ export function selectItems(items, { tone, count, used, random }) {
     return { items: picked, used: [...used, ...picked.map((item) => String(item.id))] };
   }
   // All items for this tone have been used. A new round starts with the items that fill the game.
-  const old = shuffle(usable.filter((item) => usedIds.has(String(item.id))), random).slice(0, count - fresh.length);
+  const order = new Map(used.map((id, index) => [id, index]));
+  const old = usable.filter((item) => usedIds.has(String(item.id)))
+    .sort((a, b) => order.get(String(a.id)) - order.get(String(b.id))).slice(0, count - fresh.length);
   const usableIds = new Set(usable.map((item) => String(item.id)));
   const kept = used.filter((id) => !usableIds.has(id));
   return { items: [...fresh, ...old], used: [...kept, ...old.map((item) => String(item.id))] };

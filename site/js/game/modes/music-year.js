@@ -226,6 +226,7 @@ function hostView(data, ctx) {
   const answers = ctx.phase?.name === "identify" ? data.songAnswers : data.answers;
   return {
     ...view,
+    ...(["identify", "input", "reveal"].includes(ctx.phase?.name) && item?.historyKey ? { historyKey: item.historyKey } : {}),
     usesDj: data.playlist.slice(Math.max(0, data.index)).some((i) => ctx.items[i]?.videoId && ctx.items[i].blind === true),
     prepareVideo: ctx.phase?.name === "intro" && Boolean(ctx.items[data.playlist[0]]?.videoId),
     ...(playing && item?.videoId && data.media !== "text" ? {
