@@ -376,6 +376,9 @@ def run_host(browser, base, out):
     run.see("#open-room")
     run.expect(page.locator("#continue-room").count() == 0, "a closed room must not stay saved")
 
+    # Let the restored start screen finish loading its art before navigating
+    # away, so Chromium does not cancel in-flight SVG requests from this page.
+    page.wait_for_load_state("networkidle")
     # A second tab of the same browser cannot be the host.
     run.open("/host/?demo=1&sim=second-tab")
     page.click("#open-room")
@@ -386,7 +389,7 @@ def run_host(browser, base, out):
 
 
 def run_phone(browser, base, out):
-    """Joins a room on the phone screen, answers, spins and plays to the final ranking."""
+    """Joins a room on the phone screen, answers, watches the wheel and plays to the final ranking."""
     run = Run(browser, base, out, "phone", PHONE_SIZES, mobile=True)
     page = run.page
     run.open("/?demo=1&seed=17&bots=4")
