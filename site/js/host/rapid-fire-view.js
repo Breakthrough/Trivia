@@ -105,9 +105,10 @@ function Intro(props) {
   if (mode.id === "music-year") return html`
     <section class="intro">
       <span class="vinyl" aria-hidden="true"></span>
-      <p class="eyebrow">${mode.view.difficulty === "easy" ? "Easy" : "Hard"} / ${plural(mode.view.count, "track", "tracks")}</p>
-      <h2 class="intro-title">${mode.title}</h2>
-      <p class="intro-line">${mode.view.twoPicks ? "Name the song, then pick the " : "Pick the release "}${mode.view.difficulty === "easy" ? "decade" : "year"}.</p>
+      <p class="eyebrow">${mode.view.titleOnly ? "Title" : mode.view.difficulty === "easy" ? "Easy" : "Hard"} / ${plural(mode.view.count, "track", "tracks")}</p>
+      <h2 class="intro-title">${mode.view.titleOnly ? "Name the Song" : mode.title}</h2>
+      <p class="intro-line">${mode.view.titleOnly ? "Pick the matching song title."
+        : (mode.view.twoPicks ? "Name the song, then pick the " : "Pick the release ") + (mode.view.difficulty === "easy" ? "decade." : "year.")}</p>
       <ul class="intro-rules">
         <li>${mode.view.twoPicks ? "14 seconds for the song. 20 for the date." : "You have 20 seconds to choose one of four answers."}</li>
         <li>Every correct guess earns <strong>1,000 points</strong>.</li>
@@ -144,15 +145,16 @@ function Question(props) {
 
   let foot = "";
   const music = game.mode.id === "music-year";
-  const songPick = view.twoPicks && (phase === "reading" || phase === "identify");
+  const songPick = view.titleOnly || (view.twoPicks && (phase === "reading" || phase === "identify"));
   const answering = phase === "input" || phase === "identify";
-  const title = music && (view.title || (view.blind ? "Listen closely" : view.artist));
-  const subtitle = view.title ? view.artist : songPick
-    ? (view.blind ? "Pick the song and artist" : "Which song did they record?")
+  const title = music && (view.title || view.artist || "Listen closely");
+  const subtitle = view.title ? view.artist : view.titleOnly ? "Pick the song title" : songPick
+    ? (!view.artist ? "Pick the song and artist" : "Which song did they record?")
     : "Pick the release " + (view.difficulty === "easy" ? "decade" : "year");
   if (phase === "reading") foot = music ? "Get ready. Four choices coming up." : "Listen to the question. The answers come next.";
   if (view.waitingForClip) foot = "Waiting for playback. The timer starts when the clip plays.";
   else if (answering) foot = view.answered.length + " of " + plural(here, "player", "players") + " answered.";
+  else if (view.titleOnly && revealed) foot = "Answer " + optionLetter(view.correct) + "  /  1,000 points";
   else if (view.twoPicks && revealed) foot = "Song " + optionLetter(view.songCorrect) + "  /  "
     + (view.difficulty === "easy" ? "Decade " : "Year ") + optionLetter(view.correct) + "  /  1,000 points each";
   else if (view.fact) foot = view.fact;
@@ -163,7 +165,7 @@ function Question(props) {
       ${music ? html`<div class="question-box song-clue">
         <span class="vinyl" aria-hidden="true"></span>
         <div class="song-details">
-          <p class="question-topic">${revealed ? "Released in " + view.year :
+          <p class="question-topic">${revealed ? (view.year ? "Released in " + view.year : "Correct answer") : view.titleOnly ? "Name the song" :
             view.twoPicks ? (songPick ? "Pick 1 of 2 / Song" : "Pick 2 of 2 / Release date") : question}</p>
           <p class=${"question-text" + (title.length > 24 ? " is-long" : "")}>${title}</p>
           <p class=${"artist" + (subtitle?.length > 25 ? " is-long" : "")}>${subtitle}</p>

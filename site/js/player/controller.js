@@ -40,12 +40,13 @@ function GameSettings({ settings, tone, send, away }) {
         ["music-year", "Guess the Year", "vinyl"],
       ])}
       ${music ? html`
-        ${choose("difficulty", "Difficulty", [["easy", "Easy (decade)"], ["hard", "Hard (year)"]])}
+        ${settings.canTwoPicks
+          ? choose("guessMode", "What to guess", [["title", "Title"], ["year", "Year"], ["both", "Both"]])
+          : html`<p class="muted">Pick the ${target} only for this mix.</p>`}
+        ${settings.canTwoPicks && settings.guessMode === "title" ? null
+          : choose("difficulty", "Difficulty", [["easy", "Easy (decade)"], ["hard", "Hard (year)"]])}
         ${choose("targetCount", "Tracks", [5, 10, 15, 20].map((size) => [size, size]),
           settings.trackCount ? plural(count, "track", "tracks") + " from host" : "Built-in mix")}
-        ${settings.canTwoPicks
-          ? choose("twoPicks", "Picks per track", [[false, target === "year" ? "Year only" : "Decade only"], [true, "Song + " + target]])
-          : html`<p class="muted">Pick the ${target} only for this mix.</p>`}
       ` : html`
         ${bluff ? choose("bluffLevel", "Difficulty", [["medium", "Medium"], ["hard", "Hard"]])
           : choose("triviaLevel", "Difficulty", [["mixed", "Mixed"], ["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]])}
@@ -115,13 +116,14 @@ function Question({ game, send, away }) {
   const revealed = view.correct !== null;
   const music = game.mode.id === "music-year";
   const target = view.difficulty === "easy" ? "decade" : "year";
-  const songPick = view.twoPicks && ["reading", "identify"].includes(game.phase.name);
+  const songPick = view.titleOnly || (view.twoPicks && ["reading", "identify"].includes(game.phase.name));
   const answering = ["identify", "input"].includes(game.phase.name);
   const canAnswer = answering && !away && selected === null;
   const pick = (index) => {
     if (canAnswer && send("answer", index)) setPending(index);
   };
-  let line = songPick ? (view.blind ? "Pick the song and artist" : "Pick the song")
+  let line = view.titleOnly ? "Pick the song title"
+    : songPick ? (view.blind ? "Pick the song and artist" : "Pick the song")
     : music ? "Pick the release " + target : "Choose one answer";
   if (game.phase.name === "reading") line = "Get ready to answer";
   else if (revealed && view.twoPicks) line = "Song +" + view.songPoints + " / " + (target === "year" ? "Year" : "Decade") + " +" + view.yearPoints;
@@ -137,7 +139,7 @@ function Question({ game, send, away }) {
         ${view.streak >= 2 ? html`<span class="chip">${view.streak} in a row</span>` : null}
       </div>
       <h1 id="question" aria-live="polite">${music
-        ? [view.title, view.artist, revealed ? String(view.year) : ""].filter(Boolean).join(" / ")
+        ? [view.title, view.artist, revealed ? view.year : null].filter(Boolean).join(" / ")
           || (songPick ? "Listen closely" : view.question) : view.question}</h1>
       <p role="status" class="response">${line}</p>
       <${TimerBar} phase=${answering ? game.phase : null} paused=${game.paused} label="Time to answer" />
@@ -171,8 +173,9 @@ function Playing({ game, send, away }) {
     <section class="centered">
       <span class="vinyl" aria-hidden="true"></span>
       <p class="eyebrow">${plural(view.count, "track", "tracks")}</p>
-      <h1>${game.mode.title}</h1>
-      <p>${view.twoPicks ? "Name the song, then pick the " : "Pick the release "}${view.difficulty === "easy" ? "decade" : "year"}. Each hit earns 1,000 points.</p>
+      <h1>${view.titleOnly ? "Name the Song" : game.mode.title}</h1>
+      <p>${view.titleOnly ? "Pick the song title."
+        : (view.twoPicks ? "Name the song, then pick the " : "Pick the release ") + (view.difficulty === "easy" ? "decade." : "year.")} Each hit earns 1,000 points.</p>
     </section>`;
   if (name === "intro") return html`
     <section class="centered">
