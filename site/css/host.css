@@ -447,6 +447,7 @@
 .length input:checked { box-shadow: 0 0 0 calc(0.25 * var(--u)) var(--accent-wash); }
 .picker .btn { white-space: nowrap; }
 .final .picker .btn { padding-inline: 0.8em; }
+.final .picker:has([name="bluff-level"]) .btn { padding-inline: 0.52em; }
 
 /* ---------------------------------------------------------------------------------------------
    Rapid Fire
