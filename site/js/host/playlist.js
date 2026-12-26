@@ -12,6 +12,18 @@ function names(label) {
   return parts ? { artist: parts[1], title: parts[2] } : { artist: "", title: label };
 }
 
+// Keep the song name intact for different performances such as live versions and covers.
+// A Topic channel credits the artist, unlike a normal channel which may be a label.
+export function videoCredit(label, channel = "") {
+  const topic = /^(.+?)\s+-\s+Topic$/i.exec(clean(channel));
+  const audio = clean(label)
+    .replace(/(?:\s*[(\[](?:(?:official )?(?:music video|video|audio|lyrics?|lyric video)|(?:\d{4} )?remaster(?:ed)?(?: \d{4})?)[)\]])+$/i, "")
+    .replace(/\s+[-\u2013\u2014]\s+(?:\d{4} )?remaster(?:ed)?(?: \d{4})?$/i, "");
+  const song = names(audio);
+  const artist = topic?.[1] || song.artist || /^(.+)VEVO$/i.exec(channel)?.[1] || "";
+  return { artist: clean(artist), title: song.title };
+}
+
 function videoLink(value) {
   if (value.startsWith("/watch?")) value = "https://music.youtube.com" + value;
   if (value.startsWith("//")) value = "https:" + value;
@@ -95,6 +107,7 @@ export function parseSongs(text, html, catalog = []) {
   const matchSong = createCatalogMatcher(catalog);
   for (const row of rows) {
     if (!row) continue;
+    if (row.videoId) row.artist = row.artist.replace(/\s+-\s+Topic$/i, "");
     const match = matchSong(row);
     const release = row.year ?? match?.year;
     const year = Number.isInteger(release) && release >= 1000 && release <= 2026 ? release : null;
