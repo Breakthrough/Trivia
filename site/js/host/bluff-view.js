@@ -68,8 +68,13 @@ function Reveal({ game }) {
   if (!row) return null;
   return html`
     <section class="bluff-reveal" key=${row.id} aria-live="polite" data-truth=${String(row.truth)}>
-      <p class="eyebrow">${lies ? "Lie " + (index + 1) + " of " + rows.length : "The truth"}</p>
-      <h2 class="bluff-solution"><bdi>${row.text}</bdi></h2>
+      <div class="verdict">
+        <span class=${lies ? "prize-lie" : "prize-truth"} aria-hidden="true"></span>
+        <div>
+          <p class="eyebrow">${lies ? "Lie " + (index + 1) + " of " + rows.length : "The truth"}</p>
+          <h2 class="bluff-solution"><bdi>${row.text}</bdi></h2>
+        </div>
+      </div>
       ${lies ? html`<${People} game=${game} ids=${row.writers} label="Written by" fallback="A house lie" />` : null}
       <${People} game=${game} ids=${row.pickers} label="Picked by" fallback="Nobody picked this" />
       ${!lies && view.fact ? html`<p class="bluff-fact">${view.fact}</p>` : null}
@@ -82,6 +87,7 @@ export function BluffBody({ game, remove }) {
   const view = game.mode.view;
   if (phase === "intro") return html`
     <section class="intro">
+      <span class="hero-hw" aria-hidden="true"></span>
       <p class="eyebrow">${plural(view.count, "prompt", "prompts")}</p>
       <h2 class="intro-title">${game.mode.title}</h2>
       <p class="intro-line">Can you fool the room?</p>
@@ -95,7 +101,7 @@ export function BluffBody({ game, remove }) {
   if (phase === "scores") return html`
     <section class="scores">
       <p class="eyebrow">After prompt ${view.number} of ${view.count}</p>
-      <h2 class="scores-title">Scores</h2>
+      <h2 class="scores-title"><span class="score-badge" aria-hidden="true"></span>Scores</h2>
       <p class="intro-line">${view.prompt.replace("____", () => view.truth)}</p>
       <p class="scores-next">${view.number === view.count ? "Final ranking up next." : "Get ready for the next prompt."}</p>
     </section>`;

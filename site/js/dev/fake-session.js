@@ -181,7 +181,7 @@ function createCore(options) {
     const phase = state.phase;
     if (state.stage !== "playing" || state.paused || !phase || !state.mode) return;
     if (state.mode.id === "bluff") return bluffBots(phase);
-    if (state.mode.id !== "rapid-fire") return;
+    if (state.mode.id !== "rapid-fire" && state.mode.id !== "music-year") return;
     const data = state.mode.data;
     if (phase.name === "input") {
       for (const seat of state.seats) {
@@ -450,7 +450,8 @@ export function joinRoom(options) {
     }
     if (effect.type === "request" && effect.name === "startShow") {
       const tone = core.state().tone;
-      const modeIds = [new URLSearchParams(location.search).get("mode") === "bluff" ? "bluff" : "rapid-fire"];
+      const requested = new URLSearchParams(location.search).get("mode");
+      const modeIds = [["bluff", "music-year"].includes(requested) ? requested : "rapid-fire"];
       loadShowItems({ modeIds, modes, tone, length: "full" }).then(
         (items) => core.apply({ type: "startShow", modes: modeIds, length: "full", lastIsFull: false, items }),
         (error) => console.warn("The demo could not start the game: " + error.message),

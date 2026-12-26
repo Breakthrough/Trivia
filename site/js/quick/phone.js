@@ -377,7 +377,11 @@ function gameScreen(screen) {
   if (screen === "final") return finalScreen();
   const data = view.mode && view.mode.view;
   if (!data) return note("Look at the big screen", "");
-  if (screen === "intro") return note("Get ready!", data.count + " questions. Fast answers get more points.");
+  if (screen === "intro") {
+    const intro = note("Get ready!", data.count + " questions. Fast answers get more points.");
+    intro.prepend(el("span.hero-rf", { "aria-hidden": "true" }));
+    return intro;
+  }
   if (screen === "reading") return el("div.stack", null, questionScreen(data), el("p.muted.center", { textContent: "Read the question..." }));
   if (screen === "input") return el("div.stack", null, countdown(), questionScreen(data), answerButtons(data));
   if (screen === "reveal") return revealScreen(data);

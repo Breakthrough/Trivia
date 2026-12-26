@@ -54,9 +54,7 @@
 .home-body { margin-block: auto; display: grid; gap: var(--gap); }
 .brand { margin-bottom: var(--gap); }
 .cast { display: flex; align-items: center; justify-content: center; gap: 0.35rem; margin: 0 auto var(--gap); }
-.cast .avatar-art { width: 13%; height: auto; filter: drop-shadow(0 0 1rem #ffc14512); }
-.cast .avatar-art:first-child, .cast .avatar-art:last-child { width: 10%; transform: translateY(35%); }
-.cast .avatar-art:nth-child(3) { width: 19%; transform: translateY(-8%); }
+.cast > span { width: min(30%, 15vh); }
 .brand h1 { font-size: clamp(2rem, 11.3vw, 3.6rem); letter-spacing: 0.015em; font-weight: 900; }
 .brand h1 span, .join-head strong { color: var(--accent); }
 .brand p { margin-top: 0.5rem; }

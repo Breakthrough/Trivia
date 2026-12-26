@@ -11,12 +11,14 @@ import { keepAwake } from "../shared/wake.js";
 import { PackError, itemText, loadShowItems } from "../game/content.js";
 import { playableModes } from "../game/engine.js";
 import { modes } from "../game/modes/index.js";
+import { shuffle } from "../game/random.js";
 import { withLinks } from "../ui/format.js";
 import { html, render, useEffect, useState } from "../ui/lib.js";
 import { createAudioDirector } from "./audio-director.js";
 import { createSoundPanel } from "./sound-panel.js";
 import { addFlag, readFlags, saveFlagsFile } from "./flags.js";
 import { Room } from "./room-view.js";
+import { editSongs, songDefaults } from "./music-setup.js";
 import { StartScreen, toneOf } from "./start-view.js";
 
 /** @typedef {import("../game/types.js").Effect} Effect */
@@ -62,7 +64,7 @@ const SITE = siteAddress();
  * All that the page shows.
  * @type {{ view: "start" | "room", busy: boolean, error: string | null, rating: RatingChoice,
  *   saved: { room: string } | null, screen: HostScreen | null, selected: string, length: "short" | "full", starting: boolean,
- *   notice: Notice | null, flagCount: number, reloaded: boolean }}
+ *   notice: Notice | null, flagCount: number, reloaded: boolean, songs: ReturnType<typeof songDefaults> }}
  */
 const state = {
   view: "start",
@@ -74,6 +76,7 @@ const state = {
   screen: null,
   selected: modes[0].id,
   length: "full",
+  songs: songDefaults(),
   starting: false,
   notice: null,
   flagCount: readFlags().length,
@@ -149,6 +152,7 @@ function attach(next) {
 
 /** @param {HostScreen} screen */
 function showScreen(screen) {
+  sound.syncGame(screen.game);
   // After a reload, the screen shows "Continue the game" until the game runs again.
   set(state.reloaded && !screen.game.paused ? { screen, reloaded: false } : { screen });
 }
@@ -209,7 +213,7 @@ function closeRoom() {
   session.close({ forget: true });
   session = null;
   clearTimeout(noticeTimer);
-  set({ view: "start", screen: null, saved: null, notice: null, starting: false, reloaded: false, rating: { adult: false, tone: "cheeky" } });
+  set({ view: "start", screen: null, songs: songDefaults(), saved: null, notice: null, starting: false, reloaded: false, rating: { adult: false, tone: "cheeky" } });
 }
 
 /**
@@ -223,13 +227,14 @@ function send(type) {
 
 /** Loads the items of the selected game and starts the show. On a failure, the lobby stays. */
 async function startShow() {
-  if (!session || state.starting) return;
+  if (!session || state.starting || document.querySelector(".song-setup[open]")) return;
   const current = session;
   const game = current.screen().game;
   if (!game.actions.start) return;
   const playable = playableModes(/** @type {any} */ ({ seats: game.seats }), modes).map((module) => module.id);
   const modeId = state.selected;
-  const length = state.length;
+  const music = modeId === "music-year";
+  const length = music ? state.songs.length : state.length;
   if (!playable.includes(modeId)) {
     showNotice({ kind: "error", text: "Wait for more players or choose a different game." });
     return;
@@ -238,7 +243,10 @@ async function startShow() {
   showNotice(null);
   set({ starting: true });
   try {
-    const items = await loadShowItems({ modeIds: [modeId], modes, tone: game.tone, length });
+    const items = music && state.songs.tracks.length
+      ? { [modeId]: shuffle(state.songs.tracks, Math.random).slice(0, length === "short" ? 5 : 10) }
+      : await loadShowItems({ modeIds: [modeId], modes, tone: game.tone, length });
+    if (music) items[modeId] = items[modeId].map((item) => ({ ...item, difficulty: state.songs.difficulty }));
     if (session !== current) return;
     current.dispatch({ type: "startShow", modes: [modeId], length, lastIsFull: false, items });
   } catch (error) {
@@ -318,6 +326,8 @@ const actions = {
   dismissNotice: () => showNotice(null),
   selectMode: (modeId) => set({ selected: modeId }),
   selectLength: (length) => set({ length }),
+  selectDifficulty: (difficulty) => set({ songs: { ...state.songs, difficulty } }),
+  editSongs: () => editSongs(state.songs, (songs) => set({ songs })),
 };
 
 /** The page: the start screen, or the screen of the open room. */
@@ -331,7 +341,7 @@ function App() {
     };
   }, []);
   if (state.view === "room" && state.screen) {
-    return html`<${Room} screen=${state.screen} site=${SITE} selected=${state.selected} length=${state.length} starting=${state.starting}
+    return html`<${Room} screen=${state.screen} site=${SITE} selected=${state.selected} length=${state.length} songs=${state.songs} starting=${state.starting}
       reloaded=${state.reloaded} notice=${state.notice} flagCount=${state.flagCount} actions=${actions} />`;
   }
   return html`<${StartScreen} rating=${state.rating} onRating=${(/** @type {RatingChoice} */ rating) => set({ rating })}

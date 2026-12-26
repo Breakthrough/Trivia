@@ -37,6 +37,10 @@ export function StartScreen(props) {
   const tone = toneOf(rating);
   return html`
     <div class="start" data-screen="start">
+      <div class="start-cast" aria-hidden="true">
+        <span class="hero-rf"></span>
+        <span class="hero-hw"></span>
+      </div>
       <main class="start-card">
         <p class="eyebrow">Party games \u00b7 2 to 10 players</p>
         <h1 class="start-title">STUDIO <span>LIVE</span></h1>

@@ -100,13 +100,13 @@ export function Bluff({ game, send, away }) {
   const phase = game.phase.name;
   if (phase === "intro") return html`
     <section class="centered">
-      <${AvatarArt} id="ace" />
+      <span class="hero-hw" aria-hidden="true"></span>
       <h1>${game.mode.title}</h1>
       <p>Write a lie. Fool your friends. Pick the truth.</p>
     </section>`;
   if (phase === "lies") return html`
     <section class="centered">
-      <${AvatarArt} id="diamond" />
+      <span class="prize-lie" aria-hidden="true"></span>
       <h1>Who fooled whom?</h1>
       <p>Watch the big screen for the lies.</p>
     </section>`;
@@ -117,6 +117,7 @@ export function Bluff({ game, send, away }) {
       view.pick.id === right?.id ? "Correct pick!" : "You picked a lie";
     return html`
       <section class="centered" role="status">
+        ${phase === "reveal" ? html`<span class="prize-truth" aria-hidden="true"></span>` : null}
         <p class="eyebrow">${phase === "scores" ? ordinal(game.seat.rank) + " place" : "The truth"}</p>
         <h1>${phase === "scores" ? formatChange(view.change) + " points" : view.truth}</h1>
         <p>${result}</p>

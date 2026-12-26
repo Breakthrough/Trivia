@@ -5,6 +5,7 @@ import { modeTitle, playableModes } from "../game/engine.js";
 import { modes } from "../game/modes/index.js";
 import { BUILD_ID } from "../shared/build.js";
 import { AvatarArt } from "../ui/avatar-art.js";
+import { Celebration } from "../ui/celebration.js";
 import { formatPoints, joinLink, plural, shortAddress } from "../ui/format.js";
 import { Icon } from "../ui/icons.js";
 import { html, useLayoutEffect, useRef, useState } from "../ui/lib.js";
@@ -39,6 +40,8 @@ import { RapidFireBody, rapidFireMarks, rapidFireNotes, rapidFireProgress } from
  * @property {() => void} dismissNotice
  * @property {(modeId: string) => void} selectMode
  * @property {(length: "short" | "full") => void} selectLength
+ * @property {(difficulty: "easy" | "hard") => void} selectDifficulty
+ * @property {() => void} editSongs
  * @property {(answerId: string, phaseId: number) => void} removeAnswer
  */
 
@@ -51,8 +54,9 @@ import { RapidFireBody, rapidFireMarks, rapidFireNotes, rapidFireProgress } from
 
 /** One line for each game that the lobby can offer. @type {Object<string, string>} */
 const MODE_LINES = {
-  "rapid-fire": "Answer fast and spin the wheel.",
-  bluff: "Write a lie and find the truth.",
+  "rapid-fire": "Trivia & bonus spins",
+  bluff: "Bluff your friends",
+  "music-year": "Name the decade or year",
 };
 
 /**
@@ -69,7 +73,7 @@ function QrPicture(props) {
 
 /**
  * Pick another game without closing the room or losing the seats.
- * @param {{ screen: HostScreen, selected: string, length: string, starting: boolean, actions: RoomActions }} props
+ * @param {{ screen: HostScreen, selected: string, length: string, songs: ReturnType<typeof import("./music-setup.js").songDefaults>, starting: boolean, actions: RoomActions }} props
  */
 function GamePicker(props) {
   const { screen, actions } = props;
@@ -80,6 +84,9 @@ function GamePicker(props) {
   const selected = modes.find((module) => module.id === props.selected);
   const unit = selected.pack === "bluff" ? "prompts" : "questions";
   const need = Math.max(2, selected.minPlayers);
+  const music = selected.id === "music-year";
+  const songs = props.songs;
+  const count = music ? Math.min(selected.itemCount(songs.length), songs.tracks.length || Infinity) : 0;
   return html`
     <div class="picker">
       <fieldset class="games" disabled=${props.starting}>
@@ -94,8 +101,20 @@ function GamePicker(props) {
             </span>
           </label>`)}
       </fieldset>
-      <div class="picker-row">
-        <fieldset class="length" disabled=${props.starting}>
+      <div class=${music ? "picker-row music-row" : "picker-row"}>
+        ${music ? html`
+          <fieldset class="length" disabled=${props.starting}>
+            <legend class="sr-only">Difficulty</legend>
+            ${["easy", "hard"].map((difficulty) => html`
+              <label key=${difficulty}>
+                <input type="radio" name="difficulty" value=${difficulty} checked=${songs.difficulty === difficulty}
+                  onChange=${() => actions.selectDifficulty(difficulty)} />
+                ${difficulty === "easy" ? "Easy (decade)" : "Hard (year)"}
+              </label>`)}
+          </fieldset>
+          <button type="button" class="btn" id="edit-songs" disabled=${props.starting} onClick=${actions.editSongs}>
+            Songs &amp; YouTube (${count})
+          </button>` : html`<fieldset class="length" disabled=${props.starting}>
           <legend class="sr-only">Game length</legend>
           ${["short", "full"].map((length) => html`
             <label key=${length}>
@@ -103,7 +122,7 @@ function GamePicker(props) {
                 onChange=${() => actions.selectLength(length)} />
               ${length === "short" ? "Short" : "Full"} (${selected.itemCount(length)} ${unit})
             </label>`)}
-        </fieldset>
+        </fieldset>`}
         <button type="button" class="btn btn-primary btn-big" id=${replay ? "play-again" : "start-game"}
           disabled=${!canStart} onClick=${actions.start}>
           ${props.starting ? "Loading..." : !canStart ? "Need " + need + " players" : replay ? "Play again" : "Start the game"}
@@ -186,8 +205,14 @@ function FinalBody(props) {
 
   return html`
     <section class="final">
-      <p class="eyebrow">Final ranking</p>
-      <h2 class="final-title">${title}</h2>
+      ${scored ? html`<${Celebration} />` : null}
+      <div class="podium">
+        ${scored ? html`<span class="prize-cup" aria-hidden="true"></span>` : null}
+        <div>
+          <p class="eyebrow">Final ranking</p>
+          <h2 class="final-title">${title}</h2>
+        </div>
+      </div>
       <div class=${"winners" + (shown.length > 1 ? " is-tie" : "")}>
         ${shown.map((seat) => html`
           <div key=${seat.id} class="winner">
@@ -306,6 +331,7 @@ function PauseCover(props) {
  * @param {string} props.site        The address of the start page of the site, for the join link.
  * @param {string} props.selected    The id of the game that the lobby has selected.
  * @param {string} props.length      The length the host selected.
+ * @param {ReturnType<typeof import("./music-setup.js").songDefaults>} props.songs
  * @param {boolean} props.starting   True while the questions load.
  * @param {boolean} props.reloaded   True when the room came from a reload and the host has not continued yet.
  * @param {Notice | null} props.notice
@@ -317,7 +343,7 @@ export function Room(props) {
   const game = screen.game;
   const [manage, setManage] = useState(false);
   const phase = game.phase ? game.phase.name : "";
-  const isRapidFire = game.stage === "playing" && game.mode !== null && game.mode.id === "rapid-fire";
+  const hasChoices = game.stage === "playing" && ["rapid-fire", "music-year"].includes(game.mode?.id);
   const isBluff = game.stage === "playing" && game.mode?.id === "bluff";
   const showManage = game.stage !== "playing" || manage;
 
@@ -325,7 +351,7 @@ export function Room(props) {
   let sub = screen.locked ? "The room is locked. No new player can join." : "Each player joins with a phone.";
   if (game.stage === "playing" && game.mode) {
     title = game.mode.title;
-    sub = isRapidFire ? rapidFireProgress(game) : "";
+    sub = hasChoices ? rapidFireProgress(game) : "";
     if (isBluff) {
       const view = game.mode.view;
       sub = view.number ? "Prompt " + view.number + " of " + view.count : plural(view.count, "prompt", "prompts");
@@ -342,7 +368,7 @@ export function Room(props) {
   if (game.stage === "lobby") body = html`<${LobbyBody} ...${props} />`;
   else if (game.stage === "between") body = html`<${BetweenBody} game=${game} actions=${actions} />`;
   else if (game.stage === "final") body = html`<${FinalBody} ...${props} />`;
-  else if (isRapidFire) body = html`<${RapidFireBody} game=${game} />`;
+  else if (hasChoices) body = html`<${RapidFireBody} game=${game} />`;
   else if (isBluff) body = html`<${BluffBody} game=${game} remove=${actions.removeAnswer} />`;
   else body = html`<section class="between"><h2 class="between-title">This game has no screen yet.</h2></section>`;
 
@@ -366,7 +392,7 @@ export function Room(props) {
         </header>
         <main class="room-main">${body}</main>
         <aside class="room-board">
-          <${Board} game=${game} marks=${isRapidFire ? rapidFireMarks(game) : isBluff ? bluffMarks(game) : {}} notes=${isRapidFire ? rapidFireNotes(game) : {}}
+          <${Board} game=${game} marks=${hasChoices ? rapidFireMarks(game) : isBluff ? bluffMarks(game) : {}} notes=${hasChoices ? rapidFireNotes(game) : {}}
             manage=${showManage} onLead=${actions.setLead} onKick=${actions.kick} />
         </aside>
         <footer class="room-tools">

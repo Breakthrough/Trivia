@@ -1,0 +1,197 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320">
+  <defs>
+    <linearGradient id="rf-bolt-grad" x1="286" y1="36" x2="70" y2="246" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fff88c"/>
+      <stop offset="28%" stop-color="#ffe024"/>
+      <stop offset="68%" stop-color="#ffbc08"/>
+      <stop offset="100%" stop-color="#ff8c00"/>
+    </linearGradient>
+    <linearGradient id="rf-bolt-shade" x1="264" y1="86" x2="84" y2="246" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffa900"/>
+      <stop offset="58%" stop-color="#f27400"/>
+      <stop offset="100%" stop-color="#db4e00"/>
+    </linearGradient>
+    <linearGradient id="rf-hoop-grad" x1="62" y1="120" x2="202" y2="268" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ff9930"/>
+      <stop offset="36%" stop-color="#ff4b1f"/>
+      <stop offset="76%" stop-color="#e61c32"/>
+      <stop offset="100%" stop-color="#b51036"/>
+    </linearGradient>
+    <linearGradient id="rf-flame-pink" x1="140" y1="184" x2="20" y2="298" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ff52a8"/>
+      <stop offset="52%" stop-color="#ff1a7c"/>
+      <stop offset="100%" stop-color="#d40a6c"/>
+    </linearGradient>
+    <linearGradient id="rf-flame-tang" x1="136" y1="188" x2="34" y2="288" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffd036"/>
+      <stop offset="46%" stop-color="#ff8014"/>
+      <stop offset="100%" stop-color="#ff441c"/>
+    </linearGradient>
+    <linearGradient id="rf-goggle-grad" x1="158" y1="60" x2="250" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#84ffff"/>
+      <stop offset="34%" stop-color="#14dcff"/>
+      <stop offset="78%" stop-color="#0098d8"/>
+      <stop offset="100%" stop-color="#0066a6"/>
+    </linearGradient>
+    <linearGradient id="rf-lens-grad" x1="172" y1="66" x2="242" y2="106" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="56%" stop-color="#e4fdff"/>
+      <stop offset="100%" stop-color="#9cf0ff"/>
+    </linearGradient>
+    <linearGradient id="rf-mouth-grad" x1="196" y1="106" x2="220" y2="138" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3c0c32"/>
+      <stop offset="100%" stop-color="#781850"/>
+    </linearGradient>
+    <linearGradient id="rf-tongue-grad" x1="198" y1="122" x2="224" y2="138" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ff88ad"/>
+      <stop offset="100%" stop-color="#ff447a"/>
+    </linearGradient>
+    <linearGradient id="rf-streak-cyan" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#e8ffff" stop-opacity="0.96"/>
+      <stop offset="56%" stop-color="#2ee8ff" stop-opacity="0.86"/>
+      <stop offset="100%" stop-color="#2ee8ff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="rf-streak-gold" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fff9dc" stop-opacity="0.96"/>
+      <stop offset="54%" stop-color="#ffca2c" stop-opacity="0.86"/>
+      <stop offset="100%" stop-color="#ff7a1a" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="rf-streak-pink" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffd9ec" stop-opacity="0.92"/>
+      <stop offset="56%" stop-color="#ff368e" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="#ff1a7c" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="rf-clip-bolt">
+      <path d="M 292 32 C 242 35 144 40 108 110 Q 130 127 152 142 C 126 174 92 212 62 248 C 118 232 180 212 232 186 Q 214 170 198 156 C 258 134 272 74 292 32 Z"/>
+    </clipPath>
+    <clipPath id="rf-clip-hoop-front">
+      <polygon points="46,108 220,282 140,312 24,224"/>
+    </clipPath>
+    <clipPath id="rf-clip-lens-l">
+      <path d="M 160 97 C 159 82 169 72 185 71 C 199 70 206 77 206 89 C 206 101 196 108 182 109 C 169 110 161 105 160 97 Z"/>
+    </clipPath>
+    <clipPath id="rf-clip-lens-r">
+      <path d="M 220 82 C 219 69 227 58 240 57 C 250 56 254 63 253 73 C 251 84 243 91 233 92 C 224 93 220 89 220 82 Z"/>
+    </clipPath>
+    <clipPath id="rf-clip-mouth">
+      <path d="M 178 125 Q 214 120 246 98 C 242 120 222 135 202 136 C 188 136 180 132 178 125 Z"/>
+    </clipPath>
+  </defs>
+  <g id="rf-keyline" stroke="#fff6e0" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M 60 122 A 102 45 45 1 1 204 266 A 102 45 45 1 1 60 122 Z M 79 137 A 78 25 45 1 1 189 247 A 78 25 45 1 1 79 137 Z" fill="#fff6e0" fill-rule="evenodd" stroke-width="10.8"/>
+    <path d="M 134 168 C 104 186 72 200 42 214 C 52 218 56 222 52 227 C 34 234 24 244 18 256 C 34 258 48 254 56 258 C 46 270 34 282 30 298 C 46 292 58 286 68 280 C 69 286 68 292 66 298 C 88 288 122 260 158 214 Z" fill="#fff6e0" stroke-width="10.6"/>
+    <path d="M 22 276 C 17 280 16 286 20 288 C 25 289 28 283 22 276 Z" fill="#fff6e0" stroke-width="9.2"/>
+    <path d="M 96 292 C 90 295 88 300 92 302 C 97 303 100 298 96 292 Z" fill="#fff6e0" stroke-width="9.2"/>
+    <path d="M 152 88 L 122 92 L 116 102 L 154 104 Z" fill="#fff6e0" stroke-width="10.2"/>
+    <path d="M 292 32 C 242 35 144 40 108 110 Q 130 127 152 142 C 126 174 92 212 62 248 C 118 232 180 212 232 186 Q 214 170 198 156 C 258 134 272 74 292 32 Z" fill="#fff6e0" stroke-width="11"/>
+  </g>
+  <g id="rf-speed-lines">
+    <polygon points="20,126 88,57 93,56 91,61" fill="url(#rf-streak-cyan)"/>
+    <polygon points="94,48 140,17 145,16 143,21" fill="url(#rf-streak-gold)"/>
+    <polygon points="16,166 44,136 48,136 47,140" fill="url(#rf-streak-cyan)"/>
+    <polygon points="214,260 288,187 293,186 291,191" fill="url(#rf-streak-gold)"/>
+    <polygon points="244,200 296,147 301,146 299,151" fill="url(#rf-streak-pink)"/>
+    <polygon points="196,296 234,257 239,256 237,260" fill="url(#rf-streak-cyan)"/>
+    <polygon points="278,72 301,48 305,48 303,52" fill="url(#rf-streak-gold)"/>
+  </g>
+  <g id="rf-hoop-back">
+    <path d="M 60 122 A 102 45 45 1 1 204 266 A 102 45 45 1 1 60 122 Z M 79 137 A 78 25 45 1 1 189 247 A 78 25 45 1 1 79 137 Z" fill="url(#rf-hoop-grad)" fill-rule="evenodd"/>
+    <path d="M 76 134 A 82 29 45 0 1 192 250" fill="none" stroke="#ffbe42" stroke-width="5.2" stroke-linecap="round"/>
+    <path d="M 63 166 A 97 41 45 0 0 201 263" fill="none" stroke="#a60f34" stroke-width="5.6" stroke-linecap="round"/>
+    <polygon points="78,118 90,115 97,134 86,138" fill="#ffe680"/>
+    <polygon points="184,228 197,232 191,246 179,240" fill="#ff9e3d"/>
+    <path d="M 60 122 A 102 45 45 1 1 204 266 A 102 45 45 1 1 60 122 Z M 79 137 A 78 25 45 1 1 189 247 A 78 25 45 1 1 79 137 Z" fill="none" stroke="#180e31" stroke-width="4.8" stroke-linejoin="round"/>
+  </g>
+  <g id="rf-flames">
+    <path d="M 134 168 C 104 186 72 200 42 214 C 52 218 56 222 52 227 C 34 234 24 244 18 256 C 34 258 48 254 56 258 C 46 270 34 282 30 298 C 46 292 58 286 68 280 C 69 286 68 292 66 298 C 88 288 122 260 158 214 Z" fill="url(#rf-flame-pink)"/>
+    <path d="M 132 175 C 106 194 76 212 52 228 C 40 236 33 242 29 250 C 44 250 56 248 63 254 C 54 265 46 274 42 287 C 58 280 72 270 84 260 C 106 244 128 228 150 210 Z" fill="url(#rf-flame-tang)"/>
+    <path d="M 122 184 C 98 202 74 224 47 245 C 58 244 68 246 72 252 C 66 260 60 268 56 276 C 74 266 96 248 126 220 Z" fill="#ffe666"/>
+    <path d="M 88 212 C 66 224 50 236 37 246" fill="none" stroke="#fff8c4" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M 96 244 C 74 260 58 272 48 282" fill="none" stroke="#fff8c4" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M 134 168 C 104 186 72 200 42 214 C 52 218 56 222 52 227 C 34 234 24 244 18 256 C 34 258 48 254 56 258 C 46 270 34 282 30 298 C 46 292 58 286 68 280 C 69 286 68 292 66 298 C 88 288 122 260 158 214 Z" fill="none" stroke="#180e31" stroke-width="4.8" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M 22 276 C 17 280 16 286 20 288 C 25 289 28 283 22 276 Z" fill="#ff2a8a" stroke="#180e31" stroke-width="3.6" stroke-linejoin="round"/>
+    <path d="M 96 292 C 90 295 88 300 92 302 C 97 303 100 298 96 292 Z" fill="#ff941c" stroke="#180e31" stroke-width="3.6" stroke-linejoin="round"/>
+  </g>
+  <g id="rf-bolt">
+    <path d="M 292 32 C 242 35 144 40 108 110 Q 130 127 152 142 C 126 174 92 212 62 248 C 118 232 180 212 232 186 Q 214 170 198 156 C 258 134 272 74 292 32 Z" fill="url(#rf-bolt-grad)"/>
+    <g clip-path="url(#rf-clip-bolt)">
+      <path d="M 288 42 C 266 86 246 130 184 156 L 214 178 C 166 202 114 220 62 248 L 246 204 L 302 36 Z" fill="url(#rf-bolt-shade)"/>
+      <path d="M 102 108 L 154 144 L 146 154 L 96 116 Z" fill="#f08200" opacity="0.68"/>
+      <path d="M 88 192 C 108 198 128 212 142 228 L 122 238 C 108 222 92 210 74 206 Z" fill="#c94600" opacity="0.58"/>
+      <path d="M 152 104 C 168 122 192 122 214 102 C 228 106 248 104 258 84 L 254 74 C 242 94 224 94 214 91 C 194 110 170 112 152 94 Z" fill="#e67e00" opacity="0.48"/>
+      <path d="M 288 35 C 238 40 154 48 114 109 L 126 116 C 162 60 236 52 282 44 Z" fill="#fffac2"/>
+      <path d="M 152 144 C 128 176 98 210 68 242 L 78 236 C 106 208 134 178 158 148 Z" fill="#fff399" opacity="0.86"/>
+      <path d="M 244 42 C 258 40 272 38 282 37 C 274 44 262 47 248 48 Z" fill="#ffffff" opacity="0.92"/>
+      <path d="M 122 100 C 130 88 140 78 150 70 C 145 81 136 92 128 103 Z" fill="#ffffff" opacity="0.72"/>
+      <ellipse cx="168" cy="122" rx="9" ry="5" transform="rotate(-16 168 122)" fill="#ff7338" opacity="0.52"/>
+      <ellipse cx="249" cy="96" rx="7" ry="4.5" transform="rotate(-18 249 96)" fill="#ff7338" opacity="0.52"/>
+    </g>
+    <path d="M 292 32 C 242 35 144 40 108 110 Q 130 127 152 142 C 126 174 92 212 62 248 C 118 232 180 212 232 186 Q 214 170 198 156 C 258 134 272 74 292 32 Z" fill="none" stroke="#180e31" stroke-width="5.2" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  <g id="rf-face">
+    <path d="M 152 88 L 122 92 L 116 102 L 154 104 Z" fill="#180e31" stroke="#180e31" stroke-width="3.6" stroke-linejoin="round"/>
+    <path d="M 150 93 L 123 96 L 121 100 L 151 99 Z" fill="#00c8f0"/>
+    <path d="M 140 91 L 146 90 L 147 102 L 141 103 Z" fill="#fff6e0" stroke="#180e31" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M 150 98 C 148 78 162 65 184 63 C 198 62 206 66 212 67 C 218 64 226 50 242 49 C 254 48 261 56 259 70 C 257 86 246 97 232 98 C 224 98 219 92 215 93 C 210 94 208 105 198 111 C 182 120 154 116 150 98 Z" fill="url(#rf-goggle-grad)"/>
+    <path d="M 156 86 C 158 72 170 66 186 65 C 198 65 206 68 212 69 C 218 65 228 53 242 52 C 250 51 255 55 256 61 C 252 57 247 55 241 56 C 228 57 219 68 212 72 C 204 71 196 68 184 69 C 170 70 161 76 156 86 Z" fill="#b8ffff" opacity="0.88"/>
+    <path d="M 154 104 C 162 114 182 117 198 109 C 208 103 210 93 215 92 C 220 91 224 97 233 96 C 245 95 254 86 257 74 C 254 83 244 91 232 92 C 224 93 219 88 214 89 C 208 90 205 100 195 105 C 180 112 162 110 154 104 Z" fill="#006199" opacity="0.72"/>
+    <path d="M 150 98 C 148 78 162 65 184 63 C 198 62 206 66 212 67 C 218 64 226 50 242 49 C 254 48 261 56 259 70 C 257 86 246 97 232 98 C 224 98 219 92 215 93 C 210 94 208 105 198 111 C 182 120 154 116 150 98 Z" fill="none" stroke="#180e31" stroke-width="4.2" stroke-linejoin="round"/>
+    <g clip-path="url(#rf-clip-lens-l)">
+      <path d="M 160 97 C 159 82 169 72 185 71 C 199 70 206 77 206 89 C 206 101 196 108 182 109 C 169 110 161 105 160 97 Z" fill="url(#rf-lens-grad)"/>
+      <path d="M 158 72 L 208 72 L 208 82 C 194 78 176 77 158 83 Z" fill="#92eeff" opacity="0.65"/>
+      <ellipse cx="192" cy="88" rx="10.5" ry="13.5" transform="rotate(-14 192 88)" fill="#180e31"/>
+      <path d="M 184 91 C 185 98 193 101 199 95 C 195 97 188 96 184 91 Z" fill="#00d8ff"/>
+      <ellipse cx="196" cy="82" rx="4.4" ry="3.8" transform="rotate(-18 196 82)" fill="#ffffff"/>
+      <circle cx="187" cy="93" r="1.9" fill="#ffffff"/>
+      <path d="M 161 105 C 174 99 191 98 206 101 L 206 112 L 160 112 Z" fill="#a2f3ff"/>
+      <path d="M 162 104 C 176 99 191 98 206 101" fill="none" stroke="#180e31" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="M 161 78 C 176 74 192 75 206 80" fill="none" stroke="#180e31" stroke-width="3.2" stroke-linecap="round"/>
+      <polygon points="160,72 172,70 166,108 158,106" fill="#ffffff" opacity="0.46"/>
+    </g>
+    <path d="M 160 97 C 159 82 169 72 185 71 C 199 70 206 77 206 89 C 206 101 196 108 182 109 C 169 110 161 105 160 97 Z" fill="none" stroke="#180e31" stroke-width="3.6" stroke-linejoin="round"/>
+    <g clip-path="url(#rf-clip-lens-r)">
+      <path d="M 220 82 C 219 69 227 58 240 57 C 250 56 254 63 253 73 C 251 84 243 91 233 92 C 224 93 220 89 220 82 Z" fill="url(#rf-lens-grad)"/>
+      <path d="M 218 56 L 256 54 L 255 64 C 244 61 232 62 219 69 Z" fill="#92eeff" opacity="0.65"/>
+      <ellipse cx="241" cy="73" rx="8.5" ry="12" transform="rotate(-14 241 73)" fill="#180e31"/>
+      <path d="M 235 76 C 236 82 242 84 247 79 C 244 81 238 80 235 76 Z" fill="#00d8ff"/>
+      <ellipse cx="244" cy="67" rx="3.6" ry="3.2" transform="rotate(-18 244 67)" fill="#ffffff"/>
+      <circle cx="237" cy="77" r="1.6" fill="#ffffff"/>
+      <path d="M 220 87 C 230 82 242 81 253 82 L 253 94 L 220 94 Z" fill="#a2f3ff"/>
+      <path d="M 221 86 C 231 82 242 81 252 82" fill="none" stroke="#180e31" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M 220 69 C 231 62 242 59 253 60" fill="none" stroke="#180e31" stroke-width="3" stroke-linecap="round"/>
+      <polygon points="220,58 229,56 225,90 218,88" fill="#ffffff" opacity="0.42"/>
+    </g>
+    <path d="M 220 82 C 219 69 227 58 240 57 C 250 56 254 63 253 73 C 251 84 243 91 233 92 C 224 93 220 89 220 82 Z" fill="none" stroke="#180e31" stroke-width="3.6" stroke-linejoin="round"/>
+    <path d="M 162 65 C 175 56 190 54 205 58 C 194 60 180 61 166 67 Z" fill="#180e31"/>
+    <path d="M 218 52 C 228 43 240 40 250 43 C 242 46 231 48 221 55 Z" fill="#180e31"/>
+    <g clip-path="url(#rf-clip-mouth)">
+      <path d="M 178 125 Q 214 120 246 98 C 242 120 222 135 202 136 C 188 136 180 132 178 125 Z" fill="url(#rf-mouth-grad)"/>
+      <path d="M 176 123 Q 214 118 248 96 L 246 106 Q 214 126 178 130 Z" fill="#ffffff"/>
+      <path d="M 176 123 L 194 122 L 192 129 L 178 130 Z" fill="#dce8ff"/>
+      <path d="M 178 130 Q 214 126 246 106" fill="none" stroke="#180e31" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M 188 137 C 194 126 212 122 224 126 C 231 129 228 138 210 140 Z" fill="url(#rf-tongue-grad)" stroke="#180e31" stroke-width="2.2" stroke-linejoin="round"/>
+      <ellipse cx="208" cy="129" rx="7" ry="2.6" transform="rotate(-10 208 129)" fill="#ffbad0" opacity="0.8"/>
+    </g>
+    <path d="M 178 125 Q 214 120 246 98 C 242 120 222 135 202 136 C 188 136 180 132 178 125 Z" fill="none" stroke="#180e31" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M 173 122 C 175 125 177 127 180 128" fill="none" stroke="#180e31" stroke-width="2.8" stroke-linecap="round"/>
+  </g>
+  <g id="rf-hoop-front" clip-path="url(#rf-clip-hoop-front)">
+    <path d="M 60 122 A 102 45 45 1 1 204 266 A 102 45 45 1 1 60 122 Z M 79 137 A 78 25 45 1 1 189 247 A 78 25 45 1 1 79 137 Z" fill="url(#rf-hoop-grad)" fill-rule="evenodd"/>
+    <path d="M 68 130 A 91 36 45 0 0 196 258" fill="none" stroke="#ff9d3b" stroke-width="6.5" stroke-linecap="round"/>
+    <path d="M 63 166 A 97 41 45 0 0 201 263" fill="none" stroke="#a60f34" stroke-width="6" stroke-linecap="round"/>
+    <polygon points="65,180 88,176 94,185 73,192" fill="#ffe680"/>
+    <polygon points="155,241 167,246 169,269 154,264" fill="#ffe680"/>
+    <path d="M 67 157 A 88 34 45 0 0 93 201" fill="none" stroke="#fff6e0" stroke-width="3.4" stroke-linecap="round" opacity="0.9"/>
+    <path d="M 60 122 A 102 45 45 1 1 204 266 A 102 45 45 1 1 60 122 Z M 79 137 A 78 25 45 1 1 189 247 A 78 25 45 1 1 79 137 Z" fill="none" stroke="#180e31" stroke-width="4.8" stroke-linejoin="round"/>
+  </g>
+  <g id="rf-sparkles">
+    <path d="M 46 53 Q 46 68 61 68 Q 46 68 46 83 Q 46 68 31 68 Q 46 68 46 53 Z" fill="#fff8e6"/>
+    <path d="M 46 63 Q 46 68 51 68 Q 46 68 46 73 Q 46 68 41 68 Q 46 68 46 63 Z" fill="#38f0ff"/>
+    <path d="M 172 12 Q 172 24 184 24 Q 172 24 172 36 Q 172 24 160 24 Q 172 24 172 12 Z" fill="#fff8e6"/>
+    <path d="M 172 20 Q 172 24 176 24 Q 172 24 172 28 Q 172 24 168 24 Q 172 24 172 20 Z" fill="#ffd836"/>
+    <path d="M 296 91 Q 296 102 307 102 Q 296 102 296 113 Q 296 102 285 102 Q 296 102 296 91 Z" fill="#fff8e6"/>
+    <path d="M 268 234 Q 268 248 282 248 Q 268 248 268 262 Q 268 248 254 248 Q 268 248 268 234 Z" fill="#fff8e6"/>
+    <path d="M 268 243 Q 268 248 273 248 Q 268 248 268 253 Q 268 248 263 248 Q 268 248 268 243 Z" fill="#ff52a8"/>
+    <path d="M 134 286 Q 134 294 142 294 Q 134 294 134 302 Q 134 294 126 294 Q 134 294 134 286 Z" fill="#ffea8a"/>
+  </g>
+</svg>

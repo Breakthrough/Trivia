@@ -1,6 +1,7 @@
 // A controller knows only the current seat view. The session attaches the phase
 // number to each intent and handles retries until the host acknowledges it.
 import { AvatarArt } from "../ui/avatar-art.js";
+import { Celebration } from "../ui/celebration.js";
 import { formatChange, formatPoints, optionLetter, ordinal, plural, wedgeLabel } from "../ui/format.js";
 import { Icon } from "../ui/icons.js";
 import { html, useEffect, useLayoutEffect, useState } from "../ui/lib.js";
@@ -23,7 +24,9 @@ function Lobby({ game, send, away }) {
   if (count < 2) line = "Waiting for another player.";
   return html`
     <section class="centered lobby" aria-live="polite">
-      <${AvatarArt} id=${final && game.seat.rank === 1 ? "trophy" : game.seat.avatar} />
+      ${final && game.seat.rank === 1 && game.seat.score > 0
+        ? html`<${Celebration} /><span class="prize-cup" aria-hidden="true"></span>`
+        : html`<${AvatarArt} id=${game.seat.avatar} />`}
       <p class="eyebrow">${final ? "Final ranking" : "Room " + game.room}</p>
       <h1>${final ? place : "You're in!"}</h1>
       ${final
@@ -44,11 +47,13 @@ function Question({ game, send, away }) {
   const [pending, setPending] = useState(null);
   const selected = view.answer ?? pending;
   const revealed = view.correct !== null;
+  const music = game.mode.id === "music-year";
+  const target = view.difficulty === "easy" ? "decade" : "year";
   const canAnswer = game.phase.name === "input" && !away && selected === null;
   const pick = (index) => {
     if (canAnswer && send("answer", index)) setPending(index);
   };
-  let line = "Choose one answer";
+  let line = music ? "Pick the release " + target : "Choose one answer";
   if (game.phase.name === "reading") line = "Get ready to answer";
   else if (revealed && view.answer === null) line = "Time's up";
   else if (revealed && view.answer !== view.correct) line = "Incorrect";
@@ -58,10 +63,11 @@ function Question({ game, send, away }) {
   return html`
     <section class="play" aria-labelledby="question">
       <div class="progress">
-        <p class="eyebrow">Question ${view.number} / ${view.count}</p>
+        <p class="eyebrow">${music ? "Track" : "Question"} ${view.number} / ${view.count}</p>
         ${view.streak >= 2 ? html`<span class="chip">${view.streak} in a row</span>` : null}
       </div>
-      <h1 id="question" aria-live="polite">${view.question}</h1>
+      <h1 id="question" aria-live="polite">${music
+        ? [view.title, view.artist, revealed ? String(view.year) : ""].filter(Boolean).join(" / ") : view.question}</h1>
       <p role="status" class="response">${line}</p>
       <${TimerBar} phase=${game.phase.name === "input" ? game.phase : null} paused=${game.paused} label="Time to answer" />
       <div class="answers">
@@ -89,9 +95,17 @@ function Playing({ game, send, away }) {
   const view = game.mode.view;
   const name = game.phase.name;
   const [spinning, setSpinning] = useState(false);
+  const music = game.mode.id === "music-year";
+  if (music && name === "intro") return html`
+    <section class="centered">
+      <span class="vinyl" aria-hidden="true"></span>
+      <p class="eyebrow">${plural(view.count, "track", "tracks")}</p>
+      <h1>${game.mode.title}</h1>
+      <p>Pick the release ${view.difficulty === "easy" ? "decade" : "year"}. Each hit earns 1,000 points.</p>
+    </section>`;
   if (name === "intro") return html`
     <section class="centered">
-      <${AvatarArt} id="bolt" />
+      <span class="hero-rf" aria-hidden="true"></span>
       <p class="eyebrow">${plural(view.count, "question", "questions")}</p>
       <h1>${game.mode.title}</h1>
       <p>Answer fast. The first correct player spins the bonus wheel.</p>
@@ -99,14 +113,15 @@ function Playing({ game, send, away }) {
   if (name === "scores") return html`
     <section class="centered" role="status">
       <${AvatarArt} id=${game.seat.avatar} />
-      <p class="eyebrow">Question ${view.number} / ${view.count}</p>
+      <p class="eyebrow">${music ? "Track" : "Question"} ${view.number} / ${view.count}</p>
+      ${music ? html`<p>${view.fact}</p>` : null}
       <h1>${formatChange(view.change)} points</h1>
       ${view.wheel ? html`<p>Bonus wheel \u00b7 ${wedgeLabel(view.wheel)} (${formatChange(view.wheel.points)})</p>` : null}
       <p class="muted">${ordinal(game.seat.rank)} place with ${formatPoints(game.seat.score)} points</p>
     </section>`;
   if (name === "spin" || name === "wheel") return html`
     <section class="centered" role="status">
-      <${AvatarArt} id="target" />
+      <span class="spin-art" aria-hidden="true"></span>
       <p class="eyebrow">Bonus wheel</p>
       <h1>${view.canSpin ? "You were fastest!" : "Eyes on the wheel"}</h1>
       ${view.canSpin ? html`
@@ -166,7 +181,7 @@ export function Controller({ game, session, away, exit }) {
         ${game.can.resume ? html`<button class="btn btn-primary action" id="lead-resume" disabled=${away}
           onClick=${() => send("lead:resume")}>Continue</button>` : html`<p>Wait for the host to continue.</p>`}
       </section>`;
-  } else if (game.stage === "playing" && game.mode?.id === "rapid-fire") {
+  } else if (game.stage === "playing" && ["rapid-fire", "music-year"].includes(game.mode?.id)) {
     body = html`<${Playing} key=${game.phaseId} game=${game} send=${send} away=${away} />`;
   } else if (game.stage === "playing" && game.mode?.id === "bluff") {
     body = html`<${Bluff} key=${game.phaseId} game=${game} send=${send} away=${away} />`;

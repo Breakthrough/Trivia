@@ -140,6 +140,7 @@ export function phaseScreen(view) {
   let body;
   if (name === "intro") {
     body = el("div.center", null,
+      el("span.hero-rf", { "aria-hidden": "true" }),
       el("h1", { textContent: view.mode.title }),
       el("p.big", { textContent: data.count + " questions. A fast correct answer gets more points." }),
       el("p.muted", { textContent: "The fastest correct player spins the wheel." }));

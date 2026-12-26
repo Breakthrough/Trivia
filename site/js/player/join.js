@@ -28,7 +28,8 @@ export function FindRoom() {
       <section class="home-body">
         <header class="brand">
           <div class="cast" aria-hidden="true">
-            ${["star", "bolt", "crown", "rocket", "diamond"].map((id) => html`<${AvatarArt} key=${id} id=${id} />`)}
+            <span class="hero-rf"></span>
+            <span class="hero-hw"></span>
           </div>
           <h1>STUDIO <span>LIVE</span></h1>
           <p class="muted">One big screen. Two to ten players.</p>

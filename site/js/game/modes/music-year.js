@@ -129,11 +129,11 @@ function commonView(data, ctx) {
     question: item ? question : null,
     title: item?.title ?? null,
     artist: item?.artist ?? null,
-    difficulty: item?.difficulty ?? null,
+    difficulty: item?.difficulty ?? ctx.items[data.playlist[0]]?.difficulty ?? "hard",
     options: item && ctx.phase?.name !== "reading" ? data.options : null,
     correct: data.result ? data.correct : null,
     year: data.result ? item.year : null,
-    fact: data.result ? item.title + " by " + item.artist + " (" + item.year + ")" : null,
+    fact: data.result ? item.title + (item.artist ? " by " + item.artist : "") + " (" + item.year + ")" : null,
     wheel: null,
   };
 }

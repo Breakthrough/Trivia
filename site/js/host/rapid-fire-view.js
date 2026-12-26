@@ -28,6 +28,8 @@ function findSeat(game, seatId) {
  */
 export function rapidFireProgress(game) {
   const view = game.mode && game.mode.view;
+  if (game.mode?.id === "music-year") return view.number
+    ? "Track " + view.number + " of " + view.count : plural(view.count, "track", "tracks");
   if (!view || !view.number) return plural(view ? view.count : 0, "question", "questions");
   return "Question " + view.number + " of " + view.count;
 }
@@ -99,8 +101,20 @@ export function RapidFireBody(props) {
 function Intro(props) {
   const { game } = props;
   const mode = /** @type {NonNullable<HostView["mode"]>} */ (game.mode);
+  if (mode.id === "music-year") return html`
+    <section class="intro">
+      <span class="vinyl" aria-hidden="true"></span>
+      <p class="eyebrow">${mode.view.difficulty === "easy" ? "Easy" : "Hard"} / ${plural(mode.view.count, "track", "tracks")}</p>
+      <h2 class="intro-title">${mode.title}</h2>
+      <p class="intro-line">Pick the release ${mode.view.difficulty === "easy" ? "decade" : "year"}.</p>
+      <ul class="intro-rules">
+        <li>You have <strong>20 seconds</strong> to choose one of four answers.</li>
+        <li>Every correct guess earns <strong>1,000 points</strong>.</li>
+      </ul>
+    </section>`;
   return html`
     <section class="intro">
+      <span class="hero-rf" aria-hidden="true"></span>
       <p class="eyebrow">Get ready</p>
       <h2 class="intro-title">${mode.title}</h2>
       <p class="intro-line">${plural(mode.view.count, "question", "questions")}. Four answers. Be right, and be fast.</p>
@@ -128,17 +142,26 @@ function Question(props) {
   const here = game.seats.filter((seat) => seat.connected).length;
 
   let foot = "";
-  if (phase === "reading") foot = "Listen to the question. The answers come next.";
+  const music = game.mode.id === "music-year";
+  if (phase === "reading") foot = music ? "Get ready. Four choices coming up." : "Listen to the question. The answers come next.";
   else if (phase === "input") foot = view.answered.length + " of " + plural(here, "player", "players") + " answered.";
   else if (view.fact) foot = view.fact;
 
   return html`
     <section class="question" data-revealed=${revealed ? "true" : "false"}>
       <${TimerBar} phase=${phase === "input" ? game.phase : null} paused=${game.paused} label="Time to answer" />
-      <div class="question-box">
+      ${music ? html`<div class="question-box song-clue">
+        <span class="vinyl" aria-hidden="true"></span>
+        <div>
+          <p class="question-topic">${revealed ? "Released in " + view.year : question}</p>
+          <p class=${"question-text" + (view.title.length > 32 ? " is-long" : "")}>${view.title}</p>
+          <p class="artist">${view.artist || "Listen on the host screen"}</p>
+          <div class="levels" aria-hidden="true">${bars}</div>
+        </div>
+      </div>` : html`<div class="question-box">
         ${view.topic ? html`<p class="question-topic">${view.topic}</p>` : null}
         <p class=${"question-text" + size}>${question}</p>
-      </div>
+      </div>`}
       <ol class="options" aria-label="Answers">
         ${[0, 1, 2, 3].map((index) => {
           const text = view.options ? String(view.options[index] === undefined ? "" : view.options[index]) : "";
@@ -238,14 +261,14 @@ function Scores(props) {
   const victim = view.wheel ? findSeat(game, view.wheel.victimId) : null;
   const isLast = view.number >= view.count;
 
-  let wheelLine = "Nobody was right, so nobody spins the wheel.";
+  let wheelLine = game.mode.id === "music-year" ? view.fact : "Nobody was right, so nobody spins the wheel.";
   if (wedge && spinner) wheelLine = spinner.name + " spun " + wedgeLabel(wedge) + ": " + wedgeEffect(wedge, victim ? victim.name : null);
   else if (view.spinnerId) wheelLine = "";
 
   return html`
     <section class="scores">
-      <p class="eyebrow">After question ${view.number} of ${view.count}</p>
-      <h2 class="scores-title">Scores</h2>
+      <p class="eyebrow">After ${game.mode.id === "music-year" ? "track" : "question"} ${view.number} of ${view.count}</p>
+      <h2 class="scores-title"><span class="score-badge" aria-hidden="true"></span>Scores</h2>
       <p class="scores-wheel">${wheelLine}</p>
       <div class="leader">
         ${leaders.length === 0
@@ -264,3 +287,8 @@ function Scores(props) {
     </section>
   `;
 }
+
+// Purely decorative. Playback is isolated in YouTube's own player.
+const bars = Array.from({ length: 36 }, (_, i) => html`
+  <i key=${i} style=${{ animationDelay: -((i * 47) % 830) + "ms", animationDuration: (485 + i % 7 * 59) + "ms",
+    height: (34 + (i * 29) % 67) + "%", backgroundColor: "hsl(" + (164 + i * 5) + " 92% 68%)" }}></i>`);

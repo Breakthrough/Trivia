@@ -1,0 +1,104 @@
+/* Three games share the same row on the big screen. */
+.games { gap: calc(.7 * var(--u)); }
+.games .game-card { padding: calc(.65 * var(--u)); gap: calc(.55 * var(--u)); }
+.games .game-card::after { width: calc(3.6 * var(--u)); height: calc(3.6 * var(--u)); }
+.games .game-title { font-size: calc(1.65 * var(--u)); }
+.games .game-title small { display: block; margin: .08em 0; font-size: calc(1.14 * var(--u)); }
+.games .game-line { font-size: calc(1.12 * var(--u)); }
+.music-row { gap: calc(.65 * var(--u)); }
+.music-row .length { gap: var(--u); }
+.music-row .btn { padding-inline: .8em; font-size: var(--h-s); }
+.music-row .btn-primary { font-size: var(--h-m); }
+.final .music-row .btn { padding-inline: .6em; }
+
+/* Grooves and a two-tone paper label. The meter is decorative and runs on
+   the game phases. It never samples the player's audio. */
+.vinyl, .games .game-card:has([value="music-year"])::after, [data-mode="music-year"] .score-badge {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #131432 0 4%, #ffe8f4 4.5% 6%, transparent 6.5%),
+    radial-gradient(circle at 58% 41%, #ffdf95 0 4%, transparent 4.5%),
+    radial-gradient(circle, #ff6687 0 14%, #ff9962 14.5% 23%, #141126 23.5% 27%, transparent 27.5%),
+    repeating-radial-gradient(circle, #0a092850 0 1.4%, #7b85bf2b 1.5% 2.1%, transparent 2.2% 3%),
+    conic-gradient(from 26deg, #181439 4%, #584583 12%, #6dc6f0 17%, #32285f 22%, #10112b 30% 51%,
+      #363a80 59%, #c788f3 66%, #543a89 70%, #161834 80%, #181439);
+  border: .12em solid #88fff0;
+  box-shadow: 0 0 1.4em #28ffdc48, inset 0 0 0 .14em #101025;
+}
+.room[data-mode="music-year"] {
+  --show-light: #60ffde52;
+  background: radial-gradient(ellipse at 10% 37%, #173852, transparent 60%),
+    radial-gradient(ellipse at 81% 100%, #362061, transparent 60%), #090b20;
+}
+.room[data-mode="music-year"] .intro-title { font-size: calc(4.9 * var(--u)); }
+.room .intro > .vinyl { grid-column: 2; grid-row: 1 / span 4; align-self: center; width: 90%; }
+.centered > .vinyl { width: min(38vw, 20vh); }
+.song-clue {
+  grid-template-columns: calc(13 * var(--u)) minmax(0, 1fr);
+  align-items: center;
+  gap: calc(2.1 * var(--u));
+  padding-inline: var(--u);
+}
+.song-clue .vinyl { width: 100%; }
+.song-clue .question-topic { color: #8dffea; letter-spacing: .08em; }
+.song-clue .question-text { margin-block: .15em; overflow-wrap: anywhere; }
+.song-clue .artist { color: #ffd486; font-weight: 650; font-size: var(--h-l); overflow-wrap: anywhere; }
+.levels { display: flex; align-items: center; gap: 1.2%; width: 65%; height: calc(2.4 * var(--u)); margin-top: .5em; }
+.levels i { flex: 1; border-radius: 1em; }
+@media (prefers-reduced-motion: no-preference) {
+  :is([data-phase="intro"], [data-phase="reading"], [data-phase="input"]) .vinyl {
+    animation: record-turn 3.6s linear infinite;
+  }
+  [data-revealed="false"] .levels i { animation: equalize ease-in-out infinite alternate; }
+  [data-paused="true"] .vinyl, [data-paused="true"] .levels i { animation-play-state: paused; }
+}
+@keyframes record-turn { to { transform: rotate(1turn); } }
+@keyframes equalize {
+  from { transform: scaleY(.22); }
+  48% { transform: scaleY(1); }
+  to { transform: scaleY(.5); }
+}
+
+.song-setup {
+  width: min(48rem, 94vw);
+  max-height: 92vh;
+  margin: auto;
+  padding: 1.35rem;
+  font-size: 1rem;
+  color: var(--text);
+  background: #121a30;
+  border: 1px solid #456280;
+  border-radius: 1rem;
+  overscroll-behavior: contain;
+}
+.song-setup[open] { display: grid; gap: 1rem; }
+.song-setup::backdrop { background: #040617cb; }
+.song-setup h2 { font-size: 1.4rem; }
+.song-setup :is(header, footer, .mixes, .paste-row) { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
+.song-setup :is(header, footer) { justify-content: space-between; }
+.song-setup .btn { font-size: .94rem; padding: .5rem .7rem; min-height: 2.5rem; border-radius: .6rem; }
+.song-setup .btn[aria-pressed="true"] { border-color: #62f8df; color: #96fff1; background: #13454e; }
+.song-setup :is(input, textarea) {
+  border-radius: .5rem;
+  border: 1px solid #51617d;
+  padding: .5rem;
+  min-width: 0;
+  background: #080f22;
+  color: white;
+  font: inherit;
+}
+.song-setup input:invalid { border-color: #ffa969; }
+.song-setup textarea { flex: 1; resize: vertical; }
+.song-setup p { font-size: .94rem; color: #d0d8e9; }
+.song-setup a { color: #94dcff; }
+.song-list { display: grid; gap: .4rem; max-height: 28vh; overflow: auto; }
+.song-row {
+  display: grid;
+  grid-template-columns: 3rem 1.5fr 1fr 5.6rem 2.5rem;
+  align-items: center;
+  gap: .4rem;
+  font-size: .9rem;
+  color: #9dfff0;
+}
