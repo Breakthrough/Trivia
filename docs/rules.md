@@ -151,7 +151,9 @@ Pack: `bluff`. Minimum 3 players.
   pause and remove a player answer. A house answer fills the gap if necessary.
 - **Pick** (25 seconds): the screen and the phones show the truth, the lies of the players and house
   lies, in random order. Each player picks the answer that they think is true. With the pick, a
-  player can select **Double down**. Players can change their pick until the timer ends.
+  player can select **Double down**. Players can change their pick until they lock it.
+  At timeout, the last selection the host received counts as a standard pick. Only an
+  explicit lock can activate Double down.
   Writing and picking each end one second after every connected player who can act has done so.
 - The list has at least 5 answers. House lies fill the list. A player does not see their own lie in
   the list on the phone.
@@ -298,6 +300,17 @@ One player does not get the prompt. Pack: `oddone`. Minimum 3 players.
   - Each other player: 2,333 for a vote for the odd one, plus 1,000 if the odd one is caught.
   - The odd one: `3,333 x other players who did not vote for the odd one / other players`.
 
+### Guess the Year
+
+Each track has four choices. Easy uses decades and Hard uses individual years. All players
+see the song title and artist or a custom clue. The host can add embeddable videos. The
+built-in pack contains only text.
+
+- Allow four seconds to read the clue, followed by 20 seconds to answer. First tap counts.
+- Play a supplied video on the host from the chosen start time through the answer period.
+  Stop when the round advances. A skipped question gives no points.
+- Reveal the original release year for six seconds. Every correct answer earns 1,000 points.
+
 ### Music Round
 
 Watch a clip, then answer. Pack: `music`. The host must turn YouTube on.
@@ -313,6 +326,7 @@ Watch a clip, then answer. Pack: `music`. The host must turn YouTube on.
 |---|---|---|---|---|
 | Rapid Fire | 2 | 10 questions | 6 | `trivia` |
 | Bulls**t | 3 | 4 prompts | 2 | `bluff` |
+| Guess the Year | 2 | 10 tracks | 5 | `music-year` |
 | Time Stamp | 2 | 8 events | 5 | `years` |
 | The Grid | 2 | 12 tiles and Last Stand | 9 tiles and Last Stand | `trivia` |
 | The Climb | 2 | 7 rungs | 5 | `puzzles` |

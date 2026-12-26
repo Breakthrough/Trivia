@@ -5,7 +5,7 @@ the controller. The site is static. It runs on GitHub Pages and needs no server 
 
 **Site:** https://breakthrough.github.io/Trivia/
 
-## Play Rapid Fire or Hogwash
+## Play with friends
 
 1. Open the [host screen](https://breakthrough.github.io/Trivia/host/) on a computer or TV.
    Turn on the sound for narration. The default is All ages (12+). For adults only, turn
@@ -14,20 +14,41 @@ the controller. The site is static. It runs on GitHub Pages and needs no server 
    [phone page](https://breakthrough.github.io/Trivia/) and enters the four letters.
    Choose a nickname and an avatar.
 3. Choose a game and a length. Start when everyone has joined.
-4. At the final scores, choose either game and press Play again to keep the same players.
+4. At the final scores, choose any game and press Play again to keep the same players.
 
 | Game | Players | Short / Full | How to play |
 |---|---|---|---|
 | Rapid Fire | 2 to 10 | 6 / 10 questions | Answer fast. The fastest correct player spins the bonus wheel. |
 | Hogwash | 3 to 10 | 2 / 4 prompts | Write a convincing lie, then find the truth among the other players' lies. |
+| Guess the Year | 2 to 10 | 5 / 10 tracks | Pick the decade on Easy or the exact release year on Hard. |
 
-Each game has 60 voiced items across the ratings. Only the host plays audio. The host can
+Rapid Fire and Hogwash each have 60 voiced items across the ratings. Only the host plays audio. The host can
 mute the voice, pause, skip and save flagged questions. Keep the host tab open. The game
 uses a public relay and needs an internet connection. Avoid personal details in answers.
 
 For a headless test with three phones on one PC, run `uv run scripts/e2e/party.py`.
 The earlier [Rapid Fire host](https://breakthrough.github.io/Trivia/quick/host/) still works
 with its own [phone page](https://breakthrough.github.io/Trivia/quick/).
+
+## Choose music
+
+**Guess the Year** starts with title and artist clues from a catalog of 60 singles. It includes
+an animated record and decorative equalizer. The catalog contains no recordings. Pick an era
+in **Songs & YouTube** or use all seven decades.
+
+For video rounds, open **Songs & YouTube** and select **My songs**. Copy song rows from
+your YouTube Music likes or playlist and paste them into the box. Click **Add songs**.
+The host reads individual video links from the clipboard and tries to match the catalog.
+If your browser copied only plain text, paste one video link per line instead. A release
+year can go before each link. Check the years, add missing ones, edit any titles that give
+away an answer and click **Use tracks**. The host shuffles ready rows and can start with one.
+The draft stays in this tab. The host saves the current game locally for recovery.
+
+Use your own embeddable videos or ones you have permission to play. The host window needs
+at least 900 by 540 pixels for the visible YouTube player. If a clip cannot play, check
+**Sound & music**, use the title clue or skip that question. The game has no access to your
+private account or recommendations. To play a shareable playlist in the background, paste
+its link in **Sound & music**. You can also play the original Studio Night soundtrack there.
 
 ## Connection test
 
