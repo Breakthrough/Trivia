@@ -10,6 +10,7 @@ import re
 import socket
 import struct
 import threading
+from collections import deque
 from contextlib import contextmanager
 from urllib.parse import parse_qs, urlsplit
 
@@ -17,6 +18,9 @@ GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 MAX_MESSAGE = 16000
 NAME_LENGTH = 20
 MAX_FRAME = MAX_MESSAGE + NAME_LENGTH + 1
+# At most about 2 MiB of queued payload per connection, even for full-size views.
+MAX_PENDING = 128
+DRAIN_SECONDS = 1
 
 
 def read_bytes(stream, size):
@@ -44,22 +48,55 @@ def read_frame(stream):
 
 
 class Channel:
-    """One connection. Only its request thread reads it. Other threads can send to it."""
+    """One request thread reads, and one writer drains this connection in order."""
 
     def __init__(self, handler, room, role, identity):
         self.handler = handler
         self.room = room
         self.host = role == "host"
         self.identity = identity
-        self.output = threading.Lock()
+        self.output = threading.Condition()
+        self.pending = deque()
         self.closed = False
+        self.aborted = False
+        self.writer = threading.Thread(target=self._write, daemon=True)
+        self.writer.start()
 
     def stop(self):
-        self.closed = True
+        """Interrupt a failed, stalled or replaced connection, including a blocked write."""
+        with self.output:
+            if self.aborted:
+                return
+            self.aborted = self.closed = True
+            self.pending.clear()
+            self.output.notify()
         try:
             self.handler.connection.shutdown(socket.SHUT_RDWR)
         except OSError:
             pass
+
+    def finish(self):
+        """Let a close reply or refusal go out before the request handler exits."""
+        with self.output:
+            self.closed = True
+            self.output.notify()
+        self.writer.join(DRAIN_SECONDS)
+        if self.writer.is_alive():
+            self.stop()
+            self.writer.join(DRAIN_SECONDS)
+
+    def _write(self):
+        while True:
+            with self.output:
+                self.output.wait_for(lambda: self.closed or self.pending)
+                if not self.pending:
+                    return
+                frame = self.pending.popleft()
+            try:
+                self.handler.wfile.write(frame)
+            except OSError:
+                self.stop()
+                return
 
     def send(self, message, opcode=1):
         data = message.encode("utf-8") if isinstance(message, str) else message
@@ -70,12 +107,15 @@ class Channel:
         with self.output:
             if self.closed:
                 return
-            if opcode == 8:
-                self.closed = True  # No more writes after the close reply.
-            try:
-                self.handler.wfile.write(header + data)
-            except OSError:
-                self.stop()
+            if len(self.pending) < MAX_PENDING:
+                self.pending.append(header + data)
+                if opcode == 8:
+                    self.closed = True  # No more writes after the close reply.
+                self.output.notify()
+                return
+        # Never drop a frame and leave the page believing it is up to date.
+        # A stalled page must reconnect and receive a fresh game view.
+        self.stop()
 
     def messages(self):
         fragment = None
@@ -175,6 +215,8 @@ class Hub:
                 del phones[name]
                 if host:
                     host.send("-" + name)
+        # Waiting for the writer must never hold up other members of the room.
+        channel.finish()
 
     def forward(self, channel, message):
         with self._room(channel.room) as room:

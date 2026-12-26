@@ -10,7 +10,23 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import build
+import serve
 import show_flags
+
+
+class ServeTest(unittest.TestCase):
+    def test_phone_urls_only_show_private_addresses_once(self):
+        addresses = ("127.0.0.1", "192.168.1.20", "172.31.0.8", "172.32.1.1",
+                     "192.168.1.20", "10.0.0.1", "192.0.2.15")
+        rows = [(None, None, None, "", (ip, 0)) for ip in addresses]
+        with patch.object(serve.socket, "getaddrinfo", return_value=rows):
+            urls = ["http://10.0.0.1:8123/", "http://172.31.0.8:8123/", "http://192.168.1.20:8123/"]
+            self.assertEqual(serve.phone_urls(8123), urls)
+            self.assertEqual(serve.phone_urls(8123, hub=True), [url + "?hub=1" for url in urls])
+
+    def test_no_network(self):
+        with patch.object(serve.socket, "getaddrinfo", side_effect=OSError):
+            self.assertEqual(serve.phone_urls(8000), [])
 
 
 class BuildTest(unittest.TestCase):

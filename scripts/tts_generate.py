@@ -670,13 +670,19 @@ def error_text(payload):
 def retry_delay(payload, headers):
     """Returns the delay in seconds that a response requests, or None."""
     for name, value in headers.items():
-        if name.lower() == "retry-after" and str(value).strip().isdigit():
-            return float(value)
+        if name.lower() == "retry-after" and re.fullmatch(r"[0-9]+", str(value).strip()):
+            delay = float(str(value).strip())
+            if math.isfinite(delay):
+                return delay
     details = error_of(payload).get("details")
     for detail in details if isinstance(details, list) else []:
-        match = re.fullmatch(r"([0-9.]+)s", str(detail.get("retryDelay", "")) if isinstance(detail, dict) else "")
+        if not isinstance(detail, dict):
+            continue
+        match = re.fullmatch(r"([0-9]+(?:\.[0-9]+)?)s", str(detail.get("retryDelay", "")))
         if match:
-            return float(match.group(1))
+            delay = float(match.group(1))
+            if math.isfinite(delay):
+                return delay
     return None
 
 
@@ -693,7 +699,7 @@ def stop_reason(status, payload):
     return None
 
 
-def call_api(ledger, key, label, spoken, voice, style, safety=None, retries=6, keep=None):
+def call_api(ledger, key, label, spoken, voice, style, safety=None, retries=6, keep=None, count_try=None, rpm=None):
     """Makes one TTS call. Returns the HTTP status, the headers and the response.
 
     The function waits and tries again after a 429 response and after a server error. Each try is
@@ -704,7 +710,16 @@ def call_api(ledger, key, label, spoken, voice, style, safety=None, retries=6, k
     _, maximum, _ = estimate_call(spoken, style)
     body = request_body(spoken, voice, style, safety, output_token_limit(spoken))
     tries = 0
+    interval = 60.0 / rpm if rpm else 0.0
+    retry = None
     while True:
+        # Check the run limit before waiting or reserving the cost of another request.
+        if count_try is not None:
+            count_try()
+        if retry is not None:
+            status, delay = retry
+            print(f"  HTTP {status}. The script waits {delay:.0f} s and tries again.")
+            time.sleep(delay)
         call = ledger.open_call(label, maximum)
         try:
             status, headers, payload = post_json(API_URL, body, key)
@@ -722,13 +737,14 @@ def call_api(ledger, key, label, spoken, voice, style, safety=None, retries=6, k
         if stop:
             raise StopRun(stop)
         if status not in RETRY_STATUS:
+            if interval:
+                time.sleep(interval)
             return status, headers, payload
         tries += 1
         if tries > retries:
             raise StopRun(f"The API did not accept the call after {tries} tries: HTTP {status}, {error_text(payload)}")
-        delay = min(120.0, max(retry_delay(payload, headers) or 0.0, 2.0 ** tries)) + random.uniform(0.0, 1.0)
-        print(f"  HTTP {status}. The script waits {delay:.0f} s and tries again.")
-        time.sleep(delay)
+        delay = min(120.0, max(retry_delay(payload, headers) or 0.0, 2.0 ** min(tries, 7)))
+        retry = status, max(interval, delay + random.uniform(0.0, 1.0))
 
 
 def audio_seconds(payload):
@@ -1191,14 +1207,19 @@ class Output:
         if not isinstance(items, list) or not all(
                 isinstance(item, dict) and all(isinstance(item.get(key), str) for key in keys) for item in items):
             sys.exit(f"The file {path} has a record that is not correct.")
-        return {item["id"]: item for item in items}
+        records = {}
+        for item in items:
+            if item["id"] in records:
+                sys.exit(f"The file {path} has a duplicate id: {item['id']!a}")
+            records[item["id"]] = item
+        return records
 
-    def save(self, jobs):
+    def save(self, jobs, *, complete=False):
         """Writes the manifest and the report. The records are in the sequence of the lines.
 
         The records of lines that are not in the lines file stay in the manifest, after the other
-        records. The function drop_removed removes them. The report file exists only when it has
-        a record.
+        records. The function drop_removed removes them. The report keeps those lines until
+        the run finishes, in case a partial run used a shorter lines file.
         """
         self.folder.mkdir(parents=True, exist_ok=True)
         order = [job["id"] for job in jobs]
@@ -1208,6 +1229,9 @@ class Output:
         write_json(self.manifest_path, {"version": 1, "model": MODEL, "clips": clips})
         blocked = [self.blocked[name] for name in order if name in self.blocked]
         failed = [self.failed[name] for name in order if name in self.failed]
+        if not complete:
+            blocked.extend(record for name, record in self.blocked.items() if name not in known)
+            failed.extend(record for name, record in self.failed.items() if name not in known)
         if blocked or failed:
             self.report_path.parent.mkdir(parents=True, exist_ok=True)
             write_json(self.report_path, {"version": 1, "blocked": blocked, "failed": failed})
@@ -1331,12 +1355,9 @@ def generate(job, output, ledger, key, cache, options, count_try):
     for attempt in range(1, options.attempts + 1):
         samples = cached_samples(cache_file, job["spoken"])
         if samples is None:
-            check_key(key)
-            count_try()
             status, _, payload = call_api(ledger, key, job["id"], job["spoken"], job["voice"], job["style"],
-                                          options.safety, options.retries, lambda response: keep_audio(response, cache_file))
-            if options.rpm:
-                time.sleep(60.0 / options.rpm)
+                                          options.safety, options.retries, lambda response: keep_audio(response, cache_file),
+                                          count_try=count_try, rpm=options.rpm)
             no_audio = None
             try:
                 audio = find_audio(payload)
@@ -1479,7 +1500,7 @@ def run_generate(jobs, output, options):
     try:
         # A run that stopped keeps all old records and all files. A later run continues.
         dropped = output.drop_removed(jobs) if options.prune and not code else []
-        output.save(jobs)
+        output.save(jobs, complete=not code)
         unused = output.unused_files(dropped)
         if unused and options.prune and not code:
             for path in unused:
@@ -1555,9 +1576,11 @@ def run_check(jobs, output):
         clip = output.good_clip(job)
         if clip is None:
             findings = ["there is no clip for the current text, voice, style and audio settings"]
+        elif type(clip.get("ms")) is not int or clip["ms"] <= 0:
+            findings = ["the manifest duration must be a positive integer in milliseconds"]
         else:
             try:
-                findings, _ = check_mp3(output.folder / clip["file"], job["spoken"], job["lufs"], clip.get("ms"))
+                findings, _ = check_mp3(output.folder / clip["file"], job["spoken"], job["lufs"], clip["ms"])
             except (ClipError, OSError) as error:
                 findings = [str(error)]
             if clip.get("text") != job["text"] or clip.get("role") != job["role"]:

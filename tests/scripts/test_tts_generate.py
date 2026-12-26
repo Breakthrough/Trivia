@@ -610,6 +610,21 @@ def test_limit_counts_each_call():
     expect(code == 2 and calls == 0 and len(run.mp3_files()) == 2)
 
 
+def test_limit_and_rpm_include_retries():
+    """A retry uses one call and waits for both the rate limit and the server delay."""
+    run = Run()
+    path = run.lines([A])
+    busy = error(503, "UNAVAILABLE", "overloaded")
+    slow = error(429, "RESOURCE_EXHAUSTED", "slow down", [{"retryDelay": "12.5s"}])
+    run.script = [busy, slow, TimeoutError()]
+    code, text, calls = run.main(path, "--limit", "3", "--rpm", "6")
+    expect(code == 2 and calls == 3 and "limit of 3" in text)
+    expect([entry["state"] for entry in run.ledger_calls()] == ["cost not known", "done", "no response"])
+    expect(len(run.sleeps) == 2 and run.sleeps[0] == 10 and 12.5 <= run.sleeps[1] <= 13.5)
+    code, text, calls = run.main(path, "--limit", "1")
+    expect(code == 0 and calls == 1 and len(run.ledger_calls()) == 4)
+
+
 def test_failed_line_is_not_paid_again():
     """A line with audio that failed gets a new try only with --retry-failed."""
     run = Run()
@@ -1032,6 +1047,23 @@ def test_stop_keeps_the_old_records():
     expect(run.mp3_files() == [run.manifest()[0]["file"]] != [old[0]["file"]])
 
 
+def test_interrupt_preserves_removed_report_entries():
+    """Save new clips as usual but discard old report entries only when the run finishes."""
+    run = Run()
+    path = run.lines([A, N])
+    run.script = [no_audio("SAFETY")] * 3 + [error(400, "INVALID_ARGUMENT", "bad line")]
+    expect(run.main(path)[0] == 1)
+    report = run.work / "lines.report.json"
+    old = report.read_bytes()
+    path = run.lines(SIX[:2])
+    run.answers[SIX[1]["text"]] = [KeyboardInterrupt()]
+    code, text, calls = run.main(path)
+    expect(code == 130 and calls == 2 and len(run.manifest()) == 1)
+    expect(report.exists() and report.read_bytes() == old)
+    code, text, calls = run.main(path)
+    expect(code == 0 and calls == 1 and not report.exists())
+
+
 def test_hash_of_a_clip():
     """Each value that changes the MP3 bytes changes the hash of the clip, and not the hash of the speech."""
     options = types.SimpleNamespace(safety="OFF", name_by_id=False)
@@ -1204,6 +1236,28 @@ def test_lines_file():
     expect(isinstance(code, str) and "cannot read the lines file" in code)
 
 
+def test_check_rejects_bad_manifest_records():
+    """A missing or invalid duration and a duplicate clip id fail without modifying the manifest."""
+    run = Run()
+    path = run.lines([A])
+    expect(run.main(path)[0] == 0)
+    clip = run.manifest()[0]
+    manifest = run.out / "manifest.json"
+    for ms in ("1200", 0, -2, True, None, clip["ms"] + 0.5, math.nan):
+        data = json.dumps({"clips": [dict(clip, ms=ms)]})
+        manifest.write_text(data)
+        code, text, calls = run.main(path, "--check", key=None)
+        expect(code == 1 and calls == 0 and "duration" in text and manifest.read_text() == data)
+    data = json.dumps({"clips": [clip, clip]})
+    manifest.write_text(data)
+    code, text, calls = run.main(path, "--check", key=None)
+    expect(isinstance(code, str) and "duplicate" in code and "a1" in code and calls == 0)
+    expect(manifest.read_text() == data)
+    del clip["ms"]
+    manifest.write_text(json.dumps({"clips": [clip]}))
+    expect(run.main(path, "--check", key=None)[0] == 1)
+
+
 def test_run_flow():
     """A run with blocked lines, failed lines, raw PCM, a cut clip and a caption that differs from the words."""
     run = Run()
@@ -1269,6 +1323,18 @@ def test_run_flow():
     expect(code == 0 and calls == 0 and run.manifest()[-1]["text"] == "A new caption")
     expect(run.main(path, "--check")[0] == 0)
     expect(FAKE_KEY not in output and not run.temporary_files())
+
+
+def test_malformed_retry_delay():
+    """An invalid hint falls back to normal backoff or the next valid hint."""
+    run = Run()
+    details = [{"retryDelay": value} for value in ("1.2.3s", ".s", "2..s", "-2s", "9" * 400 + "s")]
+    busy = error(503, "UNAVAILABLE", "busy", details)
+    run.script = [busy]
+    code, text, calls = run.main(run.lines([A]))
+    expect(code == 0 and calls == 2 and 2 <= run.sleeps[0] <= 3)
+    details.append({"retryDelay": "7.25s"})
+    expect(run.mod.retry_delay(busy[2], {"Retry-After": "\u00b2"}) == 7.25)
 
 
 def test_network_errors():

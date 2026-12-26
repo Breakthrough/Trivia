@@ -13,6 +13,8 @@ The script needs no packages.
 
 import argparse
 import functools
+import ipaddress
+import socket
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -59,6 +61,19 @@ class Handler(SimpleHTTPRequestHandler):
         super().end_headers()
 
 
+def phone_urls(port, hub=False):
+    """Give the developer usable LAN addresses, if this host advertises any."""
+    try:
+        addresses = socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)
+    except OSError:
+        return []
+    private = [ipaddress.ip_network(net) for net in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")]
+    hosts = {entry[4][0] for entry in addresses}
+    suffix = "?hub=1" if hub else ""
+    return [f"http://{ip}:{port}/{suffix}" for ip in sorted(hosts)
+            if any(ipaddress.ip_address(ip) in net for net in private)]
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Serve the site on this computer for development.")
     parser.add_argument("--built", action="store_true", help="serve _site/ and not site/")
@@ -75,8 +90,13 @@ if __name__ == "__main__":
     server = ThreadingHTTPServer(address, functools.partial(Handler, directory=str(folder)))
     server.hub = Hub() if args.hub else None
     server.session_test = args.session_test
-    host = address[0] if args.lan else "localhost"
-    print(f"Serving {folder} on http://{host}:{server.server_port}/ (Ctrl+C stops the server)", flush=True)
+    print(f"Serving {folder} on http://localhost:{server.server_port}/ (Ctrl+C stops the server)", flush=True)
+    if args.lan:
+        urls = phone_urls(server.server_port, args.hub)
+        for url in urls:
+            print(f"On Wi-Fi, open {url} and choose Host on the big screen.", flush=True)
+        if not urls:
+            print(f"Use this computer's local network address with port {server.server_port} on other devices.", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
