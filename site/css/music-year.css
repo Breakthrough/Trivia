@@ -88,6 +88,7 @@
 .song-setup .btn[aria-pressed="true"] { border-color: #62f8df; color: #96fff1; background: #13454e; }
 .mix-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .48rem; }
 .mix-picker .btn { justify-content: flex-start; gap: .55rem; }
+.mix-picker small { margin-left: auto; color: #ffe19c; font-variant-numeric: tabular-nums; }
 .mix-art {
   width: 1.85rem;
   aspect-ratio: 1;

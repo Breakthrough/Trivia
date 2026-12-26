@@ -35,7 +35,12 @@ with its own [phone page](https://breakthrough.github.io/Trivia/quick/).
 **Guess the Year** has 110 title and artist clues. The default Party Mix draws evenly from
 Classic Rock, Rare Oldies and 2000s & Newer. Choose **Songs & audio** to pick one collection,
 change the length or switch to **Year only**. Each correct guess earns 1,000 points.
-In the built-in mixes the artist is the clue. The catalog contains no song recordings.
+With **Text clues** the artist is the clue. The catalog contains no song recordings.
+
+Choose **Match folder** to use your own audio with the built-in mixes. Pick a folder
+on the host and check the number of matches on each mix. Choose a mix with matches and
+leave **My audio** selected. Only those songs play. The host checks MP3 tags, filenames
+and artist folders locally. Reloading the room clears the folder selection.
 
 For **Blind listening**, choose your audio files on the host. The host reads MP3 tags and
 filenames like `1983 Artist - Song.mp3`. Review the credits and fill in missing years
@@ -45,7 +50,9 @@ screen. The visualizer is decorative. Both answers appear at the reveal.
 
 For video rounds, open **Songs & audio** and select **YouTube links**. Copy song rows from
 your YouTube Music likes or playlist and paste them into the box. Click **Add songs**.
-The host reads individual video links from the clipboard and tries to match the catalog.
+The host reads individual video links from the pasted rows and tries to match the catalog.
+Pick a built-in mix with matches to play just those videos, or stay on **YouTube links**
+to play your own list. A playlist address alone cannot supply individual song rows.
 If your browser copied only plain text, paste one video link per line instead. A release
 year can go before each link. Check the years, add missing ones, edit any titles that give
 away an answer and click **Use tracks**. The host shuffles ready rows and can start with one.
@@ -56,9 +63,7 @@ titles or dates, so these rounds only ask for the year or decade. The host windo
 at least 900 by 540 pixels for the visible YouTube player. If a clip cannot play, check
 **Sound & music**, use the title clue or skip that question. The game has no access to your
 private account or recommendations. To play a shareable playlist in the background, paste
-its link in **Sound & music**. Studio Night, the original background soundtrack, starts
-quietly in trivia and text rounds and ducks under narration. Choose **Stop music** to
-disable it or **Play Studio Night** to turn it back on.
+its link in **Sound & music**. Use **Track** in the same panel to pick a background loop.
 
 ## Connection test
 
@@ -173,12 +178,15 @@ Text with accents or symbols must use escapes, for example `\u00e9` in JSON and 
 
 ## Sound and music
 
-On the host, choose **Sound & music** to set separate voice and music levels.
-The initial levels are 65% and 15%. The sliders remember your settings on this device.
-Music starts only when you choose it. The **Mute voice** button stops just the narrator.
+On the host, choose **Sound & music** to adjust **Voice**, **Music** and **Clips**.
+The defaults are 65% for narration and 8% for background music and question clips.
+The sliders remember your settings on this device. **Mute voice** stops just the narrator.
 
-- **Play Studio Night** loops an original instrumental made for this game with OpenAI Sound.
-  It plays locally and fades down while the host reads a line.
+- **Track** offers three original instrumentals made for this game with OpenAI Sound.
+  Studio Night is the default. Velvet Relay has a softer keyboard groove and Neon
+  Intermission has a punchier bass line. The selected track starts quietly during trivia
+  and text rounds and fades down while the host reads a line. **Stop music** keeps it
+  off until you press Play. The host remembers your track and playback preference.
 - **Use a YouTube video or playlist** accepts a share link to your own embeddable material.
   Select Play to connect to YouTube. The video stays visible by the scoreboard. Use the
   player to pause or continue. Stop music disconnects the player. A blocked or private

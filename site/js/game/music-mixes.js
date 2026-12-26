@@ -20,12 +20,13 @@ export function mixFor(id) {
 // Album art and filenames never reach the screens. Blind rounds pair the
 // artist with each title. Text rounds give the artist as a clue instead.
 export function addSongChoices(item, pool, random = Math.random) {
-  const label = (song) => item.fileKey && song.artist ? song.title + " / " + song.artist : song.title;
+  const showArtist = item.fileKey && item.artist?.trim();
+  const label = (song) => showArtist ? song.title + " / " + song.artist : song.title;
   const choices = [label(item)];
-  const titles = new Set([item.title.toLowerCase()]);
+  const titles = new Set([item.title.trim().toLowerCase()]);
   for (const song of shuffle(pool, random)) {
-    const key = song.title.toLowerCase();
-    if (titles.has(key) || (!item.fileKey && song.artist === item.artist)) continue;
+    const key = song.title.trim().toLowerCase();
+    if (titles.has(key) || (showArtist && !song.artist?.trim()) || (!item.fileKey && song.artist === item.artist)) continue;
     choices.push(label(song));
     titles.add(key);
     if (choices.length === 4) break;
@@ -39,12 +40,24 @@ export function addSongChoices(item, pool, random = Math.random) {
 // the extra song(s), then shuffle so the next era is never predictable.
 export function selectMix(id, songs, options) {
   if (id !== "party") return selectItems(songs.filter(mixFor(id).accepts), options);
-  const groups = shuffle(FEATURED, options.random);
+  const groups = shuffle(FEATURED, options.random).map((mix) => ({
+    pool: songs.filter(mixFor(mix).accepts),
+    count: 0,
+  }));
+  // An imported collection may have just one of the three genres. Give
+  // spare places to the other genres without repeating a song in a game.
+  let remaining = Math.min(options.count, groups.reduce((sum, group) => sum + group.pool.length, 0));
+  while (remaining > 0) {
+    for (const group of groups) {
+      if (!remaining || group.count === group.pool.length) continue;
+      group.count++;
+      remaining--;
+    }
+  }
   const items = [];
   let used = options.used;
-  for (const [index, mix] of groups.entries()) {
-    const count = Math.ceil((options.count - index) / groups.length);
-    const pool = songs.filter(mixFor(mix).accepts);
+  for (const { pool, count } of groups) {
+    if (!count) continue;
     const selection = selectItems(pool, { ...options, count, used });
     items.push(...selection.items);
     used = selection.used;

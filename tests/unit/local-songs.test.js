@@ -1,5 +1,6 @@
 import { assert, assertEqual, test } from "../harness.js";
 import { createCatalogMatcher, readLocalSong } from "../../site/js/host/local-songs.js";
+import { matchLibrary, scanFolder, tracksForSource } from "../../site/js/host/mix-library.js";
 
 const catalog = [
   { artist: "Sky Club", title: "Good Morning", year: 1978 },
@@ -8,6 +9,24 @@ const catalog = [
 ];
 
 // Synthetic metadata only. No audio or network access.
+test("folder matching keeps only the first copy and no local file data reaches the game", async () => {
+  const songs = catalog.map((row, i) => ({ ...row, id: "song-" + i }));
+  const files = ["Sky Club - Good Morning.wav", "artwork.jpg", "Good Morning.wav", "Outside.wav", "South - Outside.flac"]
+    .map((name) => new File(["placeholder"], name));
+  const folder = await scanFolder(files, songs, new Map(), () => {}, () => false);
+  assertEqual(folder.size, 2);
+  assert(folder.get("song-0") === files[0]);
+  const matches = matchLibrary(songs, folder, [], [
+    { artist: "North", title: "Outside", videoId: "test1234567", startSeconds: 12 },
+    { artist: "Unknown", title: "Good Morning", videoId: "noMatch1234" },
+  ]);
+  const local = tracksForSource(songs, "files", matches);
+  assertEqual(local.map((item) => item.fileKey), ["mix-song-0", "mix-song-2"]);
+  assert(local.every((item) => !("file" in item || "name" in item || "videoId" in item)));
+  assertEqual(tracksForSource(songs, "videos", matches), [{ ...songs[1], videoId: "test1234567", startSeconds: 12 }]);
+  assertEqual(tracksForSource(songs, "text", matches), songs);
+});
+
 function size(value, bits) {
   return [3, 2, 1, 0].map((n) => (value >>> (bits * n)) & ((1 << bits) - 1));
 }

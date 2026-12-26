@@ -8,6 +8,15 @@ import { modes } from "../../site/js/game/modes/index.js";
 import { randomSource } from "../../site/js/game/random.js";
 import { addSongChoices, mixFor, selectMix } from "../../site/js/game/music-mixes.js";
 
+test("a folder with a single genre can fill a party mix without repeated tracks", async () => {
+  const songs = (await loadPack("music-year")).filter(mixFor("rock").accepts).slice(0, 7);
+  const random = randomSource(9).random;
+  const draw = selectMix("party", songs, { tone: "family", count: 10, used: [], random });
+  assertEqual(new Set(draw.items.map((song) => song.id)).size, 7);
+  const blind = addSongChoices({ ...songs[0], artist: "", fileKey: "local" }, songs, random);
+  assert(blind.songOptions.every((label) => !label.includes(" / ")));
+});
+
 test("the guest mixes fill two full games without repeats and balance the party mix", async () => {
   const songs = await loadPack("music-year");
   const random = randomSource(44).random;

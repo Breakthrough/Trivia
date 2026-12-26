@@ -245,17 +245,18 @@ async function startShow() {
   showNotice(null);
   set({ starting: true });
   try {
-    const items = music && state.songs.tracks.length
+    const items = music && ["custom", "audio"].includes(state.songs.mix)
       ? { [modeId]: shuffle(state.songs.tracks, Math.random).slice(0, length === "short" ? 5 : 10) }
       : await loadShowItems({ modeIds: [modeId], modes, tone: game.tone, length,
-        select: music ? (songs, options) => selectMix(state.songs.mix, songs, options) : undefined });
+        select: music ? (songs, options) => selectMix(state.songs.mix,
+          state.songs.tracks.length ? state.songs.tracks : songs, options) : undefined });
     if (music) {
       const { mix, tracks, difficulty, twoPicks } = state.songs;
-      const askSong = mix !== "custom" && twoPicks;
+      const askSong = mix !== "custom" && twoPicks && !tracks.some((song) => song.videoId);
       let pool = tracks;
-      if (askSong && tracks.length < 4) {
+      if (askSong) {
         const catalog = await loadPack(modeId);
-        pool = tracks.length ? [...tracks, ...catalog] : catalog.filter(mixFor(mix).accepts);
+        pool = mix === "audio" ? [...tracks, ...catalog] : catalog.filter(mixFor(mix).accepts);
       }
       items[modeId] = items[modeId].map((item) => ({
         ...(askSong ? addSongChoices(item, pool) : item), difficulty,
@@ -341,8 +342,10 @@ const actions = {
   selectMode: (modeId) => set({ selected: modeId }),
   selectLength: (length) => set({ length }),
   selectDifficulty: (difficulty) => set({ songs: { ...state.songs, difficulty } }),
-  editSongs: () => editSongs(state.songs, (songs) => {
-    sound.setFiles(new Map(songs.files.map((row, i) => ["audio-" + i, row.file])));
+  editSongs: () => editSongs(state.songs, (songs, matches) => {
+    const files = new Map(songs.files.map((row, i) => ["audio-" + i, row.file]));
+    for (const [id, file] of matches) files.set("mix-" + id, file);
+    sound.setFiles(files);
     set({ songs });
   }),
 };
