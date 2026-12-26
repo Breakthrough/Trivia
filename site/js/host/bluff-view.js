@@ -1,12 +1,11 @@
 // The bluff board lists anonymous answers until voting closes.
 import { AvatarArt } from "../ui/avatar-art.js";
 import { formatChange, plural } from "../ui/format.js";
-import { Icon } from "../ui/icons.js";
 import { html } from "../ui/lib.js";
 import { TimerBar } from "../ui/parts.js";
 
 /** @typedef {import("../game/types.js").HostView} HostView */
-/** @typedef {{ game: HostView, remove: (id: string, phaseId: number) => void }} Props */
+/** @typedef {{ game: HostView }} Props */
 
 /** @param {HostView} game */
 export function bluffMarks(game) {
@@ -25,19 +24,13 @@ export function bluffMarks(game) {
 }
 
 /** @param {Props} props */
-export function BluffReview({ game, remove }) {
-  const reviewing = game.phase.name === "review";
+function BluffOptions({ game }) {
   const options = game.mode.view.options;
   return html`
     <ul class="bluff-options" data-compact=${String(options.length > 8)}>
       ${options.map((item) => html`
         <li key=${item.id}>
           <bdi class=${item.text.length > 28 ? "long" : ""}>${item.text}</bdi>
-          ${reviewing ? html`
-            <button class="remove-answer" type="button" data-id=${item.id} aria-label=${"Remove " + item.text}
-              title="Remove this player answer" onClick=${() => remove(item.id, game.phaseId)}>
-              <${Icon} name="cross" />
-            </button>` : null}
         </li>`)}
     </ul>`;
 }
@@ -82,7 +75,7 @@ function Reveal({ game }) {
 }
 
 /** @param {Props} props */
-export function BluffBody({ game, remove }) {
+export function BluffBody({ game }) {
   const phase = game.phase.name;
   const view = game.mode.view;
   if (phase === "intro") return html`
@@ -105,18 +98,17 @@ export function BluffBody({ game, remove }) {
       <p class="intro-line">${view.prompt.replace("____", () => view.truth)}</p>
       <p class="scores-next">${view.number === view.count ? "Final ranking up next." : "Get ready for the next prompt."}</p>
     </section>`;
-  const list = phase === "pick" || phase === "review";
+  const list = phase === "pick";
   const instructions = {
     reading: "Think of a lie that fits the blank.",
     write: "Fill the blank on your phone. Make it believable!",
-    review: "Host review \u00b7 Remove player lies with the X. Pause for more time.",
     pick: "Pick the truth on your phone. Double down for +1,500 or -500.",
   };
   return html`
     <section class=${"bluff" + (list ? " with-options" : "")}>
       <${TimerBar} phase=${phase === "reading" ? null : game.phase} paused=${game.paused} />
       <h2 class="bluff-prompt">${view.prompt}</h2>
-      ${list ? html`<${BluffReview} game=${game} remove=${remove} />` : null}
+      ${list ? html`<${BluffOptions} game=${game} />` : null}
       <p class="bluff-hint">${instructions[phase]}</p>
     </section>`;
 }

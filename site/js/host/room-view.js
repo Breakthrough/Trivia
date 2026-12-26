@@ -12,7 +12,7 @@ import { Icon } from "../ui/icons.js";
 import { html, useLayoutEffect, useRef, useState } from "../ui/lib.js";
 import { ArmButton, FitText, RatingBadge } from "../ui/parts.js";
 import { Board } from "./board.js";
-import { BluffBody, BluffReview, bluffMarks } from "./bluff-view.js";
+import { BluffBody, bluffMarks } from "./bluff-view.js";
 import { drawQr } from "./qr.js";
 import { RapidFireBody, rapidFireMarks, rapidFireNotes, rapidFireProgress } from "./rapid-fire-view.js";
 
@@ -43,7 +43,6 @@ import { RapidFireBody, rapidFireMarks, rapidFireNotes, rapidFireProgress } from
  * @property {(length: "short" | "full") => void} selectLength
  * @property {(difficulty: "easy" | "hard") => void} selectDifficulty
  * @property {() => void} editSongs
- * @property {(answerId: string, phaseId: number) => void} removeAnswer
  */
 
 /**
@@ -301,10 +300,9 @@ function PauseCover(props) {
     if (button.current) button.current.focus();
   }, []);
   const here = game.seats.filter((seat) => seat.connected).length;
-  const review = game.mode?.id === "bluff" && game.phase?.name === "review";
   return html`
     <div class="cover" role="dialog" aria-modal="true" aria-labelledby="cover-title">
-      <div class=${"cover-card" + (review ? " review-card" : "")}>
+      <div class="cover-card">
         <p class="eyebrow">${props.reloaded ? "The game is saved" : "Paused"}</p>
         <h2 id="cover-title" class="cover-title">${props.reloaded ? "Continue where you stopped" : "The game is paused"}</h2>
         <p class="cover-line">
@@ -313,7 +311,6 @@ function PauseCover(props) {
               + plural(game.seats.length, "player", "players") + " " + (here === 1 ? "is" : "are") + " back."
             : "The timer stands still. The phones show \"Paused\"."}
         </p>
-        ${review ? html`<${BluffReview} game=${game} remove=${actions.removeAnswer} />` : null}
         <div class="body-actions">
           <button type="button" class="btn btn-primary btn-big" id="resume-game" ref=${button} disabled=${!game.actions.resume}
             onClick=${actions.resume}>${props.reloaded ? "Continue the game" : "Continue"}</button>
@@ -372,7 +369,7 @@ export function Room(props) {
   else if (game.stage === "between") body = html`<${BetweenBody} game=${game} actions=${actions} />`;
   else if (game.stage === "final") body = html`<${FinalBody} ...${props} />`;
   else if (hasChoices) body = html`<${RapidFireBody} game=${game} />`;
-  else if (isBluff) body = html`<${BluffBody} game=${game} remove=${actions.removeAnswer} />`;
+  else if (isBluff) body = html`<${BluffBody} game=${game} />`;
   else body = html`<section class="between"><h2 class="between-title">This game has no screen yet.</h2></section>`;
 
   return html`

@@ -9,6 +9,7 @@ export function createSoundPanel(voice, hint = (text) => {}) {
   panel.innerHTML = `
     <header><h2 id="sound-title">Sound &amp; music</h2><button id="sound-done">Done</button></header>
     <label>Voice<input type="range" id="voice-level" min="0" max="100" value="65"><output></output></label>
+    <label>Effects<input type="range" id="sfx-level" aria-label="Sound effects" min="0" max="100" value="18"><output></output></label>
     <label>Music<input type="range" id="music-level" min="0" max="100" value="8"><output></output></label>
     <label>Clips<input type="range" id="clip-level" aria-label="Question clips" min="0" max="100"><output></output></label>
     <label>Track<select id="theme-track" aria-label="Background track">
@@ -58,6 +59,7 @@ export function createSoundPanel(voice, hint = (text) => {}) {
   const music = find("#music-level");
   const clips = find("#clip-level");
   const narration = find("#voice-level");
+  const effects = find("#sfx-level");
   let dock = null;
   let speaking = false;
   let playingTheme = false;
@@ -117,12 +119,19 @@ export function createSoundPanel(voice, hint = (text) => {}) {
     speaking = active;
     mix(active ? 150 : 600);
   });
-  for (const input of [music, clips, narration]) {
+  for (const input of [music, clips, narration, effects]) {
     if (input === clips) input.value = String(Math.min(15, Number(music.value)));
+    // Respect silent rooms on first use. A saved effects level takes precedence.
+    if (input === effects && (!autoEnabled || music.value === "0")
+        && (narration.value === "0" || voice.isEnabled?.() === false)) input.value = "0";
     const key = "studio." + input.id;
     try { input.value = localStorage.getItem(key) ?? input.value; } catch { /* Storage is optional. */ }
     const update = () => {
       input.nextElementSibling.textContent = input.value + "%";
+      if (input === effects) {
+        voice.setEffectsVolume?.(Number(input.value));
+        return;
+      }
       voice.setVolume(Number(narration.value));
       mix();
       syncTheme();

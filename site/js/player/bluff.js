@@ -137,9 +137,5 @@ export function Bluff({ game, send, away }) {
       ${phase === "write" ? html`<${Write} game=${game} send=${send} away=${away} />` : null}
       ${phase === "pick" ? html`<${Pick} game=${game} send=${send} away=${away} />` : null}
       ${phase === "reading" ? html`<div class="centered"><p>Think of a believable lie.</p></div>` : null}
-      ${phase === "review" ? html`<div class="centered" role="status">
-        <h2>${view.removed ? "The host removed your lie" : "Host review"}</h2>
-        <p class="muted">${view.matchedTruth ? "You wrote the truth! Sit out this vote." : "Get ready to pick the truth."}</p>
-      </div>` : null}
     </section>`;
 }

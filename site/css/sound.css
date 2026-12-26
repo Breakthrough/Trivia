@@ -84,6 +84,10 @@
 .has-video.quick #app { padding-right: calc(var(--video-width) + 1.5rem); }
 .has-video.quick .music-dock { bottom: 5.5rem; }
 .has-video.quick .lobby { grid-template-columns: 1fr 1fr; }
+@media (max-height: 640px) {
+  .sound-panel[open] { gap: 0.55rem; padding: 0.85rem; }
+  .sound-panel details { padding-top: 0.5rem; }
+}
 @media (max-width: 700px) {
   .sound-panel { left: 50%; width: 92vw; }
 }
