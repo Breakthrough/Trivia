@@ -177,7 +177,7 @@ function handle(state, event, modes, effects) {
       return callMode(state, modes, { type: "media", status }, effects);
     }
     case "pause":
-      return pause(state, effects);
+      return pause(state, effects, event.hold === true);
     case "resume":
       return resume(state, modes, effects);
     case "skipQuestion":
@@ -700,7 +700,7 @@ function callMode(state, modes, event, effects) {
   // receive the same timer even when the host has narration turned off.
   if (next.phase?.name === SCORES_PHASE && state.phase?.id !== next.phase.id && next.mode) {
     const board = makeModeView(next, modes, null);
-    if (Number.isInteger(board?.view?.number) && Number.isInteger(board?.view?.count)) {
+    if (!step?.lastScore && Number.isInteger(board?.view?.number) && Number.isInteger(board?.view?.count)) {
       const { ms, line } = scorePacing({ mode: board, seats: listSeats(next) }, { seats: listSeats(state) }, mode.lastReaction);
       const lastReaction = line ? { number: board?.view.number, line } : null;
       return { ...next, phase: { ...next.phase, totalMs: ms, remainingMs: ms },
@@ -915,10 +915,11 @@ function narrationDone(state, event, modes, effects) {
  * @param {Effect[]} effects
  * @returns {GameState | null}
  */
-function pause(state, effects) {
-  if (state.stage !== "playing" || state.paused) return null;
+function pause(state, effects, hold = false) {
+  if (state.stage !== "playing") return null;
+  if (state.paused) return hold && !state.held ? { ...state, held: true } : null;
   pushStopVoice(effects);
-  return { ...state, paused: true };
+  return { ...state, paused: true, held: hold };
 }
 
 /**
@@ -1024,7 +1025,7 @@ function intent(state, event, modes, effects) {
       effects.push({ type: "changeSettings", key, value });
       return null;
     }
-    // After a load, only the host screen can continue the game.
+    // A reload or lost DJ connection requires the host to continue.
     if (event.kind === LEAD.resume && state.held) return null;
     const type = LEAD_EVENTS.get(event.kind);
     return type ? handle(state, /** @type {GameEvent} */ ({ type }), modes, effects) : null;

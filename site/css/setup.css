@@ -84,7 +84,7 @@
 .room .lobby-local { font-size: max(.8rem, 1.08 * var(--u)); }
 .event-caption { position: absolute; bottom: 12%; left: 50%; transform: translateX(-50%); width: fit-content; max-width: 70%; pointer-events: none; }
 .event-caption:not(:empty) { padding: .45em .9em; color: #fff; font-size: var(--h-m); background: #070c18f5; border-radius: .6em; }
-.room.has-video .event-caption { left: 36%; max-width: 48%; }
+.has-video .event-caption { left: 36%; max-width: 48%; }
 .controller .setup { --size: 1rem; gap: .9rem; }
 .controller .setup-picker { grid-template-columns: 1fr; gap: .45rem; }
 .controller .setup-card { display: flex; align-items: center; text-align: left; padding: .42rem .65rem; gap: .8rem; }

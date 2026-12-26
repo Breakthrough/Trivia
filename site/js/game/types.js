@@ -125,7 +125,7 @@
  * @property {string | null} leadId  The seat that can start, pause and skip from the phone.
  * @property {LeadSettings} [settings] The host's latest lobby or final snapshot. Never saved.
  * @property {boolean} paused
- * @property {boolean} held      True after a load, until the host event "resume". The game is then
+ * @property {boolean} held      True after a load or loss of the DJ window. The game is then
  *                               paused, and the lead cannot continue it from the phone.
  * @property {number} seed       The state of the random source.
  * @property {ShowState | null} show
@@ -152,7 +152,7 @@
  *   | { type: "tick", ms: number }
  *   | { type: "narrationDone", phaseId: number, played?: boolean }
  *   | { type: "clipReady" | "clipFailed", phaseId: number }
- *   | { type: "pause", phaseId?: number | null }
+ *   | { type: "pause", phaseId?: number | null, hold?: boolean }
  *   | { type: "resume", phaseId?: number | null }
  *   | { type: "skipQuestion", phaseId?: number | null }
  *   | { type: "skipMode", phaseId?: number | null }
@@ -292,6 +292,7 @@
  *                                             removes it (see the type Effect). Lines that a phase
  *                                             waits for go into PhaseSpec.say. Use PhaseSpec.say
  *                                             when the phase can wait for the lines.
+ * @property {boolean} [lastScore]             No playable prompts remain after these scores.
  * @property {boolean} [done]                  True when the mode is complete.
  */
 

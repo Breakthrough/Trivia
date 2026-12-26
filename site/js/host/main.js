@@ -172,7 +172,7 @@ audio.setEventCaption((caption) => set({ caption }));
 const dj = createDjBridge({
   onChange: (connected) => {
     const inRound = Boolean(session?.screen().game.mode?.view?.usesDj);
-    if (!connected && inRound) send("pause");
+    if (!connected && inRound) session.dispatch({ type: "pause", hold: true, phaseId: session.screen().game.phaseId });
     sound.djChanged(connected, inRound);
   },
   onAction: (action) => {
@@ -189,6 +189,7 @@ const dj = createDjBridge({
 });
 const sound = createSoundPanel(audio, (text) => showNotice({ kind: "info", text }), {
   dj,
+  onVoiceChange: () => redraw(),
   onMedia(type, phaseId, mediaKey) {
     // Player callbacks can be synchronous while the engine is sending a screen.
     const room = session;
@@ -403,7 +404,7 @@ async function startShow() {
       for (const [index, row] of items[modeId].entries()) {
         const { youtubeAccount, ...item } = row;
         item.targetCount = limit;
-        if (youtubeAccount || tracks.some((song) => song.youtubeAccount)) item.privateSource = true;
+        if (item.fileKey || youtubeAccount || tracks.some((song) => song.youtubeAccount)) item.privateSource = true;
         item.historyKey = songKey(item);
         if (youtubeAccount) item.historyInTab = true;
         if (item.videoId) item.blind = blind;
@@ -474,7 +475,7 @@ const actions = {
   sound: sound.open,
   voiceEnabled: audio.isEnabled,
   toggleVoice: () => {
-    audio.setEnabled(!audio.isEnabled());
+    sound.toggleVoice();
     redraw();
   },
   start: startShow,

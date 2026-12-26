@@ -680,6 +680,20 @@ test("an away player's locked guess still counts when another player remains to 
   assertEqual(big(state).changes, { ["s" + subject]: 750, ["s" + a]: 1500, ["s" + b]: 0 });
 });
 
+test("the last playable Open Book spotlight has a full scoreboard when the rest are passes", () => {
+  let state = toAnswers(3, items("blend"), [1], "short");
+  state = expire(fill(state, { 1: ["Tangerine", "Fireside", null, null] }));
+  for (let i = 0; i < 2; i++) {
+    state = expire(state);
+    state = guess(state, 2, truthOf(state));
+    state = send(state, 3, "guess", { id: houseOption(state).id });
+    state = expire(expire(state));
+    assertEqual([state.phase.name, state.phase.totalMs], ["scores", 4000]);
+    state = expire(state);
+  }
+  assertEqual(state.stage, "final");
+});
+
 test("the reply, the guess and the fake of a removed player leave the game", () => {
   let state = toSpot(4);
   const subject = subjectOf(state);

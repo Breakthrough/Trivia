@@ -518,7 +518,9 @@ function step(data, event, ctx) {
     if (name === "forge") return startGuess(sealFakes(data, ctx), ctx);
     if (name === "guess") return reveal(data, ctx);
     if (name === "reveal") {
-      return { data, phase: scoresPhase(), points: data.spot.points, effects: [{ type: "sfx", name: "scores" }] };
+      // A pass on every remaining prompt can end a show before the scheduled count.
+      const lastScore = !ctx.seats.some(({ id }) => sheetOf(data, id).slice(data.index + 1).some(Boolean));
+      return { data, lastScore, phase: scoresPhase(), points: data.spot.points, effects: [{ type: "sfx", name: "scores" }] };
     }
     return { data };
   }

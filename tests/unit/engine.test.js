@@ -1600,6 +1600,18 @@ test("a loaded lobby is paused until the host continues", () => {
   assertEqual(loaded.stage, "playing");
 });
 
+test("on losing the DJ the host can hold a running or paused round against phone resume", () => {
+  const game = inInput();
+  for (const state of [game, run(game, MODES, { type: "pause" }).state]) {
+    const lock = { type: "pause", hold: true, phaseId: currentPhaseId(state) };
+    const held = run(state, MODES, lock).state;
+    assertEqual([held.held, held.paused, seatView(held, MODES, "s1").can.resume], [true, true, false]);
+    assert(run(held, MODES, lead(held, "s1", LEAD.resume)).state === held);
+    const resumed = run(held, MODES, { type: "resume" }).state;
+    assertEqual([resumed.paused, resumed.held, resumed.phase.remainingMs], [false, false, game.phase.remainingMs]);
+  }
+});
+
 test("after a load, only the host can continue the game", () => {
   const loaded = reconnect(loadState(saveState(inInput()), MODES));
   assertEqual([loaded.paused, loaded.held], [true, true]);

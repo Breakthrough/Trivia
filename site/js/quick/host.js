@@ -18,7 +18,7 @@ const root = document.documentElement;
 /** @type {HostRoom | null} */
 let room = null;
 const audio = createAudioDirector((event) => room?.dispatch(event));
-const sound = createSoundPanel(audio);
+const sound = createSoundPanel(audio, undefined, { onVoiceChange: () => { if (room) render(true); } });
 /** @type {any[]} */
 let items = [];
 /** The key of the screen that the page shows now. */
@@ -161,7 +161,7 @@ function showControls(view) {
   controls.replaceChildren(
     control("Sound & music", sound.open),
     control(audio.isEnabled() ? "Mute voice" : "Enable voice", () => {
-      audio.setEnabled(!audio.isEnabled());
+      sound.toggleVoice();
       current.settings.voice = audio.isEnabled();
       current.save();
       render(true);

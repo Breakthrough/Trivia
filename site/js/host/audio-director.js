@@ -76,7 +76,7 @@ export function createAudioDirector(dispatch) {
         ready = Promise.race([context.resume(), new Promise((resolve) => setTimeout(resolve, 1500))]).catch(() => {});
       }
       effects.prepare(context);
-      if (!enabled) return;
+      if (!enabled || !level) return;
       getManifest("");
       getManifest("bluff/");
       events.prepare();
@@ -98,13 +98,22 @@ export function createAudioDirector(dispatch) {
     }
   }
 
+  function silence() {
+    events.stop();
+    // A queued line that has not started will take the text path in speak().
+    if (!active) return;
+    const phaseId = active.phaseId;
+    stop();
+    if (typeof phaseId === "number") dispatch({ type: "narrationDone", phaseId, played: false });
+  }
+
   async function speak(effect, ticket) {
     if (ticket !== generation) return;
     let played = false;
     const job = { request: new AbortController(), source: null, phaseId: effect.phaseId, speaking: false };
     active = job;
     try {
-      if (!enabled || !context || effect.role !== "narrator") return;
+      if (!enabled || !level || !context || effect.role !== "narrator") return;
       if (context.state !== "running") unlock();
       await ready;
       const clips = await getManifest(effect.lines[0]?.startsWith("bluff/") ? "bluff/" : "");
@@ -166,20 +175,16 @@ export function createAudioDirector(dispatch) {
     setEffectsVolume(value) { effects.setVolume(value, context); },
     setVolume(value) {
       level = Math.max(0, Math.min(100, value));
-      if (!level) events.stop();
+      if (!level) silence();
       if (output) output.gain.setTargetAtTime(level / 100, context.currentTime, 0.02);
     },
     onSpeech(callback) { onSpeech = callback; },
     isUnlocked: () => context?.state === "running",
-    isEnabled: () => enabled,
+    isEnabled: () => enabled && level > 0,
     setEnabled(on) {
       enabled = on;
       if (on) unlock();
-      else {
-        const phaseId = active?.phaseId;
-        stop();
-        if (typeof phaseId === "number") dispatch({ type: "narrationDone", phaseId, played: false });
-      }
+      else silence();
     },
     /** @param {import("../game/types.js").Effect} effect */
     handle(effect) {

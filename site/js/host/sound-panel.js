@@ -4,7 +4,7 @@ import { inspectYouTubeLink, YouTubeDock } from "./youtube.js";
 
 const MUTED_CLIPS = "Clips muted. Raise Clips in Sound & music to hear this track.";
 
-export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia } = {}) {
+export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVoiceChange } = {}) {
   const panel = document.createElement("dialog");
   panel.className = "sound-panel";
   panel.setAttribute("aria-labelledby", "sound-title");
@@ -167,6 +167,16 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia } = {
     speaking = active;
     mix(active ? 150 : 600);
   });
+  let lastVoice = 35;
+  function toggleVoice() {
+    if (Number(narration.value) === 0) {
+      narration.value = String(lastVoice);
+      narration.dispatchEvent(new Event("input"));
+      narration.dispatchEvent(new Event("change"));
+    } else {
+      voice.setEnabled(!voice.isEnabled());
+    }
+  }
   for (const input of [music, clips, narration, effects]) {
     if (input === clips) input.value = String(Math.min(15, Number(music.value)));
     // Respect silent rooms on first use. A saved effects level takes precedence.
@@ -174,7 +184,7 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia } = {
         && (narration.value === "0" || voice.isEnabled?.() === false)) input.value = "0";
     const key = "studio." + input.id;
     try { input.value = localStorage.getItem(key) ?? input.value; } catch { /* Storage is optional. */ }
-    const update = () => {
+    const update = (event) => {
       const percent = input.value + "%";
       input.nextElementSibling.textContent = percent;
       input.setAttribute("aria-valuetext", percent);
@@ -189,7 +199,15 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia } = {
           status.textContent = "Clip volume set to " + input.value + "%.";
         }
       }
-      voice.setVolume(Number(narration.value));
+      if (input === narration) {
+        const amount = Number(narration.value);
+        if (amount > 0) lastVoice = amount;
+        voice.setVolume(amount);
+        if (event) {
+          if (amount && !voice.isEnabled()) voice.setEnabled(true);
+          onVoiceChange?.();
+        }
+      }
       mix();
       syncTheme();
     };
@@ -720,5 +738,5 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia } = {
     files.clear();
   }
   const playedFile = (key) => year?.fileKey === key && year.started;
-  return { open, activate, syncGame, setFiles, playedFile, close, djChanged, restartClip, holdClock, preview };
+  return { open, activate, toggleVoice, syncGame, setFiles, playedFile, close, djChanged, restartClip, holdClock, preview };
 }
