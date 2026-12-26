@@ -1,0 +1,68 @@
+import { assertEqual, test } from "../harness.js";
+import { highlight, createEventVoice } from "../../site/js/host/event-voice.js";
+
+const seats = [
+  { id: "a", rank: 1, score: 2000 }, { id: "b", rank: 2, score: 1000 }, { id: "c", rank: 3, score: 0 },
+];
+const snapshot = (view, players = seats, id = "music-year") => ({
+  stage: "playing", room: "ABCD", phaseId: 9, phase: { name: "scores", remainingMs: 4000 },
+  seats: players, mode: { id, weight: 1, view: { number: 2, count: 10, ...view } },
+});
+
+test("the host calls a comeback only when last place takes first", () => {
+  const before = snapshot({});
+  const top = (id) => [id, ...["a", "b", "c"].filter((seat) => seat !== id)].map((id, index) => ({ ...seats[index], id }));
+  assertEqual(highlight(snapshot({}, top("c")), before), "comeback");
+  assertEqual(highlight(snapshot({}, top("b")), before), "lead");
+  assertEqual(highlight(snapshot({}, [seats[0], { ...seats[0], id: "b" }, seats[2]]), before), "tie");
+  assertEqual(highlight(snapshot({}, [seats[0], { ...seats[1], score: 1980 }, seats[2]]), before), "photo");
+  assertEqual(highlight(before, before), null);
+});
+
+test("a blank answer screen and a partial song guess never trigger a false sweep", () => {
+  const before = snapshot({});
+  const reaction = (view) => highlight(snapshot({ correct: 0, ...view }), before);
+  assertEqual(reaction({ picks: {} }), null);
+  assertEqual(reaction({ picks: { a: 1, b: 3 } }), "nobody");
+  assertEqual(reaction({ picks: { a: 1, b: 0 } }), "solo");
+  assertEqual(reaction({ picks: { a: 0, b: 0, c: 0 } }), "sweep");
+  const both = { twoPicks: true, songCorrect: 2, picks: { a: 0, b: 0, c: 0 } };
+  assertEqual(reaction({ ...both, songPicks: { a: 2, b: 1 } }), "double");
+  assertEqual(reaction({ ...both, songPicks: { a: 2, b: 2, c: 2 } }), "sweep");
+  assertEqual(reaction({ streaks: { b: 3 } }), "streak");
+});
+
+test("a successful player bluff and a decoy that beats the truth get different lines", () => {
+  const reveal = [{ truth: false, writers: ["a"], pickers: ["b", "c"] }];
+  const before = snapshot({});
+  assertEqual(highlight(snapshot({ reveal }, seats, "bluff"), before), "lie");
+  assertEqual(highlight(snapshot({ reveal, tally: { right: 1 } }, seats, "open-book"), before), "forgery");
+  assertEqual(highlight(snapshot({ reveal, tally: { right: 2 } }, seats, "open-book"), before), null);
+});
+
+test("event captions follow speech and stop on pause, with a quiet round between reactions", async () => {
+  const captions = [];
+  const clips = [1, 2].map((n) => ({ id: "music.solo." + n, role: "narrator",
+    ms: 700, text: "Solo " + n, file: "music.solo." + n + ".mp3" }));
+  const load = async () => ({ json: async () => ({ clips }), arrayBuffer: async () => new ArrayBuffer(0) });
+  const node = () => ({ gain: {}, connect() {}, disconnect() {}, start() {}, stop() {} });
+  const device = () => ({ context: { createBufferSource: node, createGain: node, decodeAudioData: async () => ({ duration: 0.7 }) } });
+  const voice = createEventVoice({ load, device, speech() {}, effects: { musicCue() {} } });
+  voice.setCaption((s) => captions.push(s));
+  const round = async (number) => {
+    const game = snapshot({ number, correct: 1, picks: { b: 1 } });
+    voice.sync({ ...game, phaseId: number * 2, phase: { ...game.phase, name: "reveal" } });
+    voice.sync({ ...game, phaseId: number * 2 + 1 });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    voice.sync({ ...game, phaseId: number * 2 + 1, paused: true });
+  };
+  await round(1);
+  assertEqual(captions.length, 2);
+  assertEqual(captions[1], "");
+  await round(2);
+  assertEqual(captions.length, 2);
+  await round(3);
+  assertEqual(captions.length, 4);
+  assertEqual(captions[0] === captions[2], false);
+  voice.stop();
+});

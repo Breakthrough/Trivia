@@ -12,23 +12,32 @@ function intro(mode, view) {
 }
 
 // Only call a lead change when the standings actually changed on this score screen.
-function highlight(game, before) {
+export function highlight(game, before) {
   const { seats, mode } = game;
   const { view } = mode;
   const leaders = seats.filter((seat) => seat.rank === 1);
   const old = before.seats.filter((seat) => seat.rank === 1);
   const changed = old.length !== leaders.length || leaders.some((seat) => !old.some((was) => was.id === seat.id));
   if (changed && leaders.length > 1) return "tie";
-  if (changed && leaders.length === 1 && old.length < before.seats.length) return "lead";
+  if (changed && leaders.length === 1 && old.length < before.seats.length) {
+    const prior = before.seats.find((seat) => seat.id === leaders[0].id);
+    if (prior && prior.rank > 1 && seats.length >= 3 && prior.rank === Math.max(...before.seats.map((s) => s.rank))) return "comeback";
+    if (prior?.rank > 1) return "lead";
+  }
   if (seats.some(({ id }) => view.streaks?.[id] === 3)) return "streak";
+  if (mode.id === "bluff" && view.reveal.some((row) => !row.truth && row.writers.length && row.pickers.length >= 2)) return "lie";
+  if (mode.id === "open-book" && view.reveal.some((row) => !row.truth && row.pickers.length > view.tally?.right)) return "forgery";
+  const runner = seats.find((seat) => seat.rank === 2);
+  if (runner && leaders.length === 1 && leaders[0].score - runner.score <= 100 * mode.weight) return "photo";
   if (mode.id !== "music-year" && mode.id !== "rapid-fire") return null;
-  const perfect = seats.filter(({ id }) => view.picks?.[id] === view.correct
+  if (view.correct == null || !view.picks) return null;
+  const perfect = seats.filter(({ id }) => view.picks[id] === view.correct
     && (!view.twoPicks || view.songPicks?.[id] === view.songCorrect));
   if (perfect.length === seats.length && seats.length > 1) return "sweep";
   if (view.twoPicks && perfect.length) return "double";
   if (!view.twoPicks && perfect.length === 1) return "solo";
+  if (!view.twoPicks && !perfect.length && Object.keys(view.picks).length >= 2) return "nobody";
   if (mode.id === "music-year") {
-    const runner = seats.find((seat) => seat.rank === 2);
     if (runner && leaders.length === 1 && leaders[0].score - runner.score < 1000 * mode.weight * (view.twoPicks ? 2 : 1)) return "close";
     if (view.count >= 6 && view.number * 2 === view.count) return "half";
   }
@@ -42,8 +51,10 @@ async function readEvents(load) {
   for (const clip of clips) {
     const match = /^music\.([a-z]+)\.[1-9][0-9]*$/.exec(clip.id);
     if (!match || clip.role !== "narrator" || clip.file !== clip.id + ".mp3") continue;
-    if (!groups.has(match[1])) groups.set(match[1], []);
-    groups.get(match[1]).push(clip);
+    // Some lines name a specific event. Keep them out of the general rotation.
+    const group = clip.id === "music.final.1" ? "set" : match[1] === "join" && clip.id !== "music.join.2" ? "welcome" : match[1];
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group).push(clip);
   }
   return groups;
 }
@@ -131,12 +142,13 @@ export function createEventVoice({ load, device, speech, effects }) {
       if (before && before.leadId && game.leadId && before.leadId !== game.leadId) speak("captain");
       else if (!greeted && before && count >= 1 && game.seats.length > before.seats.length) {
         greeted = true;
-        speak("join", null, count === 2 ? 1 : 0);
+        speak(count === 2 && game.seats.length === 2 && game.settings?.selected === "rapid-fire" ? "join" : "welcome", null);
       }
       return;
     }
     if (game.stage === "final" && changed && before?.phase?.name === "scores") {
-      speak("final", null, before.mode?.id === "music-year" ? 0 : 1);
+      const tied = game.seats.filter((seat) => seat.rank === 1).length > 1;
+      speak(tied ? "tie" : before.mode?.id === "music-year" ? "set" : "final");
       return;
     }
     if (game.stage !== "playing" || !game.mode || !game.phase) return;

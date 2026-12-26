@@ -225,6 +225,366 @@
       "ms": 1864,
       "text": "One track left. Here we go!",
       "hash": "a74c1c58fe890990"
+    },
+    {
+      "id": "music.comeback.1",
+      "file": "music.comeback.1.mp3",
+      "role": "narrator",
+      "ms": 2069,
+      "text": "That's a huge leap into first!",
+      "hash": "32fa7a67f4c9fff8"
+    },
+    {
+      "id": "music.comeback.2",
+      "file": "music.comeback.2.mp3",
+      "role": "narrator",
+      "ms": 2584,
+      "text": "Last to first! What a comeback!",
+      "hash": "5537d0ef14b92473"
+    },
+    {
+      "id": "music.comeback.3",
+      "file": "music.comeback.3.mp3",
+      "role": "narrator",
+      "ms": 2207,
+      "text": "Look at that climb! First place!",
+      "hash": "787ae3941eff2d8c"
+    },
+    {
+      "id": "music.photo.1",
+      "file": "music.photo.1.mp3",
+      "role": "narrator",
+      "ms": 2069,
+      "text": "It's a razor-thin lead up top!",
+      "hash": "08fd07f75dc61400"
+    },
+    {
+      "id": "music.photo.2",
+      "file": "music.photo.2.mp3",
+      "role": "narrator",
+      "ms": 1448,
+      "text": "Just a whisker in it!",
+      "hash": "c305785419c2c22b"
+    },
+    {
+      "id": "music.photo.3",
+      "file": "music.photo.3.mp3",
+      "role": "narrator",
+      "ms": 2220,
+      "text": "Barely ahead! What a tight race!",
+      "hash": "305bb60d611b542f"
+    },
+    {
+      "id": "music.nobody.1",
+      "file": "music.nobody.1.mp3",
+      "role": "narrator",
+      "ms": 2096,
+      "text": "That's a stumper! Nobody got it!",
+      "hash": "2a615c810068d7e9"
+    },
+    {
+      "id": "music.nobody.2",
+      "file": "music.nobody.2.mp3",
+      "role": "narrator",
+      "ms": 2216,
+      "text": "Zero hits! That one was sneaky.",
+      "hash": "15ab8036268d03e6"
+    },
+    {
+      "id": "music.nobody.3",
+      "file": "music.nobody.3.mp3",
+      "role": "narrator",
+      "ms": 2143,
+      "text": "Well, the quiz wins this round!",
+      "hash": "07052d085ea006e4"
+    },
+    {
+      "id": "music.solo.2",
+      "file": "music.solo.2.mp3",
+      "role": "narrator",
+      "ms": 2276,
+      "text": "We've got a lone hero this round!",
+      "hash": "4fed5d393329885d"
+    },
+    {
+      "id": "music.solo.3",
+      "file": "music.solo.3.mp3",
+      "role": "narrator",
+      "ms": 2217,
+      "text": "Only one caught it! Clutch call!",
+      "hash": "ec3672e7c9efb74b"
+    },
+    {
+      "id": "music.solo.4",
+      "file": "music.solo.4.mp3",
+      "role": "narrator",
+      "ms": 2367,
+      "text": "One right answer. What a save!",
+      "hash": "b5b7e3122088767b"
+    },
+    {
+      "id": "music.streak.2",
+      "file": "music.streak.2.mp3",
+      "role": "narrator",
+      "ms": 2451,
+      "text": "Hat trick! Somebody's on a roll!",
+      "hash": "0d3f9a453149b631"
+    },
+    {
+      "id": "music.streak.3",
+      "file": "music.streak.3.mp3",
+      "role": "narrator",
+      "ms": 2138,
+      "text": "Three straight! You're cooking!",
+      "hash": "4d2af65cf0a5da9e"
+    },
+    {
+      "id": "music.streak.4",
+      "file": "music.streak.4.mp3",
+      "role": "narrator",
+      "ms": 2138,
+      "text": "Back to back to back! Look out!",
+      "hash": "fc48f1a39fd55277"
+    },
+    {
+      "id": "music.sweep.3",
+      "file": "music.sweep.3.mp3",
+      "role": "narrator",
+      "ms": 2127,
+      "text": "Not a miss in the room! Bravo!",
+      "hash": "3e53884d6185ed5b"
+    },
+    {
+      "id": "music.sweep.4",
+      "file": "music.sweep.4.mp3",
+      "role": "narrator",
+      "ms": 2210,
+      "text": "Points all around! You're sharp!",
+      "hash": "560e852efdd6da71"
+    },
+    {
+      "id": "music.sweep.5",
+      "file": "music.sweep.5.mp3",
+      "role": "narrator",
+      "ms": 2962,
+      "text": "Full house! Nobody missed that!",
+      "hash": "4dab9c92b1f49a1a"
+    },
+    {
+      "id": "music.tie.3",
+      "file": "music.tie.3.mp3",
+      "role": "narrator",
+      "ms": 1931,
+      "text": "It's a dead heat at the top!",
+      "hash": "6c270de074535deb"
+    },
+    {
+      "id": "music.tie.4",
+      "file": "music.tie.4.mp3",
+      "role": "narrator",
+      "ms": 2069,
+      "text": "All knotted up in first place!",
+      "hash": "cfde7b1964ac3b08"
+    },
+    {
+      "id": "music.tie.5",
+      "file": "music.tie.5.mp3",
+      "role": "narrator",
+      "ms": 1453,
+      "text": "Sharing the top spot!",
+      "hash": "a34da4640e15a0a8"
+    },
+    {
+      "id": "music.double.2",
+      "file": "music.double.2.mp3",
+      "role": "narrator",
+      "ms": 2424,
+      "text": "Song and date! Now we're talking!",
+      "hash": "2ed96d3f1f6555f7"
+    },
+    {
+      "id": "music.double.3",
+      "file": "music.double.3.mp3",
+      "role": "narrator",
+      "ms": 2143,
+      "text": "Two for two! Right on the beat!",
+      "hash": "0af3caaee1b2ea4f"
+    },
+    {
+      "id": "music.double.4",
+      "file": "music.double.4.mp3",
+      "role": "narrator",
+      "ms": 2219,
+      "text": "Double hit! You know your tunes!",
+      "hash": "7ef506a5374923b8"
+    },
+    {
+      "id": "music.forgery.1",
+      "file": "music.forgery.1.mp3",
+      "role": "narrator",
+      "ms": 2073,
+      "text": "Wait, the fake beat the truth!",
+      "hash": "e3075b84add71019"
+    },
+    {
+      "id": "music.forgery.2",
+      "file": "music.forgery.2.mp3",
+      "role": "narrator",
+      "ms": 1802,
+      "text": "A fake took the spotlight!",
+      "hash": "c6ba9ce7c97ebf7a"
+    },
+    {
+      "id": "music.forgery.3",
+      "file": "music.forgery.3.mp3",
+      "role": "narrator",
+      "ms": 2285,
+      "text": "The decoy outvoted the real deal!",
+      "hash": "dc5ffb8925f98f3c"
+    },
+    {
+      "id": "music.drawing.1",
+      "file": "music.drawing.1.mp3",
+      "role": "narrator",
+      "ms": 2207,
+      "text": "Frame that one! Everyone saw it!",
+      "hash": "2e4725e279b96b45"
+    },
+    {
+      "id": "music.drawing.2",
+      "file": "music.drawing.2.mp3",
+      "role": "narrator",
+      "ms": 2144,
+      "text": "It's pure art! You all knew it!",
+      "hash": "c84416aa7c0123f3"
+    },
+    {
+      "id": "music.drawing.3",
+      "file": "music.drawing.3.mp3",
+      "role": "narrator",
+      "ms": 2205,
+      "text": "A masterpiece! Everyone got it!",
+      "hash": "0492f278d7247f04"
+    },
+    {
+      "id": "music.lie.1",
+      "file": "music.lie.1.mp3",
+      "role": "narrator",
+      "ms": 2304,
+      "text": "What a fib! Look at those votes!",
+      "hash": "2e2ad433310b76e1"
+    },
+    {
+      "id": "music.lie.2",
+      "file": "music.lie.2.mp3",
+      "role": "narrator",
+      "ms": 2792,
+      "text": "That fake had folks convinced!",
+      "hash": "b823d8864d989bf2"
+    },
+    {
+      "id": "music.lie.3",
+      "file": "music.lie.3.mp3",
+      "role": "narrator",
+      "ms": 1758,
+      "text": "That bluff was beautiful!",
+      "hash": "69a638a741249693"
+    },
+    {
+      "id": "music.last.3",
+      "file": "music.last.3.mp3",
+      "role": "narrator",
+      "ms": 1438,
+      "text": "Final song coming up!",
+      "hash": "6c881598bb3e85d7"
+    },
+    {
+      "id": "music.last.4",
+      "file": "music.last.4.mp3",
+      "role": "narrator",
+      "ms": 1744,
+      "text": "Here comes our closing track!",
+      "hash": "de59b1cd4c92af5b"
+    },
+    {
+      "id": "music.last.5",
+      "file": "music.last.5.mp3",
+      "role": "narrator",
+      "ms": 2138,
+      "text": "Cue the closer! One song to go!",
+      "hash": "0bbfc0a286963067"
+    },
+    {
+      "id": "music.join.3",
+      "file": "music.join.3.mp3",
+      "role": "narrator",
+      "ms": 1655,
+      "text": "Grab a spot! Welcome in!",
+      "hash": "2b899709f850265b"
+    },
+    {
+      "id": "music.join.4",
+      "file": "music.join.4.mp3",
+      "role": "narrator",
+      "ms": 2216,
+      "text": "Come on in. Let the games begin!",
+      "hash": "9500b82e47ddcf58"
+    },
+    {
+      "id": "music.book.2",
+      "file": "music.book.2.mp3",
+      "role": "narrator",
+      "ms": 1979,
+      "text": "How well do you know this crowd?",
+      "hash": "19bab4b509468731"
+    },
+    {
+      "id": "music.book.3",
+      "file": "music.book.3.mp3",
+      "role": "narrator",
+      "ms": 1532,
+      "text": "Time to read the room!",
+      "hash": "d6178f53591bff0f"
+    },
+    {
+      "id": "music.draw.2",
+      "file": "music.draw.2.mp3",
+      "role": "narrator",
+      "ms": 1814,
+      "text": "Pens up! Show us what you got!",
+      "hash": "bcb8c6522df55a05"
+    },
+    {
+      "id": "music.draw.3",
+      "file": "music.draw.3.mp3",
+      "role": "narrator",
+      "ms": 1955,
+      "text": "Warm up those drawing fingers!",
+      "hash": "e4bd7180369777dd"
+    },
+    {
+      "id": "music.final.3",
+      "file": "music.final.3.mp3",
+      "role": "narrator",
+      "ms": 1525,
+      "text": "Take a bow, everybody!",
+      "hash": "30342d6afd71f2ec"
+    },
+    {
+      "id": "music.final.4",
+      "file": "music.final.4.mp3",
+      "role": "narrator",
+      "ms": 2280,
+      "text": "What a game! Give it up!",
+      "hash": "95a1c0cdb1d76c74"
+    },
+    {
+      "id": "music.captain.2",
+      "file": "music.captain.2.mp3",
+      "role": "narrator",
+      "ms": 1793,
+      "text": "New captain! Take it away!",
+      "hash": "f802e1ef65258d97"
     }
   ]
 }
