@@ -13,6 +13,14 @@ MODES = {
     "trivia": ("tr", "q", "a", "The answer is: "),
     "bluff": ("bl", "prompt", "truth", "The truth is: "),
 }
+# A laugh before the line can give away the punchline of a bluff. Use the same
+# direction for a Rapid Fire take with an isolated sound before the first word.
+DIRECT_STYLE = (
+    "Warm, upbeat host at a game night with friends. Brisk, spontaneous conversational delivery "
+    "with a smile. Vary pitch naturally, stress the key words, and keep short natural beats. "
+    "Read exactly as written. Start directly on the first word without a sigh, laugh or filler. "
+    "No theatrical voice or drawn-out pauses."
+)
 
 
 def narrator_lines(items, mode="trivia"):
@@ -41,6 +49,8 @@ def narrator_lines(items, mode="trivia"):
             reveal += "."
         for part, text in (("q", item[question]), ("a", reveal), ("fact", item["fact"])):
             line = {"id": f"{mode}.{key}.{part}.{rating}.1", "role": "narrator", "text": text}
+            if mode == "bluff" or (key, part) == ("tr-0018", "fact"):
+                line["style"] = DIRECT_STYLE
             if mode == "bluff" and part == "q":
                 if text.count("____") != 1 or text.count("_") != 4:
                     raise ValueError(f"Expected one blank in {key}.")

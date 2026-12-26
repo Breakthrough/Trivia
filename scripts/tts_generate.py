@@ -104,9 +104,13 @@ ROLES = {
     },
     "narrator": {
         "voice": "Schedar",
-        "style": "calm, clear storyteller with dry wit, unhurried",
+        "style": (
+            "Warm, upbeat host at a game night with friends. Brisk, spontaneous conversational delivery "
+            "with a smile. Vary pitch naturally, stress the key words, and keep short natural beats. "
+            "Read exactly as written. No theatrical voice, drawn-out pauses or filler."
+        ),
         "lufs": -19.0,
-        "rate": 12.0,
+        "rate": 14.5,
     },
 }
 

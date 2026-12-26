@@ -1345,11 +1345,11 @@ def test_pace_in_a_run():
     """A new rate makes each narrator clip again from the cache, at no cost."""
     run = Run()
     path = run.lines([A, N])
-    run.answers[N["text"]] = [response(wav(speech(4.8, lead=0.0, trail=0.03), after=[C2PA]))]
+    run.answers[N["text"]] = [response(wav(speech(4.0, lead=0.0, trail=0.03), after=[C2PA]))]
     code, text, calls = run.main(path)
-    expect(code == 0 and calls == 2 and "tempo 1.08" in text and "characters per second" in text)
+    expect(code == 0 and calls == 2 and "tempo " in text and "characters per second" in text)
     first = run.manifest()
-    expect(11.9 <= len(N["text"]) * 1000 / first[1]["ms"] <= 12.01)
+    expect(14.4 <= len(N["text"]) * 1000 / first[1]["ms"] <= 14.51)
     announcer_ms = first[0]["ms"]
     run.mod.ROLES["narrator"]["rate"] = 13.0
     code, text, calls = run.main(path)

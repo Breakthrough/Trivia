@@ -41,6 +41,8 @@ class TestNarrator(unittest.TestCase):
         self.assertEqual(question["say"], "The last part of the name is blank.")
         self.assertEqual(answer["text"], "The truth is: Ha! Ha!")
         self.assertEqual(fact["text"], item["fact"])
+        for line in (question, answer, fact):
+            self.assertIn("without a sigh, laugh or filler", line["style"])
         for prompt in ("No blank.", "____ or ____.", "_____"):
             with self.subTest(prompt=prompt), self.assertRaises(ValueError):
                 narrator_lines([dict(item, prompt=prompt)], "bluff")
