@@ -56,7 +56,7 @@ import { RapidFireBody, rapidFireMarks, rapidFireNotes, rapidFireProgress } from
 const MODE_LINES = {
   "rapid-fire": "Trivia & bonus spins",
   bluff: "Bluff your friends",
-  "music-year": "Name the decade or year",
+  "music-year": "Song title clues",
 };
 
 /**
@@ -97,7 +97,9 @@ function GamePicker(props) {
               onChange=${() => actions.selectMode(module.id)} />
             <span class="game-text">
               <span class="game-title">${modeTitle(module, game.tone)} <small>${Math.max(2, module.minPlayers)}+ players</small></span>
-              <span class="game-line">${MODE_LINES[module.id] || ""}</span>
+              <span class="game-line">${module.id === "music-year" && songs.tracks.some((song) => song.videoId)
+                ? "YouTube clips"
+                : MODE_LINES[module.id] || ""}</span>
             </span>
           </label>`)}
       </fieldset>
@@ -113,7 +115,7 @@ function GamePicker(props) {
               </label>`)}
           </fieldset>
           <button type="button" class="btn" id="edit-songs" disabled=${props.starting} onClick=${actions.editSongs}>
-            Songs &amp; YouTube (${count})
+            Songs & YouTube (${count})
           </button>` : html`<fieldset class="length" disabled=${props.starting}>
           <legend class="sr-only">Game length</legend>
           ${["short", "full"].map((length) => html`

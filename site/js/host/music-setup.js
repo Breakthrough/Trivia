@@ -58,7 +58,7 @@ function Editor({ current, dialog, apply }) {
     dialog.close();
   }
   return html`
-    <header><h2 id="setup-title">Songs &amp; YouTube</h2>
+    <header><h2 id="setup-title">Songs & YouTube</h2>
       <button class="btn" onClick=${() => dialog.close()}>Cancel</button></header>
     <div class="mixes">
       ${[...mixes, ["custom", "My songs"]].map(([id, label]) => html`
@@ -69,7 +69,7 @@ function Editor({ current, dialog, apply }) {
         }}>${label}</button>`)}
     </div>
     ${custom ? html`
-      <p>Copy song rows or individual video links from your YouTube Music likes or playlist. Paste them below and check the release years. A playlist URL alone works in Sound &amp; music for background playback.</p>
+      <p>Copy song rows or individual video links from your YouTube Music likes or playlist. Paste them below and check the release years. Use Sound & music for background playback of an embeddable playlist.</p>
       <div class="paste-row">
         <textarea aria-label="Paste songs" rows="3" ref=${input} maxLength="100000" spellcheck="false"
           onPaste=${(event) => {
