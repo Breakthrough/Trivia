@@ -1,0 +1,106 @@
+// Read song metadata from the clipboard locally. Only the host supplies release years
+// outside the catalog. A date on a video page could just be the upload date.
+import { parseYouTubeLink } from "./youtube.js";
+
+function clean(text) {
+  return (text || "").replace(/\s+/g, " ").trim();
+}
+
+function key(text) {
+  return clean(text).normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+}
+
+function names(label) {
+  const parts = /^(.+?)(?:\s+[-\u2013\u2014]\s+|\s*\|\s*)(.+)$/.exec(label);
+  return parts ? { artist: parts[1], title: parts[2] } : { artist: "", title: label };
+}
+
+function matchSong(catalog, title, artist) {
+  const song = key(title.replace(/\s*[(\[](?:official\s+)?(?:music video|video|audio|lyrics?|lyric video)[)\]]$/i, ""));
+  if (!song) return null;
+  const singer = key(artist);
+  const matches = catalog.filter((item) => key(item.title) === song && (!singer || key(item.artist) === singer));
+  return matches.length === 1 ? matches[0] : null;
+}
+
+function videoLink(value) {
+  if (value.startsWith("/watch?")) value = "https://music.youtube.com" + value;
+  if (value.startsWith("//")) value = "https:" + value;
+  // Plain eleven-letter words can also look like video IDs.
+  if (!value.includes("/")) return null;
+  const link = parseYouTubeLink(value);
+  if (!link?.videoId) return null;
+  return { videoId: link.videoId, startSeconds: link.startSeconds };
+}
+
+function readLine(line) {
+  const dated = /^(\d{4})(?:\s*\|\s*|\s+)(.*)$/.exec(line);
+  const year = dated ? Number(dated[1]) : null;
+  const rest = dated ? dated[2] : line;
+  const first = rest.split(/[\s|]/, 1)[0];
+  const video = videoLink(first);
+  if (!video && /^(?:https?:)?\/\//i.test(first)) return null;
+  const label = video ? rest.slice(first.length).replace(/^[\s|]+/, "") : rest;
+  const song = names(label);
+  if (!video && (!song.artist || !song.title)) return null;
+  return { ...song, ...video, year };
+}
+
+function copiedVideos(html) {
+  // Template contents stay inert. No elements from the clipboard enter the live page.
+  const template = document.createElement("template");
+  template.innerHTML = html;
+  const songs = [];
+  let last = null;
+  for (const anchor of template.content.querySelectorAll("a[href]")) {
+    const href = anchor.getAttribute("href").trim();
+    const label = clean(anchor.textContent) || clean(anchor.getAttribute("title"));
+    const video = videoLink(href);
+    if (!video) {
+      // YouTube Music normally puts a channel link after the song and before the album.
+      if (last && !last.artist && /\/(?:channel\/|browse\/UC|@)/i.test(href)) last.artist = label;
+      continue;
+    }
+    const title = videoLink(label) ? "" : label;
+    // A thumbnail and its title may link to the same video.
+    if (last?.videoId === video.videoId && (!last.title || !title)) {
+      if (title) Object.assign(last, names(title));
+      continue;
+    }
+    last = { ...video, ...names(title) };
+    songs.push(last);
+  }
+  return songs;
+}
+
+/**
+ * Read copied watch links or lines of [year] [video URL] Artist - Title.
+ * Unmatched videos stay in the preview with a blank year for the host to complete.
+ * @param {string} text
+ * @param {string} html
+ * @param {{title: string, artist: string, year: number}[]} catalog
+ */
+export function parseSongs(text, html, catalog = []) {
+  const videos = html ? copiedVideos(html) : [];
+  const lines = (text || "").split(/\r\n?|\n/).map(clean).filter(Boolean).map(readLine);
+  // Prefer the copied anchors over surrounding page text. Preserve explicit year + URL
+  // lists from editors that turn typed links into anchors automatically.
+  const rows = videos.length && !lines.some((row) => row?.year && row.videoId) ? videos : lines;
+  const tracks = [];
+  for (const row of rows) {
+    if (!row) continue;
+    const match = matchSong(catalog, row.title, row.artist);
+    const release = row.year ?? match?.year;
+    const year = Number.isInteger(release) && release >= 1000 && release <= 2026 ? release : null;
+    if (!year && !row.videoId) continue;
+    tracks.push({
+      id: "paste-" + (tracks.length + 1),
+      tone: "family",
+      year,
+      title: match?.title || row.title || "YouTube video",
+      artist: match?.artist || row.artist,
+      ...(row.videoId ? { videoId: row.videoId, startSeconds: row.startSeconds } : {}),
+    });
+  }
+  return { tracks, skipped: rows.length - tracks.length };
+}
