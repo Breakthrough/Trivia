@@ -13,6 +13,49 @@ import { Bluff } from "./bluff.js";
 /** @typedef {import("../game/types.js").SeatView} SeatView */
 /** @typedef {{ game: SeatView, send: (kind: string, value?: unknown) => boolean, away: boolean }} Controls */
 
+/** Only the lead sees these controls. The selected values always come from the host. */
+function GameSettings({ settings, tone, send, away }) {
+  const music = settings.selected === "music-year";
+  const bluff = settings.selected === "bluff";
+  const target = settings.difficulty === "easy" ? "decade" : "year";
+  const count = Math.min(settings.targetCount, settings.trackCount || Infinity);
+  const choose = (key, label, choices, note = "") => html`
+    <fieldset key=${key}>
+      <legend>${label} ${note && html`<span>${note}</span>`}</legend>
+      <div class="lead-options">
+        ${choices.map(([value, title, art]) => html`
+          <button key=${value} type="button" name=${key} value=${String(value)} class="btn"
+            aria-pressed=${String(settings[key] === value)} disabled=${away || settings.busy}
+            onClick=${() => send("lead:settings", { key, value })}>
+            ${art && html`<span class=${art} aria-hidden="true"></span>`}
+            <span>${title}</span>
+          </button>`)}
+      </div>
+    </fieldset>`;
+  return html`
+    <div class="lead-settings">
+      ${choose("selected", "Game", [
+        ["rapid-fire", "Rapid Fire", "hero-rf"],
+        ["bluff", tone === "family" ? "Hogwash" : "Bulls**t", "hero-hw"],
+        ["music-year", "Guess the Year", "vinyl"],
+      ])}
+      ${music ? html`
+        ${choose("difficulty", "Difficulty", [["easy", "Easy (decade)"], ["hard", "Hard (year)"]])}
+        ${choose("targetCount", "Tracks", [5, 10, 15, 20].map((size) => [size, size]),
+          settings.trackCount ? plural(count, "track", "tracks") + " from host" : "Built-in mix")}
+        ${settings.canTwoPicks
+          ? choose("twoPicks", "Picks per track", [[false, target === "year" ? "Year only" : "Decade only"], [true, "Song + " + target]])
+          : html`<p class="muted">Pick the ${target} only for this mix.</p>`}
+      ` : html`
+        ${bluff ? choose("bluffLevel", "Difficulty", [["medium", "Medium"], ["hard", "Hard"]])
+          : choose("triviaLevel", "Difficulty", [["mixed", "Mixed"], ["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]])}
+        ${choose("length", "Game length", bluff
+          ? [["short", "Short (2 prompts)"], ["full", "Full (4 prompts)"]]
+          : [["short", "Short (6 questions)"], ["full", "Full (10 questions)"]])}
+      `}
+    </div>`;
+}
+
 /** @param {Controls} props */
 function Lobby({ game, send, away }) {
   const lead = game.leadId === game.seat.id;
@@ -20,11 +63,34 @@ function Lobby({ game, send, away }) {
   const final = game.stage === "final";
   const tied = game.seats.filter((seat) => seat.rank === game.seat.rank).length > 1;
   const place = (tied ? "Joint " : "") + ordinal(game.seat.rank) + " place";
+  const winner = final && game.seat.rank === 1 && game.seats.some((seat) => seat.score !== 0);
+  if (lead && game.settings) {
+    const { settings } = game;
+    const need = settings.selected === "bluff" ? 3 : 2;
+    return html`
+      <section class="lobby lead-lobby">
+        ${winner && html`<${Celebration} />`}
+        <div class="lead-summary" aria-live="polite">
+          ${winner && html`<span class="prize-cup" aria-hidden="true"></span>`}
+          <div>
+            <h1>${final ? place : "Choose a game"}</h1>
+            <p class="connected"><${Icon} name="players" />${plural(count, "player", "players")} connected</p>
+          </div>
+          ${!final && html`<${RatingBadge} tone=${game.tone} />`}
+        </div>
+        <${GameSettings} settings=${settings} tone=${game.tone} send=${send} away=${away} />
+        <button id="lead-start" class="btn btn-primary action"
+          disabled=${away || settings.busy || !game.can.start || count < need} onClick=${() => send("lead:start")}>
+          ${settings.busy ? "Please wait..." : count < need ? "Need " + need + " players to start"
+            : final ? "Start next game" : "Start game"} <${Icon} name="play" />
+        </button>
+      </section>`;
+  }
   let line = lead ? "Start when everyone is ready." : "Watch the big screen for the next game.";
   if (count < 2) line = "Waiting for another player.";
   return html`
     <section class="centered lobby" aria-live="polite">
-      ${final && game.seat.rank === 1 && game.seats.some((seat) => seat.score !== 0)
+      ${winner
         ? html`<${Celebration} /><span class="prize-cup" aria-hidden="true"></span>`
         : html`<${AvatarArt} id=${game.seat.avatar} />`}
       <p class="eyebrow">${final ? "Final ranking" : "Room " + game.room}</p>

@@ -133,6 +133,55 @@
 .connected { display: flex; align-items: center; gap: 0.5rem; }
 .lobby .action { margin-top: 0.5rem; }
 
+/* The lead can set up a round without leaving the lobby. */
+.lead-lobby, .lead-settings {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(.6rem, 2.5dvh, 1.5rem);
+}
+.lead-lobby { flex: 1; justify-content: space-evenly; }
+.lead-summary { display: flex; align-items: center; gap: .5rem; }
+.lead-summary .prize-cup { width: clamp(2rem, 12vw, 3.75rem); }
+.lead-summary h1 { font-size: clamp(1.2rem, 6.2vw, 1.7rem); }
+.lead-summary .connected { color: var(--muted); font-size: var(--text-s); gap: .35rem; margin-top: .2rem; }
+.lead-summary .rating { margin-left: auto; font-size: var(--text-s); }
+.lead-settings legend {
+  width: 100%;
+  margin-bottom: .4rem;
+  color: var(--muted);
+  font-size: var(--text-s);
+  font-weight: 700;
+}
+.lead-settings legend span { float: right; font-weight: 500; }
+.lead-settings p { font-size: var(--text-s); }
+.lead-options { display: flex; gap: .35rem; }
+.lead-options .btn {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: .5em .1em;
+  background: var(--panel-2);
+  font-size: clamp(.875rem, 4.2vw, 1rem);
+  text-wrap: balance;
+}
+.lead-options [name="selected"] { flex-direction: column; gap: .4rem; font-size: clamp(.875rem, 3.8vw, 1rem); }
+.lead-options [name="selected"] [aria-hidden] { width: clamp(2.25rem, 7.5dvh, 4rem); }
+.lead-options [aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+  color: var(--accent-strong);
+  box-shadow: inset 0 -2px var(--accent);
+}
+.lead-lobby .action { margin: 0; position: sticky; bottom: max(.5rem, env(safe-area-inset-bottom)); }
+@media (max-height: 700px) {
+  .lead-lobby, .lead-settings { gap: .625rem; }
+  .lead-settings legend { margin-bottom: .2rem; }
+  .lead-options [name="selected"] [aria-hidden] { width: 2.25rem; }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .lead-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lead-options [name="selected"] [aria-hidden] { display: none; }
+}
+
 /* Rapid Fire. Reading, input and reveal use the same four answer positions. */
 .play { display: flex; flex-direction: column; flex: 1; gap: 0.5rem; }
 .progress { min-height: 1.5rem; }
