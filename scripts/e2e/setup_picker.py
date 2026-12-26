@@ -106,6 +106,18 @@ def check_setup(party, out, folder):
     expect(host.locator("#start-game")).to_be_enabled()
     snap(host, "mix-tv")
     snap(lead, "mix-phone")
+    # The last settings snapshot still contains all five games. No response
+    # can arrive mid-task while the lead clears and switches away and back.
+    lead.evaluate("""async () => {
+      for (const key of ["#lineup-clear", "#choose-one", "#choose-mix", "bluff", "music-year", "draw"]) {
+        document.querySelector(key.startsWith("#") ? key : '.setup-card[value="' + key + '"]').click();
+        await Promise.resolve();
+      }
+    }""")
+    expect(host.locator('.setup-card[value="bluff"] em')).to_have_text("1")
+    expect(host.locator('.setup-card[value="music-year"] em')).to_have_text("2")
+    expect(host.locator('.setup-card[value="draw"] em')).to_have_text("3")
+    expect(lead.locator("#lead-start")).to_be_enabled()
     lead.click("#lineup-clear")
     expect(host.locator("#start-game")).to_be_disabled()
     lead.click("#choose-one")

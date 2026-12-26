@@ -79,7 +79,9 @@ function useLeadChoices(settings, apply, lead) {
   function change(key, value) {
     if (!active || (key !== "selected" && key !== "lineup")) return apply(key, value);
     if (key === "selected") {
-      if (apply(key, value) !== false) update({ selected: value });
+      // Keep an unacknowledged Clear or reordering when the lead briefly
+      // switches to One game. The last TV snapshot can still contain All five.
+      if (apply(key, value) !== false) update({ ...pending.current, selected: value });
     } else if (settings.selected !== "mix" || apply(key, value) !== false) {
       orders.current.add(settings.lineup);
       orders.current.add(value);
