@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 AUDIO = ROOT / "site" / "audio"
 OUTPUT = ROOT / "site" / "js" / "host" / "voice-gains.js"
 LINE = re.compile(r"((?:trivia\.tr|bluff\.bl)-[0-9]{4}\.(?:q|a|fact))\.(?:family|cheeky|rated)\.1")
-EVENT = re.compile(r"(music\.[a-z]+\.[1-9][0-9]*)")
+EVENT = re.compile(r"((?:music|cohost)\.[a-z]+\.[1-9][0-9]*)")
 TARGET = -20.5  # Integrated LUFS for each mono line before the host's volume control.
 PEAK = -2.1     # dBTP. Leave a margin above the measured peaks for decoder differences.
 
@@ -34,12 +34,12 @@ PEAK = -2.1     # dBTP. Leave a margin above the measured peaks for decoder diff
 def voices():
     """Use the same line keys as audio-director.js."""
     files = {}
-    for folder in (AUDIO, AUDIO / "bluff", AUDIO / "music"):
+    for folder in (AUDIO, AUDIO / "bluff", AUDIO / "music", AUDIO / "cohost"):
         manifest = json.loads((folder / "manifest.json").read_text(encoding="ascii"))
         for clip in manifest["clips"]:
             if clip["role"] != "narrator":
                 continue
-            match = (EVENT if folder.name == "music" else LINE).fullmatch(clip["id"])
+            match = (EVENT if folder.name in {"music", "cohost"} else LINE).fullmatch(clip["id"])
             if not match or clip["file"] != clip["id"] + ".mp3":
                 raise ValueError(f"Unknown narrator line {clip['id']!r}")
             key = match[1].replace(".", "/")

@@ -172,6 +172,7 @@ export function createAudioDirector(dispatch) {
     unlock,
     syncEvents: events.sync,
     setEventCaption: events.setCaption,
+    setCohost: events.setCohost,
     lieCue: effects.lieCue,
     setEffectsVolume(value) { effects.setVolume(value, context); },
     setVolume(value) {

@@ -8,6 +8,7 @@ import { Icon } from "../ui/icons.js";
 import { html, useLayoutEffect, useRef, useState } from "../ui/lib.js";
 import { FitText, TimerBar } from "../ui/parts.js";
 import { createWheel } from "./bonus-wheel.js";
+import { MusicClue } from "./music-reveal.js";
 
 /** @typedef {import("../game/types.js").HostView} HostView */
 /** @typedef {import("../game/types.js").SeatInfo} SeatInfo */
@@ -148,10 +149,6 @@ function Question(props) {
   const music = game.mode.id === "music-year";
   const songPick = view.titleOnly || (view.twoPicks && (phase === "reading" || phase === "identify"));
   const answering = phase === "input" || phase === "identify";
-  const title = music && (view.title || view.artist || "Listen closely");
-  const subtitle = view.title ? view.artist : view.titleOnly ? "Pick the song title" : songPick
-    ? (!view.artist ? "Pick the song and artist" : "Which song did they record?")
-    : "Pick the release " + (view.difficulty === "easy" ? "decade" : "year");
   if (phase === "reading") foot = music ? "Get ready. Four choices coming up." : "Listen to the question. The answers come next.";
   if (view.waitingForClip) foot = "Waiting for playback. The timer starts when the clip plays.";
   else if (answering) foot = view.answered.length + " of " + plural(here, "player", "players") + " answered.";
@@ -163,16 +160,7 @@ function Question(props) {
   return html`
     <section class="question" data-revealed=${revealed ? "true" : "false"}>
       <${TimerBar} phase=${answering ? game.phase : null} paused=${game.paused} label="Time to answer" />
-      ${music ? html`<div class="question-box song-clue">
-        <span class="vinyl" aria-hidden="true"></span>
-        <div class="song-details">
-          <p class="question-topic">${revealed ? (view.year ? "Released in " + view.year : "Correct answer") : view.titleOnly ? "Name the song" :
-            view.twoPicks ? (songPick ? "Pick 1 of 2 / Song" : "Pick 2 of 2 / Release date") : question}</p>
-          <p class=${"question-text" + (title.length > 24 ? " is-long" : "")}>${title}</p>
-          <p class=${"artist" + (subtitle?.length > 25 ? " is-long" : "")}>${subtitle}</p>
-          <div class="levels" aria-hidden="true">${bars}</div>
-        </div>
-      </div>` : html`<div class="question-box">
+      ${music ? html`<${MusicClue} game=${game} view=${view} phase=${phase} revealed=${revealed} songPick=${songPick} question=${question} />` : html`<div class="question-box">
         ${view.topic ? html`<p class="question-topic">${view.topic}</p>` : null}
         <p class=${"question-text" + size}>${question}</p>
       </div>`}
@@ -293,8 +281,3 @@ function Scores(props) {
     </section>
   `;
 }
-
-// Purely decorative. Playback is isolated in YouTube's own player.
-const bars = Array.from({ length: 36 }, (_, i) => html`
-  <i key=${i} style=${{ animationDelay: -((i * 47) % 830) + "ms", animationDuration: (485 + i % 7 * 59) + "ms",
-    height: (34 + (i * 29) % 67) + "%", backgroundColor: "hsl(" + (164 + i * 5) + " 92% 68%)" }}></i>`);

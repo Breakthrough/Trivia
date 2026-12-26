@@ -116,7 +116,8 @@ export function Bluff({ game, send, away, draft }) {
     </section>`;
   if (phase === "reveal" || phase === "scores") {
     const right = view.reveal.find((row) => row.truth);
-    const fooled = view.reveal.find((row) => row.writers.includes(game.seat.id))?.pickers.length || 0;
+    const ownLie = view.reveal.find((row) => row.writers.includes(game.seat.id));
+    const fooled = ownLie?.pickers.length || 0;
     const result = view.matchedTruth ? "You wrote the truth!" : !view.pick ? "No pick" :
       view.pick.id === right?.id ? "Correct pick!" : "You picked a lie";
     return html`
@@ -126,6 +127,7 @@ export function Bluff({ game, send, away, draft }) {
         <h1>${phase === "scores" ? formatChange(view.change) + " points" : view.truth}</h1>
         <p>${result}</p>
         ${fooled ? html`<p>You fooled ${fooled} ${fooled === 1 ? "player" : "players"}!</p>` : null}
+        ${ownLie?.bonus ? html`<strong class="lie-bonus">${formatChange(ownLie.bonus)} lie bonus${ownLie.writers.length > 1 ? " (your share)" : ""}</strong>` : null}
         ${view.fact && phase === "reveal" ? html`<p class="muted">${view.fact}</p>` : null}
       </section>`;
   }

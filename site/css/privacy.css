@@ -1,0 +1,16 @@
+/* The public privacy page shares the game's type and colour tokens. */
+.yt-policy {
+  width: min(43rem, 100% - 2.5rem);
+  margin-inline: auto;
+  padding-block: clamp(1.8rem, 6vw, 4.5rem);
+}
+.yt-policy h1 { font-size: clamp(2rem, 6vw, 3.5rem); margin-block: .28em; }
+.yt-policy h2 { margin-top: 1.65em; font-size: 1.28rem; color: #9bf3e1; }
+.yt-policy p { margin-top: .75em; line-height: 1.6; }
+.yt-policy a { color: #b0dfff; }
+.yt-policy footer {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line-strong);
+  font-size: .93rem;
+}

@@ -185,10 +185,10 @@ Pack: `bluff`. Minimum 3 players.
   - A wrong Double Down costs 500 points even if the total goes below zero.
   - For each other player who picks your lie: `1,000 / (players who can pick, not counting you)`.
   - A pick of a house lie gives points to no one.
-- **Lies:** the screen shows each lie with its pickers and its writers, from the least picked
-  to the most picked, for two seconds per lie. Each lie gets a rising sound cue. Lies with
-  votes get a different sound. The **reveal** shows the truth and fact for
-  at least four seconds. Scores follow.
+- Co-authors split the bluff bonus. Writing the truth earns 500 points.
+- Show player lies with the per-writer bonus first, then house lies and then the truth.
+  Each group has up to five lies and gets a sound cue and 5.5 seconds. Skip empty groups.
+  The truth and fact stay visible for at least 5.5 seconds. Scores follow.
 
 ### Fine Line
 

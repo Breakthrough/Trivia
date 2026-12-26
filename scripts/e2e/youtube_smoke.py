@@ -323,277 +323,39 @@ def host_round(browser, base, mixed=False):
     print("PASS  Preview cancellation, DJ pairing, reserve, blind picks, restart, skip, reconnect and narrow DJ resume after clip end")
 
 
-def public_import(browser, base):
-    page = browser.new_page(viewport={"width": 1280, "height": 720}, service_workers="block")
-    page.set_default_timeout(6000)
-    watch = Watch(page, "public playlist")
-    page.add_init_script(WATCH_POLICY + PLAYER.replace("length: 9", "length: 27")
-                         .replace("'sample0000' + n", "'sample000' + String(n).padStart(2, '0')") + """
-      window.AudioContext = undefined;
-      HTMLMediaElement.prototype.play = () => Promise.resolve();
-      window.YT.Player.prototype.loadVideoById = () => window.unexpectedPlay = true;
-      window.YT.Player.prototype.playVideo = () => window.unexpectedPlay = true;
-      localStorage.setItem("studio.yt-client-id.v1", "fixture.apps.googleusercontent.com");
-    """)
-    requests = []
-
-    def route(req):
-        url = req.request.url
-        if url.split("?")[0] == base + "/content/packs/music-year.json":
-            return req.fulfill(json=[{"id": "my-9999", "artist": "Test Band", "title": "Amber Fixture",
-                                      "year": 1981, "mix": "rock", "tone": "family", "src": "https://example.invalid/a"}])
-        if url.startswith(base + "/"):
-            return req.continue_()
-        requests.append(url)
-        if url.startswith("https://www.youtube.com/oembed?"):
-            index = len(requests)
-            if index == 2:
-                return req.fulfill(json={"error": "Unavailable"})
-            return req.fulfill(json={"title": "Test Band - Amber Fixture" if index == 1 else "Band - Song " + str(index),
-                                     "author_name": "Studio", "html": "<iframe></iframe>"})
-        req.abort()
-
-    page.route("**/*", route)
+def editor_sources(browser, base):
+    page = browser.new_page()
+    page.set_default_timeout(7500)
+    page.route("**/*", lambda r: r.continue_() if r.request.url.startswith(base + "/") else r.abort())
+    page.add_init_script(WATCH_POLICY + PLAYER + "window.AudioContext = undefined;")
     page.goto(base + "/host/?demo=1&bots=3")
     page.click("#open-room")
     page.check("input[name=game][value=music-year]")
+    expect(page.locator("#start-game")).to_be_disabled()
     page.click("#edit-songs")
     page.click("[data-mix=custom]")
-    page.click(".yt-import > summary")
-    page.fill("#yt-link", "https://music.youtube.com/playlist?list=PLsample12345678")
-    expect(page.locator("#yt-import-link")).to_be_disabled()
-    assert not requests
-    expect(page.locator("#yt-client")).to_have_value("fixture.apps.googleusercontent.com")
-    page.check("#yt-consent")
-    page.evaluate("window.deferReady = true")
-    page.click("#yt-import-link")
-    expect(page.locator("#playlist-reader iframe")).to_have_count(1)
-    page.click("#yt-cancel-import")
-    expect(page.locator("#playlist-reader iframe")).to_have_count(0)
-    assert not requests
-    page.evaluate("window.deferReady = false")
-    page.click("#yt-import-link")
-    expect(page.locator(".song-row")).to_have_count(24)
-    expect(page.locator("#yt-more")).to_have_text("Import next 2")
-    expect(page.get_by_label("Release year 1", exact=True)).to_have_value("1981")
-    expect(page.get_by_label("Release year 2", exact=True)).to_have_value("")
-    page.click("#yt-more")
-    expect(page.locator(".song-row")).to_have_count(26)
-    expect(page.locator("iframe")).to_have_count(0)
-    page.evaluate("window.lateReady()")
-    assert len(requests) == 27 and not page.evaluate("Boolean(window.unexpectedPlay)")
-    assert all(url.startswith("https://www.youtube.com/oembed?") for url in requests)
-    watch.check()
-    page.close()
-    print("PASS  Public imports avoid sign-in, cancel a pending player and match catalog years across two batches")
-
-
-def private_import(browser, base):
-    """Exercise the host dialog against a synthetic identity service and a tiny private list."""
-    page = browser.new_page(viewport={"width": 1280, "height": 720}, service_workers="block")
-    watch = Watch(page, "private import")
-    page.set_default_timeout(6500)
-    page.add_init_script(WATCH_POLICY + """
-      window.AudioContext = undefined;
-      HTMLMediaElement.prototype.play = () => Promise.resolve();
-    """)
-    calls = []
-    fixture = "TESTLIST1234567"
-    song = "TESTSONG007"
-    identity = """
-      window.prompts = [];
-      window.google = {accounts: {oauth2: {
-        initTokenClient({scope, callback}) {
-          if (scope !== 'https://www.googleapis.com/auth/youtube.readonly') throw Error('Unexpected scope');
-          return {requestAccessToken: ({prompt}) => {
-            window.prompts.push(prompt);
-            callback({scope, access_token: 'test-only', expires_in: 3600});
-          }};
-        },
-        revoke(_, done) {
-          window.fixtureDisconnected = true;
-          if (window.delayRevoke) window.completeRevoke = done;
-          else done({successful: true});
-        }
-      }}};
-    """
-
-    def route(req):
-        url = req.request.url
-        if url.startswith(base + "/"):
-            return req.continue_()
-        if url == "https://accounts.google.com/gsi/client":
-            calls.append("identity")
-            return req.fulfill(content_type="application/javascript", body=identity)
-        if not url.startswith("https://youtube.googleapis.com/youtube/v3/"):
-            return req.abort()
-        method = url.split("?")[0].split("/")[-1]
-        calls.append(method)
-        data = {
-            "playlists": [{"id": fixture, "snippet": {"title": "Test account list"}}],
-            "playlistItems": [{"contentDetails": {"videoId": song}}],
-            "videos": [{"id": song, "snippet": {"title": "Test Artist - Fiction Fixture", "categoryId": "10",
-                        "channelTitle": "Test Artist - Topic"}, "contentDetails": {"duration": "PT3M"},
-                        "status": {"embeddable": True, "privacyStatus": "public"}}],
-        }
-        req.fulfill(json={"items": data[method]})
-
-    def editor():
-        page.click("#edit-songs")
-        page.click("[data-mix=custom]")
-        page.click(".yt-import > summary")
-
-    page.route("**/*", route)
-    page.goto(base + "/host/?demo=1&bots=3")
-    page.click("#open-room")
-    page.check("input[name=game][value=music-year]")
-    editor()
-    page.fill("#yt-client", "fixture.apps.googleusercontent.com")
-    assert calls == []
-    page.check("#yt-consent")
-    page.click("#yt-connect")
-    expect(page.locator("#yt-playlists")).to_have_value(fixture)
-    page.click("#yt-import-playlist")
-    expect(page.locator(".song-row")).to_have_count(1)
-    expect(page.locator(".song-row input").first).to_have_value("Fiction Fixture")
-    page.click("[data-guess=title]")
-    page.click("#keep-songs")
-    page.click("#save-songs")
-    expect(page.locator(".song-setup")).to_have_count(0)
-    assert calls == ["identity", "playlists", "playlistItems", "videos"], calls
-    for value in [fixture, song, "Fiction Fixture", "test-only", "fixture.apps.googleusercontent.com"]:
-        assert not page.evaluate("v => JSON.stringify(window.localStorage).includes(v)", value)
-    editor()
-    expect(page.locator(".song-row")).to_have_count(1)
-    page.check("#yt-consent")
-    page.evaluate("window.delayRevoke = true")
-    page.click("#yt-switch-account")
-    expect(page.locator(".song-row")).to_have_count(0)
-    expect(page.locator("#yt-connect")).to_be_disabled()
-    assert page.evaluate("window.prompts.length === 1 && typeof completeRevoke === 'function'")
-    page.evaluate("completeRevoke({successful: true})")
-    expect(page.locator("#yt-playlists")).to_have_value(fixture)
-    assert page.evaluate("window.prompts") == ["", "select_account"]
-    page.click("#yt-switch-account")
-    page.evaluate("completeRevoke({successful: false})")
-    expect(page.locator(".yt-import .yt-error")).to_contain_text("Check access")
-    expect(page.locator("#yt-connect")).to_be_enabled()
-    assert page.evaluate("window.prompts") == ["", "select_account"]
-    page.click("#yt-connect")
-    expect(page.locator("#yt-playlists")).to_have_value(fixture)
-    page.click("#yt-import-playlist")
-    expect(page.locator(".song-row")).to_have_count(1)
-    page.evaluate("window.delayRevoke = window.fixtureDisconnected = false")
-    page.click("#yt-disconnect")
-    expect(page.locator(".song-row")).to_have_count(0)
-    assert page.evaluate("window.fixtureDisconnected === true")
-    expect(page.locator("iframe")).to_have_count(0)
-    watch.check()
-    page.close()
-    print("PASS  Synthetic consent, private list, Title without year, delayed revocation before switch and disconnect")
-
-
-def editor_sources(browser, base):
-    """Exercise selection and cancellation without a real account, popup or player."""
-    page = browser.new_page(viewport={"width": 1280, "height": 720}, service_workers="block")
-    page.set_default_timeout(4000)
-    watch = Watch(page, "song sources")
-    catalog = [
-        {"id": "my-9001", "title": "Amber Fixture", "artist": "Test Alpha", "year": 1987,
-         "mix": "rock", "tone": "family", "src": "https://example.invalid/a"},
-        {"id": "my-9002", "title": "Indigo Fixture", "artist": "Test Beta", "year": 2016,
-         "mix": "modern", "tone": "family", "src": "https://example.invalid/b"},
-    ]
-
-    def route(req):
-        url = req.request.url.split("?")[0]
-        if not url.startswith(base + "/"):
-            return req.abort()
-        if url == base + "/":
-            return req.fulfill(content_type="text/html", body="<!doctype html><title>Editor</title>")
-        if url.endswith("/music-year.json"):
-            return req.fulfill(json=catalog)
-        if url.endswith("/yt-import.js"):
-            return req.fulfill(content_type="application/javascript", body="""
-                import { html } from "../ui/lib.js";
-                export function YouTubeImport({onDisconnect}) {
-                  return html`<button id="yt-disconnect" onClick=${onDisconnect}>Disconnect</button>`;
-                }
-            """)
-        return req.continue_()
-
-    page.route("**/*", route)
-    page.goto(base + "/")
-    js = page.evaluate
-    js("""async catalog => {
-      const {editSongs, songDefaults, changeGuessMode} = await import("/js/host/music-setup.js");
-      window.privateRow = {...catalog[0], videoId:"private0001", youtubeAccount:true};
-      window.publicRow = {...catalog[1], videoId:"public00002"};
-      window.reset = (library, paired=true) => {
-        window.songs = {...songDefaults(), mix:"custom", guessMode:"title", library};
-        window.paired = paired;
-      };
-      window.edit = () => editSongs(songs, saved => { window.songs = saved; }, {
-        dj:{connected:()=>window.paired, open:()=>true},
-        preview:()=>{throw Error("No previews allowed");}
-      });
-      window.toYear = () => changeGuessMode(songs, "year");
-    }""", catalog)
-    dialog = page.locator(".song-setup")
-    for mixed in (False, True):
-        js("reset([privateRow, publicRow]); edit()" if mixed else "reset([privateRow]); edit()")
-        page.click("[data-mix=party]")
-        page.get_by_role("button", name="My videos").click()
-        page.click("#save-songs")
-        expect(dialog).to_have_count(0)
-        assert js("songs.dj && songs.pool.some(t => t.youtubeAccount) && songs.tracks.some(t => t.youtubeAccount)")
-        js("edit()")
-        page.click("[data-mix=custom]")
-        page.click("#yt-disconnect")
-        page.click(".song-setup header button")
-        expect(dialog).to_have_count(0)
-        assert not js("JSON.stringify(songs).includes('private0001')")
-        if mixed:
-            assert js("songs.dj && [songs.library, songs.tracks, songs.pool].every(rows => rows.length === 1 && rows[0].videoId === publicRow.videoId)")
-        else:
-            assert js("!songs.dj && songs.source === 'text' && songs.mix === 'party' && songs.pool === null && !songs.tracks.length")
-
-    js("reset([]); edit()")
-    page.fill("textarea", "1992 Test Gamma - Silver Fixture")
+    expect(page.locator(".yt-import, #yt-connect, #yt-client")).to_have_count(0)
+    page.fill("textarea", "1992 Test Gamma - Silver Fixture\nhttps://music.youtube.com/playlist?list=PLsample12345678")
     page.click("#add-songs")
-    expect(page.locator("#setup-dj")).to_have_count(0)
-    page.click("#save-songs")
-    expect(dialog).to_have_count(0)
-    assert js("!songs.dj && songs.tracks.length === 1 && !songs.tracks[0].videoId")
-
-    # Revocation can remove the last eligible video without clearing the playlist.
-    js("reset([...songs.library, privateRow]); edit()")
-    page.click("#save-songs")
-    expect(dialog).to_have_count(0)
-    assert js("songs.dj && songs.tracks.length === 2")
-    js("edit()")
-    page.click("#yt-disconnect")
-    page.click(".song-setup header button")
-    expect(dialog).to_have_count(0)
-    assert js("!songs.dj && songs.source === 'text' && songs.mix === 'custom' && songs.tracks.length === 1")
-
-    # An undated video is eligible for Title but only the text row survives Date.
-    js("reset([...songs.library, {...publicRow,year:null}], false); edit()")
-    page.click("#setup-dj")
     expect(page.locator("#save-songs")).to_be_disabled()
-    page.click("[data-guess=year]")
-    expect(page.locator("#setup-dj")).to_have_count(0)
+    expect(page.locator(".song-row")).to_have_count(0)
+    page.fill("textarea", "1976 https://youtu.be/fakevideo01 ABBA - Dancing Queen")
+    page.click("#add-songs")
+    page.click("#keep-songs")
+    page.click("[data-mix=party]")
+    expect(page.locator('[data-category="all"] small')).to_contain_text("1")
     page.click("#save-songs")
-    expect(dialog).to_have_count(0)
-    assert js("!songs.dj && songs.source === 'text' && songs.tracks.length === 1 && songs.library.length === 2")
-    js("reset(songs.library); edit()")
-    page.click("#save-songs")
-    expect(dialog).to_have_count(0)
-    assert js("songs.dj && songs.tracks.length === 2 && !toYear().dj && toYear().source === 'text' && toYear().tracks.length === 1")
-    expect(page.locator("iframe, audio, video")).to_have_count(0)
-    watch.check()
+    expect(page.locator("#start-game")).to_be_enabled()
+    for again in (False, True):
+        if again:
+            page.reload()
+            page.click("#open-room")
+            page.check("input[name=game][value=music-year]")
+        expect(page.locator("#start-game")).to_be_enabled()
+        expect(page.locator(".setup-summary")).to_contain_text("1 track")
+        expect(page.locator("iframe")).to_have_count(0)
     page.close()
-    print("PASS  Disconnect + Cancel clears private matches and text-only rounds ignore DJ state")
+    print("PASS  No account sync, missing audio blocked, one linked credit restored without playback")
 
 
 def main():
@@ -610,8 +372,6 @@ def main():
                 pending_dj(browser, base)
                 host_round(browser, base)
                 host_round(browser, base, mixed=True)
-                public_import(browser, base)
-                private_import(browser, base)
                 editor_sources(browser, base)
             finally:
                 browser.close()

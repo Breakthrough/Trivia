@@ -7,8 +7,8 @@
 uv run --offline scripts/e2e/mixed_show.py
 uv run --offline scripts/e2e/mixed_show.py --cycles 1 --reconnect
 
-The local hub and the built-in text packs are the only sources. The test
-uses real controllers and checks progress through the visible screens.
+The test uses real controllers on the local hub, with silent WAV fixtures
+for the host's blind music rounds.
 """
 
 import argparse
@@ -79,6 +79,9 @@ class MixedParty(Party):
 
     def configure(self, cycles):
         host, lead = self.host, self.lead
+        self.choose("selected", "music-year")
+        self.add_audio()
+        self.choose("guessMode", "both")
         host.click("#choose-mix")
         lead.click("#lineup-all")
         for game in GAMES:
@@ -158,26 +161,28 @@ class MixedParty(Party):
             print("PASS final pick arrived during the zero-second lock and earned the spin", flush=True)
 
     def music(self):
-        rows = json.loads((PACKS / "music-year.json").read_text(encoding="utf-8"))
-        self.host.wait_for_selector('.room[data-phase="identify"], .room[data-phase="input"]', timeout=30000)
-        both = self.host.get_attribute(".room", "data-phase") == "identify"
-        song = None
-        for phase in ("identify", "input") if both else ("input",):
+        for phase in ("identify", "input"):
             self.phase(phase, True)
             clue = self.lead.text_content("#question")
             labels = self.lead.locator(".answer-text").all_text_contents()
             assert len(set(labels)) == 4
-            if song is None:
-                song = next(row for row in rows if (row["artist"] == clue and row["title"] in labels)
-                            or row["title"] + " / " + row["artist"] == clue)
-            year = song["year"]
-            right = next(label for label in (song["title"], str(year), f"{year // 10 * 10}s") if label in labels)
+            if phase == "identify":
+                song = self.playing_song()
+                assert clue == "Listen closely" and all(" / " in label for label in labels)
+                right = song["title"] + " / " + song["artist"]
+            else:
+                assert self.playing_song() == song
+                assert song["title"] not in clue and song["artist"] not in clue
+                year = song["year"]
+                right = str(year) if str(year) in labels else f"{year // 10 * 10}s"
+            assert right in labels, (right, labels)
             for offset, page in enumerate(self.phones):
                 assert page.locator(".answer-text").all_text_contents() == labels
                 page.click(f'.answer[data-option="{(labels.index(right) + offset) % 4}"]')
         self.phase("reveal", True)
         assert self.lead.text_content(".answer.right .answer-text") == right
-        return 2000 if both else 1000
+        assert song["title"] + " / " + song["artist"] in self.lead.text_content("#question")
+        return 2000
 
     def spotlight(self, cycle, cycles):
         if cycle == 0:
@@ -205,8 +210,10 @@ class MixedParty(Party):
 
     def mix(self, cycles):
         self.configure(cycles)
-        manifest = json.loads((ROOT / "site/audio/music/manifest.json").read_text(encoding="utf-8"))
-        cues = {clip["text"]: clip["id"].split(".")[1] for clip in manifest["clips"]}
+        cues = {}
+        for folder, prefix in (("music", ""), ("cohost", "Rae \u00b7 ")):
+            manifest = json.loads((ROOT / "site/audio" / folder / "manifest.json").read_text(encoding="utf-8"))
+            cues.update({prefix + clip["text"]: clip["id"].split(".")[1] for clip in manifest["clips"]})
         previous = [0] * len(NAMES)
         for cycle in range(cycles):
             for offset, game in enumerate(ORDER, 1):

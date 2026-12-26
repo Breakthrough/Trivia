@@ -13,13 +13,13 @@ function intro(mode, view) {
   return view.difficulty === "easy" ? "decade" : "year";
 }
 
-async function readEvents(load) {
-  const response = await load("music/manifest.json", AbortSignal.timeout(4000));
+async function readEvents(load, folder = "music") {
+  const response = await load(folder + "/manifest.json", AbortSignal.timeout(4000));
   const { clips } = await response.json();
   const groups = new Map();
   for (const clip of clips) {
-    const match = /^music\.([a-z]+)\.[1-9][0-9]*$/.exec(clip.id);
-    if (!match || clip.role !== "narrator" || clip.file !== clip.id + ".mp3") continue;
+    const match = /^(?:music|cohost)\.([a-z]+)\.[1-9][0-9]*$/.exec(clip.id);
+    if (!match || !clip.id.startsWith(folder + ".") || clip.role !== "narrator" || clip.file !== clip.id + ".mp3") continue;
     // Some lines name a specific event. Keep them out of the general rotation.
     const group = clip.id === "music.final.1" ? "set" : match[1] === "join" && clip.id !== "music.join.2" ? "welcome" : match[1];
     if (!groups.has(group)) groups.set(group, []);
@@ -32,6 +32,9 @@ export function createEventVoice({ load, device, speech, effects }) {
   let previous = null;
   let active = null;
   let manifest = null;
+  let guest = null;
+  let duet = true;
+  let guestTurn = true;
   let caption = () => {};
   let greeted = false;
   let announcedPair = false;
@@ -40,6 +43,10 @@ export function createEventVoice({ load, device, speech, effects }) {
   let completed = false;
 
   function prepare() {
+    if (duet && !guest) guest = readEvents(load, "cohost").catch(() => {
+      guest = null;
+      return null;
+    });
     if (!manifest) manifest = readEvents(load).catch(() => {
       manifest = null;
       return null;
@@ -48,17 +55,20 @@ export function createEventVoice({ load, device, speech, effects }) {
   }
 
   async function select(name) {
-    const pool = (await prepare())?.get(name);
+    const main = (await prepare())?.get(name);
+    const alternate = duet && guestTurn && (await guest)?.get(name);
+    const pool = duet && alternate?.length ? alternate : main;
     if (!pool?.length) return null;
-    const index = variants.get(name) ?? Math.floor(Math.random() * pool.length);
-    variants.set(name, index);
-    return { clip: pool[index % pool.length], index };
+    const key = (pool === main ? "music/" : "cohost/") + name;
+    const index = variants.get(key) ?? Math.floor(Math.random() * pool.length);
+    variants.set(key, index);
+    return { clip: pool[index % pool.length], key, index };
   }
 
   async function decode(clip, signal) {
     const audio = device();
     if (!audio) return null;
-    const response = await load("music/" + clip.file, signal);
+    const response = await load(clip.id.split(".")[0] + "/" + clip.file, signal);
     return audio.context.decodeAudioData(await response.arrayBuffer());
   }
 
@@ -110,7 +120,9 @@ export function createEventVoice({ load, device, speech, effects }) {
     try {
       const choice = await select(name);
       if (!choice || active !== job) return;
-      const { index, clip } = choice;
+      const { index, key, clip } = choice;
+      job.guest = key.startsWith("cohost/");
+      if (job.guest && !duet) return;
       if (performance.now() + clip.ms > deadline) return;
       const cached = await prepared.get(clip.id);
       if (active !== job) return;
@@ -131,9 +143,10 @@ export function createEventVoice({ load, device, speech, effects }) {
         completed = true;
         stop();
       };
-      variants.set(name, index + 1);
+      variants.set(key, index + 1);
+      guestTurn = !job.guest;
       speech(true);
-      caption(clip.text);
+      caption(job.guest ? "Rae \u00b7 " + clip.text : clip.text);
     } catch {
       // Late, missing or undecodable lines are simply skipped.
     } finally {
@@ -193,5 +206,11 @@ export function createEventVoice({ load, device, speech, effects }) {
   }
 
   document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
-  return { prepare, stop, sync, setCaption(fn) { caption = fn; } };
+  return {
+    prepare, stop, sync, setCaption(fn) { caption = fn; },
+    setCohost(enabled) {
+      duet = enabled;
+      if (!duet && active?.guest) stop();
+    },
+  };
 }

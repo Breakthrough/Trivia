@@ -1,3 +1,4 @@
+import { creditForVideo } from "./catalog-credits.js";
 import { LAST_YEAR } from "../game/release-year.js";
 // Read only the text metadata of a local song. Leave missing dates for the host.
 const MAX_TAG = 256 * 1024;
@@ -55,6 +56,7 @@ function withoutNumber(text) {
  */
 export function createCatalogMatcher(catalog) {
   const songs = new Map();
+  const byId = new Map(catalog.map(song => [song.id, song]));
   const artists = new Set();
   for (const item of catalog) {
     const title = key(item.title);
@@ -89,7 +91,13 @@ export function createCatalogMatcher(catalog) {
 
   return (metadata, file) => {
     const { title, artist } = metadata;
-    if (!file?.name) return lookup(title, artist);
+    if (!file?.name) {
+      const credit = metadata.videoId && creditForVideo(metadata.videoId);
+      const known = credit && byId.get(credit);
+      // Preserve explicit host corrections, including different recordings.
+      if (known && (!title || title === "YouTube video") && !artist) return known;
+      return lookup(title, artist);
+    }
     const hint = filenameInfo(file.name);
     const directory = () => folderArtist(file?.webkitRelativePath || "");
     // Explicit tags win over a misleading filename. Only reverse the order for filenames.

@@ -1,3 +1,5 @@
+import { fitAnswers } from "./answer-type.js";
+
 // Grow short answers to fit their slots. Keep the CSS minimum for long answers.
 function enlarge(element, limit, fits) {
   const minimum = parseFloat(getComputedStyle(element).fontSize);
@@ -13,7 +15,7 @@ function enlarge(element, limit, fits) {
 }
 
 export function fitPhoneText() {
-  const labels = document.querySelectorAll(".answer-text, .answer .text, .bluff-option bdi");
+  const labels = document.querySelectorAll(".answer-text, .answer .text, .bluff-option bdi, .ob-option bdi");
   const question = document.querySelector(".play h1, .phone-bluff h1, .phone .question");
   if (question) question.style.removeProperty("font-size");
   for (const label of labels) label.style.removeProperty("font-size");
@@ -26,26 +28,9 @@ export function fitPhoneText() {
   if (question) {
     enlarge(question, pick ? 26 : 32, () => document.body.scrollHeight <= bottom && listFits());
   }
-  // Measure all the slots before changing the height of any grid row.
-  const slots = Array.from(labels, (label) => {
-    const button = label.parentElement;
-    const style = getComputedStyle(button);
-    return button.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-  });
-  labels.forEach((label, i) => {
-    if (!label.textContent) return;
-    // Grow only while words stay whole. The CSS fallback still wraps a very
-    // long name or player submission that cannot fit at the minimum size.
-    label.style.overflowWrap = "normal";
-    // scrollWidth and clientWidth round to whole pixels. Even a fraction
-    // of a pixel can push the last letter onto a line of its own.
-    const text = document.createRange();
-    text.selectNodeContents(label);
-    enlarge(label, 36, () => label.scrollHeight <= slots[i] && label.scrollWidth <= label.clientWidth
-      && text.getBoundingClientRect().width <= label.getBoundingClientRect().width
-      && listFits() && document.body.scrollHeight <= bottom);
-    label.style.removeProperty("overflow-wrap");
-  });
+  if (!labels.length) return;
+  const minimum = Math.max(...Array.from(labels, label => parseFloat(getComputedStyle(label).fontSize)));
+  fitAnswers(labels, minimum, 36, () => listFits() && document.body.scrollHeight <= bottom);
 }
 
 window.addEventListener("resize", fitPhoneText);

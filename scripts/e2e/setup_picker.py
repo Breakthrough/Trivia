@@ -6,6 +6,7 @@
 
 import argparse
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -13,7 +14,7 @@ from five_game import Party
 from session_e2e import server
 
 
-def check_setup(party, out):
+def check_setup(party, out, folder):
     host, lead = party.host, party.lead
     host.emulate_media(reduced_motion="reduce")
     lead.emulate_media(reduced_motion="reduce")
@@ -29,6 +30,11 @@ def check_setup(party, out):
     assert not host.evaluate("""document.querySelectorAll('.setup-art').length === 0 ||
         [...document.querySelectorAll('.setup-art')].some(el => el.getAnimations({subtree:true}).length)""")
     party.choose("selected", "music-year")
+    expect(host.locator("#start-game")).to_be_disabled()
+    expect(lead.locator("#lead-start")).to_be_disabled()
+    expect(lead.locator(".setup-summary")).to_contain_text("Waiting for host audio")
+    party.add_audio(folder)
+    expect(lead.locator(".setup-summary")).to_contain_text("Host audio")
     party.choose("guessMode", "both")
     party.choose("targetCount", "20")
     host.wait_for_selector('input[name="guess-mode"][value=both]:checked', state="attached")
@@ -50,7 +56,7 @@ def check_setup(party, out):
     host.set_viewport_size({"width": 1280, "height": 720})
     host.click("#choose-category")
     host.click('[data-group="1"]')
-    host.wait_for_selector("[data-category=alternative] small")
+    expect(host.locator("[data-category=alternative] small")).to_have_text("5 songs")
     snap(host, "genres-tv")
     host.keyboard.press("Escape")
     expect(host.locator("#choose-category")).to_be_focused()
@@ -68,7 +74,7 @@ def check_setup(party, out):
     host.click("[data-category=era-1990]")
     expect(lead.locator("button[name=difficulty][value=easy]")).to_be_disabled()
     expect(host.locator("input[name=difficulty][value=hard]")).to_be_checked()
-    # Hosts who only play the built-in catalog can clear their history too.
+    # Catalog matches can be kept for the room even after clearing play history.
     host.evaluate("""() => localStorage.setItem("studio.song-history.v1", JSON.stringify(["example"]))""")
     host.click("#edit-songs")
     expect(lead.locator("#lead-start")).to_be_disabled()
@@ -78,6 +84,7 @@ def check_setup(party, out):
     assert host.evaluate("localStorage.getItem('studio.song-history.v1')") is None
     host.click('.song-setup [data-group="0"]')
     host.click(".song-setup [data-category=rock]")
+    expect(host.locator(".song-setup .mix-info")).to_contain_text("20 matching tracks")
     snap(host, "editor")
     host.click("#save-songs")
     expect(lead.locator("#choose-category")).to_contain_text("Classic Rock")
@@ -154,6 +161,7 @@ def check_setup(party, out):
     expect(lead.locator(".setup-summary")).to_contain_text("TV player")
     assert not any(text in lead.inner_text("#app") for text in ("Band 0", "fakevideo", "Title 1"))
     host.click("#use-catalog")
+    expect(host.locator(".setup-summary")).to_contain_text("Host audio")
     print("PASS  Remote Clear and TV availability on lead without revealing the playlist")
     party.check()
     print("PASS  TV, lead, music categories, focus return, counts, difficulty, playback editor and Mix eligibility")
@@ -161,12 +169,27 @@ def check_setup(party, out):
 
 def check_restore(party):
     host = party.host
+    # A private audio lineup must recover the room without replaying missing
+    # files or offering a text-only round after the local Files are gone.
+    host.click("#start-game")
+    host.wait_for_selector(".room[data-mode=music-year]")
+    party.phase("identify", True)
+    party.playing_song()
+    host.reload()
+    host.click("#continue-room")
+    host.click("#resume-game")
+    host.wait_for_selector(".room[data-stage=lobby]")
+    expect(host.locator("#start-game")).to_be_disabled()
+    expect(party.lead.locator(".setup-summary")).to_contain_text("Waiting for host audio", timeout=17000)
+    print("PASS  Recovered the private music room without a silent or text-only fallback")
+
+    # Use games whose current round can be retained to check mid-game resume.
     host.check("input[name=game][value=rapid-fire]")
     host.check("input[name=length][value=short]")
     host.click("#choose-mix")
     if host.is_enabled("#lineup-clear"):
         host.click("#lineup-clear")
-    for game in ("rapid-fire", "music-year"):
+    for game in ("rapid-fire", "bluff"):
         host.click(f"button[name=lineup][value={game}]")
     host.check('input[name=cycles][value="3"]')
     host.click("#start-game")
@@ -179,7 +202,7 @@ def check_restore(party):
     host.wait_for_selector("#resume-game")
     expect(host.locator("#resume-game")).to_be_focused()
     saved = host.evaluate("JSON.parse(localStorage.getItem('studio.host.v1'))")
-    assert [saved[k] for k in ("selected","lineup","cycles","length")] == ["mix","rapid-fire,music-year",3,"short"]
+    assert [saved[k] for k in ("selected","lineup","cycles","length")] == ["mix","rapid-fire,bluff",3,"short"]
     host.keyboard.press("Enter")
     expect(host.locator(".room-title h1")).to_be_focused()
     host.get_by_role("button", name="End show", exact=True).click()
@@ -204,8 +227,9 @@ def main():
         phones = p.webkit.launch(headless=True) if args.webkit_phones else None
         try:
             party = Party(browser, url.split("test/")[0], None, phones)
-            check_setup(party, args.shots)
-            check_restore(party)
+            with TemporaryDirectory(prefix="trivia-wavs-") as folder:
+                check_setup(party, args.shots, Path(folder))
+                check_restore(party)
         finally:
             if phones:
                 phones.close()

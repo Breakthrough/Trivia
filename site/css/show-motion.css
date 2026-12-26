@@ -1,0 +1,594 @@
+/* Lightweight broadcast opening logo (<=1s, first game start only) and mode/score SVG
+   transitions for the host screen. Purely decorative: never blocks controls or hides choices. */
+
+.show-motion {
+  display: none;
+  position: fixed;
+  z-index: 2;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+  contain: layout style paint;
+}
+
+.show-motion[data-from="rapid-fire"] { --sm-from: #ff942e; }
+.show-motion[data-from="bluff"] { --sm-from: #ff5ca8; }
+.show-motion[data-from="music-year"] { --sm-from: #42f5e6; }
+.show-motion[data-from="draw"] { --sm-from: #5ef2a8; }
+.show-motion[data-from="open-book"] { --sm-from: #8fe6ff; }
+
+.show-motion[data-to="rapid-fire"] { --sm-to: #ffc145; }
+.show-motion[data-to="bluff"] { --sm-to: #d978ff; }
+.show-motion[data-to="music-year"] { --sm-to: #42f5e6; }
+.show-motion[data-to="draw"] { --sm-to: #5ef2a8; }
+.show-motion[data-to="open-book"] { --sm-to: #8fe6ff; }
+
+.show-motion .sm-stop-from { stop-color: var(--sm-from, #ffc145); }
+.show-motion .sm-stop-to { stop-color: var(--sm-to, #42f5e6); }
+.show-motion .sm-ho-start { fill: var(--sm-from, #ffc145); }
+.show-motion .sm-ho-ring { stroke: var(--sm-to, #42f5e6); }
+
+/* Keep all motion strictly gated behind reduced-motion and forced-colors preferences. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .show-motion.is-logo {
+    top: calc(8.5 * var(--u));
+    border-radius: calc(2 * var(--u));
+    background: radial-gradient(ellipse at center, #352767 0, #141837 55%, #090f20 100%);
+    animation: sm-curtain 920ms ease-out both;
+    right: calc(var(--edge-x) + var(--board-w) + 3 * var(--u));
+    bottom: calc(4.8 * var(--u));
+    left: var(--edge-x);
+    display: grid;
+    place-items: center;
+  }
+
+  @keyframes sm-curtain {
+    0%, 66% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  /* Keep the progress label clear on the left. */
+  .show-motion.is-ribbon {
+    top: calc(6.25 * var(--u));
+    right: calc(var(--edge-x) + var(--board-w) + 3 * var(--u));
+    left: calc(var(--edge-x) + 27 * var(--u));
+    height: calc(2.6 * var(--u));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .show-motion .sm-svg {
+    display: block;
+    overflow: visible;
+    flex: none;
+  }
+
+  .show-motion .sm-logo {
+    width: min(92%, calc(50 * var(--u)));
+    height: auto;
+    max-height: 78%;
+    animation: sm-logo-life 920ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+  }
+
+  .show-motion.is-ribbon .sm-svg {
+    width: min(100%, calc(58 * var(--u)));
+    height: 100%;
+    animation: sm-ribbon-life 760ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+  }
+
+  .show-motion.is-ribbon[data-compact="true"] .sm-svg {
+    width: min(92%, calc(50 * var(--u)));
+    animation-duration: 620ms;
+  }
+
+  .show-motion.is-ribbon[data-cue="scores"] .sm-svg {
+    animation-duration: 740ms;
+  }
+
+  .show-motion.is-ribbon[data-variant="finale"] .sm-svg {
+    animation-duration: 800ms;
+  }
+
+  .show-motion.is-ribbon[data-flip="true"] {
+    transform: scaleX(-1);
+  }
+
+  .room[data-paused="true"] .show-motion,
+  .room[data-paused="true"] .show-motion * {
+    animation-play-state: paused;
+  }
+
+  /* -------------------------------------------------------------------------------------------
+     STUDIO LIVE first-start logo opening (all parts finish within 920ms <= 1s)
+     ------------------------------------------------------------------------------------------- */
+  .sm-logo-halo,
+  .sm-logo-beam-l,
+  .sm-logo-beam-r,
+  .sm-logo-crest,
+  .sm-logo-disc,
+  .sm-logo-live,
+  .sm-logo-sp1,
+  .sm-logo-sp2 {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+  }
+
+  .sm-logo-beam-l {
+    transform-origin: 20% 0%;
+    animation: sm-beam-l 880ms cubic-bezier(0.2, 0.85, 0.25, 1) 1 both;
+  }
+
+  .sm-logo-beam-r {
+    transform-origin: 80% 0%;
+    animation: sm-beam-r 880ms cubic-bezier(0.2, 0.85, 0.25, 1) 1 both;
+  }
+
+  .sm-logo-arc {
+    stroke-dasharray: 102;
+    stroke-dashoffset: 102;
+    animation: sm-arc-sweep 760ms cubic-bezier(0.25, 0.9, 0.3, 1) 60ms 1 both;
+  }
+
+  .sm-logo-arc2 {
+    animation-delay: 110ms;
+  }
+
+  .sm-logo-disc {
+    animation: sm-disc-pop 440ms cubic-bezier(0.2, 1.18, 0.32, 1) 40ms 1 both;
+  }
+
+  .sm-logo-live {
+    animation: sm-live-stamp 400ms cubic-bezier(0.2, 1.2, 0.32, 1) 110ms 1 both;
+  }
+
+  .sm-logo-sheen {
+    animation: sm-sheen-pass 460ms ease-out 180ms 1 both;
+  }
+
+  .sm-logo-sp1 {
+    animation: sm-spark-pop 520ms cubic-bezier(0.22, 1.25, 0.36, 1) 130ms 1 both;
+  }
+
+  .sm-logo-sp2 {
+    animation: sm-spark-pop 500ms cubic-bezier(0.22, 1.25, 0.36, 1) 210ms 1 both;
+  }
+
+  @keyframes sm-logo-life {
+    0% { opacity: 0; transform: scale(0.84) translateY(14px); }
+    20% { opacity: 1; transform: scale(1.03) translateY(-2px); }
+    32% { opacity: 1; transform: scale(1) translateY(0); }
+    74% { opacity: 1; transform: scale(1) translateY(0); }
+    100% { opacity: 0; transform: scale(1.05) translateY(-10px); }
+  }
+
+  @keyframes sm-beam-l {
+    0% { opacity: 0; transform: rotate(-16deg) scaleY(0.72); }
+    28% { opacity: 1; transform: rotate(2deg) scaleY(1); }
+    72% { opacity: 0.9; transform: rotate(6deg) scaleY(1); }
+    100% { opacity: 0; transform: rotate(10deg) scaleY(1.04); }
+  }
+
+  @keyframes sm-beam-r {
+    0% { opacity: 0; transform: rotate(16deg) scaleY(0.72); }
+    28% { opacity: 1; transform: rotate(-2deg) scaleY(1); }
+    72% { opacity: 0.9; transform: rotate(-6deg) scaleY(1); }
+    100% { opacity: 0; transform: rotate(-10deg) scaleY(1.04); }
+  }
+
+  @keyframes sm-arc-sweep {
+    0% { stroke-dashoffset: 102; opacity: 0; }
+    25% { opacity: 0.95; }
+    62% { stroke-dashoffset: 0; opacity: 0.95; }
+    100% { stroke-dashoffset: -102; opacity: 0; }
+  }
+
+  @keyframes sm-disc-pop {
+    0% { opacity: 0; transform: scale(0.55) rotate(-32deg); }
+    68% { opacity: 1; transform: scale(1.08) rotate(5deg); }
+    100% { opacity: 1; transform: none; }
+  }
+
+  @keyframes sm-live-stamp {
+    0% { opacity: 0; transform: scale(1.24) translateY(-6px) rotate(-4deg); }
+    62% { opacity: 1; transform: scale(0.96) translateY(1px) rotate(1.5deg); }
+    100% { opacity: 1; transform: none; }
+  }
+
+  @keyframes sm-sheen-pass {
+    0% { opacity: 0; transform: translateX(-80px); }
+    20% { opacity: 1; }
+    85% { opacity: 0.9; }
+    100% { opacity: 0; transform: translateX(520px); }
+  }
+
+  @keyframes sm-spark-pop {
+    0% { opacity: 0; transform: scale(0.2) rotate(-45deg); }
+    52% { opacity: 1; transform: scale(1.18) rotate(10deg); }
+    100% { opacity: 0.92; transform: scale(1) rotate(0deg); }
+  }
+
+  /* -------------------------------------------------------------------------------------------
+     Shared ribbon life, wipe trails, and sparkles
+     ------------------------------------------------------------------------------------------- */
+  @keyframes sm-ribbon-life {
+    0% { opacity: 0; }
+    12% { opacity: 1; }
+    78% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  .sm-wipe {
+    stroke-dasharray: 104;
+    stroke-dashoffset: 104;
+    animation: sm-wipe-run 720ms cubic-bezier(0.24, 0.88, 0.3, 1) 1 both;
+  }
+
+  .sm-wipe2 {
+    animation-delay: 55ms;
+    animation-duration: 640ms;
+  }
+
+  [data-compact="true"] .sm-wipe {
+    animation-duration: 580ms;
+  }
+
+  [data-compact="true"] .sm-wipe2 {
+    animation-duration: 520ms;
+  }
+
+  @keyframes sm-wipe-run {
+    0% { stroke-dashoffset: 104; }
+    54% { stroke-dashoffset: 0; }
+    100% { stroke-dashoffset: -104; }
+  }
+
+  .sm-sp {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    animation: sm-spark-pop 500ms cubic-bezier(0.22, 1.25, 0.36, 1) 150ms 1 both;
+  }
+
+  [data-compact="true"] .sm-sp {
+    animation-delay: 110ms;
+    animation-duration: 440ms;
+  }
+
+  /* -------------------------------------------------------------------------------------------
+     Mode 1: Rapid Fire (bolt comet streak)
+     ------------------------------------------------------------------------------------------- */
+  .sm-rf-comet {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    animation: sm-rf-zip 740ms cubic-bezier(0.2, 0.95, 0.25, 1) 1 both;
+  }
+
+  [data-compact="true"] .sm-rf-comet {
+    animation-duration: 600ms;
+  }
+
+  @keyframes sm-rf-zip {
+    0% { opacity: 0; transform: translateX(-210px) skewX(-12deg) scale(0.76); }
+    24% { opacity: 1; transform: translateX(10px) skewX(-5deg) scale(1.06); }
+    64% { opacity: 1; transform: translateX(0) skewX(0deg) scale(1); }
+    100% { opacity: 0; transform: translateX(210px) skewX(-10deg) scale(0.84); }
+  }
+
+  /* -------------------------------------------------------------------------------------------
+     Mode 2: Bluff / Hogwash (fanned trick cards)
+     ------------------------------------------------------------------------------------------- */
+  .sm-hw-fan,
+  .sm-hw-c1,
+  .sm-hw-c2,
+  .sm-hw-c3 {
+    transform-box: fill-box;
+    transform-origin: 50% 85%;
+  }
+
+  .sm-hw-fan {
+    animation: sm-hw-hop 740ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+  }
+
+  .sm-hw-c1 {
+    animation: sm-hw-left 520ms cubic-bezier(0.22, 1.22, 0.36, 1) 50ms 1 both;
+  }
+
+  .sm-hw-c3 {
+    animation: sm-hw-right 520ms cubic-bezier(0.22, 1.22, 0.36, 1) 70ms 1 both;
+  }
+
+  [data-compact="true"] .sm-hw-fan {
+    animation-duration: 600ms;
+  }
+
+  @keyframes sm-hw-hop {
+    0% { opacity: 0; transform: translateY(16px) scale(0.72) rotate(-8deg); }
+    28% { opacity: 1; transform: translateY(-3px) scale(1.05) rotate(2deg); }
+    72% { opacity: 1; transform: none; }
+    100% { opacity: 0; transform: translateY(-10px) scale(0.92) rotate(5deg); }
+  }
+
+  @keyframes sm-hw-left {
+    0% { transform: rotate(0deg) translateX(10px); }
+    65% { transform: rotate(-22deg) translateX(-8px); }
+    100% { transform: rotate(-16deg) translateX(-5px); }
+  }
+
+  @keyframes sm-hw-right {
+    0% { transform: rotate(0deg) translateX(-10px); }
+    65% { transform: rotate(22deg) translateX(8px); }
+    100% { transform: rotate(16deg) translateX(5px); }
+  }
+
+  /* -------------------------------------------------------------------------------------------
+     Mode 3: Music (spinning vinyl groove and bouncing EQ)
+     ------------------------------------------------------------------------------------------- */
+  .sm-my-disc {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    animation: sm-my-roll 740ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+  }
+
+  .sm-my-b1,
+  .sm-my-b2,
+  .sm-my-b3 {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: sm-my-pulse 580ms ease-in-out 1 both;
+  }
+
+  .sm-my-b2 { animation-delay: 75ms; }
+  .sm-my-b3 { animation-delay: 140ms; }
+
+  [data-compact="true"] .sm-my-disc {
+    animation-duration: 600ms;
+  }
+
+  [data-compact="true"] .sm-my-b1,
+  [data-compact="true"] .sm-my-b2,
+  [data-compact="true"] .sm-my-b3 {
+    animation-duration: 440ms;
+  }
+
+  @keyframes sm-my-roll {
+    0% { opacity: 0; transform: translateX(-130px) rotate(-220deg) scale(0.75); }
+    30% { opacity: 1; transform: translateX(8px) rotate(12deg) scale(1.06); }
+    74% { opacity: 1; transform: translateX(0) rotate(0deg) scale(1); }
+    100% { opacity: 0; transform: translateX(130px) rotate(160deg) scale(0.8); }
+  }
+
+  @keyframes sm-my-pulse {
+    0% { opacity: 0; transform: scaleY(0.25); }
+    30% { opacity: 1; transform: scaleY(1.12); }
+    58% { opacity: 1; transform: scaleY(0.58); }
+    80% { opacity: 1; transform: scaleY(1.04); }
+    100% { opacity: 0; transform: scaleY(0.4); }
+  }
+
+  /* -------------------------------------------------------------------------------------------
+     Mode 4: Fine Line (hand-drawn ink swoosh and gliding pencil)
+     ------------------------------------------------------------------------------------------- */
+  .sm-fl-line {
+    stroke-dasharray: 104;
+    stroke-dashoffset: 104;
+    animation: sm-fl-draw 760ms cubic-bezier(0.28, 0.82, 0.28, 1) 1 both;
+  }
+
+  .sm-fl-pen {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    animation: sm-fl-glide 760ms cubic-bezier(0.26, 0.86, 0.28, 1) 1 both;
+  }
+
+  [data-compact="true"] .sm-fl-line,
+  [data-compact="true"] .sm-fl-pen {
+    animation-duration: 620ms;
+  }
+
+  @keyframes sm-fl-draw {
+    0% { stroke-dashoffset: 104; opacity: 1; }
+    56% { stroke-dashoffset: 0; opacity: 1; }
+    100% { stroke-dashoffset: -104; opacity: 0; }
+  }
+
+  @keyframes sm-fl-glide {
+    0% { opacity: 0; transform: translate(-270px, 14px) rotate(-14deg); }
+    16% { opacity: 1; transform: translate(-170px, -12px) rotate(10deg); }
+    36% { opacity: 1; transform: translate(-50px, 8px) rotate(-8deg); }
+    56% { opacity: 1; transform: translate(85px, -10px) rotate(8deg); }
+    78% { opacity: 1; transform: translate(210px, 4px) rotate(-6deg); }
+    100% { opacity: 0; transform: translate(270px, -8px) rotate(6deg); }
+  }
+
+  /* -------------------------------------------------------------------------------------------
+     Mode 5: Open Book (spotlight fan, page flip, heart and star hop)
+     ------------------------------------------------------------------------------------------- */
+  .sm-ob-beam,
+  .sm-ob-book,
+  .sm-ob-leaf,
+  .sm-ob-pop1,
+  .sm-ob-pop2 {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+  }
+
+  .sm-ob-beam {
+    transform-origin: 50% 0%;
+    animation: sm-ob-spot 740ms ease-out 1 both;
+  }
+
+  .sm-ob-book {
+    animation: sm-ob-rise 740ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+  }
+
+  .sm-ob-leaf {
+    transform-origin: 0% 55%;
+    animation: sm-ob-turn 520ms ease-in-out 90ms 1 both;
+  }
+
+  .sm-ob-pop1 {
+    animation: sm-ob-hop 460ms cubic-bezier(0.22, 1.25, 0.36, 1) 100ms 1 both;
+  }
+
+  .sm-ob-pop2 {
+    animation: sm-ob-hop 440ms cubic-bezier(0.22, 1.25, 0.36, 1) 160ms 1 both;
+  }
+
+  [data-compact="true"] .sm-ob-beam,
+  [data-compact="true"] .sm-ob-book {
+    animation-duration: 600ms;
+  }
+
+  @keyframes sm-ob-spot {
+    0% { opacity: 0; transform: scaleX(0.5); }
+    30% { opacity: 0.9; transform: scaleX(1.04); }
+    76% { opacity: 0.8; transform: scaleX(1); }
+    100% { opacity: 0; transform: scaleX(1.1); }
+  }
+
+  @keyframes sm-ob-rise {
+    0% { opacity: 0; transform: translateY(14px) scale(0.76); }
+    28% { opacity: 1; transform: translateY(-2px) scale(1.05); }
+    74% { opacity: 1; transform: none; }
+    100% { opacity: 0; transform: translateY(-8px) scale(0.92); }
+  }
+
+  @keyframes sm-ob-turn {
+    0% { transform: scaleX(0.96); }
+    45% { transform: scaleX(0.08) skewY(-14deg); }
+    100% { transform: scaleX(-0.92); }
+  }
+
+  @keyframes sm-ob-hop {
+    0% { opacity: 0; transform: translateY(18px) scale(0.45) rotate(-14deg); }
+    52% { opacity: 1; transform: translateY(-4px) scale(1.14) rotate(5deg); }
+    100% { opacity: 0.95; transform: translateY(0) scale(1) rotate(0deg); }
+  }
+
+  /* -------------------------------------------------------------------------------------------
+     Mix Score Interstitial Handoff Bridge
+     ------------------------------------------------------------------------------------------- */
+  .sm-ho-line {
+    stroke-dasharray: 104;
+    stroke-dashoffset: 104;
+    animation: sm-ho-bridge 740ms cubic-bezier(0.24, 0.88, 0.3, 1) 1 both;
+  }
+
+  .sm-ho-start,
+  .sm-ho-badge {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+  }
+
+  .sm-ho-start {
+    animation: sm-spark-pop 420ms ease-out 1 both;
+  }
+
+  .sm-ho-badge {
+    animation: sm-ho-land 520ms cubic-bezier(0.2, 1.24, 0.32, 1) 180ms 1 both;
+  }
+
+  .sm-ho-c1,
+  .sm-ho-c2,
+  .sm-ho-c3 {
+    animation: sm-ho-pulse 460ms ease-out 1 both;
+  }
+
+  .sm-ho-c1 { animation-delay: 80ms; }
+  .sm-ho-c2 { animation-delay: 160ms; }
+  .sm-ho-c3 { animation-delay: 240ms; }
+
+  @keyframes sm-ho-bridge {
+    0% { stroke-dashoffset: 104; }
+    52% { stroke-dashoffset: 0; }
+    100% { stroke-dashoffset: -104; }
+  }
+
+  @keyframes sm-ho-land {
+    0% { opacity: 0; transform: scale(0.42) rotate(-24deg); }
+    64% { opacity: 1; transform: scale(1.14) rotate(6deg); }
+    100% { opacity: 1; transform: none; }
+  }
+
+  @keyframes sm-ho-pulse {
+    0% { opacity: 0; transform: translateX(-14px); }
+    45% { opacity: 1; transform: translateX(0); }
+    100% { opacity: 0; transform: translateX(18px); }
+  }
+
+  /* -------------------------------------------------------------------------------------------
+     Score Interstitial Beats (shakeup, surge, finale)
+     ------------------------------------------------------------------------------------------- */
+  .sm-crown,
+  .sm-pip,
+  .sm-star {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+  }
+
+  .sm-crown {
+    animation: sm-crown-pop 680ms cubic-bezier(0.2, 1.22, 0.32, 1) 40ms 1 both;
+  }
+
+  .sm-pip1 { animation: sm-pip-rise 500ms cubic-bezier(0.2, 1.22, 0.32, 1) 50ms 1 both; }
+  .sm-pip2 { animation: sm-pip-rise 500ms cubic-bezier(0.2, 1.22, 0.32, 1) 130ms 1 both; }
+  .sm-pip3 { animation: sm-pip-rise 500ms cubic-bezier(0.2, 1.22, 0.32, 1) 210ms 1 both; }
+
+  .sm-st1 { animation: sm-spark-pop 520ms cubic-bezier(0.22, 1.25, 0.36, 1) 60ms 1 both; }
+  .sm-st2 { animation: sm-spark-pop 540ms cubic-bezier(0.22, 1.25, 0.36, 1) 130ms 1 both; }
+  .sm-st3 { animation: sm-spark-pop 580ms cubic-bezier(0.22, 1.25, 0.36, 1) 190ms 1 both; }
+
+  @keyframes sm-crown-pop {
+    0% { opacity: 0; transform: translateY(16px) scale(0.55) rotate(-14deg); }
+    42% { opacity: 1; transform: translateY(-4px) scale(1.12) rotate(5deg); }
+    74% { opacity: 1; transform: none; }
+    100% { opacity: 0; transform: translateY(-8px) scale(0.92); }
+  }
+
+  @keyframes sm-pip-rise {
+    0% { opacity: 0; transform: translateY(18px) scale(0.45) rotate(-18deg); }
+    48% { opacity: 1; transform: translateY(-4px) scale(1.12) rotate(4deg); }
+    82% { opacity: 1; transform: none; }
+    100% { opacity: 0; transform: translateY(-8px) scale(0.85); }
+  }
+
+  /* Compact / zoomed viewports: keep everything cleanly inside the viewport without overflow. */
+  @media (max-width: 63.9375em), (max-height: 38.6875em) {
+    .show-motion.is-logo {
+      top: 4.5rem;
+      right: 1rem;
+      bottom: auto;
+      left: 1rem;
+      height: min(36vh, 14rem);
+    }
+
+    .show-motion.is-logo .sm-logo {
+      width: min(92vw, 32rem);
+      max-height: 100%;
+    }
+
+    .show-motion.is-ribbon {
+      top: 0.35rem;
+      right: 0.75rem;
+      left: 0.75rem;
+      height: 2.6rem;
+    }
+
+    .show-motion.is-ribbon .sm-svg {
+      width: min(96vw, 36rem);
+    }
+  }
+
+  @media (min-width: 600px) and (max-width: 63.9375em), (min-width: 600px) and (max-height: 38.6875em) {
+    .has-video .show-motion.is-logo,
+    .has-video .show-motion.is-ribbon {
+      right: calc(var(--video-width, 0px) + 24px);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .show-motion {
+    display: none !important;
+  }
+}

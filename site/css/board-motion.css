@@ -1,0 +1,106 @@
+/* Only the score phase uses the extra rank detail. The gain sits below the
+   place, clear of the name, answer mark and any connection or lead badges. */
+.board .seat-rank { width: max(calc(1.9 * var(--u)), 2ch); white-space: nowrap; }
+.board.is-scoring .seat-rank {
+  line-height: 1;
+  color: var(--text);
+}
+.board.is-scoring .seat.is-rising {
+  z-index: 1;
+  background: linear-gradient(105deg, var(--good-wash), transparent 75%) var(--panel);
+}
+.board.is-scoring .seat.is-first {
+  z-index: 2;
+  --gain-color: var(--accent);
+  --gain-ink: var(--accent-ink);
+  background: linear-gradient(105deg, var(--accent-wash), transparent 86%) var(--panel);
+}
+.board.is-scoring .is-first .seat-rank { color: var(--accent-strong); }
+.board.is-scoring .is-rising .seat-rank { margin-bottom: calc(1.28 * var(--u)); }
+.board.is-scoring .seat-gain {
+  grid-area: rank;
+  justify-self: center;
+  display: grid;
+  margin-top: var(--h-m);
+  color: var(--gain-ink, var(--good-ink));
+  background: var(--gain-color, var(--good));
+  border-radius: .32em;
+  font-size: max(.75rem, var(--h-xs));
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.12;
+}
+.seat-gain > [aria-hidden] { display: flex; align-items: center; padding-right: .19em; }
+.seat-gain .icon { width: 1em; height: 1em; transform: rotate(-90deg); }
+.seat-gain .icon path { stroke-width: 3.6; }
+
+/* Leave the lower line to totals, deltas and the lead/away indicators. */
+.score-name { grid-area: name; display: flex; align-items: center; align-self: end; min-width: 0; gap: .4em; }
+.score-name .seat-name { flex: 1; }
+.score-name .seat-note { font-size: .7em; white-space: nowrap; }
+
+/* With a video dock the smallest TV layout leaves just 30px per row. */
+@media (min-width: 64em) and (min-height: 38.75em) {
+  .board.is-scoring .seat-line { gap: calc(.35 * var(--u)); }
+  .board.is-scoring .is-away .chip { padding-inline: .35em; }
+  .board.is-scoring .is-away .chip .icon { display: none; }
+  .has-video .score-name { align-self: center; }
+  .has-video .board.is-scoring .chip { padding: .22em; }
+  .has-video .board.is-scoring .chip .icon { display: block; width: 1.15em; height: 1.15em; }
+  .has-video .board.is-scoring .chip > span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .has-video .board.is-scoring .is-rising .seat-rank {
+    font-size: calc(1.3 * var(--u));
+    margin-bottom: var(--u);
+  }
+  .has-video .board.is-scoring .seat-gain {
+    margin-top: calc(1.3 * var(--u));
+    font-size: var(--u);
+    line-height: 1;
+  }
+}
+
+/* Keep the real score in the accessibility tree during the count. Size the
+   column to the wider of the two totals, including a disappearing minus sign. */
+.board.is-scoring .seat-score { display: inline-grid; white-space: nowrap; }
+.board.is-scoring .score-total, .score-roll, .score-roll::before, .score-roll::after { grid-area: 1 / 1; }
+.score-roll { display: grid; }
+.score-roll::after { content: attr(data-from); visibility: hidden; }
+.score-roll[data-value]::before { content: attr(data-value); }
+.score-roll[data-value] + .score-total { opacity: 0; }
+
+/* A single glint as the row settles. All cues are complete within a second. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .board.is-scoring .seat-gain {
+    animation: board-gain 320ms 500ms var(--ease) backwards var(--round-play, running);
+  }
+  .board.is-scoring .is-rising .seat-art { position: relative; }
+  .board.is-scoring .is-rising .seat-art::after {
+    content: "";
+    position: absolute;
+    top: -4%;
+    right: -8%;
+    width: 39%;
+    aspect-ratio: 1;
+    background: linear-gradient(120deg, white, var(--gain-color, var(--good)));
+    clip-path: polygon(50% 0, 62% 37%, 100% 50%, 62% 63%, 50% 100%, 38% 63%, 0 50%, 38% 37%);
+    opacity: 0;
+    pointer-events: none;
+    animation: board-glint 440ms 540ms ease-out var(--round-play, running);
+  }
+  @keyframes board-gain {
+    from { transform: translateY(.25em) scale(.8); opacity: 0; }
+    62% { transform: scale(1.1); }
+    to { transform: none; opacity: 1; }
+  }
+  @keyframes board-glint {
+    from { opacity: 0; transform: scale(.3) rotate(-40deg); }
+    40% { opacity: 1; transform: scale(1.24); }
+    to { opacity: 0; transform: scale(.6) rotate(40deg); }
+  }
+}

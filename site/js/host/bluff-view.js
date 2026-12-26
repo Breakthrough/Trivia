@@ -1,4 +1,5 @@
 // The bluff board lists anonymous answers until voting closes.
+import { liePages } from "../game/modes/bluff.js";
 import { scoreNext } from "../ui/mix-progress.js";
 import { AvatarArt } from "../ui/avatar-art.js";
 import { formatChange, plural } from "../ui/format.js";
@@ -56,26 +57,50 @@ function People({ game, ids, label, fallback }) {
 }
 
 /** @param {{ game: HostView }} props */
+function LiePage({ game }) {
+  const pages = liePages(game.mode.view.reveal);
+  const index = lieIndex(game.phase, pages.length);
+  const rows = pages[index];
+  if (!rows) return null;
+  const players = rows[0].writers.length > 0;
+  const playerPages = pages.filter(page => page[0].writers.length).length;
+  const nextHouse = players && index + 1 === playerPages && pages.length > playerPages;
+  return html`
+    <section class="lie-page" key=${index} aria-live="polite" data-house=${String(!players)}>
+      <header>
+        <h2>${players ? "Player lies" : "House lies"}${players && playerPages > 1 ? " " + (index + 1) + "/" + playerPages : ""}</h2>
+        <p>${index + 1 === pages.length ? "Truth up next" : nextHouse ? "House lies up next" : "More player lies"}</p>
+      </header>
+      <ul class="lie-list">
+        ${rows.map(row => html`
+          <li key=${row.id}>
+            <bdi class="lie-text">${row.text}</bdi>
+            ${row.bonus ? html`<strong class="lie-bonus">${formatChange(row.bonus)}${row.writers.length > 1 ? " each" : " bonus"}</strong>` : null}
+            <div class="lie-credits">
+              ${players && html`<${People} game=${game} ids=${row.writers} label="By" fallback="Former player" />`}
+              <${People} game=${game} ids=${row.pickers} label="Fooled" fallback="No picks" />
+            </div>
+          </li>`)}
+      </ul>
+    </section>`;
+}
+
+/** @param {{ game: HostView }} props */
 function Reveal({ game }) {
-  const phase = game.phase;
   const view = game.mode.view;
-  const rows = view.reveal;
-  const lies = phase.name === "lies";
-  const index = lieIndex(phase, rows.length);
-  const row = rows[index];
+  const row = view.reveal.find(answer => answer.truth);
   if (!row) return null;
   return html`
-    <section class="bluff-reveal" key=${row.id} aria-live="polite" data-truth=${String(row.truth)}>
+    <section class="bluff-reveal" aria-live="polite" data-truth="true">
       <div class="verdict">
-        <span class=${lies ? "prize-lie" : "prize-truth"} aria-hidden="true"></span>
+        <span class="prize-truth" aria-hidden="true"></span>
         <div>
-          <p class="eyebrow">${lies ? "Lie " + (index + 1) + " of " + rows.length : "The truth"}</p>
+          <p class="eyebrow">The truth</p>
           <h2 class="bluff-solution"><bdi>${row.text}</bdi></h2>
         </div>
       </div>
-      ${lies ? html`<${People} game=${game} ids=${row.writers} label="Written by" fallback="A house lie" />` : null}
       <${People} game=${game} ids=${row.pickers} label="Picked by" fallback="Nobody picked this" />
-      ${!lies && view.fact ? html`<p class="bluff-fact">${view.fact}</p>` : null}
+      ${view.fact ? html`<p class="bluff-fact">${view.fact}</p>` : null}
     </section>`;
 }
 
@@ -91,11 +116,12 @@ export function BluffBody({ game }) {
       <p class="intro-line">Can you fool the room?</p>
       <ul class="intro-rules">
         <li>Fill the blank with a <strong>believable lie</strong>.</li>
-        <li>Earn points when others pick your lie.</li>
+        <li>Earn up to <strong>1,000 bonus points</strong> for fooling the room.</li>
         <li>Pick the truth for <strong>1,000 points</strong>.</li>
       </ul>
     </section>`;
-  if (phase === "lies" || phase === "reveal") return html`<${Reveal} game=${game} />`;
+  if (phase === "lies") return html`<${LiePage} game=${game} />`;
+  if (phase === "reveal") return html`<${Reveal} game=${game} />`;
   if (phase === "scores") return html`
     <section class="scores">
       <p class="eyebrow">After prompt ${view.number} of ${view.count}</p>

@@ -9,7 +9,7 @@ uv run scripts/e2e/five_game.py --built --game music-year --game draw
 uv run scripts/e2e/five_game.py --game draw --webkit-phones
 
 Only the local hub is allowed. Chromium stays headless and muted. Web Audio
-also goes through a zero gain node. The title game uses the built-in text pack.
+also goes through a zero gain node. Music uses silent WAV files with catalog credits.
 """
 
 import argparse
@@ -17,6 +17,7 @@ import base64
 import io
 import json
 import time
+import wave
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -29,9 +30,53 @@ from session_e2e import ROOT, server
 
 GAMES = ("rapid-fire", "bluff", "music-year", "draw", "open-book")
 PACKS = ROOT / "site" / "content" / "packs"
+
+
+def silent_wav():
+    """Enough unsigned 8-bit PCM silence for reading and both voting windows."""
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as stream:
+        stream.setparams((1, 1, 8000, 0, "NONE", "unused"))
+        stream.writeframes(bytes([128]) * (45 * 8000))
+    return buffer.getvalue()
+
+
+def music_files(folder=False):
+    """Use the catalog's own credit format. Cover 20 classic rock and five 1990s alternative tracks."""
+    songs = json.loads((PACKS / "music-year.json").read_text(encoding="utf-8"))
+    numbers = (1, 2, 7, 9, 27)
+    if folder:
+        numbers += (34, 35, *range(61, 74), 14, 79, 80, 121, 122)
+    ids = {f"my-{n:04d}" for n in numbers}
+    files = {f"{song['year']} {song['artist']} - {song['title']}.wav": song for song in songs if song["id"] in ids}
+    assert len(files) == len(numbers)
+    return files
+
+
+# Observe which local file actually plays. Neither the question nor the game state
+# needs to disclose the answer for a blind vote.
+WATCH_AUDIO = """
+() => {
+  const files = new Map();
+  const create = URL.createObjectURL;
+  URL.createObjectURL = function (blob) {
+    const url = create.call(this, blob);
+    if (blob instanceof File) files.set(url, blob.name);
+    return url;
+  };
+  const play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    if (files.has(this.src)) window.track = { name: files.get(this.src), player: this };
+    return play.call(this);
+  };
+}
+"""
+
 LOCAL_ONLY = """
 localStorage.setItem("studio.auto-music", "off");
 localStorage.setItem("studio.music-level", "0");
+// The game must start its own silent clips even though Chromium mutes the output.
+localStorage.setItem("studio.clip-level", "25");
 localStorage.setItem("studio.sfx-level", "18");
 window.WebSocket = class extends WebSocket {
   constructor(address, ...args) {
@@ -124,6 +169,39 @@ class Party:
         self.lead.click(button)
         self.lead.wait_for_selector(button + '[aria-pressed="true"]', state="attached")
 
+    def add_audio(self, folder=None):
+        host = self.host
+        host.click("#edit-songs")
+        self.lead.wait_for_selector("#lead-start:disabled")
+        self.files = music_files(folder is not None)
+        silence = silent_wav()
+        if folder is not None:
+            host.click("[data-mix=party]")
+            host.wait_for_selector("#match-folder:enabled")
+            for name in self.files:
+                (folder / name).write_bytes(silence)
+            host.set_input_files("#mix-folder", folder)
+            host.get_by_text(f"{len(self.files)} unique tracks matched", exact=False).wait_for()
+        else:
+            host.click("[data-mix=audio]")
+            host.set_input_files("#local-songs", [
+                {"name": name, "mimeType": "audio/wav", "buffer": silence} for name in self.files
+            ])
+            host.wait_for_selector(".ready-count")
+        host.click("#save-songs")
+        host.wait_for_selector(".song-setup[open]", state="detached")
+        self.lead.wait_for_selector("#lead-start:enabled")
+        lead_text = self.lead.inner_text("#app")
+        assert not any(song["title"] in lead_text for song in self.files.values())
+        host.evaluate(WATCH_AUDIO)
+
+    def playing_song(self):
+        self.host.wait_for_function("""() => {
+            const audio = window.track?.player;
+            return audio && !audio.paused && !audio.muted && audio.volume > 0 && audio.currentTime > 0;
+        }""", timeout=3000)
+        return self.files[self.host.evaluate("track.name")]
+
     def start(self, game):
         if game in ("rapid-fire", "draw"):
             radio = 'input[name=game][value="%s"]' % game
@@ -135,6 +213,7 @@ class Party:
         else:
             self.choose("selected", game)
             if game == "music-year":
+                self.add_audio()
                 self.choose("guessMode", "title")
                 self.choose("targetCount", "5")
             else:
@@ -182,10 +261,14 @@ class Party:
         clue = self.lead.text_content("#question")
         labels = self.lead.locator(".answer-text").all_text_contents()
         assert len(set(labels)) == 4
-        pack = PACKS / ("music-year.json" if music else "trivia.json")
-        rows = json.loads(pack.read_text(encoding="utf-8"))
-        field, answer = ("artist", "title") if music else ("q", "a")
-        right = next(row[answer] for row in rows if row[field] == clue and row[answer] in labels)
+        if music:
+            song = self.playing_song()
+            assert clue == "Listen closely" and all(" / " in label for label in labels)
+            right = song["title"] + " / " + song["artist"]
+            assert right in labels, (right, labels)
+        else:
+            rows = json.loads((PACKS / "trivia.json").read_text(encoding="utf-8"))
+            right = next(row["a"] for row in rows if row["q"] == clue and row["a"] in labels)
         for i, page in enumerate(self.phones):
             assert page.locator(".answer-text").all_text_contents() == labels
             page.click('button.answer[data-option="%d"]' % ((labels.index(right) + i) % 4))

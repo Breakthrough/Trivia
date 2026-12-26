@@ -21,7 +21,7 @@ const rule = {
   draw: "Sketch in 45 seconds. No letters or numbers.",
   "open-book": "Answer in private. Then guess what your friends said.",
 };
-const sourceLabel = { text: "Text clues", files: "Host audio", videos: "TV player", dj: "DJ player" };
+const sourceLabel = { text: "Audio needed", files: "Host audio", videos: "TV player", dj: "DJ player" };
 
 function Dialog({ title, close, children }) {
   const box = useRef(null);
@@ -103,12 +103,13 @@ export function Setup({ settings, tone, connected, change: apply, editSongs, use
   const need = Math.max(2, ...ids.map((id) => minimumPlayers(id, s.decoyMode)));
   const disabled = away || s.busy;
   const custom = ["custom", "audio"].includes(s.mix);
-  const category = s.mix === "custom" ? "Playlist" : s.mix === "audio" ? "My files" : mixFor(s.mix).label;
+  const category = s.mix === "custom" ? "My links" : s.mix === "audio" ? "My files" : mixFor(s.mix).label;
   const sizes = s.mixCounts?.split(",").map(Number);
   const available = s.trackCount || sizes?.[mixes.findIndex((m) => m.id === s.mix)];
   const count = mixing ? ids.length * s.cycles
     : music ? Math.min(s.targetCount, available ?? Infinity) : counts[mode][s.length === "short" ? 0 : 1];
-  const short = mixing && ids.includes("music-year") && available != null && available < s.cycles;
+  const empty = ids.includes("music-year") && !s.trackCount && s.source === "text";
+  const short = !empty && mixing && ids.includes("music-year") && available != null && available < s.cycles;
   const few = mixing && ids.length < 2;
   const blocked = s.mediaBlocked && ids.includes("music-year");
   const mediaHint = s.source === "dj"
@@ -117,11 +118,10 @@ export function Setup({ settings, tone, connected, change: apply, editSongs, use
   const order = ids.map(nameOf).join("  /  ");
   const unit = music ? "track" : mode === "draw" ? "drawing" : mode === "bluff" ? "prompt" : "question";
   const amount = count + " " + unit + (count === 1 ? "" : "s");
-  const reason = few ? "Choose at least two games." : short ? "Pick fewer questions per game or add more songs."
+  const reason = empty ? host ? "Choose Songs & audio to add playable tracks." : "Waiting for host audio." : few ? "Choose at least two games." : short ? "Pick fewer questions per game or add more songs."
     : connected < need ? nameOf(ids.find((id) => minimumPlayers(id, s.decoyMode) === need)) + " needs " + need + " players." : "";
   const hint = mixing ? order || "Pick games in the order you want to play." : music
-    ? sourceLabel[s.source] + (s.source === "text" ? host ? " only. Add music in Songs & audio." : " only. The host can add audio."
-      : s.source === "videos" ? " may show titles and dates." : " ready.")
+    ? sourceLabel[s.source] + (s.source === "videos" ? " may show titles and dates." : " ready.")
     : rule[mode];
 
   useLayoutEffect(() => {
@@ -218,7 +218,7 @@ export function Setup({ settings, tone, connected, change: apply, editSongs, use
           onClick=${editSongs}>Songs & audio</button>`}
       <button type="button" id=${host ? final ? "play-again" : "start-game" : "lead-start"} class="btn btn-primary setup-start"
         disabled=${disabled || waiting || (!host && blocked) || !canStart || Boolean(reason)} onClick=${blocked && host && s.source === "dj" ? editSongs : start}>
-        ${few ? "Pick 2+ games" : connected < need ? "Need " + need + " players" : blocked
+        ${empty ? "Need audio" : few ? "Pick 2+ games" : connected < need ? "Need " + need + " players" : blocked
           ? host ? s.source === "dj" ? "Reconnect DJ" : "Set TV size" : "Waiting for host"
           : final && previous === mode ? "Play again"
           : mixing ? "Start mix" : "Start " + nameOf(mode)}

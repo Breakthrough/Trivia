@@ -77,20 +77,26 @@ For a headless test with three phones on one PC, run `uv run scripts/e2e/five_ga
 The earlier [Rapid Fire host](https://breakthrough.github.io/Trivia/quick/host/) still works
 with its own [phone page](https://breakthrough.github.io/Trivia/quick/).
 
+## Afterparty
+
+On the final scoreboard choose **Afterparty** to see the standings and earned awards.
+Tied players share an award. **Save group card** creates a local PNG with player names,
+scores and awards. If a host reload interrupts award tracking, only the standings appear.
+In **Sound & music**, turn off Rae for a single narrator. Voice volume controls both hosts.
+
 ## Choose music
 
-**Music** has 943 title and artist clues. Open **Genre or decade** to see the
+**Music** matches 943 catalog credits to a host library. Open **Genre or decade** to see the
 available counts under Party picks, Genres and Decades. The catalog covers the
 1950s through the 2020s. A single-decade selection asks for the exact year.
 Party Mix draws from rock, oldies and newer songs. The host prioritizes
 unplayed songs, then the oldest plays. Playback failures and unused reserves are skipped.
 Choose **Songs & audio** to switch sources. To return from a playlist, choose
-**Built-in mixes**, a category and **Text clues** or a matched source.
+**Built-in mixes** and a category with matches. Only tracks with audio can enter a round.
 
 **Title** works without a release year. **Both** asks for a title followed by a date.
 Each correct pick earns points. A track counts toward a streak when every pick is correct.
-Each correct guess earns 1,000 points. With **Text clues**, the artist is the clue
-for a title. The catalog contains no song recordings.
+Each correct guess earns 1,000 points. The catalog contains no song recordings.
 
 Choose **Match folder** to use your own audio with the built-in mixes. Pick a folder
 on the host and check the number of matches on each mix. Choose a mix with matches and
@@ -103,16 +109,11 @@ before starting. The files stay on the host and need to be selected again after 
 The first four choices pair each song with its artist. Players guess the date on the next
 screen. The visualizer is decorative. Both answers appear at the reveal.
 
-For video rounds, open **Songs & audio** and select **YouTube links**. Copy song rows from
-your YouTube Music likes or playlist and paste them into the box. Click **Add songs**.
-The host reads individual video links from the pasted rows and tries to match the catalog.
-Pick a built-in mix with matches to play just those videos, or stay on **YouTube links**
-to play your own list. For a playlist address, use **Import from YouTube** below.
-If your browser copied only plain text, paste one video link per line instead. A release
-year can go before each link. Check the years, add missing ones, edit any titles that give
-away an answer and click **Use tracks**. The host shuffles ready rows and can start with one.
-**Remember songs on this device** saves pasted rows and public imports. Imported public
-metadata expires after 30 days. Signed-in imports and their history stay in the current tab.
+For video rounds, choose **Songs & audio** then **YouTube links**. Paste your own individual
+links with artist and title, one per line. **Add songs** looks for matching catalog credits.
+Choose **Built-in mixes** for genres or use your own selection. A release year can go
+before each link. Check the years and titles and click **Use tracks**.
+**Remember songs on this device** saves your links and credits for next time.
 Use **Forget saved library and history** to clear saved tracks, music choices and play
 history, including built-in mixes. The open draft stays available until you close the tab.
 
@@ -133,41 +134,9 @@ background video first. Only the host plays sound.
 - In **Sound & music**, paste a background playlist or video link and choose **Play**.
   The host remembers the link and Shuffle setting. Clear the field to forget the link.
   The standard player is optional. Privacy-enhanced mode is the default. YouTube controls
-  ads, sign-in and which videos can play in an embed. A Chrome sign-in does not connect
-  the game's library importer.
-
-### Optional YouTube imports
-
-In **YouTube links**, expand **Import from YouTube**. For a public playlist, check the
-permission box, paste the playlist URL and choose **Import link**. This works without
-a key when YouTube shares the playlist with its embedded player. The host uses
-[playlist IDs](https://developers.google.com/youtube/iframe_api_reference#Retrieving_playlist_information)
-and public title metadata to match up to 25 entries at a time to the local catalog.
-Choose **Import next** for another batch. Fill in missing release years and preview
-the tracks. If the playlist is unavailable, copy individual song rows instead.
-
-For a key or country filter, expand **API key, country & OAuth options**.
-With a key or sign-in, the host can check up to 500 entries at once, screen for
-embedding restrictions and check release information in descriptions. An upload date
-can be decades later than a song's release. Dynamic radio links need individual videos.
-
-1. Enable the [YouTube Data API](https://developers.google.com/youtube/v3/getting-started)
-   in your Google Cloud project.
-2. For public and unlisted playlists, supply a browser API key restricted to YouTube Data
-   API v3 and the host website. For this deployment the referrer is
-   `https://breakthrough.github.io/*`. The key stays in tab memory.
-3. For your own playlists and liked music, configure a
-   [web OAuth client](https://developers.google.com/identity/oauth2/web/guides/get-google-api-clientid)
-   with JavaScript origin `https://breakthrough.github.io` or `http://localhost:8000` for
-   development. Set up the consent screen and add testers while the app is in testing.
-   Enter the public client ID in the host tab and optionally remember it on this device.
-   A site owner can provide the ID in a `studio-youtube-client-id` meta tag on the host page.
-   Keep secrets out of the game. Google sign-in in another tab can simplify the account
-   chooser. The game still needs its own permission. Reconnect after the token expires.
-4. Choose **Connect YouTube**, grant read-only access, then pick a playlist or choose
-   **Music from YouTube Likes**. This checks YouTube likes for music videos. It can differ from
-   YouTube Music's library. **Disconnect** clears the active sign-in and asks Google to
-   revoke access. See the [privacy policy](https://breakthrough.github.io/Trivia/privacy/).
+  ads, sign-in and which videos can play in an embed.
+  For fewer ads, host in a browser signed in to YouTube Premium with standard YouTube
+  selected. Ads may still appear. No playlist sync or Google login is required by the game.
 
 The [player diagnostics](https://breakthrough.github.io/Trivia/diag/youtube.html) accept
 your own links. Run `uv run scripts/e2e/youtube_smoke.py` for a silent offline simulation.

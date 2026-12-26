@@ -12,6 +12,9 @@ import { formatPoints, joinLink, plural, shortAddress } from "../ui/format.js";
 import { Icon } from "../ui/icons.js";
 import { html, useLayoutEffect, useRef, useState } from "../ui/lib.js";
 import { ArmButton, FitText, RatingBadge } from "../ui/parts.js";
+import { fitAnswers } from "../ui/answer-type.js";
+import { ShowMotion } from "./show-motion.js";
+import { Afterparty } from "./afterparty.js";
 import { Board } from "./board.js";
 import { BluffBody, bluffMarks } from "./bluff-view.js";
 import { OpenBookBody, openBookProgress, openBookMarks } from "./open-book-view.js";
@@ -222,6 +225,7 @@ function FinalBody(props) {
           <p class="eyebrow">Final ranking</p>
           <h2 class="final-title" role="status">${title}<span class="sr-only"> ${winners.map((seat) => seat.name).join(", ")}</span></h2>
         </div>
+        ${game.seats.length > 0 && html`<${Afterparty} seats=${game.seats} awards=${props.recap?.awards || []} />`}
       </div>
       <div class=${"winners" + (shown.length > 1 ? " is-tie" : "")}>
         ${shown.map((seat) => html`
@@ -358,6 +362,25 @@ export function Room(props) {
   const [manage, setManage] = useState(false);
   const heading = useRef(null);
   useLayoutEffect(() => {
+    if (game.stage !== "playing") return;
+    const list = heading.current?.closest(".room")?.querySelector(".bluff-options, .options, .ob-choices");
+    if (!list) return;
+    const labels = list.querySelectorAll(".bluff-options bdi, .option-text, .ob-choice-text");
+    function fit() {
+      for (const label of labels) label.style.removeProperty("font-size");
+      if (!matchMedia("(min-width: 64em) and (min-height: 38.75em)").matches) return;
+      const unit = Math.max(Math.min(innerWidth / 100, innerHeight / 56.25), 12);
+      const spacious = list.matches('.bluff-options[data-compact="false"]');
+      fitAnswers(labels, 1.18 * unit, (spacious ? 2.45 : 2.15) * unit,
+        () => Array.from(list.children).every(item => item.scrollHeight <= item.clientHeight + 1));
+    }
+    fit();
+    if (typeof ResizeObserver !== "function") return;
+    const observer = new ResizeObserver(fit);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [game.stage, game.phaseId, game.paused]);
+  useLayoutEffect(() => {
     if (game.paused) return;
     heading.current?.focus({ preventScroll: true });
     const frame = requestAnimationFrame(() => window.scrollTo(0, 0));
@@ -372,7 +395,7 @@ export function Room(props) {
   let sub = screen.locked ? "The room is locked. No new player can join." : "Each player joins with a phone.";
   if (game.stage === "lobby" && props.host?.name) title = props.host.name + "\u2019s room";
   if (game.stage === "playing" && game.mode) {
-    title = game.mode.view?.titleOnly ? "Name the Song" : game.mode.view?.twoPicks ? "Song & Date" : game.mode.title;
+    title = game.mode.view?.titleOnly ? "Song title" : game.mode.view?.twoPicks ? "Song & Date" : game.mode.title;
     sub = hasChoices ? rapidFireProgress(game) : "";
     if (game.mode.id === "open-book") sub = openBookProgress(game);
     if (game.mode.id === "draw") sub = fineLineProgress(game);
@@ -390,7 +413,7 @@ export function Room(props) {
     sub = game.show?.cycles ? "Bring a player back to continue." : game.show ? "Game " + (game.show.index + 1) + " of " + game.show.modes.length + " is done." : "";
   } else if (game.stage === "final") {
     title = "Game over";
-    sub = "Thank you for the game!";
+    sub = "Final standings";
   }
 
   let body;
@@ -443,6 +466,7 @@ export function Room(props) {
             : null}
         </div>
       </div>
+      <${ShowMotion} game=${game} />
       ${game.paused ? html`<${PauseCover} screen=${screen} site=${props.site} reloaded=${props.reloaded} actions=${actions} />` : null}
     </div>
   `;

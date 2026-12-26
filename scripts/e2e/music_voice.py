@@ -154,6 +154,8 @@ def check(boards, clips, muted):
     assert [b["track"] for b in boards] == expected, boards
     manifest = json.loads((ROOT / "site/audio/music/manifest.json").read_text(encoding="utf-8"))
     lengths = {item["text"]: item["ms"] for item in manifest["clips"]}
+    guest = json.loads((ROOT / "site/audio/cohost/manifest.json").read_text(encoding="utf-8"))
+    lengths.update({"Rae \u00b7 " + item["text"]: item["ms"] for item in guest["clips"]})
     for clip in clips:
         assert clip.get("phase") not in ("reading", "identify", "input", "reveal"), clip
         assert not clip.get("overlap"), clip

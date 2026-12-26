@@ -198,6 +198,8 @@
 .ob-choice-body { flex: 1; min-width: 0; max-height: 100%; overflow: hidden; display: grid; gap: calc(0.2 * var(--u)); }
 /* Capital letters hide how a player types, so the style of a text gives no hint. */
 .ob-choice-text {
+  text-align: center;
+  text-wrap: balance;
   font-size: calc(1.9 * var(--u));
   font-weight: 700;
   line-height: 1.15;
@@ -387,7 +389,7 @@
 .ob-options { display: grid; gap: 0.45rem; }
 .ob-option { justify-content: flex-start; gap: 0.65rem; padding: 0.4rem 0.65rem; text-align: left; background: var(--panel-2); }
 .ob-option bdi, .ob-quote, .ob-result h1 bdi { overflow-wrap: anywhere; text-transform: uppercase; }
-.ob-option bdi { flex: 1; min-width: 0; font-size: 1.1rem; font-weight: 750; line-height: 1.12; }
+.ob-option bdi { text-align: center; text-wrap: balance; flex: 1; min-width: 0; font-size: 1.1rem; font-weight: 750; line-height: 1.12; }
 .ob-option .ob-letter {
   flex: none;
   width: 1.9rem;

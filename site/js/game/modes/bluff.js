@@ -26,8 +26,19 @@ import { answersMatch } from "../text-match.js";
 
 export const WRITE_MS = 40000;
 export const PICK_MS = 25000;
-export const LIE_MS = 2000;
-export const REVEAL_MIN_MS = 4000;
+export const LIE_PAGE_MS = 5500;
+export const REVEAL_MIN_MS = 5500;
+
+// Keep the phase clock authoritative across pauses and reconnects. A full
+// table gets two balanced pages of writers, then any remaining house lies.
+export function liePages(rows) {
+  const lies = rows.filter(row => !row.truth);
+  const players = lies.filter(row => row.writers.length);
+  const house = lies.filter(row => !row.writers.length);
+  const mid = Math.ceil(players.length / 2);
+  const pages = players.length > 5 ? [players.slice(0, mid), players.slice(mid)] : [players];
+  return [...pages, house].filter(page => page.length);
+}
 export const MAX_LIE_LENGTH = 40;
 const TARGET_OPTIONS = 6;
 
@@ -197,6 +208,7 @@ function showLies(data, ctx) {
     if (writers.length && pickers.length) {
       const share = 1000 * pickers.length / eligible.length / writers.length;
       for (const id of writers) points[id] += share;
+      return { ...option, writers, pickers, bonus: weighted(share, ctx.weight) };
     }
     return { ...option, writers, pickers };
   });
@@ -204,7 +216,7 @@ function showLies(data, ctx) {
   const changes = Object.fromEntries(ctx.seats.map(({ id }) => [id, weighted(points[id], ctx.weight)]));
   return {
     data: { ...data, rows, points, changes },
-    phase: { name: "lies", timerMs: (rows.length - 1) * LIE_MS },
+    phase: { name: "lies", timerMs: liePages(rows).length * LIE_PAGE_MS },
   };
 }
 
@@ -274,6 +286,10 @@ function hostView(data, ctx) {
     ...commonView(data, ctx, null),
     answered,
     changes: name === "reveal" || name === "scores" ? data.changes : null,
+    // A successful lie can offset a missed Double Down. Report the actual
+    // misses to the host at scores, without adding votes to the phone views.
+    ...(name === "scores" ? { missedDoubles: data.rows.filter((row) => !row.truth)
+      .flatMap((row) => row.pickers.filter((id) => lockedPick(data, id)?.double)) } : {}),
   };
 }
 

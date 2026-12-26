@@ -51,6 +51,7 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
   panel.innerHTML = `
     <header><h2 id="sound-title">Sound &amp; music</h2><button type="button" id="sound-done">Done</button></header>
     <div class="sound-row"><label for="voice-level">Voice</label><input type="range" id="voice-level" min="0" max="100" value="65" aria-valuetext="65%"><output for="voice-level" aria-hidden="true"></output></div>
+    <label class="yt-setting"><input type="checkbox" id="cohost" checked>Rae, guest co-host for scores and results</label>
     <div class="sound-row"><label for="sfx-level">Effects</label><input type="range" id="sfx-level" aria-label="Sound effects" min="0" max="100" value="18" aria-valuetext="18%"><output for="sfx-level" aria-hidden="true"></output></div>
     <div class="sound-row"><label for="music-level">Background music</label><input type="range" id="music-level" min="0" max="100" value="8" aria-valuetext="8%"><output for="music-level" aria-hidden="true"></output></div>
     <div class="sound-row"><label for="clip-level">Clips</label><input type="range" id="clip-level" aria-label="Question clips" min="0" max="100" aria-valuetext="0%"><output for="clip-level" aria-hidden="true"></output></div>
@@ -68,7 +69,7 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
     <details>
       <summary>Use a YouTube video or playlist</summary>
       <label class="yt-setting"><input type="checkbox" id="yt-standard">Use standard YouTube for new videos</label>
-      <p>Off uses privacy-enhanced mode. Standard mode may use your signed-in account. Ads and playback depend on YouTube.</p>
+      <p>Off uses privacy-enhanced mode. For fewer ads, use standard YouTube in a browser signed in to YouTube Premium. Ads may still appear.</p>
       <button type="button" id="sound-dj" ${dj ? "" : "hidden"}>Open DJ player window</button>
       <form>
         <input type="text" aria-label="Your YouTube video or playlist link" placeholder="Paste your YouTube link" required
@@ -91,6 +92,13 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
   mount.hidden = true;
   document.body.append(panel, mount);
   const find = (selector) => panel.querySelector(selector);
+  const cohost = find("#cohost");
+  try { cohost.checked = localStorage.getItem("studio.cohost") !== "off"; } catch { /* Optional. */ }
+  voice.setCohost?.(cohost.checked);
+  cohost.onchange = () => {
+    voice.setCohost?.(cohost.checked);
+    try { localStorage.setItem("studio.cohost", cohost.checked ? "on" : "off"); } catch { /* Tab only. */ }
+  };
   const status = find("#sound-status");
   const stopButton = find("#stop-music");
   const playButton = find("#play-theme");

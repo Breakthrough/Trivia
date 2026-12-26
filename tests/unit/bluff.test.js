@@ -3,7 +3,7 @@ import { apply, big, expire, ITEMS, mine, send, start, toWrite, vote } from "../
 import { join } from "../helpers.js";
 import { createGame, hostView, loadState, playableModes, reduce, saveState, seatView } from "../../site/js/game/engine.js";
 import { modes } from "../../site/js/game/modes/index.js";
-import { cleanLie, mode } from "../../site/js/game/modes/bluff.js";
+import { cleanLie, liePages, mode } from "../../site/js/game/modes/bluff.js";
 import { answersMatch } from "../../site/js/game/text-match.js";
 
 test("bluff needs three people and uses the right title, length and rating", () => {
@@ -41,7 +41,7 @@ test("the narrator reads the prompt before writing and gives the answer only aft
   state = expire(state);
   assertEqual([state.phase.name, state.phase.remainingMs], ["pick", 25000]);
   state = expire(state);
-  assertEqual([state.phase.name, state.phase.remainingMs], ["lies", 10000]);
+  assertEqual([state.phase.name, state.phase.remainingMs], ["lies", 5500]);
   assertEqual(big(state).reveal.length, 5);
   assert(big(state).reveal.every((row) => !row.truth));
   state = expire(state);
@@ -49,7 +49,7 @@ test("the narrator reads the prompt before writing and gives the answer only aft
   assertEqual(state.phase.say.lines, ["bluff/bl-1/a", "bluff/bl-1/fact"]);
   assertEqual(mine(state, 1).truth, "Ottawa");
   state = apply(state, { type: "narrationDone", phaseId: state.phase.id });
-  state = apply(state, { type: "tick", ms: 3999 });
+  state = apply(state, { type: "tick", ms: 5499 });
   assertEqual(state.phase.name, "reveal");
   state = apply(state, { type: "tick", ms: 1 });
   assertEqual([state.phase.name, state.phase.remainingMs], ["scores", 4000]);
@@ -125,6 +125,10 @@ test("a merged lie hides from all authors and shares its points", () => {
   assertEqual(rows.map((row) => row.pickers.length), [0, 0, 0, 1, 2, 0]);
   assertEqual(rows[3].writers, ["s1", "s2"]);
   assertEqual(rows[4].writers, ["s3"]);
+  assertEqual(rows[3].bonus, 500);
+  assertEqual(rows[4].bonus, 1000);
+  assertEqual(mine(state, 1).reveal[3].bonus, 500);
+  assert(!rows[0].bonus && !rows[5].bonus);
   assert(rows[5].truth);
   assertEqual(big(state).changes, { s1: 500, s2: 500, s3: 1000, s4: 500 });
 });
@@ -371,4 +375,13 @@ test("each pack item offers six distinct choices without player lies", async () 
     positions.add(options.findIndex((o) => o.text === item.truth));
   }
   assert(positions.size > 1);
+});
+
+test("player lies come first, split crowded tables and never include the truth", () => {
+  const house = { writers: [], pickers: [] };
+  const players = Array.from({ length: 9 }, (_, i) => ({ writers: ["s" + i] }));
+  const truth = { truth: true, writers: [] };
+  assertEqual(liePages([house, players[0], truth]), [[players[0]], [house]]);
+  assertEqual(liePages([...players, truth]), [players.slice(0, 5), players.slice(5)]);
+  assertEqual(liePages([truth, house]), [[house]]);
 });
