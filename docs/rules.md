@@ -121,6 +121,8 @@ Each question goes through these phases. A mode can add phases of its own.
 Multiple choice, speed, and a bonus wheel. Pack: `trivia`.
 
 - Difficulty is Mixed, Easy, Medium or Hard. Each level respects the room rating.
+  Mixed usually cycles through Easy, Medium and Hard. A single Rapid Fire turn
+  in a Mix can draw any level. Unheard questions take priority at every level.
 - Length: 10 questions (short: 6). Timer: 12 seconds. Four options. The screen shows the options
   when the `input` phase starts. The `reveal` phase is at least 3 seconds.
 - A correct answer gets speed points with a base of 1,000 (so 500 to 1,000). A wrong answer or no
@@ -203,7 +205,8 @@ Pack: `bluff`. Minimum 3 players.
   can participate, pass on a question or just guess. Only submitted answers may appear.
 - Spotlight one participant and a prompt. Blend (3+) uses other replies and house
   answers. Room only (5+) draws from participants. Written (4+) gives the other
-  players 40 seconds to invent fakes. Each vote lasts up to 25 seconds.
+  participating players 40 seconds to invent fakes. If nobody else has opted in
+  and is connected, go straight to guessing. Each vote lasts up to 25 seconds.
 - The subject can withdraw before reveal. A disconnected subject cancels the reveal.
   A correct guess earns 1,500 points. The subject earns 1,500 times the fraction right.
   A decoy earns up to 300 points in proportion to eligible players fooled, shared by
@@ -332,18 +335,22 @@ One player does not get the prompt. Pack: `oddone`. Minimum 3 players.
 
 Choose 5, 10, 15 or 20 tracks, up to the number available. Each pick has four choices.
 Title asks for the song. Year asks for the decade or the exact year. Both asks for
-the title and then the date. The built-in
-mixes use artist clues. Blind listening uses host audio and conceals the credits until reveal.
+the title and then the date. The built-in mixes use artist clues. Blind listening uses host audio and conceals the credits until reveal.
 
-- Allow four seconds to read the clue, 14 seconds to identify the song, then 20 seconds
-  for the date. The last confirmed tap in each phase counts. Year skips the song pick.
+- Allow four seconds to read the clue. Title and Year give players 20 seconds for one
+  pick. Both gives them 14 seconds to identify the song, then 20 seconds for the date.
+  The last confirmed tap in each phase counts.
   Videos with titles can use either or both picks. The visible TV player may show the title
   or date. Place the DJ window on another screen to keep those details off the TV.
 - For video, wait up to 45 seconds for the selected clip to start. Allow 2.5 seconds to
   listen before offering choices. Play through both picks and stop at the reveal.
-  If a video fails before voting, try a spare without using up a question. Without a
-  spare, use a title clue on the TV or skip a blind track. A skip gives no points.
-- Reveal the original release year for six seconds. Every correct answer earns 1,000 points.
+  If the player cannot open, pause and let the host retry the same track. If one video
+  fails before voting, try a spare without using up a question. Without a spare,
+  a Year game can show a title clue on the TV. Skip a track that requires audio.
+  A skip gives no points.
+- Reveal the credits for six seconds. Every correct answer earns 1,000 points.
+  Each track extends the streak only when all its picks are correct. A partial
+  result in Both earns points for the correct pick and resets the streak.
 
 ### Music Round
 

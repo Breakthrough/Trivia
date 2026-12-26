@@ -3553,6 +3553,2910 @@
       "ms": 7034,
       "text": "Mill Ends Park once got a miniature Ferris wheel. It took a full-sized crane to put the ride in place.",
       "hash": "f90ab0d5593dcbf6"
+    },
+    {
+      "id": "trivia.tr-0149.q.family.1",
+      "file": "trivia.tr-0149.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 3379,
+      "text": "In the Grimms' tale, what gave Rapunzel her name?",
+      "hash": "b8249fbcd4aa31fb"
+    },
+    {
+      "id": "trivia.tr-0149.a.family.1",
+      "file": "trivia.tr-0149.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2426,
+      "text": "The answer is: A leafy salad green.",
+      "hash": "fc7dd9a2e2f6f0ef"
+    },
+    {
+      "id": "trivia.tr-0149.fact.family.1",
+      "file": "trivia.tr-0149.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7591,
+      "text": "Her mother craved a plant in a sorceress's garden. The sorceress took the child and gave her the plant's name.",
+      "hash": "2e9fdb7fe2336053"
+    },
+    {
+      "id": "trivia.tr-0150.q.family.1",
+      "file": "trivia.tr-0150.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6138,
+      "text": "In which country did cartoonist Herg\u00e9 create the young reporter Tintin and his dog Snowy?",
+      "hash": "a15ea5f0c2ee7d39"
+    },
+    {
+      "id": "trivia.tr-0150.a.family.1",
+      "file": "trivia.tr-0150.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2190,
+      "text": "The answer is: Belgium.",
+      "hash": "ed02119b032136b8"
+    },
+    {
+      "id": "trivia.tr-0150.fact.family.1",
+      "file": "trivia.tr-0150.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6069,
+      "text": "Georges Remi reversed his initials. Say R and G in French and you can hear his pen name.",
+      "hash": "4f39676b2b005b67"
+    },
+    {
+      "id": "trivia.tr-0151.q.family.1",
+      "file": "trivia.tr-0151.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 3191,
+      "text": "Which version of The Phantom of the Opera came first?",
+      "hash": "77a2700cbfccea8f"
+    },
+    {
+      "id": "trivia.tr-0151.a.family.1",
+      "file": "trivia.tr-0151.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2192,
+      "text": "The answer is: A novel.",
+      "hash": "c0d587d04eb4d1b0"
+    },
+    {
+      "id": "trivia.tr-0151.fact.family.1",
+      "file": "trivia.tr-0151.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 4826,
+      "text": "Gaston Leroux's story first ran in installments in a French newspaper.",
+      "hash": "8de13c83296e3d96"
+    },
+    {
+      "id": "trivia.tr-0152.q.family.1",
+      "file": "trivia.tr-0152.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4828,
+      "text": "In Goethe's Faust, what form does the devil take to follow Faust home?",
+      "hash": "14f7416b189323b1"
+    },
+    {
+      "id": "trivia.tr-0152.a.family.1",
+      "file": "trivia.tr-0152.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2076,
+      "text": "The answer is: A black poodle.",
+      "hash": "dc004ffbe24b4e54"
+    },
+    {
+      "id": "trivia.tr-0152.fact.family.1",
+      "file": "trivia.tr-0152.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6483,
+      "text": "The dog follows Faust into his study. There it grows and changes until Mephistopheles appears.",
+      "hash": "7084bbf48883f985"
+    },
+    {
+      "id": "trivia.tr-0153.q.family.1",
+      "file": "trivia.tr-0153.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6108,
+      "text": "In the Grimms' Little Red Riding Hood, which two treats does the girl take to her grandmother?",
+      "hash": "fc1a122aaa54695f"
+    },
+    {
+      "id": "trivia.tr-0153.a.family.1",
+      "file": "trivia.tr-0153.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2102,
+      "text": "The answer is: Cake and wine.",
+      "hash": "d0539a566b0aa4be"
+    },
+    {
+      "id": "trivia.tr-0153.fact.family.1",
+      "file": "trivia.tr-0153.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 4298,
+      "text": "An earlier French version gives her a cake and a little pot of butter.",
+      "hash": "f96951b791d1d7be"
+    },
+    {
+      "id": "trivia.tr-0154.q.family.1",
+      "file": "trivia.tr-0154.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5438,
+      "text": "What office does Samwise Gamgee hold after returning to the Shire in The Lord of the Rings?",
+      "hash": "4098e8dbc64e0a2b"
+    },
+    {
+      "id": "trivia.tr-0154.a.family.1",
+      "file": "trivia.tr-0154.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2105,
+      "text": "The answer is: Mayor.",
+      "hash": "d44478b07ba2ad03"
+    },
+    {
+      "id": "trivia.tr-0154.fact.family.1",
+      "file": "trivia.tr-0154.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6208,
+      "text": "Sam wins seven terms of seven years each. That adds up to nearly half a century in office.",
+      "hash": "5e168402daa375e3"
+    },
+    {
+      "id": "trivia.tr-0155.q.family.1",
+      "file": "trivia.tr-0155.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5103,
+      "text": "What is the name of the Missouri town where Mark Twain's Tom Sawyer lives?",
+      "hash": "c3a228e575a1b931"
+    },
+    {
+      "id": "trivia.tr-0155.a.family.1",
+      "file": "trivia.tr-0155.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2165,
+      "text": "The answer is: St. Petersburg.",
+      "hash": "1ca9969f8246cfeb"
+    },
+    {
+      "id": "trivia.tr-0155.fact.family.1",
+      "file": "trivia.tr-0155.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5285,
+      "text": "Twain based the fictional town on Hannibal, Missouri, where he spent much of his childhood.",
+      "hash": "e456f4e70340cc9e"
+    },
+    {
+      "id": "trivia.tr-0156.q.family.1",
+      "file": "trivia.tr-0156.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5908,
+      "text": "Which architect put the terraces of a Pennsylvania weekend home right over a waterfall?",
+      "hash": "1eebc0a7c58035a2"
+    },
+    {
+      "id": "trivia.tr-0156.a.family.1",
+      "file": "trivia.tr-0156.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2359,
+      "text": "The answer is: Frank Lloyd Wright.",
+      "hash": "c8f8451050c268a8"
+    },
+    {
+      "id": "trivia.tr-0156.fact.family.1",
+      "file": "trivia.tr-0156.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5555,
+      "text": "At Fallingwater, a staircase leads straight from the living room down toward the stream.",
+      "hash": "b0725003ca6a3d6d"
+    },
+    {
+      "id": "trivia.tr-0157.q.family.1",
+      "file": "trivia.tr-0157.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5296,
+      "text": "Which creature did a biologist name after Gary Larson, creator of The Far Side?",
+      "hash": "f5e83e9abfb7bbf9"
+    },
+    {
+      "id": "trivia.tr-0157.a.family.1",
+      "file": "trivia.tr-0157.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2206,
+      "text": "The answer is: A chewing louse.",
+      "hash": "4b291249bc1fc88a"
+    },
+    {
+      "id": "trivia.tr-0157.fact.family.1",
+      "file": "trivia.tr-0157.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6138,
+      "text": "The tiny namesake lives in the feathers of owls. Its scientific name ends in garylarsoni.",
+      "hash": "de00a50e48110464"
+    },
+    {
+      "id": "trivia.tr-0158.q.family.1",
+      "file": "trivia.tr-0158.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7172,
+      "text": "In the 1969 film Easy Rider, what is painted on the gas tank of Peter Fonda's motorcycle?",
+      "hash": "bcda2a7fa2594eb4"
+    },
+    {
+      "id": "trivia.tr-0158.a.family.1",
+      "file": "trivia.tr-0158.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2210,
+      "text": "The answer is: An American flag.",
+      "hash": "665560edad817e1d"
+    },
+    {
+      "id": "trivia.tr-0158.fact.family.1",
+      "file": "trivia.tr-0158.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6167,
+      "text": "The red, white and blue bike became famous as Captain America, the nickname of Fonda's character.",
+      "hash": "87d0b8bd56636b5b"
+    },
+    {
+      "id": "trivia.tr-0159.q.family.1",
+      "file": "trivia.tr-0159.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4069,
+      "text": "In Star Wars, which forested world is home to the Wookiees?",
+      "hash": "7fe38e947ae2737a"
+    },
+    {
+      "id": "trivia.tr-0159.a.family.1",
+      "file": "trivia.tr-0159.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1798,
+      "text": "The answer is: Kashyyyk.",
+      "hash": "5c465890c09704b5"
+    },
+    {
+      "id": "trivia.tr-0159.fact.family.1",
+      "file": "trivia.tr-0159.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 8207,
+      "text": "The planet appeared on television in the 1978 Star Wars Holiday Special, long before its movie debut.",
+      "hash": "760dd9f9a1a1cddc"
+    },
+    {
+      "id": "trivia.tr-0160.q.family.1",
+      "file": "trivia.tr-0160.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7034,
+      "text": "In the 1966 film Fantastic Voyage, why is a tiny submarine sent into a scientist's body?",
+      "hash": "b0cd45a037cccf61"
+    },
+    {
+      "id": "trivia.tr-0160.a.family.1",
+      "file": "trivia.tr-0160.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 3045,
+      "text": "The answer is: To clear a clot in his brain.",
+      "hash": "cc47ca1576aa12f2"
+    },
+    {
+      "id": "trivia.tr-0160.fact.family.1",
+      "file": "trivia.tr-0160.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6614,
+      "text": "Isaac Asimov turned the screenplay into a novel. His book reached the public before the movie did.",
+      "hash": "aa8b42903a5a8329"
+    },
+    {
+      "id": "trivia.tr-0161.q.family.1",
+      "file": "trivia.tr-0161.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4226,
+      "text": "Who wrote The Body, the novella that became the movie Stand by Me?",
+      "hash": "4350e9128a4f5343"
+    },
+    {
+      "id": "trivia.tr-0161.a.family.1",
+      "file": "trivia.tr-0161.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2272,
+      "text": "The answer is: Stephen King.",
+      "hash": "f847b518b3a975c5"
+    },
+    {
+      "id": "trivia.tr-0161.fact.family.1",
+      "file": "trivia.tr-0161.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5344,
+      "text": "The same collection, Different Seasons, also gave us the story behind The Shawshank Redemption.",
+      "hash": "a5751d677722a4bd"
+    },
+    {
+      "id": "trivia.tr-0162.q.family.1",
+      "file": "trivia.tr-0162.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6345,
+      "text": "Radio host Casey Kasem counted down America's biggest hits. Whom did he voice on Scooby-Doo?",
+      "hash": "cd16edce026c8b46"
+    },
+    {
+      "id": "trivia.tr-0162.a.family.1",
+      "file": "trivia.tr-0162.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2136,
+      "text": "The answer is: Shaggy Rogers.",
+      "hash": "b1988299d1ae1a3f"
+    },
+    {
+      "id": "trivia.tr-0162.fact.family.1",
+      "file": "trivia.tr-0162.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6473,
+      "text": "When Kasem returned to the show in 2002, he wanted Shaggy to join him in becoming a vegetarian.",
+      "hash": "e6ab1703ef27bb87"
+    },
+    {
+      "id": "trivia.tr-0163.q.family.1",
+      "file": "trivia.tr-0163.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5241,
+      "text": "Before Mork and Mindy, Robin Williams played the alien Mork on which sitcom?",
+      "hash": "20c11afe410846ac"
+    },
+    {
+      "id": "trivia.tr-0163.a.family.1",
+      "file": "trivia.tr-0163.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1797,
+      "text": "The answer is: Happy Days.",
+      "hash": "066b9aa03bfcab9f"
+    },
+    {
+      "id": "trivia.tr-0163.fact.family.1",
+      "file": "trivia.tr-0163.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7344,
+      "text": "Mork came to Earth to take Richie Cunningham back to his planet. The guest spot led to a four-season spinoff.",
+      "hash": "d6606a1612f1abfc"
+    },
+    {
+      "id": "trivia.tr-0164.q.family.1",
+      "file": "trivia.tr-0164.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4732,
+      "text": "The seaside town that gave sriracha sauce its name is in which country?",
+      "hash": "17de7c5b6931e69c"
+    },
+    {
+      "id": "trivia.tr-0164.a.family.1",
+      "file": "trivia.tr-0164.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1986,
+      "text": "The answer is: Thailand.",
+      "hash": "b3fe297c6c32fcc0"
+    },
+    {
+      "id": "trivia.tr-0164.fact.family.1",
+      "file": "trivia.tr-0164.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6621,
+      "text": "Si Racha sits on the Gulf of Thailand. The famous rooster bottle came much later, in California.",
+      "hash": "6c3aa0a1f8133151"
+    },
+    {
+      "id": "trivia.tr-0165.q.family.1",
+      "file": "trivia.tr-0165.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4874,
+      "text": "Which chocolate bar was once sold as Raider in much of mainland Europe?",
+      "hash": "bb9125662f36b651"
+    },
+    {
+      "id": "trivia.tr-0165.a.family.1",
+      "file": "trivia.tr-0165.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1965,
+      "text": "The answer is: Twix.",
+      "hash": "e13033fc79b054f8"
+    },
+    {
+      "id": "trivia.tr-0165.fact.family.1",
+      "file": "trivia.tr-0165.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5544,
+      "text": "The chocolate-covered biscuit sticks first went on sale in Britain in 1967.",
+      "hash": "843c35942c055b6c"
+    },
+    {
+      "id": "trivia.tr-0166.q.cheeky.1",
+      "file": "trivia.tr-0166.q.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 5767,
+      "text": "Which ingredient is missing from the list in Bavaria's famous beer law of 1516?",
+      "hash": "fba97ed53ac73a10"
+    },
+    {
+      "id": "trivia.tr-0166.a.cheeky.1",
+      "file": "trivia.tr-0166.a.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 2071,
+      "text": "The answer is: Yeast.",
+      "hash": "0b2234d61a1697b4"
+    },
+    {
+      "id": "trivia.tr-0166.fact.cheeky.1",
+      "file": "trivia.tr-0166.fact.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 6414,
+      "text": "The law named just three ingredients. Yeast still did the work of turning sugar into alcohol.",
+      "hash": "3109a613b776c708"
+    },
+    {
+      "id": "trivia.tr-0167.q.family.1",
+      "file": "trivia.tr-0167.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 3938,
+      "text": "Which country gave us the crisp grated-potato dish r\u00f6sti?",
+      "hash": "98d5264b25e59a60"
+    },
+    {
+      "id": "trivia.tr-0167.a.family.1",
+      "file": "trivia.tr-0167.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1878,
+      "text": "The answer is: Switzerland.",
+      "hash": "9c935d04abe8bef4"
+    },
+    {
+      "id": "trivia.tr-0167.fact.family.1",
+      "file": "trivia.tr-0167.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6555,
+      "text": "It started as a farmers' breakfast around Bern and gave its name to a cultural divide across the country.",
+      "hash": "b06865251079a90f"
+    },
+    {
+      "id": "trivia.tr-0168.q.family.1",
+      "file": "trivia.tr-0168.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6508,
+      "text": "Which fruit is poached and served with ice cream and chocolate sauce in the dessert Belle H\u00e9l\u00e8ne?",
+      "hash": "54226638c6320e97"
+    },
+    {
+      "id": "trivia.tr-0168.a.family.1",
+      "file": "trivia.tr-0168.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1574,
+      "text": "The answer is: Pear.",
+      "hash": "aa90671a5c69fd8f"
+    },
+    {
+      "id": "trivia.tr-0168.fact.family.1",
+      "file": "trivia.tr-0168.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5932,
+      "text": "The dessert shares its name with a hit operetta by Jacques Offenbach about Helen of Troy.",
+      "hash": "053058393064f328"
+    },
+    {
+      "id": "trivia.tr-0169.q.family.1",
+      "file": "trivia.tr-0169.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7793,
+      "text": "In the 1800s, tea replaced which crop on many plantations in Ceylon after a devastating leaf disease?",
+      "hash": "b35a3eef552f5765"
+    },
+    {
+      "id": "trivia.tr-0169.a.family.1",
+      "file": "trivia.tr-0169.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1974,
+      "text": "The answer is: Coffee.",
+      "hash": "74241e5aa9695b88"
+    },
+    {
+      "id": "trivia.tr-0169.fact.family.1",
+      "file": "trivia.tr-0169.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7544,
+      "text": "The first signs of coffee rust appeared in 1869. Within a decade, an entire industry was in trouble.",
+      "hash": "e40eeb5f725d18f7"
+    },
+    {
+      "id": "trivia.tr-0170.q.family.1",
+      "file": "trivia.tr-0170.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7103,
+      "text": "What form did the hazelnut treat that inspired Nutella take when it went on sale in 1946?",
+      "hash": "04b8f055362c221e"
+    },
+    {
+      "id": "trivia.tr-0170.a.family.1",
+      "file": "trivia.tr-0170.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2225,
+      "text": "The answer is: A block to slice.",
+      "hash": "20eb07856ea51554"
+    },
+    {
+      "id": "trivia.tr-0170.fact.family.1",
+      "file": "trivia.tr-0170.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 8552,
+      "text": "A spreadable version followed in 1951. The first jars bearing the Nutella name arrived in 1964.",
+      "hash": "011f386bf63ed07f"
+    },
+    {
+      "id": "trivia.tr-0171.q.family.1",
+      "file": "trivia.tr-0171.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4414,
+      "text": "Which city supplied the last two letters in the candy brand Haribo?",
+      "hash": "6a2816bfda518b46"
+    },
+    {
+      "id": "trivia.tr-0171.a.family.1",
+      "file": "trivia.tr-0171.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1387,
+      "text": "The answer is: Bonn.",
+      "hash": "1dee774a21473cde"
+    },
+    {
+      "id": "trivia.tr-0171.fact.family.1",
+      "file": "trivia.tr-0171.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7638,
+      "text": "Hans Riegel took the first two letters of his first name, his last name and the city where he started the company.",
+      "hash": "316dc9dd1afc023a"
+    },
+    {
+      "id": "trivia.tr-0172.q.cheeky.1",
+      "file": "trivia.tr-0172.q.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 5814,
+      "text": "When a beer label gives an IBU rating, which quality is the number meant to describe?",
+      "hash": "c87c01758544c7c2"
+    },
+    {
+      "id": "trivia.tr-0172.a.cheeky.1",
+      "file": "trivia.tr-0172.a.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 1896,
+      "text": "The answer is: Bitterness.",
+      "hash": "38b650052cca59a6"
+    },
+    {
+      "id": "trivia.tr-0172.fact.cheeky.1",
+      "file": "trivia.tr-0172.fact.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 7586,
+      "text": "The letters stand for International Bitterness Units. A sweeter beer can taste less bitter at the same rating.",
+      "hash": "205f7aab0a4e5e99"
+    },
+    {
+      "id": "trivia.tr-0173.q.family.1",
+      "file": "trivia.tr-0173.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5085,
+      "text": "Under Europe's rules for feta, which animal must provide most of the milk?",
+      "hash": "944275a5581c0ab4"
+    },
+    {
+      "id": "trivia.tr-0173.a.family.1",
+      "file": "trivia.tr-0173.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1481,
+      "text": "The answer is: Sheep.",
+      "hash": "6c49ba1a477cbc86"
+    },
+    {
+      "id": "trivia.tr-0173.fact.family.1",
+      "file": "trivia.tr-0173.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5144,
+      "text": "A little goat's milk is allowed. It can make up as much as thirty percent of the blend.",
+      "hash": "19faa9fc7c3d680f"
+    },
+    {
+      "id": "trivia.tr-0174.q.family.1",
+      "file": "trivia.tr-0174.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6167,
+      "text": "In which country did the Totonac people grow vanilla long before it reached Indian Ocean islands?",
+      "hash": "a2bf89e97204225e"
+    },
+    {
+      "id": "trivia.tr-0174.a.family.1",
+      "file": "trivia.tr-0174.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1995,
+      "text": "The answer is: Mexico.",
+      "hash": "f3b501cde030feb5"
+    },
+    {
+      "id": "trivia.tr-0174.fact.family.1",
+      "file": "trivia.tr-0174.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6414,
+      "text": "The Totonac homeland includes the region around Papantla in Veracruz, famous for its vanilla.",
+      "hash": "34d7267be5e646b4"
+    },
+    {
+      "id": "trivia.tr-0175.q.family.1",
+      "file": "trivia.tr-0175.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6238,
+      "text": "Which meat goes with Swiss cheese, sauerkraut and Russian dressing in a classic Reuben sandwich?",
+      "hash": "a5180ca104b1f743"
+    },
+    {
+      "id": "trivia.tr-0175.a.family.1",
+      "file": "trivia.tr-0175.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1862,
+      "text": "The answer is: Corned beef.",
+      "hash": "73da2af8f14cd118"
+    },
+    {
+      "id": "trivia.tr-0175.fact.family.1",
+      "file": "trivia.tr-0175.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5438,
+      "text": "Rye bread goes on the outside. The whole sandwich gets grilled until the cheese melts.",
+      "hash": "52f3090f0a98c8fe"
+    },
+    {
+      "id": "trivia.tr-0176.q.family.1",
+      "file": "trivia.tr-0176.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5724,
+      "text": "In Southern US cooking, which part of a pig is traditionally used to make chitlins?",
+      "hash": "7a97091ec9ecdf80"
+    },
+    {
+      "id": "trivia.tr-0176.a.family.1",
+      "file": "trivia.tr-0176.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2227,
+      "text": "The answer is: Small intestine.",
+      "hash": "1b4e5edeb9882fa8"
+    },
+    {
+      "id": "trivia.tr-0176.fact.family.1",
+      "file": "trivia.tr-0176.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6355,
+      "text": "Chitlins is short for chitterlings. Some cooks add an onion to the pot to soften the strong smell.",
+      "hash": "3bceb48ae018672c"
+    },
+    {
+      "id": "trivia.tr-0177.q.family.1",
+      "file": "trivia.tr-0177.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6690,
+      "text": "Which European country uses the two-letter code HR on the web and in international country codes?",
+      "hash": "c7531c362637e4ae"
+    },
+    {
+      "id": "trivia.tr-0177.a.family.1",
+      "file": "trivia.tr-0177.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1856,
+      "text": "The answer is: Croatia.",
+      "hash": "2bb7e441dc43c6f0"
+    },
+    {
+      "id": "trivia.tr-0177.fact.family.1",
+      "file": "trivia.tr-0177.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5908,
+      "text": "In the local language the country is called Hrvatska. Its first two letters give you the code.",
+      "hash": "64a58870dcc7b291"
+    },
+    {
+      "id": "trivia.tr-0178.q.family.1",
+      "file": "trivia.tr-0178.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5186,
+      "text": "Which island country earns money from licensing the internet ending dot TV?",
+      "hash": "2cfce9da04bc2ed5"
+    },
+    {
+      "id": "trivia.tr-0178.a.family.1",
+      "file": "trivia.tr-0178.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2022,
+      "text": "The answer is: Tuvalu.",
+      "hash": "f4e43d8c1b7cdbab"
+    },
+    {
+      "id": "trivia.tr-0178.fact.family.1",
+      "file": "trivia.tr-0178.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6979,
+      "text": "Broadcasters wanted an address ending in the initials for television. Tuvalu already had the rights to those letters.",
+      "hash": "159701b39e7fdf35"
+    },
+    {
+      "id": "trivia.tr-0179.q.family.1",
+      "file": "trivia.tr-0179.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5379,
+      "text": "Under EU treaties, which city is the official seat of the European Parliament?",
+      "hash": "c6d2382377415cac"
+    },
+    {
+      "id": "trivia.tr-0179.a.family.1",
+      "file": "trivia.tr-0179.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1805,
+      "text": "The answer is: Strasbourg.",
+      "hash": "d063a0b8ff1215f8"
+    },
+    {
+      "id": "trivia.tr-0179.fact.family.1",
+      "file": "trivia.tr-0179.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5967,
+      "text": "Twelve regular plenary sessions a year take place there. Parliamentary committees meet in Brussels.",
+      "hash": "c7ec7bf0954f7caf"
+    },
+    {
+      "id": "trivia.tr-0180.q.family.1",
+      "file": "trivia.tr-0180.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6276,
+      "text": "EuroAirport serves Basel, Mulhouse and Freiburg. Which country contains all of its runways?",
+      "hash": "6050cf5e53e81af9"
+    },
+    {
+      "id": "trivia.tr-0180.a.family.1",
+      "file": "trivia.tr-0180.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1525,
+      "text": "The answer is: France.",
+      "hash": "a185a24d1b288b46"
+    },
+    {
+      "id": "trivia.tr-0180.fact.family.1",
+      "file": "trivia.tr-0180.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6897,
+      "text": "The airport sits on French soil but has separate French and Swiss customs areas inside its terminal.",
+      "hash": "f6f377f51d7a0922"
+    },
+    {
+      "id": "trivia.tr-0181.q.family.1",
+      "file": "trivia.tr-0181.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6308,
+      "text": "A chemist working in the research lab of which brewer introduced the pH scale in 1909?",
+      "hash": "25175310d7d73789"
+    },
+    {
+      "id": "trivia.tr-0181.a.family.1",
+      "file": "trivia.tr-0181.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1724,
+      "text": "The answer is: Carlsberg.",
+      "hash": "54181183d347153a"
+    },
+    {
+      "id": "trivia.tr-0181.fact.family.1",
+      "file": "trivia.tr-0181.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7103,
+      "text": "S\u00f8ren S\u00f8rensen ran the chemistry department in Copenhagen. His scale measures how acidic a solution is.",
+      "hash": "a8d6238641a3b60f"
+    },
+    {
+      "id": "trivia.tr-0182.q.family.1",
+      "file": "trivia.tr-0182.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4898,
+      "text": "The original meter was meant to be one ten-millionth of which distance?",
+      "hash": "0de0b41669de4d68"
+    },
+    {
+      "id": "trivia.tr-0182.a.family.1",
+      "file": "trivia.tr-0182.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2561,
+      "text": "The answer is: Equator to North Pole.",
+      "hash": "b51705fdd1def74c"
+    },
+    {
+      "id": "trivia.tr-0182.fact.family.1",
+      "file": "trivia.tr-0182.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7862,
+      "text": "The plan followed a line through Paris. Multiply the distance by four and you get about 40,000 kilometers.",
+      "hash": "ccbd6b21bd211874"
+    },
+    {
+      "id": "trivia.tr-0183.q.family.1",
+      "file": "trivia.tr-0183.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4802,
+      "text": "Who traditionally sings out the winning numbers in Spain's Christmas lottery?",
+      "hash": "f4da1877a1c826fa"
+    },
+    {
+      "id": "trivia.tr-0183.a.family.1",
+      "file": "trivia.tr-0183.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2078,
+      "text": "The answer is: Schoolchildren.",
+      "hash": "e3c1842b2849ced2"
+    },
+    {
+      "id": "trivia.tr-0183.fact.family.1",
+      "file": "trivia.tr-0183.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6544,
+      "text": "Pupils from the San Ildefonso school sing the ticket numbers and the prize amounts as the balls come out.",
+      "hash": "45de9eba15406c50"
+    },
+    {
+      "id": "trivia.tr-0184.q.family.1",
+      "file": "trivia.tr-0184.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7448,
+      "text": "Which European country, like Uzbekistan, is surrounded entirely by countries that are themselves landlocked?",
+      "hash": "556b6ad9c940b8df"
+    },
+    {
+      "id": "trivia.tr-0184.a.family.1",
+      "file": "trivia.tr-0184.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2015,
+      "text": "The answer is: Liechtenstein.",
+      "hash": "c431592f33524aec"
+    },
+    {
+      "id": "trivia.tr-0184.fact.family.1",
+      "file": "trivia.tr-0184.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6473,
+      "text": "Its only neighbors are Austria and Switzerland. You cross at least two borders to reach the open sea.",
+      "hash": "67760add4e87db28"
+    },
+    {
+      "id": "trivia.tr-0185.q.family.1",
+      "file": "trivia.tr-0185.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5700,
+      "text": "In Russia, which celebration usually brings a visit and presents from Father Frost?",
+      "hash": "b3f0669b297c029a"
+    },
+    {
+      "id": "trivia.tr-0185.a.family.1",
+      "file": "trivia.tr-0185.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1722,
+      "text": "The answer is: New Year.",
+      "hash": "1eced7f6ccd857de"
+    },
+    {
+      "id": "trivia.tr-0185.fact.family.1",
+      "file": "trivia.tr-0185.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5932,
+      "text": "He often arrives with the Snow Maiden. She's his granddaughter and helps him deliver gifts.",
+      "hash": "432d3f648b929430"
+    },
+    {
+      "id": "trivia.tr-0186.q.family.1",
+      "file": "trivia.tr-0186.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5172,
+      "text": "Which country's national flag shows a book beneath a crossed hoe and rifle?",
+      "hash": "c57970cc8885f089"
+    },
+    {
+      "id": "trivia.tr-0186.a.family.1",
+      "file": "trivia.tr-0186.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2090,
+      "text": "The answer is: Mozambique.",
+      "hash": "e9578ff1ea2a8108"
+    },
+    {
+      "id": "trivia.tr-0186.fact.family.1",
+      "file": "trivia.tr-0186.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5241,
+      "text": "The book represents education. The hoe and rifle stand for work and defense.",
+      "hash": "fb0cd27013311375"
+    },
+    {
+      "id": "trivia.tr-0187.q.family.1",
+      "file": "trivia.tr-0187.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4283,
+      "text": "Roughly what share of all the water on Earth is in its oceans?",
+      "hash": "d3e7998f3cfddb49"
+    },
+    {
+      "id": "trivia.tr-0187.a.family.1",
+      "file": "trivia.tr-0187.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 3103,
+      "text": "The answer is: 97 percent.",
+      "hash": "3f177d4bd6e1d076"
+    },
+    {
+      "id": "trivia.tr-0187.fact.family.1",
+      "file": "trivia.tr-0187.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6449,
+      "text": "Seventy-one percent is the surface area covered by the ocean. The ocean holds a much bigger share of the water.",
+      "hash": "2831c4217b778d06"
+    },
+    {
+      "id": "trivia.tr-0188.q.family.1",
+      "file": "trivia.tr-0188.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4473,
+      "text": "How many gold stars form the circle on the flag of the European Union?",
+      "hash": "8431e093a4851207"
+    },
+    {
+      "id": "trivia.tr-0188.a.family.1",
+      "file": "trivia.tr-0188.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1533,
+      "text": "The answer is: 12.",
+      "hash": "0ccf7d2e6b7e6dde"
+    },
+    {
+      "id": "trivia.tr-0188.fact.family.1",
+      "file": "trivia.tr-0188.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5073,
+      "text": "The stars stand for unity. A new member joining the union doesn't change the number.",
+      "hash": "007b0a45928cc100"
+    },
+    {
+      "id": "trivia.tr-0189.q.family.1",
+      "file": "trivia.tr-0189.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5931,
+      "text": "Which country was called Zaire between 1971 and 1997?",
+      "hash": "f82b7268e71e1301"
+    },
+    {
+      "id": "trivia.tr-0189.a.family.1",
+      "file": "trivia.tr-0189.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 3322,
+      "text": "The answer is: Democratic Republic of the Congo.",
+      "hash": "6c05d646afabd37a"
+    },
+    {
+      "id": "trivia.tr-0189.fact.family.1",
+      "file": "trivia.tr-0189.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5520,
+      "text": "Kinshasa is the capital. Across the river is Brazzaville, the capital of the other Congo.",
+      "hash": "35af49317c08c740"
+    },
+    {
+      "id": "trivia.tr-0190.q.family.1",
+      "file": "trivia.tr-0190.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6308,
+      "text": "When early European travelers wrote about Cathay, which modern country were they describing?",
+      "hash": "f0f005a390007e37"
+    },
+    {
+      "id": "trivia.tr-0190.a.family.1",
+      "file": "trivia.tr-0190.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2048,
+      "text": "The answer is: China.",
+      "hash": "5743da0f7903497e"
+    },
+    {
+      "id": "trivia.tr-0190.fact.family.1",
+      "file": "trivia.tr-0190.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 4874,
+      "text": "The name came from the Khitan people, who ruled a large part of northern China.",
+      "hash": "f49b2578560e1d2a"
+    },
+    {
+      "id": "trivia.tr-0191.q.family.1",
+      "file": "trivia.tr-0191.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5042,
+      "text": "In the name of the Thai soup tom kha gai, which ingredient does gai mean?",
+      "hash": "40a8b55e33e68ac1"
+    },
+    {
+      "id": "trivia.tr-0191.a.family.1",
+      "file": "trivia.tr-0191.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1598,
+      "text": "The answer is: Chicken.",
+      "hash": "71a2c2b30f79919d"
+    },
+    {
+      "id": "trivia.tr-0191.fact.family.1",
+      "file": "trivia.tr-0191.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5391,
+      "text": "The word kha points to galangal, the fragrant root that gives the soup much of its flavor.",
+      "hash": "06610a0712a23fb6"
+    },
+    {
+      "id": "trivia.tr-0192.q.family.1",
+      "file": "trivia.tr-0192.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 3344,
+      "text": "Which opera was the only one Beethoven completed?",
+      "hash": "23aae21bb5e933af"
+    },
+    {
+      "id": "trivia.tr-0192.a.family.1",
+      "file": "trivia.tr-0192.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2111,
+      "text": "The answer is: Fidelio.",
+      "hash": "91be1860b1130898"
+    },
+    {
+      "id": "trivia.tr-0192.fact.family.1",
+      "file": "trivia.tr-0192.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5931,
+      "text": "He kept reworking the opening. Four different overtures survive for that single opera.",
+      "hash": "23dd13fe9201627d"
+    },
+    {
+      "id": "trivia.tr-0193.q.family.1",
+      "file": "trivia.tr-0193.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4346,
+      "text": "Which French song provided the tune for Frank Sinatra's My Way?",
+      "hash": "fe58daf089fc8a9d"
+    },
+    {
+      "id": "trivia.tr-0193.a.family.1",
+      "file": "trivia.tr-0193.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2650,
+      "text": "The answer is: Comme d'habitude.",
+      "hash": "32206110a7651f37"
+    },
+    {
+      "id": "trivia.tr-0193.fact.family.1",
+      "file": "trivia.tr-0193.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7241,
+      "text": "Before Paul Anka wrote My Way, a young David Bowie tried his own English version. It stayed on the shelf.",
+      "hash": "37cad347aaa93d92"
+    },
+    {
+      "id": "trivia.tr-0194.q.family.1",
+      "file": "trivia.tr-0194.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5600,
+      "text": "A European slow worm hides under logs and hunts slugs. What sort of animal is it?",
+      "hash": "f379190ad9ce512c"
+    },
+    {
+      "id": "trivia.tr-0194.a.family.1",
+      "file": "trivia.tr-0194.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2376,
+      "text": "The answer is: A legless lizard.",
+      "hash": "95da152b4ae84d6c"
+    },
+    {
+      "id": "trivia.tr-0194.fact.family.1",
+      "file": "trivia.tr-0194.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 4966,
+      "text": "A slow worm can blink. It can also drop its tail to distract a predator.",
+      "hash": "90b01156d88029aa"
+    },
+    {
+      "id": "trivia.tr-0195.q.family.1",
+      "file": "trivia.tr-0195.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4898,
+      "text": "A fish has a sense organ called the lateral line. What does it pick up?",
+      "hash": "393a2277b7879514"
+    },
+    {
+      "id": "trivia.tr-0195.a.family.1",
+      "file": "trivia.tr-0195.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2078,
+      "text": "The answer is: Water movement.",
+      "hash": "720ae8df25a22031"
+    },
+    {
+      "id": "trivia.tr-0195.fact.family.1",
+      "file": "trivia.tr-0195.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6567,
+      "text": "Tiny hair cells detect disturbances in the water, helping fish keep formation in a moving school.",
+      "hash": "ac90d8baa75fe779"
+    },
+    {
+      "id": "trivia.tr-0196.q.family.1",
+      "file": "trivia.tr-0196.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 3448,
+      "text": "Which plant family includes the garden strawberry?",
+      "hash": "1b510963b57efc4f"
+    },
+    {
+      "id": "trivia.tr-0196.a.family.1",
+      "file": "trivia.tr-0196.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1874,
+      "text": "The answer is: Rose family.",
+      "hash": "c9f129922ea104a9"
+    },
+    {
+      "id": "trivia.tr-0196.fact.family.1",
+      "file": "trivia.tr-0196.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 4979,
+      "text": "Each little speck on the outside is a fruit of its own, with a seed tucked inside.",
+      "hash": "7377fdeebfa4d3ae"
+    },
+    {
+      "id": "trivia.tr-0197.q.family.1",
+      "file": "trivia.tr-0197.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7448,
+      "text": "In 1930, a zoologist found the ancestors of many of today's pet golden hamsters in which country?",
+      "hash": "780450907054b521"
+    },
+    {
+      "id": "trivia.tr-0197.a.family.1",
+      "file": "trivia.tr-0197.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1747,
+      "text": "The answer is: Syria.",
+      "hash": "c092ba1198babda9"
+    },
+    {
+      "id": "trivia.tr-0197.fact.family.1",
+      "file": "trivia.tr-0197.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6896,
+      "text": "The litter was found near Aleppo. That family became the starting point for generations of captive hamsters.",
+      "hash": "a6bd58845c6fc5c6"
+    },
+    {
+      "id": "trivia.tr-0198.q.family.1",
+      "file": "trivia.tr-0198.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6224,
+      "text": "What did ancient Phoenician dyers collect to make the prized color known as Tyrian purple?",
+      "hash": "52064535853e176e"
+    },
+    {
+      "id": "trivia.tr-0198.a.family.1",
+      "file": "trivia.tr-0198.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2010,
+      "text": "The answer is: Sea snails.",
+      "hash": "3ab4711b88cd93b6"
+    },
+    {
+      "id": "trivia.tr-0198.fact.family.1",
+      "file": "trivia.tr-0198.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7172,
+      "text": "A tiny gland in each snail provided the dye. It took thousands of shells to produce even a small amount.",
+      "hash": "50317e24b2e3b1b6"
+    },
+    {
+      "id": "trivia.tr-0199.q.family.1",
+      "file": "trivia.tr-0199.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6791,
+      "text": "Which dog breed's 31-year run at the top of the American Kennel Club rankings ended in 2022?",
+      "hash": "fe73c8fdb63e18b2"
+    },
+    {
+      "id": "trivia.tr-0199.a.family.1",
+      "file": "trivia.tr-0199.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2548,
+      "text": "The answer is: Labrador Retriever.",
+      "hash": "5a1a12ffbdddd1b4"
+    },
+    {
+      "id": "trivia.tr-0199.fact.family.1",
+      "file": "trivia.tr-0199.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7298,
+      "text": "The French Bulldog finally took the top spot in 2022. Ten years earlier it ranked fourteenth.",
+      "hash": "23f763068551f290"
+    },
+    {
+      "id": "trivia.tr-0200.q.family.1",
+      "file": "trivia.tr-0200.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 3655,
+      "text": "Which animal produces the fleece used to make mohair?",
+      "hash": "357037dedce4f0f8"
+    },
+    {
+      "id": "trivia.tr-0200.a.family.1",
+      "file": "trivia.tr-0200.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2264,
+      "text": "The answer is: Goat.",
+      "hash": "50c4f353e45df47f"
+    },
+    {
+      "id": "trivia.tr-0200.fact.family.1",
+      "file": "trivia.tr-0200.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5724,
+      "text": "The Angora goat gives us mohair. The fiber sold as Angora wool comes from a rabbit.",
+      "hash": "8ccaca3844093eb6"
+    },
+    {
+      "id": "trivia.tr-0201.q.family.1",
+      "file": "trivia.tr-0201.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4624,
+      "text": "In older English books, which animal did writers call a camelopard?",
+      "hash": "be0b60da1e4f506c"
+    },
+    {
+      "id": "trivia.tr-0201.a.family.1",
+      "file": "trivia.tr-0201.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2055,
+      "text": "The answer is: Giraffe.",
+      "hash": "ba68cf7266adf52b"
+    },
+    {
+      "id": "trivia.tr-0201.fact.family.1",
+      "file": "trivia.tr-0201.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7517,
+      "text": "The name combines camel and leopard. A constellation called Camelopardalis still carries it in the night sky.",
+      "hash": "8bb632fb43f8d84b"
+    },
+    {
+      "id": "trivia.tr-0202.q.family.1",
+      "file": "trivia.tr-0202.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4621,
+      "text": "What do you call the offspring of a male horse and a female donkey?",
+      "hash": "70131326fa5e4fff"
+    },
+    {
+      "id": "trivia.tr-0202.a.family.1",
+      "file": "trivia.tr-0202.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1457,
+      "text": "The answer is: Hinny.",
+      "hash": "9f32109cc47cecb6"
+    },
+    {
+      "id": "trivia.tr-0202.fact.family.1",
+      "file": "trivia.tr-0202.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6276,
+      "text": "Swap the parents and you get a mule. A mule's father is a donkey and its mother is a horse.",
+      "hash": "9b5e2dfee02a06bf"
+    },
+    {
+      "id": "trivia.tr-0203.q.family.1",
+      "file": "trivia.tr-0203.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6685,
+      "text": "Saint Nicholas was a bishop in the ancient city of Myra. Which country would you visit to see it today?",
+      "hash": "3ccf12dfcfa4e3af"
+    },
+    {
+      "id": "trivia.tr-0203.a.family.1",
+      "file": "trivia.tr-0203.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1566,
+      "text": "The answer is: Turkey.",
+      "hash": "a106e8ca7ec211ee"
+    },
+    {
+      "id": "trivia.tr-0203.fact.family.1",
+      "file": "trivia.tr-0203.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 8144,
+      "text": "Myra was near the modern town of Demre. In 1087, Italian sailors took much of the saint's remains to Bari.",
+      "hash": "873294bc669c1668"
+    },
+    {
+      "id": "trivia.tr-0204.q.family.1",
+      "file": "trivia.tr-0204.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5862,
+      "text": "The Egyptian title pharaoh originally referred to a building. What did the word mean?",
+      "hash": "abf68ad6fc0b5d0e"
+    },
+    {
+      "id": "trivia.tr-0204.a.family.1",
+      "file": "trivia.tr-0204.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2312,
+      "text": "The answer is: Great house.",
+      "hash": "c80960c05a48b9fe"
+    },
+    {
+      "id": "trivia.tr-0204.fact.family.1",
+      "file": "trivia.tr-0204.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6791,
+      "text": "It meant the royal palace before it came to mean the ruler, much as the White House can mean an administration.",
+      "hash": "94f0b7520ec0f408"
+    },
+    {
+      "id": "trivia.tr-0205.q.family.1",
+      "file": "trivia.tr-0205.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7155,
+      "text": "The Eiffel Tower was meant to stand for just 20 years. What new use helped spare it from demolition?",
+      "hash": "cb602fcf284b7758"
+    },
+    {
+      "id": "trivia.tr-0205.a.family.1",
+      "file": "trivia.tr-0205.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2876,
+      "text": "The answer is: Radio communications.",
+      "hash": "5ca5320ec9564fe7"
+    },
+    {
+      "id": "trivia.tr-0205.fact.family.1",
+      "file": "trivia.tr-0205.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 8138,
+      "text": "Its height was perfect for wireless signals. A radio station began broadcasting from the tower in 1921.",
+      "hash": "bdd6c3154507d5eb"
+    },
+    {
+      "id": "trivia.tr-0206.q.family.1",
+      "file": "trivia.tr-0206.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5807,
+      "text": "In one medieval system, a moment was a unit of time. How long was an average moment?",
+      "hash": "bd66c966b8adb0ce"
+    },
+    {
+      "id": "trivia.tr-0206.a.family.1",
+      "file": "trivia.tr-0206.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2224,
+      "text": "The answer is: 90 seconds.",
+      "hash": "b1a1b098ebc4bcb9"
+    },
+    {
+      "id": "trivia.tr-0206.fact.family.1",
+      "file": "trivia.tr-0206.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6069,
+      "text": "A daylight hour held forty moments. A summer moment could last longer than a winter one.",
+      "hash": "19c042bb3899dc3a"
+    },
+    {
+      "id": "trivia.tr-0207.q.family.1",
+      "file": "trivia.tr-0207.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6944,
+      "text": "In which country was the German airship Hindenburg trying to land when it caught fire in 1937?",
+      "hash": "c28868f8a824a788"
+    },
+    {
+      "id": "trivia.tr-0207.a.family.1",
+      "file": "trivia.tr-0207.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2620,
+      "text": "The answer is: United States.",
+      "hash": "e42ff41f284164c5"
+    },
+    {
+      "id": "trivia.tr-0207.fact.family.1",
+      "file": "trivia.tr-0207.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7838,
+      "text": "The airship was making its approach to Lakehurst, New Jersey. Of the 97 people aboard, 62 survived.",
+      "hash": "a5b17be919e7dc5f"
+    },
+    {
+      "id": "trivia.tr-0208.q.family.1",
+      "file": "trivia.tr-0208.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5862,
+      "text": "Which ancient king of Lydia gave his name to an English saying about fabulous wealth?",
+      "hash": "fe9c0b17b432cbcf"
+    },
+    {
+      "id": "trivia.tr-0208.a.family.1",
+      "file": "trivia.tr-0208.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1792,
+      "text": "The answer is: Croesus.",
+      "hash": "26c82453429f4004"
+    },
+    {
+      "id": "trivia.tr-0208.fact.family.1",
+      "file": "trivia.tr-0208.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6828,
+      "text": "Gold and silver coins from his kingdom bear the heads of two animals facing off, a lion and a bull.",
+      "hash": "5b6ed740439a6001"
+    },
+    {
+      "id": "trivia.tr-0209.q.family.1",
+      "file": "trivia.tr-0209.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4226,
+      "text": "Which language did the authors use to write most of the New Testament?",
+      "hash": "57dfa3ebf33a060c"
+    },
+    {
+      "id": "trivia.tr-0209.a.family.1",
+      "file": "trivia.tr-0209.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1452,
+      "text": "The answer is: Greek.",
+      "hash": "1beb6e006f4d0d59"
+    },
+    {
+      "id": "trivia.tr-0209.fact.family.1",
+      "file": "trivia.tr-0209.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5038,
+      "text": "They used Koine Greek, an everyday language across much of the eastern Mediterranean.",
+      "hash": "e051e7958cd0eba6"
+    },
+    {
+      "id": "trivia.tr-0210.q.family.1",
+      "file": "trivia.tr-0210.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6069,
+      "text": "Which inventor received an American patent for vulcanized rubber in 1844?",
+      "hash": "0ad461a2408e4094"
+    },
+    {
+      "id": "trivia.tr-0210.a.family.1",
+      "file": "trivia.tr-0210.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2215,
+      "text": "The answer is: Charles Goodyear.",
+      "hash": "d69f1bd85674d75b"
+    },
+    {
+      "id": "trivia.tr-0210.fact.family.1",
+      "file": "trivia.tr-0210.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5532,
+      "text": "The Goodyear tire company took his name in tribute. It was founded decades after his death.",
+      "hash": "d8a0243a5661e813"
+    },
+    {
+      "id": "trivia.tr-0211.q.family.1",
+      "file": "trivia.tr-0211.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 8069,
+      "text": "In 1841, Thomas Cook chartered a train for a group excursion. What were the passengers going to attend?",
+      "hash": "aaea75b771c89b23"
+    },
+    {
+      "id": "trivia.tr-0211.a.family.1",
+      "file": "trivia.tr-0211.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2498,
+      "text": "The answer is: A temperance meeting.",
+      "hash": "63734d3563f7513a"
+    },
+    {
+      "id": "trivia.tr-0211.fact.family.1",
+      "file": "trivia.tr-0211.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5720,
+      "text": "The train went from Leicester to Loughborough. The trip cost each passenger one shilling.",
+      "hash": "136e2579890e0855"
+    },
+    {
+      "id": "trivia.tr-0212.q.family.1",
+      "file": "trivia.tr-0212.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5885,
+      "text": "In which city did the Prophet Muhammad spend his final years and die in the year 632?",
+      "hash": "6dbbbd07ebdfa8a5"
+    },
+    {
+      "id": "trivia.tr-0212.a.family.1",
+      "file": "trivia.tr-0212.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1754,
+      "text": "The answer is: Medina.",
+      "hash": "a0139bbecde827b4"
+    },
+    {
+      "id": "trivia.tr-0212.fact.family.1",
+      "file": "trivia.tr-0212.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6202,
+      "text": "His move from Mecca to Medina in 622 marks the starting point of the Islamic calendar.",
+      "hash": "fdff5feca0007f77"
+    },
+    {
+      "id": "trivia.tr-0213.q.family.1",
+      "file": "trivia.tr-0213.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 3724,
+      "text": "What does the title Christ mean in the original Greek?",
+      "hash": "17b6ab01574787df"
+    },
+    {
+      "id": "trivia.tr-0213.a.family.1",
+      "file": "trivia.tr-0213.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2214,
+      "text": "The answer is: The Anointed One.",
+      "hash": "986a7bdb11e53570"
+    },
+    {
+      "id": "trivia.tr-0213.fact.family.1",
+      "file": "trivia.tr-0213.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6002,
+      "text": "The Hebrew word behind Messiah has the same meaning. Christ comes from the Greek word Christos.",
+      "hash": "2c8d654bab52445a"
+    },
+    {
+      "id": "trivia.tr-0214.q.family.1",
+      "file": "trivia.tr-0214.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7908,
+      "text": "A huge chain blocked the harbor in the 1453 siege of Constantinople. How did the Ottoman fleet get past it?",
+      "hash": "3d70a68614c80450"
+    },
+    {
+      "id": "trivia.tr-0214.a.family.1",
+      "file": "trivia.tr-0214.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2686,
+      "text": "The answer is: Hauled ships over land.",
+      "hash": "4c3e9a93c31d37ae"
+    },
+    {
+      "id": "trivia.tr-0214.fact.family.1",
+      "file": "trivia.tr-0214.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6285,
+      "text": "Crews moved ships over a hill into the Golden Horn, putting them on the far side of the barrier.",
+      "hash": "cdab8371451c2e1c"
+    },
+    {
+      "id": "trivia.tr-0215.q.family.1",
+      "file": "trivia.tr-0215.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4286,
+      "text": "In the abbreviation Xmas, what did the X originally represent?",
+      "hash": "359b5aeab490617b"
+    },
+    {
+      "id": "trivia.tr-0215.a.family.1",
+      "file": "trivia.tr-0215.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2114,
+      "text": "The answer is: A Greek letter.",
+      "hash": "1cb9fd327698831a"
+    },
+    {
+      "id": "trivia.tr-0215.fact.family.1",
+      "file": "trivia.tr-0215.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6438,
+      "text": "Chi is the first letter in the Greek word for Christ. Shortening the name this way goes back centuries.",
+      "hash": "fd8b01c4133355ae"
+    },
+    {
+      "id": "trivia.tr-0216.q.family.1",
+      "file": "trivia.tr-0216.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6626,
+      "text": "The last original Volkswagen Beetle rolled off the production line in 2003. Where was it built?",
+      "hash": "5c15613ba87e1464"
+    },
+    {
+      "id": "trivia.tr-0216.a.family.1",
+      "file": "trivia.tr-0216.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1995,
+      "text": "The answer is: Mexico.",
+      "hash": "f3b501cde030feb5"
+    },
+    {
+      "id": "trivia.tr-0216.fact.family.1",
+      "file": "trivia.tr-0216.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7261,
+      "text": "The factory was in Puebla. By then, more than 21 million of the original Beetles had been built worldwide.",
+      "hash": "276d30b51cbb1fe4"
+    },
+    {
+      "id": "trivia.tr-0217.q.family.1",
+      "file": "trivia.tr-0217.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5862,
+      "text": "Inside a wreath of grain, which two tools appeared on East Germany's national emblem?",
+      "hash": "43851aa4bdb5ce94"
+    },
+    {
+      "id": "trivia.tr-0217.a.family.1",
+      "file": "trivia.tr-0217.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2350,
+      "text": "The answer is: Hammer and compass.",
+      "hash": "a4b121dd09ec1101"
+    },
+    {
+      "id": "trivia.tr-0217.fact.family.1",
+      "file": "trivia.tr-0217.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6026,
+      "text": "The drafting compass stood for intellectuals, the hammer for workers and the grain for farmers.",
+      "hash": "560cfe2f63016789"
+    },
+    {
+      "id": "trivia.tr-0218.q.family.1",
+      "file": "trivia.tr-0218.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5814,
+      "text": "In Britain, how would you formally address a duke or duchess outside the royal family?",
+      "hash": "be44907db3b59ae9"
+    },
+    {
+      "id": "trivia.tr-0218.a.family.1",
+      "file": "trivia.tr-0218.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1804,
+      "text": "The answer is: Your Grace.",
+      "hash": "4782298d016c20cc"
+    },
+    {
+      "id": "trivia.tr-0218.fact.family.1",
+      "file": "trivia.tr-0218.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 4483,
+      "text": "The same form of address is also used for archbishops in Britain.",
+      "hash": "4215e4340312a75d"
+    },
+    {
+      "id": "trivia.tr-0219.q.family.1",
+      "file": "trivia.tr-0219.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 3273,
+      "text": "Which event does Cinco de Mayo commemorate in Mexico?",
+      "hash": "1a5e0fd93986cec8"
+    },
+    {
+      "id": "trivia.tr-0219.a.family.1",
+      "file": "trivia.tr-0219.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 3042,
+      "text": "The answer is: A victory over French forces.",
+      "hash": "29a6279df6e846f5"
+    },
+    {
+      "id": "trivia.tr-0219.fact.family.1",
+      "file": "trivia.tr-0219.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7426,
+      "text": "Mexico won the Battle of Puebla in 1862. The country's Independence Day falls on September 16.",
+      "hash": "e6e96aded9c9aa90"
+    },
+    {
+      "id": "trivia.tr-0220.q.family.1",
+      "file": "trivia.tr-0220.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4000,
+      "text": "Abraham Lincoln was born in a log cabin in which US state?",
+      "hash": "bf26359d33472a43"
+    },
+    {
+      "id": "trivia.tr-0220.a.family.1",
+      "file": "trivia.tr-0220.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1706,
+      "text": "The answer is: Kentucky.",
+      "hash": "f1d1b410195c0cd3"
+    },
+    {
+      "id": "trivia.tr-0220.fact.family.1",
+      "file": "trivia.tr-0220.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6308,
+      "text": "He was born in 1809 and moved to Illinois in 1830, when he was 21.",
+      "hash": "604bdd6b5f3e24db"
+    },
+    {
+      "id": "trivia.tr-0221.q.family.1",
+      "file": "trivia.tr-0221.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 8567,
+      "text": "Assume 365 equally likely birthdays. What's the smallest random group with better than even odds of a shared birthday?",
+      "hash": "0b3c340c09f19854"
+    },
+    {
+      "id": "trivia.tr-0221.a.family.1",
+      "file": "trivia.tr-0221.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2033,
+      "text": "The answer is: 23.",
+      "hash": "11a132f69f21de4a"
+    },
+    {
+      "id": "trivia.tr-0221.fact.family.1",
+      "file": "trivia.tr-0221.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7414,
+      "text": "Those 23 people make 253 different pairs. Each pair is another chance for a birthday match.",
+      "hash": "3cec225aa1b0d997"
+    },
+    {
+      "id": "trivia.tr-0222.q.family.1",
+      "file": "trivia.tr-0222.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6345,
+      "text": "In Norse myth, what animal carries messages between an eagle and a dragon on the world tree?",
+      "hash": "bc21f38b92f7f0f6"
+    },
+    {
+      "id": "trivia.tr-0222.a.family.1",
+      "file": "trivia.tr-0222.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1869,
+      "text": "The answer is: A squirrel.",
+      "hash": "3c2350df6d697fa3"
+    },
+    {
+      "id": "trivia.tr-0222.fact.family.1",
+      "file": "trivia.tr-0222.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6279,
+      "text": "The messenger is Ratatoskr. It races up and down the trunk of the great ash tree Yggdrasil.",
+      "hash": "d5827cdd4979e5d8"
+    },
+    {
+      "id": "trivia.tr-0223.q.family.1",
+      "file": "trivia.tr-0223.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5638,
+      "text": "Homer's Chimera has a lion at the front and a serpent at the back. What's in the middle?",
+      "hash": "996c1bb432d0778a"
+    },
+    {
+      "id": "trivia.tr-0223.a.family.1",
+      "file": "trivia.tr-0223.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1901,
+      "text": "The answer is: A goat.",
+      "hash": "231cdc29688a4120"
+    },
+    {
+      "id": "trivia.tr-0223.fact.family.1",
+      "file": "trivia.tr-0223.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6000,
+      "text": "The fire-breathing monster takes its name from an ancient Greek word for a female goat.",
+      "hash": "51350af4e16345c8"
+    },
+    {
+      "id": "trivia.tr-0224.q.family.1",
+      "file": "trivia.tr-0224.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5144,
+      "text": "In Journey to the West, where does the Monkey King keep his magic staff when he's done using it?",
+      "hash": "d04714614a9e6c54"
+    },
+    {
+      "id": "trivia.tr-0224.a.family.1",
+      "file": "trivia.tr-0224.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2264,
+      "text": "The answer is: Inside his ear.",
+      "hash": "9e40cfa1ef63e488"
+    },
+    {
+      "id": "trivia.tr-0224.fact.family.1",
+      "file": "trivia.tr-0224.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6557,
+      "text": "The golden-banded staff can grow to an enormous size or shrink until it's as small as a needle.",
+      "hash": "b8deb2baa0698866"
+    },
+    {
+      "id": "trivia.tr-0225.q.family.1",
+      "file": "trivia.tr-0225.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6018,
+      "text": "In Norse myth, what finally held the great wolf Fenrir after he broke two heavy chains?",
+      "hash": "539c6c6bfb0de2f9"
+    },
+    {
+      "id": "trivia.tr-0225.a.family.1",
+      "file": "trivia.tr-0225.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2696,
+      "text": "The answer is: A silken-looking ribbon.",
+      "hash": "1ca3669a57205bcd"
+    },
+    {
+      "id": "trivia.tr-0225.fact.family.1",
+      "file": "trivia.tr-0225.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7979,
+      "text": "Dwarves made the slender band from impossible ingredients, including the roots of a mountain and the breath of a fish.",
+      "hash": "98055ac40fb4a2aa"
+    },
+    {
+      "id": "trivia.tr-0226.q.family.1",
+      "file": "trivia.tr-0226.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6167,
+      "text": "Water vapor turns straight into ice crystals on a frosty window. What is this change called?",
+      "hash": "4c7ff09cf2e83955"
+    },
+    {
+      "id": "trivia.tr-0226.a.family.1",
+      "file": "trivia.tr-0226.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2085,
+      "text": "The answer is: Deposition.",
+      "hash": "cc2b2f3792f09e23"
+    },
+    {
+      "id": "trivia.tr-0226.fact.family.1",
+      "file": "trivia.tr-0226.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5085,
+      "text": "It's the reverse of sublimation, when a solid changes directly into a gas.",
+      "hash": "dfd2591f717bc688"
+    },
+    {
+      "id": "trivia.tr-0227.q.family.1",
+      "file": "trivia.tr-0227.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5485,
+      "text": "Facing forward in a plane, which steady navigation lights would you see on the wingtips?",
+      "hash": "d123af8c9dbd2822"
+    },
+    {
+      "id": "trivia.tr-0227.a.family.1",
+      "file": "trivia.tr-0227.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2767,
+      "text": "The answer is: Red left and green right.",
+      "hash": "a2203255c36b69b1"
+    },
+    {
+      "id": "trivia.tr-0227.fact.family.1",
+      "file": "trivia.tr-0227.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5391,
+      "text": "Ships follow the same convention. Red marks the port side, and green marks starboard.",
+      "hash": "a4584f2af224a8cc"
+    },
+    {
+      "id": "trivia.tr-0228.q.family.1",
+      "file": "trivia.tr-0228.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5379,
+      "text": "How many bones are in a standard count of one human hand, including the wrist?",
+      "hash": "00bfeb6e74881112"
+    },
+    {
+      "id": "trivia.tr-0228.a.family.1",
+      "file": "trivia.tr-0228.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2164,
+      "text": "The answer is: 27.",
+      "hash": "e69fd43a405ed5d6"
+    },
+    {
+      "id": "trivia.tr-0228.fact.family.1",
+      "file": "trivia.tr-0228.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6276,
+      "text": "Count eight bones at the wrist, five in the palm and fourteen across the fingers and thumb.",
+      "hash": "79af7a83242df960"
+    },
+    {
+      "id": "trivia.tr-0229.q.family.1",
+      "file": "trivia.tr-0229.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6345,
+      "text": "Which unit measures the luminous intensity of a flashlight beam in one particular direction?",
+      "hash": "6b6bb1fe4de94c31"
+    },
+    {
+      "id": "trivia.tr-0229.a.family.1",
+      "file": "trivia.tr-0229.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1704,
+      "text": "The answer is: Candela.",
+      "hash": "66699cfbdeba3ecd"
+    },
+    {
+      "id": "trivia.tr-0229.fact.family.1",
+      "file": "trivia.tr-0229.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6354,
+      "text": "The candela takes its name from the Latin for candle. Lumens measure the total light output.",
+      "hash": "b852e0066a7abbb7"
+    },
+    {
+      "id": "trivia.tr-0230.q.family.1",
+      "file": "trivia.tr-0230.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5793,
+      "text": "Which discovery earned a specific mention in Albert Einstein's Nobel Prize citation?",
+      "hash": "41cea81e6e450764"
+    },
+    {
+      "id": "trivia.tr-0230.a.family.1",
+      "file": "trivia.tr-0230.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2767,
+      "text": "The answer is: The photoelectric effect.",
+      "hash": "cb3fe6e42461e165"
+    },
+    {
+      "id": "trivia.tr-0230.fact.family.1",
+      "file": "trivia.tr-0230.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7979,
+      "text": "The citation mentions the law of the photoelectric effect. The 1921 prize was awarded to him in 1922.",
+      "hash": "261eba6d006a6153"
+    },
+    {
+      "id": "trivia.tr-0231.q.family.1",
+      "file": "trivia.tr-0231.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5586,
+      "text": "Mushroom cell walls contain chitin. Where else would you find that same material?",
+      "hash": "c0c34553aa8203a2"
+    },
+    {
+      "id": "trivia.tr-0231.a.family.1",
+      "file": "trivia.tr-0231.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2621,
+      "text": "The answer is: A beetle's outer shell.",
+      "hash": "75cc37564279470b"
+    },
+    {
+      "id": "trivia.tr-0231.fact.family.1",
+      "file": "trivia.tr-0231.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6379,
+      "text": "Chitin helps insects build their external skeletons. The other three structures rely on keratin.",
+      "hash": "84ad81e3f8eabac8"
+    },
+    {
+      "id": "trivia.tr-0232.q.family.1",
+      "file": "trivia.tr-0232.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7579,
+      "text": "Which instrument maker developed the first successful mercury-in-glass thermometers in the early 1700s?",
+      "hash": "1fda205e85721d91"
+    },
+    {
+      "id": "trivia.tr-0232.a.family.1",
+      "file": "trivia.tr-0232.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2280,
+      "text": "The answer is: Daniel Fahrenheit.",
+      "hash": "dceed95ab8cf535b"
+    },
+    {
+      "id": "trivia.tr-0232.fact.family.1",
+      "file": "trivia.tr-0232.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6552,
+      "text": "To set zero on his temperature scale, Fahrenheit used a chilled mixture of ice, water and salt.",
+      "hash": "130792e2a3daa1ae"
+    },
+    {
+      "id": "trivia.tr-0233.q.cheeky.1",
+      "file": "trivia.tr-0233.q.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 6873,
+      "text": "The ancient Greek name for amethyst reflects a belief that the stone could stop what from happening?",
+      "hash": "fab8ec183e362657"
+    },
+    {
+      "id": "trivia.tr-0233.a.cheeky.1",
+      "file": "trivia.tr-0233.a.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 2000,
+      "text": "The answer is: Getting drunk.",
+      "hash": "fab8e1af12b085f6"
+    },
+    {
+      "id": "trivia.tr-0233.fact.cheeky.1",
+      "file": "trivia.tr-0233.fact.cheeky.1.mp3",
+      "role": "narrator",
+      "ms": 6000,
+      "text": "The name means sober. This violet form of quartz was even carved into drinking vessels.",
+      "hash": "71495c28da3c87a9"
+    },
+    {
+      "id": "trivia.tr-0234.q.family.1",
+      "file": "trivia.tr-0234.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4346,
+      "text": "Which pure metal conducts electricity best at room temperature?",
+      "hash": "7ddd2691314d54a3"
+    },
+    {
+      "id": "trivia.tr-0234.a.family.1",
+      "file": "trivia.tr-0234.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1721,
+      "text": "The answer is: Silver.",
+      "hash": "48aff0240572ff2b"
+    },
+    {
+      "id": "trivia.tr-0234.fact.family.1",
+      "file": "trivia.tr-0234.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6828,
+      "text": "Silver is also an excellent conductor of heat. Its price gives copper the edge for everyday wiring.",
+      "hash": "23c1725a7b736020"
+    },
+    {
+      "id": "trivia.tr-0235.q.family.1",
+      "file": "trivia.tr-0235.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6828,
+      "text": "Researchers named a protein pikachurin for a famously speedy cartoon creature. Which sense uses it?",
+      "hash": "642f22fb80dd4763"
+    },
+    {
+      "id": "trivia.tr-0235.a.family.1",
+      "file": "trivia.tr-0235.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1650,
+      "text": "The answer is: Vision.",
+      "hash": "68d442d3ffb5ba0a"
+    },
+    {
+      "id": "trivia.tr-0235.fact.family.1",
+      "file": "trivia.tr-0235.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6367,
+      "text": "Researchers in Osaka identified the protein in the retina in 2008. It helps cells there communicate.",
+      "hash": "9b785b0970b64d5b"
+    },
+    {
+      "id": "trivia.tr-0236.q.family.1",
+      "file": "trivia.tr-0236.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5862,
+      "text": "The hyoid bone has no joint with any other bone. Where in the body would you find it?",
+      "hash": "d4bfb659fabf63a0"
+    },
+    {
+      "id": "trivia.tr-0236.a.family.1",
+      "file": "trivia.tr-0236.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2502,
+      "text": "The answer is: Front of the neck.",
+      "hash": "9e889e29c864d772"
+    },
+    {
+      "id": "trivia.tr-0236.fact.family.1",
+      "file": "trivia.tr-0236.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 4332,
+      "text": "The horseshoe-shaped bone helps anchor your tongue and moves when you swallow.",
+      "hash": "4e6ffe2ce4505882"
+    },
+    {
+      "id": "trivia.tr-0237.q.family.1",
+      "file": "trivia.tr-0237.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7002,
+      "text": "Where did surgeons perform the first human-to-human heart transplant in December 1967?",
+      "hash": "53bdea7bda3d9b8b"
+    },
+    {
+      "id": "trivia.tr-0237.a.family.1",
+      "file": "trivia.tr-0237.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2072,
+      "text": "The answer is: South Africa.",
+      "hash": "15c77b9157f67a14"
+    },
+    {
+      "id": "trivia.tr-0237.fact.family.1",
+      "file": "trivia.tr-0237.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 4202,
+      "text": "Christiaan Barnard led the team at Groote Schuur Hospital in Cape Town.",
+      "hash": "f88865737907f959"
+    },
+    {
+      "id": "trivia.tr-0238.q.family.1",
+      "file": "trivia.tr-0238.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6966,
+      "text": "On a coast with two similar high tides each lunar day, how far apart are those high tides on average?",
+      "hash": "aa6070127398498f"
+    },
+    {
+      "id": "trivia.tr-0238.a.family.1",
+      "file": "trivia.tr-0238.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 3589,
+      "text": "The answer is: 12 hours and 25 minutes.",
+      "hash": "802d53fc38017596"
+    },
+    {
+      "id": "trivia.tr-0238.fact.family.1",
+      "file": "trivia.tr-0238.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7061,
+      "text": "Earth turns a little farther to catch up with the orbiting Moon. A lunar day lasts about 24 hours and 50 minutes.",
+      "hash": "799c42265a0e54a1"
+    },
+    {
+      "id": "trivia.tr-0239.q.family.1",
+      "file": "trivia.tr-0239.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5172,
+      "text": "A ruby and which other gemstone are both varieties of the mineral corundum?",
+      "hash": "e164840eaa91f73c"
+    },
+    {
+      "id": "trivia.tr-0239.a.family.1",
+      "file": "trivia.tr-0239.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1952,
+      "text": "The answer is: Sapphire.",
+      "hash": "6ae0da5fafb11d1d"
+    },
+    {
+      "id": "trivia.tr-0239.fact.family.1",
+      "file": "trivia.tr-0239.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6520,
+      "text": "Chromium gives rubies their red color. Sapphires come in many colors, including yellow and pink.",
+      "hash": "c0cc92f48a5c4a68"
+    },
+    {
+      "id": "trivia.tr-0240.q.family.1",
+      "file": "trivia.tr-0240.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4966,
+      "text": "A horse's height is measured in hands. How many inches make up one hand?",
+      "hash": "955c466ef7d756d3"
+    },
+    {
+      "id": "trivia.tr-0240.a.family.1",
+      "file": "trivia.tr-0240.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2206,
+      "text": "The answer is: 4 inches.",
+      "hash": "d2d6340abc1fcc50"
+    },
+    {
+      "id": "trivia.tr-0240.fact.family.1",
+      "file": "trivia.tr-0240.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5073,
+      "text": "The measurement ends at the withers, the high point of the back between the shoulder blades.",
+      "hash": "5f438c5f8a32920d"
+    },
+    {
+      "id": "trivia.tr-0241.q.family.1",
+      "file": "trivia.tr-0241.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4828,
+      "text": "Roughly how many Earth days pass during one full solar day on Mercury?",
+      "hash": "d57bd1d7aa8fb09e"
+    },
+    {
+      "id": "trivia.tr-0241.a.family.1",
+      "file": "trivia.tr-0241.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 3310,
+      "text": "The answer is: 176 days.",
+      "hash": "271aa1bbc9be5775"
+    },
+    {
+      "id": "trivia.tr-0241.fact.family.1",
+      "file": "trivia.tr-0241.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7241,
+      "text": "Mercury circles the Sun in just 88 Earth days. A single solar day lasts about two of its years.",
+      "hash": "282319666f922f13"
+    },
+    {
+      "id": "trivia.tr-0242.q.family.1",
+      "file": "trivia.tr-0242.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4414,
+      "text": "How many Apollo missions successfully landed people on the Moon?",
+      "hash": "f79878fb9154448c"
+    },
+    {
+      "id": "trivia.tr-0242.a.family.1",
+      "file": "trivia.tr-0242.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2220,
+      "text": "The answer is: Six.",
+      "hash": "20e3f707e0c909f3"
+    },
+    {
+      "id": "trivia.tr-0242.fact.family.1",
+      "file": "trivia.tr-0242.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5920,
+      "text": "Two astronauts walked on the Moon on each trip. Twelve people in all made those walks.",
+      "hash": "3403d361bad9ffef"
+    },
+    {
+      "id": "trivia.tr-0243.q.family.1",
+      "file": "trivia.tr-0243.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5724,
+      "text": "Besides Earth, which world has known lakes and seas of liquid on its surface today?",
+      "hash": "575f0e4dd8f6c817"
+    },
+    {
+      "id": "trivia.tr-0243.a.family.1",
+      "file": "trivia.tr-0243.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1744,
+      "text": "The answer is: Titan.",
+      "hash": "a60a6a0ea92380c5"
+    },
+    {
+      "id": "trivia.tr-0243.fact.family.1",
+      "file": "trivia.tr-0243.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5586,
+      "text": "On Saturn's largest moon, those lakes and seas contain liquid methane and ethane.",
+      "hash": "0d43b97f5792b827"
+    },
+    {
+      "id": "trivia.tr-0244.q.family.1",
+      "file": "trivia.tr-0244.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5379,
+      "text": "Which NASA shuttle glided to Earth in landing tests but never went into space?",
+      "hash": "2c534232130d38ea"
+    },
+    {
+      "id": "trivia.tr-0244.a.family.1",
+      "file": "trivia.tr-0244.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1815,
+      "text": "The answer is: Enterprise.",
+      "hash": "24ad27f10b52ffda"
+    },
+    {
+      "id": "trivia.tr-0244.fact.family.1",
+      "file": "trivia.tr-0244.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 9485,
+      "text": "In 1977, Enterprise rode on the back of a modified Boeing 747 before being released to glide to a landing.",
+      "hash": "84e1cd60869db99a"
+    },
+    {
+      "id": "trivia.tr-0245.q.family.1",
+      "file": "trivia.tr-0245.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6828,
+      "text": "About how many sunrises can astronauts on the International Space Station see in 24 hours?",
+      "hash": "f0120cb3fafc9e82"
+    },
+    {
+      "id": "trivia.tr-0245.a.family.1",
+      "file": "trivia.tr-0245.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1896,
+      "text": "The answer is: 16.",
+      "hash": "996ea74b9a70308e"
+    },
+    {
+      "id": "trivia.tr-0245.fact.family.1",
+      "file": "trivia.tr-0245.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7103,
+      "text": "The station circles Earth about once every 90 minutes. Each trip brings another sunrise and sunset.",
+      "hash": "6dd04d99464eb248"
+    },
+    {
+      "id": "trivia.tr-0246.q.family.1",
+      "file": "trivia.tr-0246.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6345,
+      "text": "Who flew the Apollo 11 command module around the Moon while Armstrong and Aldrin landed?",
+      "hash": "1703feff264043ad"
+    },
+    {
+      "id": "trivia.tr-0246.a.family.1",
+      "file": "trivia.tr-0246.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2140,
+      "text": "The answer is: Michael Collins.",
+      "hash": "d7b10227ee3849af"
+    },
+    {
+      "id": "trivia.tr-0246.fact.family.1",
+      "file": "trivia.tr-0246.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6000,
+      "text": "Each time the spacecraft passed behind the Moon, Collins lost radio contact with Earth.",
+      "hash": "b592cd53c27281cb"
+    },
+    {
+      "id": "trivia.tr-0247.q.family.1",
+      "file": "trivia.tr-0247.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5241,
+      "text": "Over many orbits, which planet has the smallest average distance from Earth?",
+      "hash": "1af5b2f12c19eb35"
+    },
+    {
+      "id": "trivia.tr-0247.a.family.1",
+      "file": "trivia.tr-0247.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1594,
+      "text": "The answer is: Mercury.",
+      "hash": "fbde8266fba87182"
+    },
+    {
+      "id": "trivia.tr-0247.fact.family.1",
+      "file": "trivia.tr-0247.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7310,
+      "text": "Venus makes the closest pass. Mercury's tight orbit around the Sun gives it the smallest average distance.",
+      "hash": "272033ea51b8f59a"
+    },
+    {
+      "id": "trivia.tr-0248.q.family.1",
+      "file": "trivia.tr-0248.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4552,
+      "text": "What rock is carved into the heavy stones used in Olympic curling?",
+      "hash": "427ed0a6aeb0921a"
+    },
+    {
+      "id": "trivia.tr-0248.a.family.1",
+      "file": "trivia.tr-0248.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1602,
+      "text": "The answer is: Granite.",
+      "hash": "c9f9245ba0dfc86a"
+    },
+    {
+      "id": "trivia.tr-0248.fact.family.1",
+      "file": "trivia.tr-0248.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5517,
+      "text": "Two famous sources are the Scottish island of Ailsa Craig and a quarry in Wales.",
+      "hash": "bf6016916b335377"
+    },
+    {
+      "id": "trivia.tr-0249.q.family.1",
+      "file": "trivia.tr-0249.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4418,
+      "text": "Which two events make up Nordic combined at the Winter Olympics?",
+      "hash": "b9f33d8e293e0f50"
+    },
+    {
+      "id": "trivia.tr-0249.a.family.1",
+      "file": "trivia.tr-0249.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 3122,
+      "text": "The answer is: Ski jumping and cross-country.",
+      "hash": "568b48ccf080045a"
+    },
+    {
+      "id": "trivia.tr-0249.fact.family.1",
+      "file": "trivia.tr-0249.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5979,
+      "text": "In the individual Gundersen format, the jumping results determine the skiers' starting times in the race.",
+      "hash": "4b89440ca29fffd2"
+    },
+    {
+      "id": "trivia.tr-0250.q.family.1",
+      "file": "trivia.tr-0250.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5485,
+      "text": "In which present-day country did British army officers develop the game of snooker?",
+      "hash": "f4a877451372d7ee"
+    },
+    {
+      "id": "trivia.tr-0250.a.family.1",
+      "file": "trivia.tr-0250.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1600,
+      "text": "The answer is: India.",
+      "hash": "994a4fa589631e8d"
+    },
+    {
+      "id": "trivia.tr-0250.fact.family.1",
+      "file": "trivia.tr-0250.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5614,
+      "text": "Neville Chamberlain, the officer credited with the game, borrowed a slang term for a new cadet.",
+      "hash": "b4584eba0ff2305a"
+    },
+    {
+      "id": "trivia.tr-0251.q.family.1",
+      "file": "trivia.tr-0251.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6759,
+      "text": "Wrestlers in sturdy shorts grapple in a ring of sawdust. Which country calls this sport Schwingen?",
+      "hash": "963171e5acdd2293"
+    },
+    {
+      "id": "trivia.tr-0251.a.family.1",
+      "file": "trivia.tr-0251.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1878,
+      "text": "The answer is: Switzerland.",
+      "hash": "9c935d04abe8bef4"
+    },
+    {
+      "id": "trivia.tr-0251.fact.family.1",
+      "file": "trivia.tr-0251.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6276,
+      "text": "At the Swiss Federal Wrestling Festival, the champion is traditionally awarded a live bull.",
+      "hash": "763e1fb0e6a79c7a"
+    },
+    {
+      "id": "trivia.tr-0252.q.family.1",
+      "file": "trivia.tr-0252.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6391,
+      "text": "Which city beat Athens in the vote to host the centennial Summer Olympics in 1996?",
+      "hash": "62ba3cd1806e18d3"
+    },
+    {
+      "id": "trivia.tr-0252.a.family.1",
+      "file": "trivia.tr-0252.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1950,
+      "text": "The answer is: Atlanta.",
+      "hash": "ccc5909bf1326dbf"
+    },
+    {
+      "id": "trivia.tr-0252.fact.family.1",
+      "file": "trivia.tr-0252.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 4979,
+      "text": "Athens still got an event. The rhythmic gymnasts competed in Athens, Georgia.",
+      "hash": "19382691ce78ecac"
+    },
+    {
+      "id": "trivia.tr-0253.q.family.1",
+      "file": "trivia.tr-0253.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 3448,
+      "text": "At the Tour de France, who earns the white jersey?",
+      "hash": "d839819cc4bccfcf"
+    },
+    {
+      "id": "trivia.tr-0253.a.family.1",
+      "file": "trivia.tr-0253.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2216,
+      "text": "The answer is: Best young rider.",
+      "hash": "91d1cb5567ce6d7b"
+    },
+    {
+      "id": "trivia.tr-0253.fact.family.1",
+      "file": "trivia.tr-0253.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5793,
+      "text": "The rider with the best overall time among those who meet the age limit wears white.",
+      "hash": "17f33bac1a654e7d"
+    },
+    {
+      "id": "trivia.tr-0254.q.family.1",
+      "file": "trivia.tr-0254.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5311,
+      "text": "Picture the five Olympic rings. What color is the middle ring in the top row?",
+      "hash": "9f42fc476b8f31ed"
+    },
+    {
+      "id": "trivia.tr-0254.a.family.1",
+      "file": "trivia.tr-0254.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1486,
+      "text": "The answer is: Black.",
+      "hash": "e0216e45c3797f98"
+    },
+    {
+      "id": "trivia.tr-0254.fact.family.1",
+      "file": "trivia.tr-0254.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 4473,
+      "text": "Blue and red flank the black ring. Yellow and green sit underneath.",
+      "hash": "064935eb20623c71"
+    },
+    {
+      "id": "trivia.tr-0255.q.family.1",
+      "file": "trivia.tr-0255.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7655,
+      "text": "Who jumped 8.95 meters in Tokyo in 1991 to break Bob Beamon's long jump record?",
+      "hash": "496f8d278c8a6dc4"
+    },
+    {
+      "id": "trivia.tr-0255.a.family.1",
+      "file": "trivia.tr-0255.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1882,
+      "text": "The answer is: Mike Powell.",
+      "hash": "aee9b2704dbbc01a"
+    },
+    {
+      "id": "trivia.tr-0255.fact.family.1",
+      "file": "trivia.tr-0255.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 8002,
+      "text": "Carl Lewis had just jumped 8.91 meters with wind assistance. Powell beat even that on his fifth attempt.",
+      "hash": "136f1efbdf73cfbe"
+    },
+    {
+      "id": "trivia.tr-0256.q.family.1",
+      "file": "trivia.tr-0256.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 8920,
+      "text": "Before coaching the Bulls and Lakers to eleven NBA titles, Phil Jackson played for which 1973 championship team?",
+      "hash": "2c8c9bc3bf223bbe"
+    },
+    {
+      "id": "trivia.tr-0256.a.family.1",
+      "file": "trivia.tr-0256.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2144,
+      "text": "The answer is: New York Knicks.",
+      "hash": "080e3fd3596ab9ca"
+    },
+    {
+      "id": "trivia.tr-0256.fact.family.1",
+      "file": "trivia.tr-0256.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7096,
+      "text": "Back surgery sidelined him during the Knicks' 1970 title run. He played in their 1973 championship season.",
+      "hash": "279b9bd22f66384f"
+    },
+    {
+      "id": "trivia.tr-0257.q.family.1",
+      "file": "trivia.tr-0257.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4708,
+      "text": "Which city did the Harlem Globetrotters basketball team originally come from?",
+      "hash": "98ad0f54d248542e"
+    },
+    {
+      "id": "trivia.tr-0257.a.family.1",
+      "file": "trivia.tr-0257.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1942,
+      "text": "The answer is: Chicago.",
+      "hash": "dca64f6c4cfa912a"
+    },
+    {
+      "id": "trivia.tr-0257.fact.family.1",
+      "file": "trivia.tr-0257.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6108,
+      "text": "The team had roots on Chicago's South Side. Promoter Abe Saperstein adopted the Harlem name later.",
+      "hash": "5942bf1434ff2af6"
+    },
+    {
+      "id": "trivia.tr-0258.q.family.1",
+      "file": "trivia.tr-0258.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6014,
+      "text": "Which country did the US beat in its last hockey game to secure Olympic gold in 1980?",
+      "hash": "183ebfe641344f2c"
+    },
+    {
+      "id": "trivia.tr-0258.a.family.1",
+      "file": "trivia.tr-0258.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1776,
+      "text": "The answer is: Finland.",
+      "hash": "cd2bd98516272ca2"
+    },
+    {
+      "id": "trivia.tr-0258.fact.family.1",
+      "file": "trivia.tr-0258.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6967,
+      "text": "The Americans beat the Soviets four to three in the Miracle on Ice. Then they beat Finland four to two.",
+      "hash": "f3933a1854c988a6"
+    },
+    {
+      "id": "trivia.tr-0259.q.family.1",
+      "file": "trivia.tr-0259.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6355,
+      "text": "The Walker Cup matches US amateurs against a team from Great Britain and Ireland in which sport?",
+      "hash": "afc1adecbead1f29"
+    },
+    {
+      "id": "trivia.tr-0259.a.family.1",
+      "file": "trivia.tr-0259.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2432,
+      "text": "The answer is: Golf.",
+      "hash": "f7ca9f219f67770c"
+    },
+    {
+      "id": "trivia.tr-0259.fact.family.1",
+      "file": "trivia.tr-0259.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6828,
+      "text": "Trophy donor George Herbert Walker was the grandfather and namesake of President George H. W. Bush.",
+      "hash": "e76d26eee3d0ea9e"
+    },
+    {
+      "id": "trivia.tr-0260.q.family.1",
+      "file": "trivia.tr-0260.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6661,
+      "text": "Which crop became the first genetically engineered whole food sold in US supermarkets in 1994?",
+      "hash": "6b1d32f8e9bf6a67"
+    },
+    {
+      "id": "trivia.tr-0260.a.family.1",
+      "file": "trivia.tr-0260.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1694,
+      "text": "The answer is: Tomato.",
+      "hash": "785d07f573f75fe2"
+    },
+    {
+      "id": "trivia.tr-0260.fact.family.1",
+      "file": "trivia.tr-0260.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 4979,
+      "text": "The Flavr Savr tomato was developed to stay firm longer on its way to shoppers.",
+      "hash": "60a680352d23a1ea"
+    },
+    {
+      "id": "trivia.tr-0261.q.family.1",
+      "file": "trivia.tr-0261.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5517,
+      "text": "Which research organization hosted the world's first website in 1990?",
+      "hash": "cd5ea04e455b01e2"
+    },
+    {
+      "id": "trivia.tr-0261.a.family.1",
+      "file": "trivia.tr-0261.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1584,
+      "text": "The answer is: CERN.",
+      "hash": "be5abd1817f32c36"
+    },
+    {
+      "id": "trivia.tr-0261.fact.family.1",
+      "file": "trivia.tr-0261.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7724,
+      "text": "Tim Berners-Lee ran the site on his own computer. A handwritten warning told colleagues to leave it switched on.",
+      "hash": "5c24a8dc03ccd7b9"
+    },
+    {
+      "id": "trivia.tr-0262.q.family.1",
+      "file": "trivia.tr-0262.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5034,
+      "text": "Which symbol on the Maserati badge was inspired by a fountain in Bologna?",
+      "hash": "2c8c93963b6626ca"
+    },
+    {
+      "id": "trivia.tr-0262.a.family.1",
+      "file": "trivia.tr-0262.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2028,
+      "text": "The answer is: A trident.",
+      "hash": "19d264cd5dc89c49"
+    },
+    {
+      "id": "trivia.tr-0262.fact.family.1",
+      "file": "trivia.tr-0262.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 5172,
+      "text": "Mario Maserati based the emblem on the trident held by a statue of Neptune.",
+      "hash": "30ed1cdc9767b5a7"
+    },
+    {
+      "id": "trivia.tr-0263.q.family.1",
+      "file": "trivia.tr-0263.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5517,
+      "text": "On a standard German keyboard, which sequence starts the top row of letter keys?",
+      "hash": "1140c5014294dc8c"
+    },
+    {
+      "id": "trivia.tr-0263.a.family.1",
+      "file": "trivia.tr-0263.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1819,
+      "text": "The answer is: QWERTZ.",
+      "hash": "c0baaca833966e18"
+    },
+    {
+      "id": "trivia.tr-0263.fact.family.1",
+      "file": "trivia.tr-0263.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 4898,
+      "text": "Compare it with an English keyboard and you'll find that the Y and Z have switched places.",
+      "hash": "eb0ef2b348b11805"
+    },
+    {
+      "id": "trivia.tr-0264.q.family.1",
+      "file": "trivia.tr-0264.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 7602,
+      "text": "Which PC music player launched in 1997 and became famous for its custom skins and visualizations?",
+      "hash": "f8ae3cd36c0d67ee"
+    },
+    {
+      "id": "trivia.tr-0264.a.family.1",
+      "file": "trivia.tr-0264.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 1790,
+      "text": "The answer is: Winamp.",
+      "hash": "4857509936926b35"
+    },
+    {
+      "id": "trivia.tr-0264.fact.family.1",
+      "file": "trivia.tr-0264.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 4483,
+      "text": "Nullsoft made the player. Its llama mascot even had a name, Mike.",
+      "hash": "1b3c1334fce3bdf2"
+    },
+    {
+      "id": "trivia.tr-0265.q.family.1",
+      "file": "trivia.tr-0265.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6013,
+      "text": "Using only basic GSM letters, how many characters fit in one standard SMS text message?",
+      "hash": "13b837e59c8b272b"
+    },
+    {
+      "id": "trivia.tr-0265.a.family.1",
+      "file": "trivia.tr-0265.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2567,
+      "text": "The answer is: 160.",
+      "hash": "fc707a907fcaaa8e"
+    },
+    {
+      "id": "trivia.tr-0265.fact.family.1",
+      "file": "trivia.tr-0265.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7049,
+      "text": "A message has room for 140 bytes. Using seven bits per letter gets you 160 characters.",
+      "hash": "9c1729a0ca0de5ff"
+    },
+    {
+      "id": "trivia.tr-0266.q.family.1",
+      "file": "trivia.tr-0266.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 4693,
+      "text": "Which British poet was the father of computing pioneer Ada Lovelace?",
+      "hash": "a387aa260455ce19"
+    },
+    {
+      "id": "trivia.tr-0266.a.family.1",
+      "file": "trivia.tr-0266.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2102,
+      "text": "The answer is: Lord Byron.",
+      "hash": "780666474b7af06b"
+    },
+    {
+      "id": "trivia.tr-0266.fact.family.1",
+      "file": "trivia.tr-0266.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 7073,
+      "text": "Ada was seventeen when she met Charles Babbage. She later wrote detailed notes on his Analytical Engine.",
+      "hash": "c2e2eaea08bd60c1"
+    },
+    {
+      "id": "trivia.tr-0267.q.family.1",
+      "file": "trivia.tr-0267.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6591,
+      "text": "What did East German manufacturers mix with resin to make the Trabant's distinctive body panels?",
+      "hash": "686294c507ee867f"
+    },
+    {
+      "id": "trivia.tr-0267.a.family.1",
+      "file": "trivia.tr-0267.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2072,
+      "text": "The answer is: Cotton fibers.",
+      "hash": "94a72a3347c9fe58"
+    },
+    {
+      "id": "trivia.tr-0267.fact.family.1",
+      "file": "trivia.tr-0267.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6483,
+      "text": "The material was called Duroplast. It let the factory build body panels with less sheet steel.",
+      "hash": "f0cd6708782b287a"
+    },
+    {
+      "id": "trivia.tr-0268.q.family.1",
+      "file": "trivia.tr-0268.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 6849,
+      "text": "Which country connected the first nuclear power station to a public electricity grid in 1954?",
+      "hash": "104f2faf2306ce6b"
+    },
+    {
+      "id": "trivia.tr-0268.a.family.1",
+      "file": "trivia.tr-0268.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2277,
+      "text": "The answer is: Soviet Union.",
+      "hash": "c04f4c20aff16fdf"
+    },
+    {
+      "id": "trivia.tr-0268.fact.family.1",
+      "file": "trivia.tr-0268.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 8138,
+      "text": "The plant in Obninsk, southwest of Moscow, supplied five megawatts of electricity and operated until 2002.",
+      "hash": "548c08ee27220e39"
+    },
+    {
+      "id": "trivia.tr-0269.q.family.1",
+      "file": "trivia.tr-0269.q.family.1.mp3",
+      "role": "narrator",
+      "ms": 5724,
+      "text": "Which nursery rhyme did Thomas Edison recall reciting to test his first phonograph?",
+      "hash": "2e8e00fc4acec938"
+    },
+    {
+      "id": "trivia.tr-0269.a.family.1",
+      "file": "trivia.tr-0269.a.family.1.mp3",
+      "role": "narrator",
+      "ms": 2630,
+      "text": "The answer is: Mary Had a Little Lamb.",
+      "hash": "9c9b9e37a03747d8"
+    },
+    {
+      "id": "trivia.tr-0269.fact.family.1",
+      "file": "trivia.tr-0269.fact.family.1.mp3",
+      "role": "narrator",
+      "ms": 6226,
+      "text": "That test was in 1877. Edison recreated it for a newsreel fifty years later.",
+      "hash": "33ed5b8954ac8429"
     }
   ]
 }

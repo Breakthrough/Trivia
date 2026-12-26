@@ -258,6 +258,11 @@ test("Rapid Fire deals distinct family questions at each chosen level across rem
     assertEqual(new Set(ids(items)).size, 12);
     assert(items.every((item) => item.tone === "family" && (level === "mixed" || item.level === level)));
     assert(Number(items[0].id.slice(3)) >= 61);
+    if (level !== "easy") {
+      for (const deal of [first, second]) {
+        assert(Number(deal.items[level === "mixed" ? 1 : 0].id.slice(3)) >= 149);
+      }
+    }
     if (level === "mixed") {
       assertEqual(first.items.map((item) => item.level), ["easy", "medium", "hard", "easy", "medium", "hard"]);
     }
@@ -270,6 +275,22 @@ test("Rapid Fire deals distinct family questions at each chosen level across rem
       last = next;
     }
   }
+});
+
+test("a single Mixed question can use any difficulty and respects history and tone", async () => {
+  const pack = await loadPack("trivia");
+  const random = randomSource(8).random;
+  const levels = new Set();
+  let used = [];
+  for (let i = 0; i < 25; i++) {
+    const draw = selectTrivia(pack, { tone: "family", count: 1, used, random });
+    const [item] = draw.items;
+    assertEqual(item.tone, "family");
+    assert(!used.includes(item.id));
+    levels.add(item.level);
+    used = draw.used;
+  }
+  assertEqual([...levels].sort(), ["easy", "hard", "medium"]);
 });
 
 test("custom songs return oldest first after all unplayed songs, independent of input order", () => {

@@ -61,7 +61,7 @@ Hard is the default. Both show six choices including the truth, expanding only w
 players write more than five distinct lies. Voting starts right after writing.
 Each phone hides its owner's lie. A missed Double Down costs
 500 points, even below zero. Hogwash has 139 active prompts across both difficulties
-and all ratings. Rapid Fire has 148 voiced questions. Choose Mixed, Easy, Medium or
+and all ratings. Rapid Fire has 269 voiced questions. Choose Mixed, Easy, Medium or
 Hard in the lobby or at the final scores.
 
 A routine score update takes two seconds. The opening and final scores, a new
@@ -88,6 +88,7 @@ Choose **Songs & audio** to switch sources. To return from a playlist, choose
 **Built-in mixes**, a category and **Text clues** or a matched source.
 
 **Title** works without a release year. **Both** asks for a title followed by a date.
+Each correct pick earns points. A track counts toward a streak when every pick is correct.
 Each correct guess earns 1,000 points. With **Text clues**, the artist is the clue
 for a title. The catalog contains no song recordings.
 

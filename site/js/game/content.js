@@ -221,23 +221,34 @@ export function selectItems(items, { tone, count, used, random }) {
   return { items: picked, used: [...kept, ...picked.map((item) => String(item.id))] };
 }
 
-// Mix topics in a round and reserve an opener for the latest batch until
-// the host has heard it. An item used at one level also counts in Mixed.
+// Mix topics and feature one unheard card from the newest batch at its
+// normal difficulty. An item used at one level also counts in Mixed.
 export function selectTrivia(pack, options, level = "mixed") {
   const pool = pack.filter((item) => level === "mixed" || item.level === level);
   const eligible = pool.filter((item) => isItemForTone(item, options.tone));
   const seen = new Set(options.used);
   const fresh = shuffle(eligible.filter((item) => !seen.has(String(item.id))), options.random);
   const items = [];
-  const recent = fresh.findIndex((item) => /^tr-\d+$/.test(item.id) && Number(item.id.slice(3)) >= 61
-    && (level !== "mixed" || item.level === "easy"));
-  if (recent >= 0 && options.count) items.push(...fresh.splice(recent, 1));
+  const levels = level === "mixed" ? ["easy", "medium", "hard"] : [level];
+  // A one-question Mix should be able to draw more than just Easy.
+  const order = level === "mixed" && options.count === 1 ? shuffle(levels, options.random) : levels;
+  const numberOf = (item) => Number(String(item.id).replace(/^tr-/, ""));
+  let featured = false;
   function deal(list) {
     const topics = new Set(items.map((item) => item.topic));
-    const levels = ["easy", "medium", "hard"];
     while (items.length < options.count && list.length) {
-      const desired = level === "mixed" ? levels[items.length % levels.length] : level;
-      let index = list.findIndex((item) => item.level === desired && !topics.has(item.topic));
+      const desired = order[items.length % order.length];
+      let index = -1;
+      if (list === fresh && !featured) {
+        const latest = (item) => item.level === desired && numberOf(item) >= 149;
+        index = list.findIndex((item) => latest(item) && !topics.has(item.topic));
+        if (index < 0) index = list.findIndex(latest);
+        featured = index >= 0;
+        if (!featured && items.length === 0) {
+          index = list.findIndex((item) => item.level === desired && numberOf(item) >= 61);
+        }
+      }
+      if (index < 0) index = list.findIndex((item) => item.level === desired && !topics.has(item.topic));
       if (index < 0) index = list.findIndex((item) => item.level === desired);
       if (index < 0) index = list.findIndex((item) => !topics.has(item.topic));
       const [item] = list.splice(Math.max(0, index), 1);

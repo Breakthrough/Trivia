@@ -34,7 +34,8 @@ FOLDER = Path(__file__).resolve().parent.parent / "site" / "content" / "packs"
 
 TOPICS = (
     "movies-tv", "music", "history", "places", "science", "animals", "food", "video-games",
-    "adults-only", "weird-true", "nostalgia", "canada",
+    "adults-only", "weird-true", "nostalgia", "canada", "arts", "language", "sports",
+    "technology", "mythology",
 )
 LEVELS = ("easy", "medium", "hard")
 TONES = ("family", "mild", "spicy")
