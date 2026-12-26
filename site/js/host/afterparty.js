@@ -48,9 +48,11 @@ function printCard(canvas, standings, awards, narrow) {
     rect(x, 0, 17, 7, colors[Math.floor(x / 24) % colors.length]);
     rect(x, height - 7, 17, 7, colors[Math.floor(x / 24) % colors.length]);
   }
+  // Keep the leftmost bar past the title, including on the 500px card.
+  const step = narrow ? 8 : 13;
   for (let i = 0; i < (narrow ? 8 : 42); i++) {
     const h = 14 + Math.abs(Math.sin(i * 1.33) * Math.cos(i * .212)) * 82;
-    rect(width - 42 - i * 13, 74 - h / 2, 8, h, colors[Math.floor(i / 6)], 4);
+    rect(width - 42 - i * step, 74 - h / 2, narrow ? 5 : 8, h, colors[Math.floor(i / 6)], 4);
   }
   text("P A R T Y", 30, 40, 19, "#ffffff", 100);
   rect(134, 25, 65, 30, "#fc527c", 7);

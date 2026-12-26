@@ -25,9 +25,17 @@ FIXTURE = r"""async kind => {
   const { createAfterpartyStats } = await import("/js/host/afterparty-stats.js");
   const { AVATARS } = await import("/js/shared/avatars.js");
   const { ranks } = await import("/js/game/scoring.js");
+  const roundRect = CanvasRenderingContext2D.prototype.roundRect;
+  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, ...args) {
+    if (this.canvas.closest(".party-dialog") && w < 10 && y < 100 && h > 10) {
+      this.canvas.barsLeft = Math.min(x, this.canvas.barsLeft ?? Infinity);
+    }
+    return roundRect.call(this, x, y, w, h, ...args);
+  };
   const drawText = CanvasRenderingContext2D.prototype.fillText;
   CanvasRenderingContext2D.prototype.fillText = function (value, ...args) {
     if (this.canvas.closest(".party-dialog")) (this.canvas.labels ??= []).push(String(value));
+    if (value === "AFTERPARTY") this.canvas.titleRight = args[0] + args[2];
     return drawText.call(this, value, ...args);
   };
   const mix = kind === "mix";
@@ -105,6 +113,7 @@ def check_card(page, kind, width, height):
     }""")
     assert all(layout.values()), (kind, width, layout)
     accessible = dialog.locator("section").text_content()
+    assert canvas.evaluate("el => el.barsLeft >= el.titleRight + 12"), "waveform crowds the card title"
     labels = canvas.evaluate("el => el.labels")
     assert "P A R T Y" in labels and "LINE" in labels and any("PARTY LINE" in label for label in labels)
     for private in ("PRIVATE-", "BKTR"):
