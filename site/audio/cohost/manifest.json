@@ -305,6 +305,1342 @@
       "ms": 1862,
       "text": "That's the set. Take a bow!",
       "hash": "ba0c0f374f6130a3"
+    },
+    {
+      "id": "cohost.welcome.1",
+      "file": "cohost.welcome.1.mp3",
+      "role": "narrator",
+      "ms": 2416,
+      "text": "Ooh, fresh competition! Welcome in!",
+      "hash": "b6a90b82b06ffda8"
+    },
+    {
+      "id": "cohost.welcome.2",
+      "file": "cohost.welcome.2.mp3",
+      "role": "narrator",
+      "ms": 2108,
+      "text": "Hey there! Hope you brought your A-game.",
+      "hash": "e235ec9634fce770"
+    },
+    {
+      "id": "cohost.welcome.3",
+      "file": "cohost.welcome.3.mp3",
+      "role": "narrator",
+      "ms": 2560,
+      "text": "Look who just walked in! Grab a seat!",
+      "hash": "31fd8b42e0e9c9a1"
+    },
+    {
+      "id": "cohost.welcome.4",
+      "file": "cohost.welcome.4.mp3",
+      "role": "narrator",
+      "ms": 2345,
+      "text": "Another contender joins the party!",
+      "hash": "bcefd030590932c8"
+    },
+    {
+      "id": "cohost.join.1",
+      "file": "cohost.join.1.mp3",
+      "role": "narrator",
+      "ms": 2069,
+      "text": "Two players in! That's a game!",
+      "hash": "ae18f931c2aa280c"
+    },
+    {
+      "id": "cohost.join.2",
+      "file": "cohost.join.2.mp3",
+      "role": "narrator",
+      "ms": 2759,
+      "text": "We've got a duo! Ready whenever you are.",
+      "hash": "3c74b258be58ba5b"
+    },
+    {
+      "id": "cohost.captain.1",
+      "file": "cohost.captain.1.mp3",
+      "role": "narrator",
+      "ms": 2351,
+      "text": "Look at you, captain! No pressure.",
+      "hash": "bcac6ec789234876"
+    },
+    {
+      "id": "cohost.captain.2",
+      "file": "cohost.captain.2.mp3",
+      "role": "narrator",
+      "ms": 3034,
+      "text": "New captain in charge! Don't steer us wrong.",
+      "hash": "c0c0c48ec781a119"
+    },
+    {
+      "id": "cohost.captain.3",
+      "file": "cohost.captain.3.mp3",
+      "role": "narrator",
+      "ms": 2897,
+      "text": "Captain's seat is yours! Make a good call.",
+      "hash": "412fddc30295cbf3"
+    },
+    {
+      "id": "cohost.captain.4",
+      "file": "cohost.captain.4.mp3",
+      "role": "narrator",
+      "ms": 2508,
+      "text": "Fresh captain! Show us how it's done.",
+      "hash": "f9643932e2a906cc"
+    },
+    {
+      "id": "cohost.title.1",
+      "file": "cohost.title.1.mp3",
+      "role": "narrator",
+      "ms": 2414,
+      "text": "Name that tune! No humming allowed.",
+      "hash": "c3d62db28da5edd5"
+    },
+    {
+      "id": "cohost.title.2",
+      "file": "cohost.title.2.mp3",
+      "role": "narrator",
+      "ms": 2284,
+      "text": "Four song titles, one winner. Go!",
+      "hash": "16d94f8479e12d03"
+    },
+    {
+      "id": "cohost.title.3",
+      "file": "cohost.title.3.mp3",
+      "role": "narrator",
+      "ms": 2345,
+      "text": "Know the name, or just the chorus?",
+      "hash": "fcbb48738d5024e2"
+    },
+    {
+      "id": "cohost.year.1",
+      "file": "cohost.year.1.mp3",
+      "role": "narrator",
+      "ms": 2552,
+      "text": "Exact year! Time to test your memory.",
+      "hash": "784aadb2abc48881"
+    },
+    {
+      "id": "cohost.year.2",
+      "file": "cohost.year.2.mp3",
+      "role": "narrator",
+      "ms": 2202,
+      "text": "Pick the year! Don't overthink it!",
+      "hash": "dd16fb283c4e8bcd"
+    },
+    {
+      "id": "cohost.year.3",
+      "file": "cohost.year.3.mp3",
+      "role": "narrator",
+      "ms": 2520,
+      "text": "When did this drop? Take your best shot!",
+      "hash": "e0f8af87115bce20"
+    },
+    {
+      "id": "cohost.decade.1",
+      "file": "cohost.decade.1.mp3",
+      "role": "narrator",
+      "ms": 2207,
+      "text": "Pick the decade! Trust the vibe.",
+      "hash": "deeac86b91026eb4"
+    },
+    {
+      "id": "cohost.decade.2",
+      "file": "cohost.decade.2.mp3",
+      "role": "narrator",
+      "ms": 2210,
+      "text": "Which era are we in? Lock it in!",
+      "hash": "996ad0828e7f8cb6"
+    },
+    {
+      "id": "cohost.decade.3",
+      "file": "cohost.decade.3.mp3",
+      "role": "narrator",
+      "ms": 2289,
+      "text": "Ten-year window! You've got this.",
+      "hash": "abf3d2eb8da23954"
+    },
+    {
+      "id": "cohost.both.1",
+      "file": "cohost.both.1.mp3",
+      "role": "narrator",
+      "ms": 2276,
+      "text": "Song and date! Show off a little.",
+      "hash": "e0921586a9c4032d"
+    },
+    {
+      "id": "cohost.both.2",
+      "file": "cohost.both.2.mp3",
+      "role": "narrator",
+      "ms": 2276,
+      "text": "Two picks this time. No pressure!",
+      "hash": "4414ef9cd2101af8"
+    },
+    {
+      "id": "cohost.both.3",
+      "file": "cohost.both.3.mp3",
+      "role": "narrator",
+      "ms": 2621,
+      "text": "Title first, date second. Easy, right?",
+      "hash": "b66d62961de98994"
+    },
+    {
+      "id": "cohost.draw.1",
+      "file": "cohost.draw.1.mp3",
+      "role": "narrator",
+      "ms": 2690,
+      "text": "Fine Line! Stick figures totally count.",
+      "hash": "8507dcc966f45acc"
+    },
+    {
+      "id": "cohost.draw.2",
+      "file": "cohost.draw.2.mp3",
+      "role": "narrator",
+      "ms": 2624,
+      "text": "Time to draw! Art school not required.",
+      "hash": "05b557379311d4ae"
+    },
+    {
+      "id": "cohost.draw.3",
+      "file": "cohost.draw.3.mp3",
+      "role": "narrator",
+      "ms": 2579,
+      "text": "Sketch fast! Your friends are watching.",
+      "hash": "d29f0c7e2dd1482a"
+    },
+    {
+      "id": "cohost.book.1",
+      "file": "cohost.book.1.mp3",
+      "role": "narrator",
+      "ms": 2637,
+      "text": "Open Book! Time to expose who listens.",
+      "hash": "160aa92cf4b8816f"
+    },
+    {
+      "id": "cohost.book.2",
+      "file": "cohost.book.2.mp3",
+      "role": "narrator",
+      "ms": 2690,
+      "text": "Friend quiz! No peeking at their phone.",
+      "hash": "07192a4fb7e7a571"
+    },
+    {
+      "id": "cohost.book.3",
+      "file": "cohost.book.3.mp3",
+      "role": "narrator",
+      "ms": 2276,
+      "text": "Let's see who actually knows who!",
+      "hash": "3cd61271ea0d548c"
+    },
+    {
+      "id": "cohost.tie.3",
+      "file": "cohost.tie.3.mp3",
+      "role": "narrator",
+      "ms": 2348,
+      "text": "Dead even! Somebody break the tie.",
+      "hash": "1205428138b640ab"
+    },
+    {
+      "id": "cohost.tie.4",
+      "file": "cohost.tie.4.mp3",
+      "role": "narrator",
+      "ms": 2010,
+      "text": "All tied up! Cozy at the top.",
+      "hash": "8f124c954a44a1f1"
+    },
+    {
+      "id": "cohost.tie.5",
+      "file": "cohost.tie.5.mp3",
+      "role": "narrator",
+      "ms": 2345,
+      "text": "Tied at the top! Nobody's budging.",
+      "hash": "b5b3d5fb70652f57"
+    },
+    {
+      "id": "cohost.lead.3",
+      "file": "cohost.lead.3.mp3",
+      "role": "narrator",
+      "ms": 1896,
+      "text": "Plot twist! New number one!",
+      "hash": "835f6d3d1a46bf27"
+    },
+    {
+      "id": "cohost.lead.4",
+      "file": "cohost.lead.4.mp3",
+      "role": "narrator",
+      "ms": 2550,
+      "text": "Move over! Someone stole first place.",
+      "hash": "d631f8b9939b672f"
+    },
+    {
+      "id": "cohost.lead.5",
+      "file": "cohost.lead.5.mp3",
+      "role": "narrator",
+      "ms": 1724,
+      "text": "Ooh, a change at the top!",
+      "hash": "e4a1313545dc1212"
+    },
+    {
+      "id": "cohost.comeback.3",
+      "file": "cohost.comeback.3.mp3",
+      "role": "narrator",
+      "ms": 2414,
+      "text": "From the basement to the penthouse!",
+      "hash": "27821d87e89a6265"
+    },
+    {
+      "id": "cohost.comeback.4",
+      "file": "cohost.comeback.4.mp3",
+      "role": "narrator",
+      "ms": 2642,
+      "text": "Did everyone see that climb? Wild!",
+      "hash": "527ecf0da78d9c5a"
+    },
+    {
+      "id": "cohost.comeback.5",
+      "file": "cohost.comeback.5.mp3",
+      "role": "narrator",
+      "ms": 1860,
+      "text": "Never count out last place!",
+      "hash": "c56a7e69b0427c21"
+    },
+    {
+      "id": "cohost.streak.3",
+      "file": "cohost.streak.3.mp3",
+      "role": "narrator",
+      "ms": 2690,
+      "text": "Three straight! Save some for the rest.",
+      "hash": "92bdf9a5d1bb4be2"
+    },
+    {
+      "id": "cohost.streak.4",
+      "file": "cohost.streak.4.mp3",
+      "role": "narrator",
+      "ms": 2076,
+      "text": "Somebody can't miss right now!",
+      "hash": "d12564b1df2490fc"
+    },
+    {
+      "id": "cohost.streak.5",
+      "file": "cohost.streak.5.mp3",
+      "role": "narrator",
+      "ms": 2414,
+      "text": "Hot streak alert! Watch out, table!",
+      "hash": "23714d4517720673"
+    },
+    {
+      "id": "cohost.photo.2",
+      "file": "cohost.photo.2.mp3",
+      "role": "narrator",
+      "ms": 2141,
+      "text": "Don't blink! That lead is tiny.",
+      "hash": "d14889eb626e7bd4"
+    },
+    {
+      "id": "cohost.photo.3",
+      "file": "cohost.photo.3.mp3",
+      "role": "narrator",
+      "ms": 2561,
+      "text": "Paper-thin lead! One slip changes it.",
+      "hash": "cd303d17c46b35b0"
+    },
+    {
+      "id": "cohost.photo.4",
+      "file": "cohost.photo.4.mp3",
+      "role": "narrator",
+      "ms": 2520,
+      "text": "Ooh, that's way too close for comfort!",
+      "hash": "3117ca732f25eb1b"
+    },
+    {
+      "id": "cohost.sweep.3",
+      "file": "cohost.sweep.3.mp3",
+      "role": "narrator",
+      "ms": 1614,
+      "text": "Too easy for this crowd!",
+      "hash": "b9fe65f9224ae6e2"
+    },
+    {
+      "id": "cohost.sweep.4",
+      "file": "cohost.sweep.4.mp3",
+      "role": "narrator",
+      "ms": 2080,
+      "text": "Every single player! Showoffs!",
+      "hash": "560b27d4b25dd215"
+    },
+    {
+      "id": "cohost.sweep.5",
+      "file": "cohost.sweep.5.mp3",
+      "role": "narrator",
+      "ms": 2552,
+      "text": "Hundred percent! We've got pros here.",
+      "hash": "1d2bc3267c760069"
+    },
+    {
+      "id": "cohost.solo.3",
+      "file": "cohost.solo.3.mp3",
+      "role": "narrator",
+      "ms": 2414,
+      "text": "Carrying the whole room right there!",
+      "hash": "7019b9afbaf62bc8"
+    },
+    {
+      "id": "cohost.solo.4",
+      "file": "cohost.solo.4.mp3",
+      "role": "narrator",
+      "ms": 2004,
+      "text": "One lone genius at the table!",
+      "hash": "f2c610f87dc59f85"
+    },
+    {
+      "id": "cohost.solo.5",
+      "file": "cohost.solo.5.mp3",
+      "role": "narrator",
+      "ms": 2345,
+      "text": "Everybody else missed, except one!",
+      "hash": "ea713fcb96fe8d0e"
+    },
+    {
+      "id": "cohost.nobody.3",
+      "file": "cohost.nobody.3.mp3",
+      "role": "narrator",
+      "ms": 2222,
+      "text": "Zero for the table! Rough round!",
+      "hash": "5fec5d85f859540f"
+    },
+    {
+      "id": "cohost.nobody.4",
+      "file": "cohost.nobody.4.mp3",
+      "role": "narrator",
+      "ms": 1872,
+      "text": "Crickets! Not a single hit!",
+      "hash": "b423bb70da421024"
+    },
+    {
+      "id": "cohost.nobody.5",
+      "file": "cohost.nobody.5.mp3",
+      "role": "narrator",
+      "ms": 2144,
+      "text": "Well, at least you're all in it together!",
+      "hash": "5c2fbaa2f6bcea2b"
+    },
+    {
+      "id": "cohost.double.3",
+      "file": "cohost.double.3.mp3",
+      "role": "narrator",
+      "ms": 2629,
+      "text": "Song and date! Pure music nerd energy!",
+      "hash": "40979eb58843f570"
+    },
+    {
+      "id": "cohost.double.4",
+      "file": "cohost.double.4.mp3",
+      "role": "narrator",
+      "ms": 2077,
+      "text": "Two for two! Okay, we see you!",
+      "hash": "27237c4db0c42a20"
+    },
+    {
+      "id": "cohost.double.5",
+      "file": "cohost.double.5.mp3",
+      "role": "narrator",
+      "ms": 1891,
+      "text": "Nailed both halves! Fancy!",
+      "hash": "1152290249ddf83c"
+    },
+    {
+      "id": "cohost.titlehits.2",
+      "file": "cohost.titlehits.2.mp3",
+      "role": "narrator",
+      "ms": 2527,
+      "text": "Great ears, fuzzy calendars!",
+      "hash": "ecdbd645e13469cc"
+    },
+    {
+      "id": "cohost.titlehits.3",
+      "file": "cohost.titlehits.3.mp3",
+      "role": "narrator",
+      "ms": 2637,
+      "text": "Titles yes, release dates not so much.",
+      "hash": "40afe345823724e3"
+    },
+    {
+      "id": "cohost.datehits.2",
+      "file": "cohost.datehits.2.mp3",
+      "role": "narrator",
+      "ms": 2480,
+      "text": "Nailed the era, blanked on the song!",
+      "hash": "bb0bac52c9dbfaa5"
+    },
+    {
+      "id": "cohost.datehits.3",
+      "file": "cohost.datehits.3.mp3",
+      "role": "narrator",
+      "ms": 2708,
+      "text": "Good on the timeline, tricky on the name!",
+      "hash": "7cb10623bee4c592"
+    },
+    {
+      "id": "cohost.split.2",
+      "file": "cohost.split.2.mp3",
+      "role": "narrator",
+      "ms": 2345,
+      "text": "Half right all over, zero doubles!",
+      "hash": "bc104e83670296c9"
+    },
+    {
+      "id": "cohost.split.3",
+      "file": "cohost.split.3.mp3",
+      "role": "narrator",
+      "ms": 2637,
+      "text": "Everyone got a piece, nobody got both!",
+      "hash": "e35e1ad8e431a9f1"
+    },
+    {
+      "id": "cohost.close.2",
+      "file": "cohost.close.2.mp3",
+      "role": "narrator",
+      "ms": 2296,
+      "text": "First place should check the rearview!",
+      "hash": "209d41e2d4d5bcd0"
+    },
+    {
+      "id": "cohost.close.3",
+      "file": "cohost.close.3.mp3",
+      "role": "narrator",
+      "ms": 2621,
+      "text": "One good round flips this whole board!",
+      "hash": "4fd3b80b921d376a"
+    },
+    {
+      "id": "cohost.drawing.2",
+      "file": "cohost.drawing.2.mp3",
+      "role": "narrator",
+      "ms": 2414,
+      "text": "Okay, we've got a real artist here!",
+      "hash": "bc86f8fd63d1a2f5"
+    },
+    {
+      "id": "cohost.drawing.3",
+      "file": "cohost.drawing.3.mp3",
+      "role": "narrator",
+      "ms": 2759,
+      "text": "Crystal clear! Instant guess all around!",
+      "hash": "cd30d1d72ef1e83f"
+    },
+    {
+      "id": "cohost.drawing.4",
+      "file": "cohost.drawing.4.mp3",
+      "role": "narrator",
+      "ms": 2489,
+      "text": "Sign and frame it! Everybody saw it!",
+      "hash": "eb269a1f54970cf9"
+    },
+    {
+      "id": "cohost.lie.2",
+      "file": "cohost.lie.2.mp3",
+      "role": "narrator",
+      "ms": 2697,
+      "text": "Remind me never to play poker with you!",
+      "hash": "93fe7a4c3cd89ba0"
+    },
+    {
+      "id": "cohost.lie.3",
+      "file": "cohost.lie.3.mp3",
+      "role": "narrator",
+      "ms": 2248,
+      "text": "Ooh, sneaky! Look how many bit!",
+      "hash": "4d6aa1273f516995"
+    },
+    {
+      "id": "cohost.lie.4",
+      "file": "cohost.lie.4.mp3",
+      "role": "narrator",
+      "ms": 1862,
+      "text": "That fib deserves an award!",
+      "hash": "d52b5852f2e5e9b2"
+    },
+    {
+      "id": "cohost.forgery.2",
+      "file": "cohost.forgery.2.mp3",
+      "role": "narrator",
+      "ms": 2402,
+      "text": "The fake sounded more real than the truth!",
+      "hash": "af4fe4dfb981e874"
+    },
+    {
+      "id": "cohost.forgery.3",
+      "file": "cohost.forgery.3.mp3",
+      "role": "narrator",
+      "ms": 2454,
+      "text": "Truth lost to a decoy! Awkward!",
+      "hash": "b3164f6f1cb9dbe2"
+    },
+    {
+      "id": "cohost.forgery.4",
+      "file": "cohost.forgery.4.mp3",
+      "role": "narrator",
+      "ms": 2813,
+      "text": "Outvoted by a total fib! Love it!",
+      "hash": "427d52b969223a4d"
+    },
+    {
+      "id": "cohost.half.2",
+      "file": "cohost.half.2.mp3",
+      "role": "narrator",
+      "ms": 2638,
+      "text": "Midway through the playlist! Warming up!",
+      "hash": "46161efcafd29f1b"
+    },
+    {
+      "id": "cohost.half.3",
+      "file": "cohost.half.3.mp3",
+      "role": "narrator",
+      "ms": 2732,
+      "text": "Halfway through the set! Still wide open!",
+      "hash": "a1f504c5ef5e8176"
+    },
+    {
+      "id": "cohost.last.2",
+      "file": "cohost.last.2.mp3",
+      "role": "narrator",
+      "ms": 2552,
+      "text": "Last song! Leave it all on the floor!",
+      "hash": "f38664b4ca529320"
+    },
+    {
+      "id": "cohost.last.3",
+      "file": "cohost.last.3.mp3",
+      "role": "narrator",
+      "ms": 2483,
+      "text": "Closing track coming up! Ears sharp!",
+      "hash": "49a47e2ccbb49d54"
+    },
+    {
+      "id": "cohost.next.5",
+      "file": "cohost.next.5.mp3",
+      "role": "narrator",
+      "ms": 2108,
+      "text": "Spin the next one! Let's hear it!",
+      "hash": "5e7b7b16054c529d"
+    },
+    {
+      "id": "cohost.next.6",
+      "file": "cohost.next.6.mp3",
+      "role": "narrator",
+      "ms": 2069,
+      "text": "Next track up! Who's got this?",
+      "hash": "5f962d3afdf9d38f"
+    },
+    {
+      "id": "cohost.mixtrivia.2",
+      "file": "cohost.mixtrivia.2.mp3",
+      "role": "narrator",
+      "ms": 2000,
+      "text": "Rapid Fire! Fast fingers win!",
+      "hash": "73ff8fce38a3c3f2"
+    },
+    {
+      "id": "cohost.mixtrivia.3",
+      "file": "cohost.mixtrivia.3.mp3",
+      "role": "narrator",
+      "ms": 2276,
+      "text": "Trivia switch! Hope you're quick!",
+      "hash": "bb6dc813f636a7d6"
+    },
+    {
+      "id": "cohost.mixtrivia.4",
+      "file": "cohost.mixtrivia.4.mp3",
+      "role": "narrator",
+      "ms": 2461,
+      "text": "Beat the clock! Four choices coming!",
+      "hash": "92ec11bca2df0d53"
+    },
+    {
+      "id": "cohost.mixlies.2",
+      "file": "cohost.mixlies.2.mp3",
+      "role": "narrator",
+      "ms": 2038,
+      "text": "Bluff round! Keep a straight face!",
+      "hash": "1931f3e6ae2d400b"
+    },
+    {
+      "id": "cohost.mixlies.3",
+      "file": "cohost.mixlies.3.mp3",
+      "role": "narrator",
+      "ms": 2276,
+      "text": "Make up something convincing! Go!",
+      "hash": "a8f827b9c1804a44"
+    },
+    {
+      "id": "cohost.mixlies.4",
+      "file": "cohost.mixlies.4.mp3",
+      "role": "narrator",
+      "ms": 2273,
+      "text": "Trust nobody for the next minute!",
+      "hash": "704193a1aff43d54"
+    },
+    {
+      "id": "cohost.mixmusic.2",
+      "file": "cohost.mixmusic.2.mp3",
+      "role": "narrator",
+      "ms": 2138,
+      "text": "Switching to music! Turn it up!",
+      "hash": "58989b88d6bafd5a"
+    },
+    {
+      "id": "cohost.mixmusic.3",
+      "file": "cohost.mixmusic.3.mp3",
+      "role": "narrator",
+      "ms": 2830,
+      "text": "Music round! Time to flex your playlists.",
+      "hash": "4a70f4414173d41b"
+    },
+    {
+      "id": "cohost.mixmusic.4",
+      "file": "cohost.mixmusic.4.mp3",
+      "role": "narrator",
+      "ms": 2414,
+      "text": "Drop the beat! Music question next!",
+      "hash": "dfb186cf95b1cf49"
+    },
+    {
+      "id": "cohost.mixdraw.2",
+      "file": "cohost.mixdraw.2.mp3",
+      "role": "narrator",
+      "ms": 2207,
+      "text": "Fine Line next! Doodles welcome!",
+      "hash": "f428bd5f685acec1"
+    },
+    {
+      "id": "cohost.mixdraw.3",
+      "file": "cohost.mixdraw.3.mp3",
+      "role": "narrator",
+      "ms": 2207,
+      "text": "Sketch break! Hope you can draw!",
+      "hash": "efa185d7dba91256"
+    },
+    {
+      "id": "cohost.mixdraw.4",
+      "file": "cohost.mixdraw.4.mp3",
+      "role": "narrator",
+      "ms": 2552,
+      "text": "Art time! No judgment from the booth!",
+      "hash": "00be3db9057bc7da"
+    },
+    {
+      "id": "cohost.mixbook.2",
+      "file": "cohost.mixbook.2.mp3",
+      "role": "narrator",
+      "ms": 2552,
+      "text": "Open Book next! Friendship test time!",
+      "hash": "db5f61a16fb71fda"
+    },
+    {
+      "id": "cohost.mixbook.3",
+      "file": "cohost.mixbook.3.mp3",
+      "role": "narrator",
+      "ms": 2622,
+      "text": "Switching to Open Book! Pay attention!",
+      "hash": "16965177fdf680b8"
+    },
+    {
+      "id": "cohost.mixbook.4",
+      "file": "cohost.mixbook.4.mp3",
+      "role": "narrator",
+      "ms": 2508,
+      "text": "Let's see who remembers the small stuff!",
+      "hash": "2252621702678c3d"
+    },
+    {
+      "id": "cohost.final.2",
+      "file": "cohost.final.2.mp3",
+      "role": "narrator",
+      "ms": 2169,
+      "text": "Crown the champ! What a finish!",
+      "hash": "c676f2ce01c74b41"
+    },
+    {
+      "id": "cohost.final.3",
+      "file": "cohost.final.3.mp3",
+      "role": "narrator",
+      "ms": 2296,
+      "text": "Bragging rights officially earned!",
+      "hash": "c41cf3735136a28a"
+    },
+    {
+      "id": "cohost.final.4",
+      "file": "cohost.final.4.mp3",
+      "role": "narrator",
+      "ms": 2483,
+      "text": "And that's game! Nicely played, all!",
+      "hash": "dd0bfaf346f40a16"
+    },
+    {
+      "id": "cohost.mixfinish.2",
+      "file": "cohost.mixfinish.2.mp3",
+      "role": "narrator",
+      "ms": 2376,
+      "text": "What a wild mix! Take a bow!",
+      "hash": "160584a71cec428a"
+    },
+    {
+      "id": "cohost.mixfinish.3",
+      "file": "cohost.mixfinish.3.mp3",
+      "role": "narrator",
+      "ms": 2828,
+      "text": "That's the full mix! Same time next week?",
+      "hash": "6afb2198ac2dc407"
+    },
+    {
+      "id": "cohost.mixfinish.4",
+      "file": "cohost.mixfinish.4.mp3",
+      "role": "narrator",
+      "ms": 2690,
+      "text": "Every mode done! Great game, everybody!",
+      "hash": "2e09d3c46989701a"
+    },
+    {
+      "id": "cohost.set.2",
+      "file": "cohost.set.2.mp3",
+      "role": "narrator",
+      "ms": 2349,
+      "text": "Playlist finished! Encore anytime!",
+      "hash": "55d07b89d50c7a0d"
+    },
+    {
+      "id": "cohost.set.3",
+      "file": "cohost.set.3.mp3",
+      "role": "narrator",
+      "ms": 2552,
+      "text": "Last song's in the books! What a set!",
+      "hash": "f3cd5fd5c746871c"
+    },
+    {
+      "id": "cohost.bust.1",
+      "file": "cohost.bust.1.mp3",
+      "role": "narrator",
+      "ms": 2426,
+      "text": "Double down? More like double ouch!",
+      "hash": "cd48c55d1117b6b4"
+    },
+    {
+      "id": "cohost.bust.2",
+      "file": "cohost.bust.2.mp3",
+      "role": "narrator",
+      "ms": 2828,
+      "text": "Bold move on the double down! Wrong move!",
+      "hash": "e35bfba43643846e"
+    },
+    {
+      "id": "cohost.bust.3",
+      "file": "cohost.bust.3.mp3",
+      "role": "narrator",
+      "ms": 2632,
+      "text": "Ten for confidence, zero for accuracy!",
+      "hash": "6e8fe72e8e78eb26"
+    },
+    {
+      "id": "cohost.bust.4",
+      "file": "cohost.bust.4.mp3",
+      "role": "narrator",
+      "ms": 2483,
+      "text": "Ooh, doubled down right into a fake!",
+      "hash": "a952c0cb567cf924"
+    },
+    {
+      "id": "cohost.bust.5",
+      "file": "cohost.bust.5.mp3",
+      "role": "narrator",
+      "ms": 2919,
+      "text": "That double down aged poorly, fast!",
+      "hash": "50bea6412be4adba"
+    },
+    {
+      "id": "cohost.housetrap.1",
+      "file": "cohost.housetrap.1.mp3",
+      "role": "narrator",
+      "ms": 2701,
+      "text": "Outsmarted by the house decoy! Classic!",
+      "hash": "18989710ef5d5f3d"
+    },
+    {
+      "id": "cohost.housetrap.2",
+      "file": "cohost.housetrap.2.mp3",
+      "role": "narrator",
+      "ms": 2966,
+      "text": "The game wrote that lie, and you bought it!",
+      "hash": "14bb251329eda35f"
+    },
+    {
+      "id": "cohost.housetrap.3",
+      "file": "cohost.housetrap.3.mp3",
+      "role": "narrator",
+      "ms": 2242,
+      "text": "Point goes to the house! Sneaky!",
+      "hash": "0dab21406ea3489d"
+    },
+    {
+      "id": "cohost.housetrap.4",
+      "file": "cohost.housetrap.4.mp3",
+      "role": "narrator",
+      "ms": 1931,
+      "text": "Ooh, caught in a house trap!",
+      "hash": "9065c67f834e5174"
+    },
+    {
+      "id": "cohost.bluffhit.1",
+      "file": "cohost.bluffhit.1.mp3",
+      "role": "narrator",
+      "ms": 2345,
+      "text": "Wait, people actually bought that?",
+      "hash": "995cd379bfd08428"
+    },
+    {
+      "id": "cohost.bluffhit.2",
+      "file": "cohost.bluffhit.2.mp3",
+      "role": "narrator",
+      "ms": 2483,
+      "text": "Masterclass in bluffing right there!",
+      "hash": "c5d0fdd93d7c2c79"
+    },
+    {
+      "id": "cohost.bluffhit.3",
+      "file": "cohost.bluffhit.3.mp3",
+      "role": "narrator",
+      "ms": 2345,
+      "text": "They fell for it so fast! Respect!",
+      "hash": "e87371c93e2e5eed"
+    },
+    {
+      "id": "cohost.bluffhit.4",
+      "file": "cohost.bluffhit.4.mp3",
+      "role": "narrator",
+      "ms": 2483,
+      "text": "Okay, that lie was dangerously good!",
+      "hash": "24fc04ddb56af13f"
+    },
+    {
+      "id": "cohost.bluffhit.5",
+      "file": "cohost.bluffhit.5.mp3",
+      "role": "narrator",
+      "ms": 2000,
+      "text": "Reeled them right in! Smooth!",
+      "hash": "9a8c01cabd2913e2"
+    },
+    {
+      "id": "cohost.spotted.1",
+      "file": "cohost.spotted.1.mp3",
+      "role": "narrator",
+      "ms": 2828,
+      "text": "Zero fooled! Better luck lying next time!",
+      "hash": "3286677f1bba7ac1"
+    },
+    {
+      "id": "cohost.spotted.2",
+      "file": "cohost.spotted.2.mp3",
+      "role": "narrator",
+      "ms": 2693,
+      "text": "Nobody bought a single fib! Tough room!",
+      "hash": "52fb9f1bc38e0e30"
+    },
+    {
+      "id": "cohost.spotted.3",
+      "file": "cohost.spotted.3.mp3",
+      "role": "narrator",
+      "ms": 2759,
+      "text": "Every decoy flopped! Too clever tonight!",
+      "hash": "24cf04b29f532fe6"
+    },
+    {
+      "id": "cohost.spotted.4",
+      "file": "cohost.spotted.4.mp3",
+      "role": "narrator",
+      "ms": 2906,
+      "text": "Not one taker! Your poker faces need work!",
+      "hash": "453f209686401d9b"
+    },
+    {
+      "id": "cohost.wrote.1",
+      "file": "cohost.wrote.1.mp3",
+      "role": "narrator",
+      "ms": 2560,
+      "text": "Wait, someone wrote the actual truth!",
+      "hash": "e04066153ae2a0c8"
+    },
+    {
+      "id": "cohost.wrote.2",
+      "file": "cohost.wrote.2.mp3",
+      "role": "narrator",
+      "ms": 2779,
+      "text": "Too smart to bluff! You knew the real one!",
+      "hash": "6864458ae7433bcf"
+    },
+    {
+      "id": "cohost.wrote.3",
+      "file": "cohost.wrote.3.mp3",
+      "role": "narrator",
+      "ms": 3320,
+      "text": "Whoa, accidentally or on purpose? Nice!",
+      "hash": "d20e45db322b6ca3"
+    },
+    {
+      "id": "cohost.wrote.4",
+      "file": "cohost.wrote.4.mp3",
+      "role": "narrator",
+      "ms": 2555,
+      "text": "No decoy needed when you know the answer!",
+      "hash": "9fae9bc9518ed5a7"
+    },
+    {
+      "id": "cohost.wheeldouble.1",
+      "file": "cohost.wheeldouble.1.mp3",
+      "role": "narrator",
+      "ms": 2483,
+      "text": "Double points! Buy a lottery ticket!",
+      "hash": "69a9569a326b58f1"
+    },
+    {
+      "id": "cohost.wheeldouble.2",
+      "file": "cohost.wheeldouble.2.mp3",
+      "role": "narrator",
+      "ms": 2419,
+      "text": "Oh, the wheel loves you! Double up!",
+      "hash": "2e697156f14f07e3"
+    },
+    {
+      "id": "cohost.wheeldouble.3",
+      "file": "cohost.wheeldouble.3.mp3",
+      "role": "narrator",
+      "ms": 2552,
+      "text": "Twice the points! Don't spend it all!",
+      "hash": "fa428a2a7d36cb9e"
+    },
+    {
+      "id": "cohost.wheeldouble.4",
+      "file": "cohost.wheeldouble.4.mp3",
+      "role": "narrator",
+      "ms": 2565,
+      "text": "Double! That spin just paid off huge!",
+      "hash": "4d6c01dd3aeeb86e"
+    },
+    {
+      "id": "cohost.wheelsteal.1",
+      "file": "cohost.wheelsteal.1.mp3",
+      "role": "narrator",
+      "ms": 2897,
+      "text": "Yoink! Two hundred points, just like that!",
+      "hash": "7459c11e9e426994"
+    },
+    {
+      "id": "cohost.wheelsteal.2",
+      "file": "cohost.wheelsteal.2.mp3",
+      "role": "narrator",
+      "ms": 2483,
+      "text": "Ooh, a steal! Hold onto your points!",
+      "hash": "b4ca04dbd3368928"
+    },
+    {
+      "id": "cohost.wheelsteal.3",
+      "file": "cohost.wheelsteal.3.mp3",
+      "role": "narrator",
+      "ms": 2483,
+      "text": "Daylight robbery on the bonus wheel!",
+      "hash": "e0ebc6870b9fe575"
+    },
+    {
+      "id": "cohost.wheelsteal.4",
+      "file": "cohost.wheelsteal.4.mp3",
+      "role": "narrator",
+      "ms": 2897,
+      "text": "Snatched right off the board! Spice it up!",
+      "hash": "61c11376e3043676"
+    },
+    {
+      "id": "cohost.wheelshare.1",
+      "file": "cohost.wheelshare.1.mp3",
+      "role": "narrator",
+      "ms": 2845,
+      "text": "Share! Look at you, spreading the wealth!",
+      "hash": "76f7bc1112eb7b73"
+    },
+    {
+      "id": "cohost.wheelshare.2",
+      "file": "cohost.wheelshare.2.mp3",
+      "role": "narrator",
+      "ms": 2450,
+      "text": "Points for the whole room! Thanks, pal!",
+      "hash": "72c5a0f230491213"
+    },
+    {
+      "id": "cohost.wheelshare.3",
+      "file": "cohost.wheelshare.3.mp3",
+      "role": "narrator",
+      "ms": 2483,
+      "text": "The wheel made you share! How sweet!",
+      "hash": "c9334aa7dc6581f0"
+    },
+    {
+      "id": "cohost.wheelshare.4",
+      "file": "cohost.wheelshare.4.mp3",
+      "role": "narrator",
+      "ms": 2703,
+      "text": "Everybody else gets a treat! Nice spin!",
+      "hash": "9e9657e292e1c44a"
+    },
+    {
+      "id": "cohost.wheelwhiff.1",
+      "file": "cohost.wheelwhiff.1.mp3",
+      "role": "narrator",
+      "ms": 2564,
+      "text": "Whiff! All that spinning for nothing!",
+      "hash": "83d3f7e1392489b4"
+    },
+    {
+      "id": "cohost.wheelwhiff.2",
+      "file": "cohost.wheelwhiff.2.mp3",
+      "role": "narrator",
+      "ms": 2154,
+      "text": "Ooh, big fat zero on the wheel!",
+      "hash": "aaac378ee71b8513"
+    },
+    {
+      "id": "cohost.wheelwhiff.3",
+      "file": "cohost.wheelwhiff.3.mp3",
+      "role": "narrator",
+      "ms": 2276,
+      "text": "The wheel said nope! Tough break!",
+      "hash": "e0ab985b694403c3"
+    },
+    {
+      "id": "cohost.wheelwhiff.4",
+      "file": "cohost.wheelwhiff.4.mp3",
+      "role": "narrator",
+      "ms": 3096,
+      "text": "Swing, miss, zero! Better luck next time!",
+      "hash": "9f730dc65093d74f"
+    },
+    {
+      "id": "cohost.drawmiss.1",
+      "file": "cohost.drawmiss.1.mp3",
+      "role": "narrator",
+      "ms": 2773,
+      "text": "Bold artistic choice! Nobody had a clue!",
+      "hash": "071c23650dd05ebb"
+    },
+    {
+      "id": "cohost.drawmiss.2",
+      "file": "cohost.drawmiss.2.mp3",
+      "role": "narrator",
+      "ms": 2759,
+      "text": "Wait, that's what it was? Fooled us all!",
+      "hash": "858f6a628ef63bd0"
+    },
+    {
+      "id": "cohost.drawmiss.3",
+      "file": "cohost.drawmiss.3.mp3",
+      "role": "narrator",
+      "ms": 2698,
+      "text": "Modern art strikes again! Zero guesses!",
+      "hash": "c67d58e15fed1d56"
+    },
+    {
+      "id": "cohost.drawmiss.4",
+      "file": "cohost.drawmiss.4.mp3",
+      "role": "narrator",
+      "ms": 2690,
+      "text": "Don't quit your day job! Nobody got it!",
+      "hash": "9d479b6367a5bcb3"
+    },
+    {
+      "id": "cohost.drawsolo.1",
+      "file": "cohost.drawsolo.1.mp3",
+      "role": "narrator",
+      "ms": 2414,
+      "text": "Only one mind reader at this table!",
+      "hash": "ab53d38373968092"
+    },
+    {
+      "id": "cohost.drawsolo.2",
+      "file": "cohost.drawsolo.2.mp3",
+      "role": "narrator",
+      "ms": 2276,
+      "text": "How did just one of you see that?",
+      "hash": "a99b23483ad7cc0b"
+    },
+    {
+      "id": "cohost.drawsolo.3",
+      "file": "cohost.drawsolo.3.mp3",
+      "role": "narrator",
+      "ms": 2750,
+      "text": "Telepathy confirmed! One lonely guess!",
+      "hash": "cbfe7dd73663300c"
+    },
+    {
+      "id": "cohost.drawsolo.4",
+      "file": "cohost.drawsolo.4.mp3",
+      "role": "narrator",
+      "ms": 2483,
+      "text": "Just one player cracked that doodle!",
+      "hash": "2b5c0a39ca2119f3"
+    },
+    {
+      "id": "cohost.booksweep.1",
+      "file": "cohost.booksweep.1.mp3",
+      "role": "narrator",
+      "ms": 2759,
+      "text": "Predictable in the best way! Full sweep!",
+      "hash": "8b2182afbd71eda1"
+    },
+    {
+      "id": "cohost.booksweep.2",
+      "file": "cohost.booksweep.2.mp3",
+      "role": "narrator",
+      "ms": 2622,
+      "text": "Everyone called it! Zero mystery left!",
+      "hash": "3b32488e284d8de9"
+    },
+    {
+      "id": "cohost.booksweep.3",
+      "file": "cohost.booksweep.3.mp3",
+      "role": "narrator",
+      "ms": 2414,
+      "text": "Your friends know you way too well!",
+      "hash": "00246da85dfc85bb"
+    },
+    {
+      "id": "cohost.booksweep.4",
+      "file": "cohost.booksweep.4.mp3",
+      "role": "narrator",
+      "ms": 2499,
+      "text": "Not a single miss! Friendship goals!",
+      "hash": "835a280873d92a99"
+    },
+    {
+      "id": "cohost.booksolo.1",
+      "file": "cohost.booksolo.1.mp3",
+      "role": "narrator",
+      "ms": 2379,
+      "text": "Found the real best friend right there!",
+      "hash": "5019497970b95634"
+    },
+    {
+      "id": "cohost.booksolo.2",
+      "file": "cohost.booksolo.2.mp3",
+      "role": "narrator",
+      "ms": 2138,
+      "text": "Only one of you listens! Noted!",
+      "hash": "fd44e7bb0e427ea1"
+    },
+    {
+      "id": "cohost.booksolo.3",
+      "file": "cohost.booksolo.3.mp3",
+      "role": "narrator",
+      "ms": 2760,
+      "text": "One true bestie, and a room of guessers!",
+      "hash": "0ee60c722734f469"
+    },
+    {
+      "id": "cohost.booksolo.4",
+      "file": "cohost.booksolo.4.mp3",
+      "role": "narrator",
+      "ms": 2759,
+      "text": "Just one hit! Somebody gets a gold star!",
+      "hash": "ee0e5c4b2b6cfe86"
+    },
+    {
+      "id": "cohost.bookmiss.1",
+      "file": "cohost.bookmiss.1.mp3",
+      "role": "narrator",
+      "ms": 2450,
+      "text": "Wait, do you all even know each other?",
+      "hash": "9516b67a96779443"
+    },
+    {
+      "id": "cohost.bookmiss.2",
+      "file": "cohost.bookmiss.2.mp3",
+      "role": "narrator",
+      "ms": 2792,
+      "text": "Zero hits! Still a total enigma!",
+      "hash": "8e2b73840631abb6"
+    },
+    {
+      "id": "cohost.bookmiss.3",
+      "file": "cohost.bookmiss.3.mp3",
+      "role": "narrator",
+      "ms": 2897,
+      "text": "Nobody got it! Keeping them on their toes!",
+      "hash": "2276522dc575bf6e"
+    },
+    {
+      "id": "cohost.bookmiss.4",
+      "file": "cohost.bookmiss.4.mp3",
+      "role": "narrator",
+      "ms": 2690,
+      "text": "Oof! Time for a longer coffee catch-up!",
+      "hash": "5c9623e2ac1de021"
+    },
+    {
+      "id": "cohost.midgame.1",
+      "file": "cohost.midgame.1.mp3",
+      "role": "narrator",
+      "ms": 2138,
+      "text": "Halfway point! Time to lock in!",
+      "hash": "5c5bdd342d5d9a7a"
+    },
+    {
+      "id": "cohost.midgame.2",
+      "file": "cohost.midgame.2.mp3",
+      "role": "narrator",
+      "ms": 2483,
+      "text": "Half done! Plenty of time for chaos!",
+      "hash": "d81d05dfa2f9bc27"
+    },
+    {
+      "id": "cohost.midgame.3",
+      "file": "cohost.midgame.3.mp3",
+      "role": "narrator",
+      "ms": 2210,
+      "text": "Midway check! Nobody's safe yet!",
+      "hash": "de84fd2b24deb84b"
+    },
+    {
+      "id": "cohost.midgame.4",
+      "file": "cohost.midgame.4.mp3",
+      "role": "narrator",
+      "ms": 2421,
+      "text": "Fifty percent in! Now it gets good!",
+      "hash": "a4019337f2f41413"
+    },
+    {
+      "id": "cohost.finalround.1",
+      "file": "cohost.finalround.1.mp3",
+      "role": "narrator",
+      "ms": 2208,
+      "text": "Last round! No holding back now!",
+      "hash": "c62c5cabb3b0555f"
+    },
+    {
+      "id": "cohost.finalround.2",
+      "file": "cohost.finalround.2.mp3",
+      "role": "narrator",
+      "ms": 2351,
+      "text": "Final round! Time for a big swing!",
+      "hash": "850d4c10ae9b1b97"
+    },
+    {
+      "id": "cohost.finalround.3",
+      "file": "cohost.finalround.3.mp3",
+      "role": "narrator",
+      "ms": 2415,
+      "text": "One left! Everything's on the line!",
+      "hash": "b71b3e6cc4e65b21"
+    },
+    {
+      "id": "cohost.finalround.4",
+      "file": "cohost.finalround.4.mp3",
+      "role": "narrator",
+      "ms": 2279,
+      "text": "Final showdown! Make it dramatic!",
+      "hash": "03ad092778cd9f01"
     }
   ]
 }

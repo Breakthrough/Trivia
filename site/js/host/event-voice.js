@@ -1,8 +1,17 @@
 // Short host reactions are optional. They fit into an existing pause in the action,
 // never dispatch a clock event, and never wait behind a question or a song.
+import { lieSlides, lieSlideIndex } from "../game/modes/bluff.js";
 import { scorePacing } from "../game/score-pacing.js";
 import { ranks } from "../game/scoring.js";
 import { voiceGain } from "./voice-gains.js";
+
+function lieCue(slide) {
+  if (slide?.kind !== "spotlight") return null;
+  if (slide.busted) return "bust";
+  if (slide.house) return "housetrap";
+  if (slide.rows[0]?.pickers.length >= 2) return "bluffhit";
+  return null;
+}
 
 function intro(mode, view) {
   if (mode === "draw") return "draw";
@@ -21,7 +30,9 @@ async function readEvents(load, folder = "music") {
     const match = /^(?:music|cohost)\.([a-z]+)\.[1-9][0-9]*$/.exec(clip.id);
     if (!match || !clip.id.startsWith(folder + ".") || clip.role !== "narrator" || clip.file !== clip.id + ".mp3") continue;
     // Some lines name a specific event. Keep them out of the general rotation.
-    const group = clip.id === "music.final.1" ? "set" : match[1] === "join" && clip.id !== "music.join.2" ? "welcome" : match[1];
+    const group = clip.id === "music.final.1" ? "set"
+      : clip.id.startsWith("music.join.") && clip.id !== "music.join.2" ? "welcome"
+      : match[1];
     if (!groups.has(group)) groups.set(group, []);
     groups.get(group).push(clip);
   }
@@ -41,6 +52,8 @@ export function createEventVoice({ load, device, speech, effects }) {
   const variants = new Map();
   const prepared = new Map();
   let completed = false;
+  let lastLieSlide = "";
+  let lieQuips = 0;
 
   function prepare() {
     if (duet && !guest) guest = readEvents(load, "cohost").catch(() => {
@@ -117,7 +130,7 @@ export function createEventVoice({ load, device, speech, effects }) {
     if (!name || active || !device() || document.hidden) return;
     const job = { request: new AbortController() };
     active = job;
-    const deadline = performance.now() + Math.min(windowMs ?? 4000, 4000) - 150;
+    const deadline = performance.now() + Math.min(windowMs ?? 4000, 5000) - 150;
     job.timeout = setTimeout(stop, Math.max(0, deadline - performance.now()));
     try {
       const choice = await select(name);
@@ -160,7 +173,11 @@ export function createEventVoice({ load, device, speech, effects }) {
     const before = previous?.room === game?.room ? previous : null;
     previous = game;
     const changed = !before || before.stage !== game?.stage || before.phaseId !== game?.phaseId;
-    if (changed) completed = false;
+    if (changed) {
+      completed = false;
+      lastLieSlide = "";
+      lieQuips = 0;
+    }
     if (changed || game?.paused) stop();
     if (!game || game.paused || document.hidden) return;
     if (!before) {
@@ -192,6 +209,24 @@ export function createEventVoice({ load, device, speech, effects }) {
     if (game.stage !== "playing" || !game.mode || !game.phase) return;
     const { id, view } = game.mode;
     const { name, remainingMs } = game.phase;
+    if (id === "bluff" && name === "lies") {
+      const slides = lieSlides(view.reveal || []);
+      const current = lieSlideIndex(game.phase, slides);
+      const slideKey = game.phaseId + "/" + current.index;
+      if (slideKey !== lastLieSlide) {
+        stop();
+        lastLieSlide = slideKey;
+        const cue = lieCue(current.slide);
+        if (cue && lieQuips < 2 && current.remainingMs >= 2500) {
+          lieQuips += 1;
+          speak(cue, current.remainingMs);
+        } else if (lieQuips < 2) {
+          const upcoming = slides.slice(current.index + 1).map(lieCue).find(Boolean);
+          if (upcoming) warm(upcoming);
+        }
+      }
+      return;
+    }
     const music = id === "music-year";
     if (music && (name === "identify" || name === "input")) {
       if (changed) effects.musicCue(name === "input" && view.twoPicks ? "date" : "pick");

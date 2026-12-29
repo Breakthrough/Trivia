@@ -23,8 +23,7 @@ import { createSoundPanel } from "./sound-panel.js";
 import { createDjBridge } from "./dj-bridge.js";
 import { addFlag, readFlags, saveFlagsFile } from "./flags.js";
 import { Room } from "./room-view.js";
-import { liePages } from "../game/modes/bluff.js";
-import { lieIndex } from "./bluff-view.js";
+import { lieSlideIndex, lieSlides } from "../game/modes/bluff.js";
 import { catalogSelection, changeGuessMode, editSongs, songDefaults } from "./music-setup.js";
 import { matchLibrary } from "./mix-library.js";
 import { StartScreen, toneOf } from "./start-view.js";
@@ -326,12 +325,12 @@ function showScreen(screen) {
   if (song && song !== lastSong) rememberSongs([song], game.mode.view.historyInTab);
   lastSong = song;
   if (game.mode?.id === "bluff" && game.phase?.name === "lies") {
-    const pages = liePages(game.mode.view.reveal);
-    const index = lieIndex(game.phase, pages.length);
+    const slides = lieSlides(game.mode.view.reveal);
+    const { index, slide } = lieSlideIndex(game.phase, slides);
     const key = game.phaseId + "/" + index;
-    if (!game.paused && lastLie !== key && pages[index]) {
-      // A rising series of short knocks. A successful bluff has its own springy accent.
-      audio.lieCue(index, pages.length, pages[index].some(row => row.bonus));
+    if (!game.paused && lastLie !== key && slide) {
+      // A rising series of short knocks. Picked lies get the springy accent.
+      audio.lieCue(index, slides.length, slide.kind === "spotlight");
     }
     lastLie = key;
   } else lastLie = "";

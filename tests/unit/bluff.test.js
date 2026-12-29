@@ -3,7 +3,8 @@ import { apply, big, expire, ITEMS, mine, send, start, toWrite, vote } from "../
 import { join } from "../helpers.js";
 import { createGame, hostView, loadState, playableModes, reduce, saveState, seatView } from "../../site/js/game/engine.js";
 import { modes } from "../../site/js/game/modes/index.js";
-import { cleanLie, liePages, mode } from "../../site/js/game/modes/bluff.js";
+import { LIE_DRAMA_MS, LIE_PICKED_MS, LIE_UNPICKED_MS, REVEAL_MIN_MS, cleanLie, lieSlideIndex, lieSlides, mode } from "../../site/js/game/modes/bluff.js";
+import { REVEAL_MAX_MS, readTimeMs } from "../../site/js/game/phases.js";
 import { answersMatch } from "../../site/js/game/text-match.js";
 
 test("bluff needs three people and uses the right title, length and rating", () => {
@@ -38,10 +39,12 @@ test("the narrator reads the prompt before writing and gives the answer only aft
   assert(send(state, 1, "write", "Berlin") === state);
   state = apply(state, { type: "narrationDone", phaseId: state.phase.id });
   assertEqual([state.phase.name, state.phase.remainingMs], ["write", 40000]);
+  state = send(state, 1, "write", "Berlin");
   state = expire(state);
   assertEqual([state.phase.name, state.phase.remainingMs], ["pick", 25000]);
+  state = vote(state, 2, "Berlin");
   state = expire(state);
-  assertEqual([state.phase.name, state.phase.remainingMs], ["lies", 5500]);
+  assertEqual([state.phase.name, state.phase.remainingMs], ["lies", LIE_PICKED_MS]);
   assertEqual(big(state).reveal.length, 5);
   assert(big(state).reveal.every((row) => !row.truth));
   state = expire(state);
@@ -53,6 +56,38 @@ test("the narrator reads the prompt before writing and gives the answer only aft
   assertEqual(state.phase.name, "reveal");
   state = apply(state, { type: "tick", ms: 1 });
   assertEqual([state.phase.name, state.phase.remainingMs], ["scores", 4000]);
+});
+
+test("the reveal phase caps silent read time and long narration at 9 seconds", () => {
+  const longFact = "A much longer fact about the true answer. ".repeat(5).trim();
+  const item = { ...ITEMS[0], fact: longFact };
+  assert(readTimeMs(item.truth + " " + item.fact) > REVEAL_MAX_MS);
+  let state = expire(toWrite(3, [item]));
+  state = vote(state, 1, "Ottawa");
+  const reveal = expire(state);
+  assertEqual(reveal.phase.name, "reveal");
+  assertEqual(reveal.phase.totalMs, REVEAL_MAX_MS);
+  assertEqual(reveal.phase.remainingMs, REVEAL_MAX_MS);
+  assertEqual(reveal.phase.minMs, REVEAL_MIN_MS);
+  assertEqual(reveal.phase.silentMs, REVEAL_MAX_MS);
+
+  // Silent read time is capped at REVEAL_MAX_MS and advances to scores without stopVoice.
+  let silent = apply(reveal, { type: "narrationDone", phaseId: reveal.phase.id, played: false });
+  silent = apply(silent, { type: "tick", ms: REVEAL_MAX_MS - 1 });
+  assertEqual(silent.phase.name, "reveal");
+  const silentEnd = reduce(silent, { type: "tick", ms: 1 }, modes);
+  assertEqual(silentEnd.state.phase.name, "scores");
+  assertEqual(silentEnd.effects.filter((e) => e.type === "stopVoice"), []);
+  assertEqual(silentEnd.state.seats.map((seat) => seat.score), [1000, 0, 0]);
+
+  // Unfinished narration times out at REVEAL_MAX_MS, stops voice and advances to scores.
+  const almost = apply(reveal, { type: "tick", ms: REVEAL_MAX_MS - 1 });
+  assertEqual([almost.phase.name, almost.phase.remainingMs], ["reveal", 1]);
+  const capped = reduce(almost, { type: "tick", ms: 1 }, modes);
+  assertEqual(capped.state.phase.name, "scores");
+  assertEqual(capped.effects.filter((e) => e.type === "stopVoice"), [{ type: "stopVoice" }]);
+  assertEqual(capped.effects.filter((e) => e.type === "sfx"), [{ type: "sfx", name: "scores" }]);
+  assertEqual(capped.state.seats.map((seat) => seat.score), [1000, 0, 0]);
 });
 
 test("the game cleans text, limits a lie to 40 characters and locks a final answer", () => {
@@ -257,6 +292,7 @@ test("Hogwash leaves the individual lie cues to the display clock", () => {
     state = result.state;
     assertEqual(state.phase.name, phase);
     assertEqual(result.effects.filter((e) => e.type === "sfx"), cue ? [{ type: "sfx", name: cue }] : []);
+    if (phase === "write") state = send(state, 1, "write", "Berlin");
     if (phase === "reveal") {
       const speech = result.effects.find((e) => e.type === "say");
       assertEqual(speech.lines, ["bluff/bl-1/a", "bluff/bl-1/fact"]);
@@ -287,12 +323,13 @@ test("a short house list never pads the ballot with duplicates or truth aliases"
   assertEqual(mine(state, 1).options.length, 2);
 });
 
-test("all players who found the truth skip picking and a skip voids awards", () => {
+test("all players who found the truth skip picking and lies, and a skip voids awards", () => {
   let state = toWrite();
   for (let i = 1; i <= 3; i++) state = send(state, i, "write", "Ottawa");
   state = expire(state);
   assertEqual(state.phase.remainingMs, 1000);
-  state = expire(expire(state));
+  state = expire(state);
+  assertEqual(state.phase.name, "reveal");
   assertEqual(big(state).changes, { s1: 500, s2: 500, s3: 500 });
   const skipped = reduce(state, { type: "skipQuestion" }, modes);
   assertEqual(skipped.effects.find((e) => e.type === "flagItem"),
@@ -377,11 +414,124 @@ test("each pack item offers six distinct choices without player lies", async () 
   assert(positions.size > 1);
 });
 
-test("player lies come first, split crowded tables and never include the truth", () => {
-  const house = { writers: [], pickers: [] };
-  const players = Array.from({ length: 9 }, (_, i) => ({ writers: ["s" + i] }));
-  const truth = { truth: true, writers: [] };
-  assertEqual(liePages([house, players[0], truth]), [[players[0]], [house]]);
-  assertEqual(liePages([...players, truth]), [players.slice(0, 5), players.slice(5)]);
-  assertEqual(liePages([truth, house]), [[house]]);
+test("lieSlides spotlights picked lies in escalating drama order and summarizes unpicked player lies", () => {
+  const truth = { id: "t", truth: true, writers: [], pickers: ["s1"] };
+  const unpickedHouse = { id: "uh", writers: [], pickers: [] };
+  const pickedHouse = { id: "ph", writers: [], pickers: ["s2"] };
+  const pickedPlayer = { id: "pp", writers: ["s1"], pickers: ["s3"] };
+  const bustedSingle = { id: "bs", writers: ["s2"], pickers: ["s4"], busted: ["s4"] };
+  const bustedHouse = { id: "bh", writers: [], pickers: ["s5"], busted: ["s5"] };
+  const crowdFooler = { id: "cf", writers: ["s3"], pickers: ["s1", "s2"] };
+  const unpickedPlayer = { id: "up", writers: ["s4"], pickers: [] };
+
+  const slides = lieSlides([truth, unpickedHouse, crowdFooler, bustedHouse, pickedHouse, unpickedPlayer, bustedSingle, pickedPlayer]);
+  assertEqual(slides, [
+    { kind: "spotlight", rows: [pickedPlayer], ms: LIE_PICKED_MS, house: false, drama: false, busted: false },
+    { kind: "spotlight", rows: [pickedHouse], ms: LIE_PICKED_MS, house: true, drama: false, busted: false },
+    { kind: "spotlight", rows: [bustedSingle], ms: LIE_DRAMA_MS, house: false, drama: true, busted: true },
+    { kind: "spotlight", rows: [bustedHouse], ms: LIE_DRAMA_MS, house: true, drama: true, busted: true },
+    { kind: "spotlight", rows: [crowdFooler], ms: LIE_DRAMA_MS, house: false, drama: true, busted: false },
+    { kind: "unpicked", rows: [unpickedPlayer], ms: LIE_UNPICKED_MS, house: false, drama: false, busted: false },
+  ]);
+
+  assertEqual(lieSlides([truth, unpickedHouse]), []);
+
+  const manyUnpicked = Array.from({ length: 9 }, (_, i) => ({ id: "u" + i, writers: ["s" + i], pickers: [] }));
+  assertEqual(lieSlides([...manyUnpicked, truth, unpickedHouse]), [
+    { kind: "unpicked", rows: manyUnpicked.slice(0, 5), ms: LIE_UNPICKED_MS, house: false, drama: false, busted: false },
+    { kind: "unpicked", rows: manyUnpicked.slice(5), ms: LIE_UNPICKED_MS, house: false, drama: false, busted: false },
+  ]);
+
+  const fiveUnpicked = manyUnpicked.slice(0, 5);
+  assertEqual(lieSlides(fiveUnpicked).map((s) => [s.kind, s.rows.length, s.ms]), [["unpicked", 5, LIE_UNPICKED_MS]]);
+  const sixUnpicked = manyUnpicked.slice(0, 6);
+  assertEqual(lieSlides(sixUnpicked).map((s) => [s.kind, s.rows.length, s.ms]), [
+    ["unpicked", 3, LIE_UNPICKED_MS],
+    ["unpicked", 3, LIE_UNPICKED_MS],
+  ]);
+});
+
+test("lieSlideIndex walks variable-duration slide windows cleanly across boundaries and pauses", () => {
+  assertEqual(lieSlideIndex({ name: "lies", totalMs: 0, remainingMs: 0 }, []), { index: -1, slide: null, remainingMs: 0 });
+  const slides = lieSlides([
+    { id: "p1", writers: ["s1"], pickers: ["s2"] },
+    { id: "p2", writers: ["s2"], pickers: ["s1", "s3"] },
+    { id: "u1", writers: ["s3"], pickers: [] },
+  ]);
+  const totalMs = LIE_PICKED_MS + LIE_DRAMA_MS + LIE_UNPICKED_MS;
+  assertEqual(totalMs, 12500);
+  const at = (elapsed, name = "lies") => lieSlideIndex({ name, totalMs, remainingMs: totalMs - elapsed }, slides);
+
+  assertEqual(at(0), { index: 0, slide: slides[0], remainingMs: 4500 });
+  assertEqual(at(2000), { index: 0, slide: slides[0], remainingMs: 2500 });
+  assertEqual(at(4499), { index: 0, slide: slides[0], remainingMs: 1 });
+  assertEqual(at(4500), { index: 1, slide: slides[1], remainingMs: 5500 });
+  assertEqual(at(7000), { index: 1, slide: slides[1], remainingMs: 3000 });
+  assertEqual(at(9999), { index: 1, slide: slides[1], remainingMs: 1 });
+  assertEqual(at(10000), { index: 2, slide: slides[2], remainingMs: 2500 });
+  assertEqual(at(12500), { index: 2, slide: slides[2], remainingMs: 0 });
+  // Paused frames hold the same remainingMs and return the same active slide.
+  assertEqual(at(7000), { index: 1, slide: slides[1], remainingMs: 3000 });
+  // Non-lies phases resolve to the final slide with zero remaining time.
+  assertEqual(at(0, "reveal"), { index: 2, slide: slides[2], remainingMs: 0 });
+});
+
+test("showLies skips straight to reveal when there are no picked lies and no unpicked player lies", () => {
+  let state = expire(toWrite());
+  assertEqual(state.phase.name, "pick");
+  state = vote(state, 1, "Ottawa");
+  const next = reduce(state, { type: "tick", ms: state.phase.remainingMs }, modes);
+  state = next.state;
+  assertEqual(state.phase.name, "reveal");
+  assertEqual(next.effects.filter((e) => e.type === "sfx"), [{ type: "sfx", name: "reveal" }]);
+  assertEqual(big(state).truth, "Ottawa");
+  assertEqual(big(state).changes, { s1: 1000, s2: 0, s3: 0 });
+  state = expire(state);
+  assertEqual(state.phase.name, "scores");
+  assertEqual(state.seats.map((seat) => seat.score), [1000, 0, 0]);
+});
+
+test("busted double downs and matchedCount surface only at the right phases", () => {
+  let state = toWrite(4);
+  state = send(state, 1, "write", "Ottawa");
+  state = send(state, 2, "write", "Berlin");
+  state = send(state, 3, "write", "Madrid");
+  assert(!("matchedCount" in big(state)));
+  assert(!JSON.stringify(big(state)).includes("busted"));
+  state = expire(state);
+  assertEqual(state.phase.name, "pick");
+  assert(!("matchedCount" in big(state)));
+  assert(!JSON.stringify(big(state)).includes("busted"));
+  assert(!JSON.stringify(mine(state, 2)).includes("busted"));
+
+  const berlin = big(state).options.find((option) => option.text === "Berlin");
+  const madrid = big(state).options.find((option) => option.text === "Madrid");
+  const house = big(state).options.find((option) => !["Ottawa", "Berlin", "Madrid"].includes(option.text));
+  // s2 holds Madrid with double:true (must NOT count as busted); s3 busts Double Down on house; s4 busts on Berlin.
+  state = send(state, 2, "hold", { id: madrid.id, double: true });
+  state = vote(state, 3, house.text, true);
+  state = vote(state, 4, berlin.text, true);
+  state = expire(state);
+
+  assertEqual(state.phase.name, "lies");
+  // Madrid (1 fooled, no bust -> 4500), Berlin (1 fooled, busted -> 5500), house (1 fooled, busted -> 5500).
+  assertEqual(state.phase.remainingMs, LIE_PICKED_MS + LIE_DRAMA_MS + LIE_DRAMA_MS);
+  assert(!("matchedCount" in big(state)));
+  const lieRows = big(state).reveal;
+  assertEqual(lieRows.find((row) => row.id === berlin.id).busted, ["s4"]);
+  assertEqual(lieRows.find((row) => row.id === house.id).busted, ["s3"]);
+  assert(!("busted" in lieRows.find((row) => row.id === madrid.id)));
+
+  state = expire(state);
+  assertEqual(state.phase.name, "reveal");
+  assert(!("matchedCount" in big(state)));
+  assert(!("busted" in big(state).reveal.find((row) => row.truth)));
+
+  state = expire(state);
+  assertEqual(state.phase.name, "scores");
+  assertEqual(big(state).matchedCount, 1);
+  assertEqual(big(state).missedDoubles.sort(), ["s3", "s4"]);
+  assert(!("matchedCount" in mine(state, 1)));
+  assert(!("matchedCount" in mine(state, 2)));
+  assert(!saveState(state).includes("matchedCount"));
 });

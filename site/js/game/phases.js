@@ -7,6 +7,9 @@
 /** The time of the "intro" phase without a clip. */
 export const INTRO_SILENT_MS = 4000;
 
+/** The longest time of the "reveal" phase, for both voice playback and silent read time. */
+export const REVEAL_MAX_MS = 9000;
+
 /**
  * The name of the phase that shows the score changes. The players get the points of a question when
  * this phase starts. A mode must use this name, because a skip in this phase flags no item.
@@ -49,14 +52,21 @@ export function readingPhase(lines, text) {
 }
 
 /**
- * Makes the "reveal" phase: the narrator gives the answer.
+ * Makes the "reveal" phase: the narrator gives the answer. The phase lasts at most REVEAL_MAX_MS
+ * for both voice playback and silent read time.
  * @param {string[]} lines The clip ids of the narrator.
  * @param {string} text    The text that the narrator reads. It gives the read time without a clip.
  * @param {number} minMs   The least time of the phase.
  * @returns {PhaseSpec}
  */
 export function revealPhase(lines, text, minMs) {
-  return { name: "reveal", say: { role: "narrator", lines }, minMs, silentMs: readTimeMs(text) };
+  return {
+    name: "reveal",
+    say: { role: "narrator", lines },
+    timerMs: REVEAL_MAX_MS,
+    minMs,
+    silentMs: Math.min(readTimeMs(text), REVEAL_MAX_MS),
+  };
 }
 
 /**

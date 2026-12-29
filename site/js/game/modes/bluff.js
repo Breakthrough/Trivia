@@ -19,25 +19,70 @@ import { answersMatch } from "../text-match.js";
  * @property {string[]} matched
  * @property {Option[]} options
  * @property {Object<string, Pick>} picks
- * @property {(Option & {pickers: string[]})[]} rows
+ * @property {(Option & {pickers: string[], busted?: string[], bonus?: number})[]} rows
  * @property {Object<string, number>} points The raw points before the mode weight.
  * @property {Object<string, number> | null} changes The actual score changes.
  */
 
 export const WRITE_MS = 40000;
 export const PICK_MS = 25000;
-export const LIE_PAGE_MS = 5500;
+export const LIE_PICKED_MS = 4500;
+export const LIE_DRAMA_MS = 5500;
+export const LIE_UNPICKED_MS = 2500;
 export const REVEAL_MIN_MS = 5500;
 
-// Keep the phase clock authoritative across pauses and reconnects. A full
-// table gets two balanced pages of writers, then any remaining house lies.
-export function liePages(rows) {
-  const lies = rows.filter(row => !row.truth);
-  const players = lies.filter(row => row.writers.length);
-  const house = lies.filter(row => !row.writers.length);
-  const mid = Math.ceil(players.length / 2);
-  const pages = players.length > 5 ? [players.slice(0, mid), players.slice(mid)] : [players];
-  return [...pages, house].filter(page => page.length);
+// Keep the phase clock authoritative across pauses and reconnects. Spotlight
+// each picked lie from fewest to most fooled, then summarize unpicked player lies.
+export function lieSlides(rows) {
+  const lies = rows.filter((row) => !row.truth);
+  const picked = lies
+    .filter((row) => (row.pickers?.length ?? 0) > 0)
+    .sort((a, b) =>
+      a.pickers.length - b.pickers.length
+      || (a.busted?.length ? 1 : 0) - (b.busted?.length ? 1 : 0)
+      || (a.writers.length ? 0 : 1) - (b.writers.length ? 0 : 1));
+  const spotlights = picked.map((row) => {
+    const busted = (row.busted?.length ?? 0) > 0;
+    const drama = row.pickers.length >= 2 || busted;
+    return {
+      kind: "spotlight",
+      rows: [row],
+      ms: drama ? LIE_DRAMA_MS : LIE_PICKED_MS,
+      house: row.writers.length === 0,
+      drama,
+      busted,
+    };
+  });
+  const unpicked = lies.filter((row) => (row.pickers?.length ?? 0) === 0 && row.writers.length > 0);
+  const mid = Math.ceil(unpicked.length / 2);
+  const chunks = unpicked.length > 5 ? [unpicked.slice(0, mid), unpicked.slice(mid)]
+    : unpicked.length ? [unpicked] : [];
+  const unpickedSlides = chunks.map((chunk) => ({
+    kind: "unpicked",
+    rows: chunk,
+    ms: LIE_UNPICKED_MS,
+    house: false,
+    drama: false,
+    busted: false,
+  }));
+  return [...spotlights, ...unpickedSlides];
+}
+
+/** Map the authoritative lies phase clock to the active slide and its remaining time. */
+export function lieSlideIndex(phase, slides) {
+  if (!slides.length) return { index: -1, slide: null, remainingMs: 0 };
+  const total = slides.reduce((sum, slide) => sum + slide.ms, 0);
+  const elapsed = phase?.name === "lies" && phase.totalMs ? Math.max(0, phase.totalMs - phase.remainingMs) : total;
+  let acc = 0;
+  for (let index = 0; index < slides.length; index++) {
+    const slide = slides[index];
+    const end = acc + slide.ms;
+    if (elapsed < end || index === slides.length - 1) {
+      return { index, slide, remainingMs: Math.max(0, end - elapsed) };
+    }
+    acc = end;
+  }
+  return { index: -1, slide: null, remainingMs: 0 };
 }
 export const MAX_LIE_LENGTH = 40;
 const TARGET_OPTIONS = 6;
@@ -198,25 +243,33 @@ function showLies(data, ctx) {
     const writers = option.writers.filter((id) => ctx.seats.some((seat) => seat.id === id));
     const eligible = voters.filter(({ id }) => !writers.includes(id));
     const pickers = [];
+    const busted = [];
     for (const { id } of eligible) {
       const vote = own(data.picks, id);
       if (vote?.id !== option.id) continue;
       pickers.push(id);
       if (option.truth) points[id] += vote.double ? 1500 : 1000;
-      else if (vote.double) points[id] -= 500;
+      else if (vote.double) {
+        points[id] -= 500;
+        busted.push(id);
+      }
     }
+    const row = { ...option, writers, pickers, ...(busted.length ? { busted } : {}) };
     if (writers.length && pickers.length) {
       const share = 1000 * pickers.length / eligible.length / writers.length;
       for (const id of writers) points[id] += share;
-      return { ...option, writers, pickers, bonus: weighted(share, ctx.weight) };
+      return { ...row, bonus: weighted(share, ctx.weight) };
     }
-    return { ...option, writers, pickers };
+    return row;
   });
   rows.sort((a, b) => Number(a.truth) - Number(b.truth) || a.pickers.length - b.pickers.length);
   const changes = Object.fromEntries(ctx.seats.map(({ id }) => [id, weighted(points[id], ctx.weight)]));
+  const next = { ...data, rows, points, changes };
+  const slides = lieSlides(rows);
+  if (!slides.length) return reveal(next, ctx);
   return {
-    data: { ...data, rows, points, changes },
-    phase: { name: "lies", timerMs: liePages(rows).length * LIE_PAGE_MS },
+    data: next,
+    phase: { name: "lies", timerMs: slides.reduce((sum, slide) => sum + slide.ms, 0) },
   };
 }
 
@@ -287,9 +340,12 @@ function hostView(data, ctx) {
     answered,
     changes: name === "reveal" || name === "scores" ? data.changes : null,
     // A successful lie can offset a missed Double Down. Report the actual
-    // misses to the host at scores, without adding votes to the phone views.
-    ...(name === "scores" ? { missedDoubles: data.rows.filter((row) => !row.truth)
-      .flatMap((row) => row.pickers.filter((id) => lockedPick(data, id)?.double)) } : {}),
+    // misses and truth matches to the host at scores, without adding votes to the phone views.
+    ...(name === "scores" ? {
+      missedDoubles: data.rows.filter((row) => !row.truth)
+        .flatMap((row) => row.pickers.filter((id) => lockedPick(data, id)?.double)),
+      matchedCount: data.matched.length,
+    } : {}),
   };
 }
 

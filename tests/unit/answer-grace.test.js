@@ -200,7 +200,7 @@ test("a Hogwash pick, a drawing guess and an Open Book vote in flight each reach
   let state = send(start(show("bluff")), longTick, longTick, longTick);
   const truth = state.mode.data.options.find((row) => row.truth);
   state = vote(state, "s1", "pick", { id: truth.id, double: false });
-  assertEqual([state.phase.name, state.mode.data.points.s1], ["lies", 1000]);
+  assertEqual([state.phase.name, state.mode.data.points.s1], ["reveal", 1000]);
 
   state = send(start(show("draw")), longTick, longTick);
   const { artistId, target } = state.mode.data;

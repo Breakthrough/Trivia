@@ -118,9 +118,9 @@
       "id": "trivia.tr-0005.fact.family.1",
       "file": "trivia.tr-0005.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7649,
-      "text": "Die Hard follows the book sequel to The Detective, a 1968 Sinatra film. Sinatra was 70 and said no.",
-      "hash": "a9c60b18e0f72c02"
+      "ms": 5724,
+      "text": "Die Hard follows the book sequel to his film The Detective. At 70, he said no.",
+      "hash": "3a9e130bbc9c9190"
     },
     {
       "id": "trivia.tr-0006.q.family.1",
@@ -190,9 +190,9 @@
       "id": "trivia.tr-0008.fact.family.1",
       "file": "trivia.tr-0008.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 10202,
-      "text": "He dropped his studies in 1974 when Queen took off. He earned the degree in 2007, for work that he began in 1971.",
-      "hash": "8ee0d18557e3b391"
+      "ms": 4826,
+      "text": "He dropped his studies when Queen took off, then finished in 2007.",
+      "hash": "fc9b9b743673774e"
     },
     {
       "id": "trivia.tr-0009.q.family.1",
@@ -334,9 +334,9 @@
       "id": "trivia.tr-0014.fact.family.1",
       "file": "trivia.tr-0014.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7590,
-      "text": "Her rule came about 26 centuries after the Great Pyramid. That is longer than the time from her to us.",
-      "hash": "a3963dcd8d4884d6"
+      "ms": 4214,
+      "text": "Her rule came about 26 centuries after the pyramid was built.",
+      "hash": "9d7c2596d78dcd31"
     },
     {
       "id": "trivia.tr-0015.q.family.1",
@@ -406,9 +406,9 @@
       "id": "trivia.tr-0017.fact.family.1",
       "file": "trivia.tr-0017.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7793,
-      "text": "The city used to have the names Byzantium and Constantinople. About a third of its people live on the Asian side.",
-      "hash": "512e52f672bb61c2"
+      "ms": 5579,
+      "text": "It was once Byzantium and Constantinople. About a third of its people live in Asia.",
+      "hash": "f995fa707ee12ef7"
     },
     {
       "id": "trivia.tr-0018.q.rated.1",
@@ -454,9 +454,9 @@
       "id": "trivia.tr-0019.fact.family.1",
       "file": "trivia.tr-0019.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 9040,
-      "text": "The land bends at that point, so the canal runs from northwest to southeast. Its Pacific end is farther east than its Atlantic end.",
-      "hash": "e42466ae5df9fb99"
+      "ms": 5586,
+      "text": "The land bends there, putting its Pacific end farther east than its Atlantic end.",
+      "hash": "7c9dc44cabf43540"
     },
     {
       "id": "trivia.tr-0020.q.family.1",
@@ -478,9 +478,9 @@
       "id": "trivia.tr-0020.fact.family.1",
       "file": "trivia.tr-0020.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 9931,
-      "text": "Earth bulges at the equator, and Chimborazo in Ecuador stands one degree south of it. Its top is over 2 kilometres farther out than Everest's.",
-      "hash": "794a403be97b1258"
+      "ms": 5767,
+      "text": "Earth bulges at the equator; Chimborazo is over 2 kilometres farther out than Everest.",
+      "hash": "18d9be12bdf61eba"
     },
     {
       "id": "trivia.tr-0021.q.family.1",
@@ -502,9 +502,9 @@
       "id": "trivia.tr-0021.fact.family.1",
       "file": "trivia.tr-0021.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 6552,
-      "text": "Percy Spencer then tried popcorn. After that came an egg, which exploded in a colleague's face.",
-      "hash": "a8da3c7d4b17673e"
+      "ms": 5310,
+      "text": "Percy Spencer tried popcorn, then an egg that exploded in a colleague's face.",
+      "hash": "c8227672c95c9d04"
     },
     {
       "id": "trivia.tr-0022.q.family.1",
@@ -550,9 +550,9 @@
       "id": "trivia.tr-0023.fact.cheeky.1",
       "file": "trivia.tr-0023.fact.cheeky.1.mp3",
       "role": "narrator",
-      "ms": 9450,
-      "text": "Early trials showed little effect on angina. The men in the trials reported a different, very marked effect, and Pfizer changed its plan.",
-      "hash": "56a136ff8776bbf9"
+      "ms": 5044,
+      "text": "It did little for angina. Men reported another effect, so Pfizer pivoted.",
+      "hash": "9ec92057f9bc6276"
     },
     {
       "id": "trivia.tr-0024.q.family.1",
@@ -574,9 +574,9 @@
       "id": "trivia.tr-0024.fact.family.1",
       "file": "trivia.tr-0024.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7034,
-      "text": "Software from Lockheed Martin gave numbers in US customary units. NASA software expected metric units.",
-      "hash": "e0023b01a590b0f7"
+      "ms": 4346,
+      "text": "Lockheed Martin's software gave US units; NASA expected metric.",
+      "hash": "52228c2c364d783b"
     },
     {
       "id": "trivia.tr-0025.q.family.1",
@@ -598,9 +598,9 @@
       "id": "trivia.tr-0025.fact.family.1",
       "file": "trivia.tr-0025.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7931,
-      "text": "German silver miners of the 1500s thought the ore was a nuisance. They blamed a spirit or goblin for it.",
-      "hash": "633c0b866f607f6f"
+      "ms": 5991,
+      "text": "German silver miners in the 1500s saw the ore as a nuisance and blamed a goblin.",
+      "hash": "3161ba0b1b7ee1a3"
     },
     {
       "id": "trivia.tr-0026.q.family.1",
@@ -646,9 +646,9 @@
       "id": "trivia.tr-0027.fact.family.1",
       "file": "trivia.tr-0027.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 8207,
-      "text": "Wombats use the droppings to mark their territory. Scientists think the shape helps, because a cube does not roll away.",
-      "hash": "ad81ef3326ad1e07"
+      "ms": 5655,
+      "text": "Wombats mark territory with them. Scientists think cubes help by not rolling away.",
+      "hash": "a295926ec3b79835"
     },
     {
       "id": "trivia.tr-0028.q.rated.1",
@@ -670,9 +670,9 @@
       "id": "trivia.tr-0028.fact.rated.1",
       "file": "trivia.tr-0028.fact.rated.1.mp3",
       "role": "narrator",
-      "ms": 8759,
-      "text": "Scientists call it pap. It is runnier than normal poop and full of bacteria. Yes, the joey's first buffet is mum's ass.",
-      "hash": "4604bac34add02b8"
+      "ms": 4975,
+      "text": "Called pap, it's full of bacteria. The joey's first buffet is mum's ass.",
+      "hash": "6ddfc5aefe3d9ea9"
     },
     {
       "id": "trivia.tr-0029.q.family.1",
@@ -694,9 +694,9 @@
       "id": "trivia.tr-0029.fact.family.1",
       "file": "trivia.tr-0029.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 8167,
-      "text": "The African beetle Scarabaeus satyrus works at night. It is one of the few invertebrates known to steer by the Milky Way.",
-      "hash": "01ab0b9d42280dd8"
+      "ms": 5655,
+      "text": "An African species is among the few invertebrates known to steer by the Milky Way.",
+      "hash": "8986807aa1c590d7"
     },
     {
       "id": "trivia.tr-0030.q.rated.1",
@@ -718,9 +718,9 @@
       "id": "trivia.tr-0030.fact.rated.1",
       "file": "trivia.tr-0030.fact.rated.1.mp3",
       "role": "narrator",
-      "ms": 7791,
-      "text": "It can reach up to eight times the length of the body. A barnacle is glued to its rock, so the dick has to do the travelling.",
-      "hash": "01e9e39481948f90"
+      "ms": 5943,
+      "text": "It's up to eight times its body length. A barnacle is glued down, so the dick travels.",
+      "hash": "18bca6b071c32cf8"
     },
     {
       "id": "trivia.tr-0031.q.family.1",
@@ -742,9 +742,9 @@
       "id": "trivia.tr-0031.fact.family.1",
       "file": "trivia.tr-0031.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 8026,
-      "text": "Bees also add an enzyme that makes a little hydrogen peroxide. Keep the lid on: if honey takes in water, it can go bad.",
-      "hash": "6dedbbb9c0116430"
+      "ms": 5474,
+      "text": "Bees add an enzyme that makes hydrogen peroxide. Keep the lid on, or water can spoil it.",
+      "hash": "6702fdde511d167d"
     },
     {
       "id": "trivia.tr-0032.q.rated.1",
@@ -766,9 +766,9 @@
       "id": "trivia.tr-0032.fact.rated.1",
       "file": "trivia.tr-0032.fact.rated.1.mp3",
       "role": "narrator",
-      "ms": 6690,
-      "text": "Cooks often coat them in flour and deep-fry them. Nothing says welcome like a hot plate of balls.",
-      "hash": "6d013f9eb367e130"
+      "ms": 5118,
+      "text": "They are often deep-fried. Nothing says welcome like a hot plate of balls.",
+      "hash": "d7f67a518cc5a462"
     },
     {
       "id": "trivia.tr-0033.q.family.1",
@@ -790,9 +790,9 @@
       "id": "trivia.tr-0033.fact.family.1",
       "file": "trivia.tr-0033.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 8120,
-      "text": "The name comes from a Nahuatl word that means smoked chili. People in Mesoamerica smoked chilies even before the Aztecs.",
-      "hash": "0834c369fa9e6622"
+      "ms": 5791,
+      "text": "The Nahuatl name means smoked chili. Mesoamericans smoked them even before the Aztecs.",
+      "hash": "0641441cf8aeeeee"
     },
     {
       "id": "trivia.tr-0034.q.family.1",
@@ -814,9 +814,9 @@
       "id": "trivia.tr-0034.fact.family.1",
       "file": "trivia.tr-0034.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 11038,
-      "text": "Samuel German made a dark baking chocolate for the Baker's Chocolate Company in the 1850s. The cake recipe became famous a century later, in 1957.",
-      "hash": "76f2cdd54f048730"
+      "ms": 4966,
+      "text": "He made a dark baking chocolate. The cake became famous a century later.",
+      "hash": "fa7f40ee7148c72b"
     },
     {
       "id": "trivia.tr-0035.q.family.1",
@@ -838,9 +838,9 @@
       "id": "trivia.tr-0035.fact.family.1",
       "file": "trivia.tr-0035.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7485,
-      "text": "The head of Coca-Cola in Germany made it from what the country had, such as sugar beet, whey and apple pomace.",
-      "hash": "e644aa2fb49de9ab"
+      "ms": 6138,
+      "text": "Coca-Cola's German head made it from what was on hand: sugar beet, whey and apple pomace.",
+      "hash": "41831882c961880f"
     },
     {
       "id": "trivia.tr-0036.q.family.1",
@@ -886,9 +886,9 @@
       "id": "trivia.tr-0037.fact.rated.1",
       "file": "trivia.tr-0037.fact.rated.1.mp3",
       "role": "narrator",
-      "ms": 7310,
-      "text": "Politicians lost their shit over the Fatalities. Nintendo's Super NES version swapped the blood for sweat.",
-      "hash": "ad5ab24e9e4fecbc"
+      "ms": 5670,
+      "text": "Politicians lost their shit over Fatalities. Nintendo swapped the blood for sweat.",
+      "hash": "b094dd39bf7d3914"
     },
     {
       "id": "trivia.tr-0038.q.family.1",
@@ -910,9 +910,9 @@
       "id": "trivia.tr-0038.fact.family.1",
       "file": "trivia.tr-0038.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7379,
-      "text": "The height and the length got swapped by accident. The maker kept the tall, odd shape as a creepy creature.",
-      "hash": "01f0e93ead17ea21"
+      "ms": 5862,
+      "text": "Height and length got swapped, so the maker kept the tall shape as a creepy creature.",
+      "hash": "952da34b4153a7db"
     },
     {
       "id": "trivia.tr-0039.q.family.1",
@@ -934,9 +934,9 @@
       "id": "trivia.tr-0039.fact.family.1",
       "file": "trivia.tr-0039.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7655,
-      "text": "People call it the Corrupted Blood incident. It ran from 13 September to 8 October 2005.",
-      "hash": "4c1b5bb30e0f6a9a"
+      "ms": 4767,
+      "text": "The Corrupted Blood incident ran from 13 September to 8 October.",
+      "hash": "05f2155bfffc44ae"
     },
     {
       "id": "trivia.tr-0040.q.family.1",
@@ -958,9 +958,9 @@
       "id": "trivia.tr-0040.fact.family.1",
       "file": "trivia.tr-0040.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 8155,
-      "text": "Kazuhisa Hashimoto added the code while he worked on the 1986 NES version of Gradius. Contra made it famous.",
-      "hash": "cc81e5e2b769e609"
+      "ms": 6155,
+      "text": "Kazuhisa Hashimoto added it to the 1986 NES version. Contra made it famous.",
+      "hash": "42e7cc05eeb64662"
     },
     {
       "id": "trivia.tr-0041.q.cheeky.1",
@@ -1006,9 +1006,9 @@
       "id": "trivia.tr-0042.fact.rated.1",
       "file": "trivia.tr-0042.fact.rated.1.mp3",
       "role": "narrator",
-      "ms": 8460,
-      "text": "Rule one of shady shit: leave no paper trail. Voters forgave him, and he won again in 1975 by a landslide.",
-      "hash": "3c63f277bb554cba"
+      "ms": 6069,
+      "text": "Rule one of shady shit: no paper trail. Voters forgave him; he won again by a landslide.",
+      "hash": "bd21badd0b263442"
     },
     {
       "id": "trivia.tr-0043.q.cheeky.1",
@@ -1054,9 +1054,9 @@
       "id": "trivia.tr-0044.fact.cheeky.1",
       "file": "trivia.tr-0044.fact.cheeky.1.mp3",
       "role": "narrator",
-      "ms": 6912,
-      "text": "He promised a 50% profit within 45 days. His name is now the word for this kind of fraud.",
-      "hash": "9cfdcd125483fae8"
+      "ms": 5517,
+      "text": "He promised 50 percent profit in 45 days, giving this fraud its name.",
+      "hash": "325cf0c82edc78da"
     },
     {
       "id": "trivia.tr-0045.q.cheeky.1",
@@ -1078,9 +1078,9 @@
       "id": "trivia.tr-0045.fact.cheeky.1",
       "file": "trivia.tr-0045.fact.cheeky.1.mp3",
       "role": "narrator",
-      "ms": 7931,
-      "text": "A car hit him in New York in December 1931. Dr. Otto Pickhardt wrote the famous note the next month.",
-      "hash": "ef412f884affd905"
+      "ms": 4473,
+      "text": "After a car hit him in New York, Dr. Otto Pickhardt wrote the note.",
+      "hash": "29670fb34070e12f"
     },
     {
       "id": "trivia.tr-0046.q.family.1",
@@ -1102,9 +1102,9 @@
       "id": "trivia.tr-0046.fact.family.1",
       "file": "trivia.tr-0046.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 8414,
-      "text": "Alfred Fielding and Marc Chavannes wanted a 3D plastic wallpaper. The idea failed, but the sheet was good for packing.",
-      "hash": "18bd4c72b33b75b6"
+      "ms": 6214,
+      "text": "Its inventors wanted 3D plastic wallpaper. The idea failed, but it worked for packing.",
+      "hash": "d7f9b2fb79809ceb"
     },
     {
       "id": "trivia.tr-0047.q.family.1",
@@ -1126,9 +1126,9 @@
       "id": "trivia.tr-0047.fact.family.1",
       "file": "trivia.tr-0047.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 10061,
-      "text": "France had fewer than 3,000 cars in 1900. The first edition was free, and Michelin gave out nearly 35,000 copies.",
-      "hash": "e089cc6c2d095863"
+      "ms": 4520,
+      "text": "France had under 3,000 cars then, and the first guide was free.",
+      "hash": "db8b342f3dec14ff"
     },
     {
       "id": "trivia.tr-0048.q.cheeky.1",
@@ -1150,9 +1150,9 @@
       "id": "trivia.tr-0048.fact.cheeky.1",
       "file": "trivia.tr-0048.fact.cheeky.1.mp3",
       "role": "narrator",
-      "ms": 7379,
-      "text": "The axe left most of the brain stem. His owner fed him with an eyedropper, and Mike became a sideshow star.",
-      "hash": "3f27c406538b9247"
+      "ms": 5797,
+      "text": "The axe left most of his brain stem. Fed by eyedropper, Mike became a sideshow star.",
+      "hash": "76787f8df38e041e"
     },
     {
       "id": "trivia.tr-0049.q.cheeky.1",
@@ -1174,9 +1174,9 @@
       "id": "trivia.tr-0049.fact.cheeky.1",
       "file": "trivia.tr-0049.fact.cheeky.1.mp3",
       "role": "narrator",
-      "ms": 6897,
-      "text": "Bad plan. Rotten whale flew up to 800 feet, and a lump of blubber damaged a brand-new car.",
-      "hash": "dacd9a2401919dab"
+      "ms": 4900,
+      "text": "Rotten whale flew up to 800 feet and damaged a brand-new car.",
+      "hash": "dbea9b83fa1890a1"
     },
     {
       "id": "trivia.tr-0050.q.family.1",
@@ -1246,9 +1246,9 @@
       "id": "trivia.tr-0052.fact.family.1",
       "file": "trivia.tr-0052.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7367,
-      "text": "Lonnie Johnson was at work on a new kind of cooling system. The toy first went on sale as the Power Drencher.",
-      "hash": "b2e67984e8287815"
+      "ms": 5793,
+      "text": "Lonnie Johnson was working on a cooling system. It first sold as the Power Drencher.",
+      "hash": "33ea6b517dd05355"
     },
     {
       "id": "trivia.tr-0053.q.cheeky.1",
@@ -1318,9 +1318,9 @@
       "id": "trivia.tr-0055.fact.family.1",
       "file": "trivia.tr-0055.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 10000,
-      "text": "It sold for $14.83. The founder asked the buyer if he knew it was broken. The buyer said he collected broken laser pointers.",
-      "hash": "990c16d2cc12e91e"
+      "ms": 5310,
+      "text": "The founder asked if the buyer knew it was broken. He said he collected them.",
+      "hash": "b5e0a2384b2d213e"
     },
     {
       "id": "trivia.tr-0056.q.family.1",
@@ -1342,9 +1342,9 @@
       "id": "trivia.tr-0056.fact.family.1",
       "file": "trivia.tr-0056.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 8207,
-      "text": "The syrup was worth 18.7 million Canadian dollars. People call it the Great Canadian Maple Syrup Heist.",
-      "hash": "0a15db254008e1be"
+      "ms": 5660,
+      "text": "People call it the Great Canadian Maple Syrup Heist. The syrup was worth millions.",
+      "hash": "789a15ea35ce7bc4"
     },
     {
       "id": "trivia.tr-0057.q.family.1",
@@ -1366,9 +1366,9 @@
       "id": "trivia.tr-0057.fact.family.1",
       "file": "trivia.tr-0057.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 5655,
-      "text": "The North American house hippo is not real. The spot came back in 2019.",
-      "hash": "f1310982fef1adf2"
+      "ms": 4544,
+      "text": "The house hippo isn't real. The spot came back in 2019.",
+      "hash": "63deb5b4916364fd"
     },
     {
       "id": "trivia.tr-0058.q.cheeky.1",
@@ -1390,9 +1390,9 @@
       "id": "trivia.tr-0058.fact.cheeky.1",
       "file": "trivia.tr-0058.fact.cheeky.1.mp3",
       "role": "narrator",
-      "ms": 8030,
-      "text": "People call it the Whisky War. Canada left Canadian whisky and Denmark left schnapps. It ended in 2022.",
-      "hash": "0c0a67ef08009cff"
+      "ms": 4966,
+      "text": "Canada left Canadian whisky and Denmark left schnapps in the Whisky War.",
+      "hash": "34103c2e128aa18f"
     },
     {
       "id": "trivia.tr-0059.q.family.1",
@@ -1414,9 +1414,9 @@
       "id": "trivia.tr-0059.fact.family.1",
       "file": "trivia.tr-0059.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 10014,
-      "text": "Princess Margriet could then be only Dutch. In 1945, the Dutch royal family sent 100,000 tulip bulbs to Ottawa as thanks.",
-      "hash": "59751bef0bab62ce"
+      "ms": 4552,
+      "text": "As thanks, the Dutch royals sent 100,000 tulip bulbs.",
+      "hash": "c70c3f9d75c2e95d"
     },
     {
       "id": "trivia.tr-0060.q.cheeky.1",
@@ -1894,9 +1894,9 @@
       "id": "trivia.tr-0079.fact.family.1",
       "file": "trivia.tr-0079.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 6779,
-      "text": "They last just milliseconds. A camera caught the first known image by accident in 1989.",
-      "hash": "52ab5b547fa4d2e6"
+      "ms": 4920,
+      "text": "They last just milliseconds. A camera caught the first image by accident.",
+      "hash": "7990d4b154b837f8"
     },
     {
       "id": "trivia.tr-0080.q.family.1",
@@ -1966,9 +1966,9 @@
       "id": "trivia.tr-0082.fact.family.1",
       "file": "trivia.tr-0082.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7172,
-      "text": "Meerkats run for cover and leave food behind. If they stop falling for it, the bird can change its call.",
-      "hash": "22afd84218f17161"
+      "ms": 5226,
+      "text": "Meerkats flee and leave food behind. If they catch on, the bird changes its call.",
+      "hash": "b76474c77b85821c"
     },
     {
       "id": "trivia.tr-0083.q.family.1",
@@ -1990,9 +1990,9 @@
       "id": "trivia.tr-0083.fact.family.1",
       "file": "trivia.tr-0083.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 6690,
-      "text": "Researchers found tiny iron-rich spheres in the water. They turn red when they react with oxygen.",
-      "hash": "b5af95910f5c9645"
+      "ms": 5034,
+      "text": "Tiny iron-rich spheres in the water turn red when they react with oxygen.",
+      "hash": "02f0ef42b927be1b"
     },
     {
       "id": "trivia.tr-0084.q.family.1",
@@ -2014,9 +2014,9 @@
       "id": "trivia.tr-0084.fact.family.1",
       "file": "trivia.tr-0084.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7448,
-      "text": "One front door straddles the border. That home has Dutch house number 19 and Belgian house number 2.",
-      "hash": "33f730fb2ec81105"
+      "ms": 5450,
+      "text": "One door straddles the border, giving the home Dutch and Belgian house numbers.",
+      "hash": "e3912932abbd1bef"
     },
     {
       "id": "trivia.tr-0085.q.family.1",
@@ -2110,9 +2110,9 @@
       "id": "trivia.tr-0088.fact.family.1",
       "file": "trivia.tr-0088.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7862,
-      "text": "Scientists opened the funnel in 1930. The ninth drop of the thick liquid fell in April 2014.",
-      "hash": "c7d11f9156e5393c"
+      "ms": 5649,
+      "text": "The funnel opened in 1930. The ninth drop fell in April 2014.",
+      "hash": "ca28fd5c620a6972"
     },
     {
       "id": "trivia.tr-0089.q.family.1",
@@ -2158,9 +2158,9 @@
       "id": "trivia.tr-0090.fact.family.1",
       "file": "trivia.tr-0090.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 6828,
-      "text": "George Lucas had an Alaskan malamute named Indiana. In the films, the family dog had that name too.",
-      "hash": "598fdf500083c973"
+      "ms": 5034,
+      "text": "He had an Alaskan malamute named Indiana, just like the dog in the films.",
+      "hash": "9a27d8e77cd57341"
     },
     {
       "id": "trivia.tr-0091.q.family.1",
@@ -2230,9 +2230,9 @@
       "id": "trivia.tr-0093.fact.family.1",
       "file": "trivia.tr-0093.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 6621,
-      "text": "A slot in each heel caught a metal peg on the stage. That let the dancer lean far past the toes.",
-      "hash": "2b423eeec5d6c4a0"
+      "ms": 4621,
+      "text": "Heel slots caught stage pegs, letting dancers lean past their toes.",
+      "hash": "0e6688f427259825"
     },
     {
       "id": "trivia.tr-0094.q.family.1",
@@ -2254,9 +2254,9 @@
       "id": "trivia.tr-0094.fact.family.1",
       "file": "trivia.tr-0094.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 9517,
-      "text": "It began in 2001 and will end in 2640. People travel to Halberstadt to hear each change of note.",
-      "hash": "a7ef43f519c1fa0c"
+      "ms": 3931,
+      "text": "People travel to Halberstadt to hear each change of note.",
+      "hash": "8b729d1c810585f7"
     },
     {
       "id": "trivia.tr-0095.q.family.1",
@@ -2326,9 +2326,9 @@
       "id": "trivia.tr-0097.fact.family.1",
       "file": "trivia.tr-0097.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7517,
-      "text": "He lost his house in the 1991 Oakland firestorm. He then had to rebuild his life item by item.",
-      "hash": "eb21c310b8bd897a"
+      "ms": 4759,
+      "text": "After the Oakland firestorm, he had to rebuild his life item by item.",
+      "hash": "df61ed81a3eb7fed"
     },
     {
       "id": "trivia.tr-0098.q.family.1",
@@ -2494,9 +2494,9 @@
       "id": "trivia.tr-0104.fact.family.1",
       "file": "trivia.tr-0104.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7448,
-      "text": "Harry Colebourn named a real bear Winnie after his home city. A statue at London Zoo shows the two together.",
-      "hash": "0ac7911ef169a926"
+      "ms": 5724,
+      "text": "Harry Colebourn named a real bear Winnie after it; London Zoo has a statue of them.",
+      "hash": "42117736c21f8052"
     },
     {
       "id": "trivia.tr-0105.q.family.1",
@@ -2542,9 +2542,9 @@
       "id": "trivia.tr-0106.fact.family.1",
       "file": "trivia.tr-0106.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7793,
-      "text": "An asteroid struck the area about 15 million years ago. The impact created millions of microscopic diamonds.",
-      "hash": "acbb2014ea36be15"
+      "ms": 6138,
+      "text": "An asteroid hit about 15 million years ago, making millions of microscopic diamonds.",
+      "hash": "86cfb448db0e26be"
     },
     {
       "id": "trivia.tr-0107.q.family.1",
@@ -2566,9 +2566,9 @@
       "id": "trivia.tr-0107.fact.family.1",
       "file": "trivia.tr-0107.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7655,
-      "text": "The Rain Vortex drops seven storeys into the basement. At night the water doubles as a screen for a light show.",
-      "hash": "f2334d7c58e40c03"
+      "ms": 5862,
+      "text": "The Rain Vortex drops seven storeys and doubles as a screen for a nightly light show.",
+      "hash": "98e2e833dd8e4e66"
     },
     {
       "id": "trivia.tr-0108.q.family.1",
@@ -2638,9 +2638,9 @@
       "id": "trivia.tr-0110.fact.family.1",
       "file": "trivia.tr-0110.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7414,
-      "text": "A fold of loose skin under each forearm makes a handy pocket. The otter can use a rock to crack open dinner.",
-      "hash": "1790f5d97281162a"
+      "ms": 5517,
+      "text": "Loose skin under each forearm makes a pocket. A rock helps it crack open dinner.",
+      "hash": "63ece6e6a489063c"
     },
     {
       "id": "trivia.tr-0111.q.family.1",
@@ -2686,9 +2686,9 @@
       "id": "trivia.tr-0112.fact.family.1",
       "file": "trivia.tr-0112.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7308,
-      "text": "If a snake approaches, the chicks can dive into the water below the nest. The wing claws disappear as they grow.",
-      "hash": "b49f0c0008137243"
+      "ms": 5814,
+      "text": "If a snake nears, chicks dive into the water below. The claws disappear as they grow.",
+      "hash": "e98ee13ee1487c41"
     },
     {
       "id": "trivia.tr-0113.q.family.1",
@@ -2734,9 +2734,9 @@
       "id": "trivia.tr-0114.fact.family.1",
       "file": "trivia.tr-0114.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 6759,
-      "text": "Here on Earth, rising hot air stretches the flame. In microgravity the flame burns blue and round.",
-      "hash": "f602beff1be0b8c6"
+      "ms": 5465,
+      "text": "Rising hot air stretches it on Earth. In microgravity, it burns blue and round.",
+      "hash": "8f8e448f869eb136"
     },
     {
       "id": "trivia.tr-0115.q.family.1",
@@ -2782,9 +2782,9 @@
       "id": "trivia.tr-0116.fact.family.1",
       "file": "trivia.tr-0116.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7586,
-      "text": "NASA wrapped the fabric around a cable under the solar panel. Another scrap flew to the Moon on Apollo 11.",
-      "hash": "b5fdfcf83aa54d5f"
+      "ms": 5814,
+      "text": "NASA wrapped it on a cable under the solar panel. Another scrap flew on Apollo 11.",
+      "hash": "ef53eb8aee5e29d5"
     },
     {
       "id": "trivia.tr-0117.q.family.1",
@@ -2926,9 +2926,9 @@
       "id": "trivia.tr-0122.fact.family.1",
       "file": "trivia.tr-0122.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7034,
-      "text": "Players queued up to try Pong at a tavern in Sunnyvale, California, leaving the pinball machines idle.",
-      "hash": "a2bc1dd1b708db37"
+      "ms": 4966,
+      "text": "Players queued for Pong in Sunnyvale, leaving the pinball machines idle.",
+      "hash": "b5627b1ec56c14fa"
     },
     {
       "id": "trivia.tr-0123.q.family.1",
@@ -2974,9 +2974,9 @@
       "id": "trivia.tr-0124.fact.family.1",
       "file": "trivia.tr-0124.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7108,
-      "text": "Three years after winning the 2008 gaming contest, his team finished second in its class at Le Mans.",
-      "hash": "318a0dce930280ad"
+      "ms": 5638,
+      "text": "Three years after winning the contest, his team took second in its class at Le Mans.",
+      "hash": "426dd78ec11780fa"
     },
     {
       "id": "trivia.tr-0125.q.family.1",
@@ -2998,9 +2998,9 @@
       "id": "trivia.tr-0125.fact.family.1",
       "file": "trivia.tr-0125.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 6720,
-      "text": "The prize copied a snack that restores health in the game. More than 10,000 players signed up for the hunt.",
-      "hash": "0c70d84de2dbfb3c"
+      "ms": 5379,
+      "text": "The prize copied an in-game health snack. Over 10,000 players signed up.",
+      "hash": "16744d808b405693"
     },
     {
       "id": "trivia.tr-0126.q.family.1",
@@ -3070,9 +3070,9 @@
       "id": "trivia.tr-0128.fact.family.1",
       "file": "trivia.tr-0128.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7241,
-      "text": "Pixar switched to a space theme so Buzz could mistake the restaurant for a spaceport and try to get home.",
-      "hash": "81f371186979f169"
+      "ms": 5862,
+      "text": "Pixar switched to space so Buzz could mistake it for a spaceport and try to get home.",
+      "hash": "dbebc2bf69181e09"
     },
     {
       "id": "trivia.tr-0129.q.family.1",
@@ -3118,9 +3118,9 @@
       "id": "trivia.tr-0130.fact.family.1",
       "file": "trivia.tr-0130.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 9167,
-      "text": "Julann Griffin suggested giving players the answer. Her first example was 5,280, the number of feet in a mile.",
-      "hash": "672671d49e9bded9"
+      "ms": 6000,
+      "text": "Julann Griffin suggested giving players the answer, using the number of feet in a mile.",
+      "hash": "9f1d46577af52599"
     },
     {
       "id": "trivia.tr-0131.q.family.1",
@@ -3166,9 +3166,9 @@
       "id": "trivia.tr-0132.fact.family.1",
       "file": "trivia.tr-0132.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7908,
-      "text": "Years later, he appeared on stamps himself. Royal Mail issued a set of thirteen to mark Queen's 50th anniversary.",
-      "hash": "cd27bc91f77ba4c8"
+      "ms": 5214,
+      "text": "He later appeared on Royal Mail stamps himself, for Queen's 50th anniversary.",
+      "hash": "75516df89d2cbf13"
     },
     {
       "id": "trivia.tr-0133.q.family.1",
@@ -3262,9 +3262,9 @@
       "id": "trivia.tr-0136.fact.family.1",
       "file": "trivia.tr-0136.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7238,
-      "text": "The player controls both pitch and volume with gestures. The instrument bears the name of inventor Lev Theremin.",
-      "hash": "3044cc297493e369"
+      "ms": 5661,
+      "text": "Gestures control both pitch and volume. It's named after its inventor, Lev Theremin.",
+      "hash": "e8a5260805efb2bc"
     },
     {
       "id": "trivia.tr-0137.q.family.1",
@@ -3406,9 +3406,9 @@
       "id": "trivia.tr-0142.fact.family.1",
       "file": "trivia.tr-0142.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7626,
-      "text": "Lincoln had worked as a riverboat pilot. His design used bellows to inflate chambers along the sides of a boat.",
-      "hash": "c9fc80be2e4b04e4"
+      "ms": 5586,
+      "text": "Lincoln had piloted riverboats. His design used bellows to inflate side chambers.",
+      "hash": "1fd3901e573dfc70"
     },
     {
       "id": "trivia.tr-0143.q.family.1",
@@ -3454,9 +3454,9 @@
       "id": "trivia.tr-0144.fact.family.1",
       "file": "trivia.tr-0144.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7500,
-      "text": "The Stone of Destiny broke in two during the getaway. It was back in time for the coronation of Elizabeth II.",
-      "hash": "e12be489d1f6fbb2"
+      "ms": 4661,
+      "text": "The Stone of Destiny broke in two, yet made it back for Elizabeth II.",
+      "hash": "8a92aeb5350cf85f"
     },
     {
       "id": "trivia.tr-0145.q.family.1",
@@ -3478,9 +3478,9 @@
       "id": "trivia.tr-0145.fact.family.1",
       "file": "trivia.tr-0145.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7379,
-      "text": "Kyle MacDonald's first swap got him a pen. Less than a year later, he had a house in Kipling, Saskatchewan.",
-      "hash": "b6988b96a43cfc0d"
+      "ms": 5595,
+      "text": "His first swap got him a pen. Under a year later, he had a house in Saskatchewan.",
+      "hash": "fdae359d9cb950c3"
     },
     {
       "id": "trivia.tr-0146.q.family.1",
@@ -3550,9 +3550,9 @@
       "id": "trivia.tr-0148.fact.family.1",
       "file": "trivia.tr-0148.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7034,
-      "text": "Mill Ends Park once got a miniature Ferris wheel. It took a full-sized crane to put the ride in place.",
-      "hash": "f90ab0d5593dcbf6"
+      "ms": 5862,
+      "text": "Mill Ends Park once got a miniature Ferris wheel. A full-sized crane put it in place.",
+      "hash": "b4550322463ec0a5"
     },
     {
       "id": "trivia.tr-0149.q.family.1",
@@ -3574,9 +3574,9 @@
       "id": "trivia.tr-0149.fact.family.1",
       "file": "trivia.tr-0149.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7591,
-      "text": "Her mother craved a plant in a sorceress's garden. The sorceress took the child and gave her the plant's name.",
-      "hash": "2e9fdb7fe2336053"
+      "ms": 5586,
+      "text": "Her mother craved a sorceress's plant, so the sorceress took and named the child.",
+      "hash": "28f50cc495d827cc"
     },
     {
       "id": "trivia.tr-0150.q.family.1",
@@ -3814,9 +3814,9 @@
       "id": "trivia.tr-0159.fact.family.1",
       "file": "trivia.tr-0159.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 8207,
-      "text": "The planet appeared on television in the 1978 Star Wars Holiday Special, long before its movie debut.",
-      "hash": "760dd9f9a1a1cddc"
+      "ms": 6002,
+      "text": "It appeared on TV in the 1978 Holiday Special, long before the movies.",
+      "hash": "d72af836bab94e48"
     },
     {
       "id": "trivia.tr-0160.q.family.1",
@@ -3838,9 +3838,9 @@
       "id": "trivia.tr-0160.fact.family.1",
       "file": "trivia.tr-0160.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 6614,
-      "text": "Isaac Asimov turned the screenplay into a novel. His book reached the public before the movie did.",
-      "hash": "aa8b42903a5a8329"
+      "ms": 4828,
+      "text": "Isaac Asimov turned the script into a novel, released before the film.",
+      "hash": "fce4e12f24aa6a43"
     },
     {
       "id": "trivia.tr-0161.q.family.1",
@@ -3910,9 +3910,9 @@
       "id": "trivia.tr-0163.fact.family.1",
       "file": "trivia.tr-0163.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7344,
-      "text": "Mork came to Earth to take Richie Cunningham back to his planet. The guest spot led to a four-season spinoff.",
-      "hash": "d6606a1612f1abfc"
+      "ms": 6000,
+      "text": "Mork came to take Richie Cunningham back to his planet, sparking a four-season spinoff.",
+      "hash": "640cc77e03b9ae46"
     },
     {
       "id": "trivia.tr-0164.q.family.1",
@@ -4054,9 +4054,9 @@
       "id": "trivia.tr-0169.fact.family.1",
       "file": "trivia.tr-0169.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7544,
-      "text": "The first signs of coffee rust appeared in 1869. Within a decade, an entire industry was in trouble.",
-      "hash": "e40eeb5f725d18f7"
+      "ms": 5862,
+      "text": "Coffee rust hit in 1869. Within a decade, the industry was in trouble.",
+      "hash": "35d21da4e1abe800"
     },
     {
       "id": "trivia.tr-0170.q.family.1",
@@ -4078,9 +4078,9 @@
       "id": "trivia.tr-0170.fact.family.1",
       "file": "trivia.tr-0170.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 8552,
-      "text": "A spreadable version followed in 1951. The first jars bearing the Nutella name arrived in 1964.",
-      "hash": "011f386bf63ed07f"
+      "ms": 5520,
+      "text": "A spread followed in 1951, and Nutella jars in 1964.",
+      "hash": "310f680851635f6e"
     },
     {
       "id": "trivia.tr-0171.q.family.1",
@@ -4102,9 +4102,9 @@
       "id": "trivia.tr-0171.fact.family.1",
       "file": "trivia.tr-0171.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7638,
-      "text": "Hans Riegel took the first two letters of his first name, his last name and the city where he started the company.",
-      "hash": "316dc9dd1afc023a"
+      "ms": 5108,
+      "text": "Hans Riegel combined the first two letters of his first name, last name and the city.",
+      "hash": "8d55c4dd9b52da19"
     },
     {
       "id": "trivia.tr-0172.q.cheeky.1",
@@ -4126,9 +4126,9 @@
       "id": "trivia.tr-0172.fact.cheeky.1",
       "file": "trivia.tr-0172.fact.cheeky.1.mp3",
       "role": "narrator",
-      "ms": 7586,
-      "text": "The letters stand for International Bitterness Units. A sweeter beer can taste less bitter at the same rating.",
-      "hash": "205f7aab0a4e5e99"
+      "ms": 5724,
+      "text": "IBU means International Bitterness Units, yet a sweeter beer can taste less bitter.",
+      "hash": "6250033f4fb3ab60"
     },
     {
       "id": "trivia.tr-0173.q.family.1",
@@ -4270,9 +4270,9 @@
       "id": "trivia.tr-0178.fact.family.1",
       "file": "trivia.tr-0178.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 6979,
-      "text": "Broadcasters wanted an address ending in the initials for television. Tuvalu already had the rights to those letters.",
-      "hash": "159701b39e7fdf35"
+      "ms": 5931,
+      "text": "Broadcasters wanted those initials for television, and Tuvalu already held the rights.",
+      "hash": "520d1820ea6b5d59"
     },
     {
       "id": "trivia.tr-0179.q.family.1",
@@ -4366,9 +4366,9 @@
       "id": "trivia.tr-0182.fact.family.1",
       "file": "trivia.tr-0182.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7862,
-      "text": "The plan followed a line through Paris. Multiply the distance by four and you get about 40,000 kilometers.",
-      "hash": "ccbd6b21bd211874"
+      "ms": 5460,
+      "text": "The line ran through Paris. Four times that is about 40,000 kilometers.",
+      "hash": "830c0b23a0acf5d3"
     },
     {
       "id": "trivia.tr-0183.q.family.1",
@@ -4486,9 +4486,9 @@
       "id": "trivia.tr-0187.fact.family.1",
       "file": "trivia.tr-0187.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 6449,
-      "text": "Seventy-one percent is the surface area covered by the ocean. The ocean holds a much bigger share of the water.",
-      "hash": "2831c4217b778d06"
+      "ms": 4898,
+      "text": "Seventy-one percent is surface area. Oceans hold far more of the water.",
+      "hash": "bd8db5ab7e04cdc3"
     },
     {
       "id": "trivia.tr-0188.q.family.1",
@@ -4630,9 +4630,9 @@
       "id": "trivia.tr-0193.fact.family.1",
       "file": "trivia.tr-0193.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7241,
-      "text": "Before Paul Anka wrote My Way, a young David Bowie tried his own English version. It stayed on the shelf.",
-      "hash": "37cad347aaa93d92"
+      "ms": 4944,
+      "text": "Before Paul Anka, David Bowie tried an English version that stayed shelved.",
+      "hash": "4a13e34903f9ff23"
     },
     {
       "id": "trivia.tr-0194.q.family.1",
@@ -4750,9 +4750,9 @@
       "id": "trivia.tr-0198.fact.family.1",
       "file": "trivia.tr-0198.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7172,
-      "text": "A tiny gland in each snail provided the dye. It took thousands of shells to produce even a small amount.",
-      "hash": "50317e24b2e3b1b6"
+      "ms": 5862,
+      "text": "Each snail's tiny gland gave the dye. It took thousands of shells for a small amount.",
+      "hash": "fc690f65bd600f33"
     },
     {
       "id": "trivia.tr-0199.q.family.1",
@@ -4774,9 +4774,9 @@
       "id": "trivia.tr-0199.fact.family.1",
       "file": "trivia.tr-0199.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7298,
-      "text": "The French Bulldog finally took the top spot in 2022. Ten years earlier it ranked fourteenth.",
-      "hash": "23f763068551f290"
+      "ms": 4874,
+      "text": "The French Bulldog took the top spot; ten years earlier, it was fourteenth.",
+      "hash": "41519813eb7a53f9"
     },
     {
       "id": "trivia.tr-0200.q.family.1",
@@ -4822,9 +4822,9 @@
       "id": "trivia.tr-0201.fact.family.1",
       "file": "trivia.tr-0201.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7517,
-      "text": "The name combines camel and leopard. A constellation called Camelopardalis still carries it in the night sky.",
-      "hash": "8bb632fb43f8d84b"
+      "ms": 5586,
+      "text": "It combines camel and leopard. The constellation Camelopardalis still carries it.",
+      "hash": "2c1548ffcd0bee15"
     },
     {
       "id": "trivia.tr-0202.q.family.1",
@@ -4870,9 +4870,9 @@
       "id": "trivia.tr-0203.fact.family.1",
       "file": "trivia.tr-0203.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 8144,
-      "text": "Myra was near the modern town of Demre. In 1087, Italian sailors took much of the saint's remains to Bari.",
-      "hash": "873294bc669c1668"
+      "ms": 5862,
+      "text": "Myra was near modern Demre. Italian sailors took much of the saint's remains to Bari.",
+      "hash": "5140f63f038bc863"
     },
     {
       "id": "trivia.tr-0204.q.family.1",
@@ -4894,9 +4894,9 @@
       "id": "trivia.tr-0204.fact.family.1",
       "file": "trivia.tr-0204.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 6791,
-      "text": "It meant the royal palace before it came to mean the ruler, much as the White House can mean an administration.",
-      "hash": "94f0b7520ec0f408"
+      "ms": 4473,
+      "text": "It meant the palace first, much as the White House can mean an administration.",
+      "hash": "e2d4dc2cb3479c11"
     },
     {
       "id": "trivia.tr-0205.q.family.1",
@@ -4918,9 +4918,9 @@
       "id": "trivia.tr-0205.fact.family.1",
       "file": "trivia.tr-0205.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 8138,
-      "text": "Its height was perfect for wireless signals. A radio station began broadcasting from the tower in 1921.",
-      "hash": "bdd6c3154507d5eb"
+      "ms": 5034,
+      "text": "A radio station began broadcasting from the tower in 1921.",
+      "hash": "b7dd863ac67e9761"
     },
     {
       "id": "trivia.tr-0206.q.family.1",
@@ -4966,9 +4966,9 @@
       "id": "trivia.tr-0207.fact.family.1",
       "file": "trivia.tr-0207.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7838,
-      "text": "The airship was making its approach to Lakehurst, New Jersey. Of the 97 people aboard, 62 survived.",
-      "hash": "a5b17be919e7dc5f"
+      "ms": 5310,
+      "text": "It was approaching Lakehurst, New Jersey; 62 of 97 survived.",
+      "hash": "0da2065b62da1616"
     },
     {
       "id": "trivia.tr-0208.q.family.1",
@@ -5182,9 +5182,9 @@
       "id": "trivia.tr-0216.fact.family.1",
       "file": "trivia.tr-0216.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7261,
-      "text": "The factory was in Puebla. By then, more than 21 million of the original Beetles had been built worldwide.",
-      "hash": "276d30b51cbb1fe4"
+      "ms": 5862,
+      "text": "It came from a Puebla plant. Over 21 million original Beetles had been built.",
+      "hash": "82dc91e08131942b"
     },
     {
       "id": "trivia.tr-0217.q.family.1",
@@ -5254,9 +5254,9 @@
       "id": "trivia.tr-0219.fact.family.1",
       "file": "trivia.tr-0219.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7426,
-      "text": "Mexico won the Battle of Puebla in 1862. The country's Independence Day falls on September 16.",
-      "hash": "e6e96aded9c9aa90"
+      "ms": 4426,
+      "text": "It marks the Battle of Puebla. Independence Day is September 16.",
+      "hash": "9ec0ae26531b24b1"
     },
     {
       "id": "trivia.tr-0220.q.family.1",
@@ -5302,9 +5302,9 @@
       "id": "trivia.tr-0221.fact.family.1",
       "file": "trivia.tr-0221.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7414,
-      "text": "Those 23 people make 253 different pairs. Each pair is another chance for a birthday match.",
-      "hash": "3cec225aa1b0d997"
+      "ms": 5320,
+      "text": "Those people form 253 pairs, each a chance for a match.",
+      "hash": "f21267822c27e897"
     },
     {
       "id": "trivia.tr-0222.q.family.1",
@@ -5398,9 +5398,9 @@
       "id": "trivia.tr-0225.fact.family.1",
       "file": "trivia.tr-0225.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7979,
-      "text": "Dwarves made the slender band from impossible ingredients, including the roots of a mountain and the breath of a fish.",
-      "hash": "98055ac40fb4a2aa"
+      "ms": 5241,
+      "text": "Dwarves made it from impossible things, like mountain roots and fish breath.",
+      "hash": "23f72a029a5a1780"
     },
     {
       "id": "trivia.tr-0226.q.family.1",
@@ -5518,9 +5518,9 @@
       "id": "trivia.tr-0230.fact.family.1",
       "file": "trivia.tr-0230.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7979,
-      "text": "The citation mentions the law of the photoelectric effect. The 1921 prize was awarded to him in 1922.",
-      "hash": "261eba6d006a6153"
+      "ms": 4544,
+      "text": "His 1921 Nobel Prize was awarded in 1922.",
+      "hash": "4b4498f101959d64"
     },
     {
       "id": "trivia.tr-0231.q.family.1",
@@ -5710,9 +5710,9 @@
       "id": "trivia.tr-0238.fact.family.1",
       "file": "trivia.tr-0238.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7061,
-      "text": "Earth turns a little farther to catch up with the orbiting Moon. A lunar day lasts about 24 hours and 50 minutes.",
-      "hash": "799c42265a0e54a1"
+      "ms": 3802,
+      "text": "Earth turns a little farther to catch up with the orbiting Moon.",
+      "hash": "b02f2edd40113678"
     },
     {
       "id": "trivia.tr-0239.q.family.1",
@@ -5782,9 +5782,9 @@
       "id": "trivia.tr-0241.fact.family.1",
       "file": "trivia.tr-0241.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7241,
-      "text": "Mercury circles the Sun in just 88 Earth days. A single solar day lasts about two of its years.",
-      "hash": "282319666f922f13"
+      "ms": 4629,
+      "text": "Its year is 88 Earth days, so one day is about two years.",
+      "hash": "20c5a94b1be4cc0e"
     },
     {
       "id": "trivia.tr-0242.q.family.1",
@@ -5854,9 +5854,9 @@
       "id": "trivia.tr-0244.fact.family.1",
       "file": "trivia.tr-0244.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 9485,
-      "text": "In 1977, Enterprise rode on the back of a modified Boeing 747 before being released to glide to a landing.",
-      "hash": "84e1cd60869db99a"
+      "ms": 5767,
+      "text": "It rode atop a modified Boeing 747 before gliding to a landing.",
+      "hash": "01a2f333be2deb9f"
     },
     {
       "id": "trivia.tr-0245.q.family.1",
@@ -5974,9 +5974,9 @@
       "id": "trivia.tr-0249.fact.family.1",
       "file": "trivia.tr-0249.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 5979,
-      "text": "In the individual Gundersen format, the jumping results determine the skiers' starting times in the race.",
-      "hash": "4b89440ca29fffd2"
+      "ms": 4261,
+      "text": "In the Gundersen format, jumping results set the skiers' start times.",
+      "hash": "1822b662d357bb5e"
     },
     {
       "id": "trivia.tr-0250.q.family.1",
@@ -6118,9 +6118,9 @@
       "id": "trivia.tr-0255.fact.family.1",
       "file": "trivia.tr-0255.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 8002,
-      "text": "Carl Lewis had just jumped 8.91 meters with wind assistance. Powell beat even that on his fifth attempt.",
-      "hash": "136f1efbdf73cfbe"
+      "ms": 6069,
+      "text": "Carl Lewis jumped a wind-aided 8.91 meters. Powell beat it on jump five.",
+      "hash": "32076820111e8b05"
     },
     {
       "id": "trivia.tr-0256.q.family.1",
@@ -6142,9 +6142,9 @@
       "id": "trivia.tr-0256.fact.family.1",
       "file": "trivia.tr-0256.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7096,
-      "text": "Back surgery sidelined him during the Knicks' 1970 title run. He played in their 1973 championship season.",
-      "hash": "279b9bd22f66384f"
+      "ms": 3779,
+      "text": "Back surgery sidelined him during the Knicks' 1970 title run.",
+      "hash": "c75f985d824e0c27"
     },
     {
       "id": "trivia.tr-0257.q.family.1",
@@ -6214,9 +6214,9 @@
       "id": "trivia.tr-0259.fact.family.1",
       "file": "trivia.tr-0259.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 6828,
-      "text": "Trophy donor George Herbert Walker was the grandfather and namesake of President George H. W. Bush.",
-      "hash": "e76d26eee3d0ea9e"
+      "ms": 5586,
+      "text": "Cup donor George Herbert Walker was George H. W. Bush's grandfather and namesake.",
+      "hash": "78de1946e607a56d"
     },
     {
       "id": "trivia.tr-0260.q.family.1",
@@ -6262,9 +6262,9 @@
       "id": "trivia.tr-0261.fact.family.1",
       "file": "trivia.tr-0261.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7724,
-      "text": "Tim Berners-Lee ran the site on his own computer. A handwritten warning told colleagues to leave it switched on.",
-      "hash": "5c24a8dc03ccd7b9"
+      "ms": 5931,
+      "text": "Tim Berners-Lee ran it on his own computer, with a handwritten warning to leave it on.",
+      "hash": "da7a09fe97a99981"
     },
     {
       "id": "trivia.tr-0262.q.family.1",
@@ -6358,9 +6358,9 @@
       "id": "trivia.tr-0265.fact.family.1",
       "file": "trivia.tr-0265.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7049,
-      "text": "A message has room for 140 bytes. Using seven bits per letter gets you 160 characters.",
-      "hash": "9c1729a0ca0de5ff"
+      "ms": 5034,
+      "text": "A message holds 140 bytes, using seven bits per letter.",
+      "hash": "bb07686c3e06047e"
     },
     {
       "id": "trivia.tr-0266.q.family.1",
@@ -6382,9 +6382,9 @@
       "id": "trivia.tr-0266.fact.family.1",
       "file": "trivia.tr-0266.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 7073,
-      "text": "Ada was seventeen when she met Charles Babbage. She later wrote detailed notes on his Analytical Engine.",
-      "hash": "c2e2eaea08bd60c1"
+      "ms": 5379,
+      "text": "Ada met Charles Babbage at seventeen and wrote notes on his Analytical Engine.",
+      "hash": "b24782fd2ee2b640"
     },
     {
       "id": "trivia.tr-0267.q.family.1",
@@ -6430,9 +6430,9 @@
       "id": "trivia.tr-0268.fact.family.1",
       "file": "trivia.tr-0268.fact.family.1.mp3",
       "role": "narrator",
-      "ms": 8138,
-      "text": "The plant in Obninsk, southwest of Moscow, supplied five megawatts of electricity and operated until 2002.",
-      "hash": "548c08ee27220e39"
+      "ms": 5379,
+      "text": "The Obninsk plant supplied five megawatts and operated until 2002.",
+      "hash": "932981a6f826203b"
     },
     {
       "id": "trivia.tr-0269.q.family.1",

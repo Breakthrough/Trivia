@@ -1,15 +1,10 @@
 // The bluff board lists anonymous answers until voting closes.
-import { liePages } from "../game/modes/bluff.js";
+import { lieSlideIndex, lieSlides } from "../game/modes/bluff.js";
 import { scoreNext } from "../ui/mix-progress.js";
 import { AvatarArt } from "../ui/avatar-art.js";
 import { formatChange, plural } from "../ui/format.js";
 import { html } from "../ui/lib.js";
 import { TimerBar } from "../ui/parts.js";
-
-export function lieIndex(phase, count) {
-  const progress = phase.name === "lies" && phase.totalMs ? 1 - phase.remainingMs / phase.totalMs : 1;
-  return Math.min(count - 1, Math.floor(count * progress));
-}
 
 /** @typedef {import("../game/types.js").HostView} HostView */
 /** @typedef {{ game: HostView }} Props */
@@ -58,27 +53,57 @@ function People({ game, ids, label, fallback }) {
 
 /** @param {{ game: HostView }} props */
 function LiePage({ game }) {
-  const pages = liePages(game.mode.view.reveal);
-  const index = lieIndex(game.phase, pages.length);
-  const rows = pages[index];
-  if (!rows) return null;
-  const players = rows[0].writers.length > 0;
-  const playerPages = pages.filter(page => page[0].writers.length).length;
-  const nextHouse = players && index + 1 === playerPages && pages.length > playerPages;
-  return html`
-    <section class="lie-page" key=${index} aria-live="polite" data-house=${String(!players)}>
-      <header>
-        <h2>${players ? "Player lies" : "House lies"}${players && playerPages > 1 ? " " + (index + 1) + "/" + playerPages : ""}</h2>
-        <p>${index + 1 === pages.length ? "Truth up next" : nextHouse ? "House lies up next" : "More player lies"}</p>
-      </header>
-      <ul class="lie-list">
-        ${rows.map(row => html`
-          <li key=${row.id}>
+  const slides = lieSlides(game.mode.view.reveal);
+  const { index, slide } = lieSlideIndex(game.phase, slides);
+  if (!slide) return null;
+  const spotlights = slides.filter((entry) => entry.kind === "spotlight").length;
+  const unpickedPages = slides.length - spotlights;
+  const next = slides[index + 1];
+  const nextHint = !next
+    ? "Truth up next"
+    : next.kind === "unpicked"
+      ? (slide.kind === "unpicked" ? "More unpicked lies" : "Unpicked lies up next")
+      : "More picked lies";
+  if (slide.kind === "spotlight") {
+    const row = slide.rows[0];
+    return html`
+      <section class="lie-page lie-spotlight" key=${index} aria-live="polite"
+        data-house=${String(slide.house)} data-spotlight="true" data-busted=${String(slide.busted)}>
+        <header>
+          <h2>${slide.house ? "House lie" : "Player lie"}${spotlights > 1 ? " " + (index + 1) + "/" + spotlights : ""}</h2>
+          <p>${nextHint}</p>
+        </header>
+        <div class="lie-spotlight-card">
+          <div class="lie-spotlight-main">
             <bdi class="lie-text">${row.text}</bdi>
             ${row.bonus ? html`<strong class="lie-bonus">${formatChange(row.bonus)}${row.writers.length > 1 ? " each" : " bonus"}</strong>` : null}
+          </div>
+          <div class="lie-credits">
+            ${slide.house
+              ? html`<div class="bluff-people"><p>House decoy</p></div>`
+              : html`<${People} game=${game} ids=${row.writers} label="Written by" fallback="Former player" />`}
+            <${People} game=${game} ids=${row.pickers} label="Fooled" fallback="No picks" />
+            ${row.busted?.length ? html`
+              <div class="lie-bust">
+                <strong class="lie-bust-tag">Double down bust -500</strong>
+                <${People} game=${game} ids=${row.busted} label="Burned" fallback="Former player" />
+              </div>` : null}
+          </div>
+        </div>
+      </section>`;
+  }
+  return html`
+    <section class="lie-page lie-unpicked" key=${index} aria-live="polite" data-house="false" data-spotlight="false">
+      <header>
+        <h2>No picks${unpickedPages > 1 ? " " + (index - spotlights + 1) + "/" + unpickedPages : ""}</h2>
+        <p>${nextHint}</p>
+      </header>
+      <ul class="lie-list">
+        ${slide.rows.map((row) => html`
+          <li key=${row.id}>
+            <bdi class="lie-text">${row.text}</bdi>
             <div class="lie-credits">
-              ${players && html`<${People} game=${game} ids=${row.writers} label="By" fallback="Former player" />`}
-              <${People} game=${game} ids=${row.pickers} label="Fooled" fallback="No picks" />
+              <${People} game=${game} ids=${row.writers} label="By" fallback="Former player" />
             </div>
           </li>`)}
       </ul>

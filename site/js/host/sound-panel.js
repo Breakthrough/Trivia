@@ -54,7 +54,7 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
   panel.innerHTML = `
     <header><h2 id="sound-title">Sound &amp; music</h2><button type="button" id="sound-done">Done</button></header>
     <div class="sound-row"><label for="voice-level">Voice</label><input type="range" id="voice-level" min="0" max="100" value="65" aria-valuetext="65%"><output for="voice-level" aria-hidden="true"></output></div>
-    <label class="yt-setting"><input type="checkbox" id="cohost" checked>Rae, guest co-host for scores and results</label>
+    <label class="yt-setting"><input type="checkbox" id="cohost" checked>Rae, guest co-host</label>
     <div class="sound-row"><label for="sfx-level">Effects</label><input type="range" id="sfx-level" aria-label="Sound effects" min="0" max="100" value="18" aria-valuetext="18%"><output for="sfx-level" aria-hidden="true"></output></div>
     <div class="sound-row"><label for="music-level">Background music</label><input type="range" id="music-level" min="0" max="100" value="8" aria-valuetext="8%"><output for="music-level" aria-hidden="true"></output></div>
     <div class="sound-row"><label for="clip-level">Clips</label><input type="range" id="clip-level" aria-label="Question clips" min="0" max="100" value="8" aria-valuetext="8%"><output for="clip-level" aria-hidden="true"></output></div>

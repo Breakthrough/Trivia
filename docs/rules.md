@@ -51,7 +51,8 @@ Each question goes through these phases. A mode can add phases of its own.
 
 - The read time of a text is the length of its clip. Without a clip, it is 2 seconds plus
   0.06 seconds for each character of the text.
-- A phase waits at most 30 seconds for a clip.
+- A phase waits at most 30 seconds for a clip. A `reveal` phase (answer and fact) lasts at most
+  9 seconds, for both voice playback and silent read time.
 - Once all eligible connected players confirm a pick, a longer countdown drops to three
   seconds. A shorter countdown keeps its remaining time. Editing never restarts the timer.
 - One tap saves a vote in every game. The phone hides each submitted pick after one second. **Change answer** opens the options
@@ -125,7 +126,7 @@ Multiple choice, speed, and a bonus wheel. Pack: `trivia`.
   Mixed usually cycles through Easy, Medium and Hard. A single Rapid Fire turn
   in a Mix can draw any level. Unheard questions take priority at every level.
 - Choose 6, 10, 25 or 30 questions. Timer: 12 seconds. Four options. The screen shows the options
-  when the `input` phase starts. The `reveal` phase is at least 3 seconds.
+  when the `input` phase starts. The `reveal` phase lasts 3 to 9 seconds.
 - A correct answer gets speed points with a base of 1,000 (so 500 to 1,000). A wrong answer or no
   answer gets 0.
 - The final pick and its time count toward speed points and the automatic wheel.
@@ -185,9 +186,13 @@ Pack: `bluff`. Minimum 3 players.
   - For each other player who picks your lie: `1,000 / (players who can pick, not counting you)`.
   - A pick of a house lie gives points to no one.
 - Co-authors split the bluff bonus. Writing the truth earns 500 points.
-- Show player lies with the per-writer bonus first, then house lies and then the truth.
-  Each group has up to five lies and gets a sound cue and 5.5 seconds. Skip empty groups.
-  The truth and fact stay visible for at least 5.5 seconds. Scores follow.
+- Show each picked lie (player or house) one at a time in ascending order of players
+  fooled, with a sound cue and 4.5 seconds for a single fooled player or 5.5 seconds
+  when two or more players are fooled or someone busted a Double Down on it. Then show
+  unpicked player lies together in a 2.5-second summary (split across two 2.5-second
+  pages if more than five player lies went unpicked). Skip unpicked house lies, and
+  skip the lies phase if there are no picked lies and no unpicked player lies. The
+  truth and fact stay visible for 5.5 to 9 seconds. Scores follow.
 
 ### Fine Line
 

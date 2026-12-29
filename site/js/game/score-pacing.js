@@ -15,10 +15,35 @@ export function highlight(game, before) {
     if (prior && prior.rank > 1 && seats.length >= 3 && prior.rank === Math.max(...before.seats.map((s) => s.rank))) return "comeback";
     if (prior?.rank > 1) return "lead";
   }
+  if (mode.id === "rapid-fire" && view.wheel) {
+    const { kind, victimId } = view.wheel;
+    if (kind === "double") return "wheeldouble";
+    if (kind === "steal" && victimId) return "wheelsteal";
+    if (kind === "share") return "wheelshare";
+    if (kind === "whiff") return "wheelwhiff";
+  }
   if (seats.some(({ id }) => view.streaks?.[id] === 3)) return "streak";
-  if (mode.id === "draw" && view.asked >= 1 && view.right === view.asked) return "drawing";
-  if (mode.id === "bluff" && view.reveal.some((row) => !row.truth && row.writers.length && row.pickers.length >= 2)) return "lie";
-  if (mode.id === "open-book" && view.reveal.some((row) => !row.truth && row.pickers.length > view.tally?.right)) return "forgery";
+  if (mode.id === "draw") {
+    if (view.asked >= 1 && view.right === view.asked) return "drawing";
+    if (view.asked >= 1 && view.right === 0) return "drawmiss";
+    if (view.asked >= 2 && view.right === 1) return "drawsolo";
+  }
+  if (mode.id === "bluff") {
+    if (view.missedDoubles?.length > 0) return "bust";
+    if (view.reveal?.some((row) => !row.truth && row.writers.length && row.pickers.length >= 2)) return "lie";
+    if (view.reveal?.some((row) => !row.truth && !row.writers.length && row.pickers.length >= 1)) return "housetrap";
+    if (view.matchedCount > 0) return "wrote";
+    if (view.reveal?.some((row) => row.truth && row.pickers.length >= 1)
+        && view.reveal.every((row) => row.truth || row.pickers.length === 0)) return "spotted";
+  }
+  if (mode.id === "open-book") {
+    const picked = view.reveal?.some((row) => row.pickers.length > 0);
+    if (view.reveal?.some((row) => !row.truth && row.pickers.length > view.tally?.right
+        && (view.tally?.right > 0 || row.pickers.length >= 2))) return "forgery";
+    if (view.tally?.of >= 2 && view.tally.right === view.tally.of) return "booksweep";
+    if (view.tally?.of >= 2 && view.tally.right === 0 && picked) return "bookmiss";
+    if (view.tally?.of >= 2 && view.tally.right === 1) return "booksolo";
+  }
   const runner = seats.find((seat) => seat.rank === 2);
   if (runner && leaders.length === 1 && leaders[0].score - runner.score <= 100 * mode.weight) return "photo";
   if (mode.id !== "music-year" && mode.id !== "rapid-fire") return null;
@@ -46,6 +71,13 @@ const switches = {
   "rapid-fire": "mixtrivia", bluff: "mixlies", "music-year": "mixmusic", draw: "mixdraw", "open-book": "mixbook",
 };
 
+const HIGH_DRAMA = new Set([
+  "tie", "comeback", "lead",
+  "wheeldouble", "wheelsteal", "wheelshare", "wheelwhiff",
+  "bust", "lie", "housetrap", "forgery",
+  "midgame", "finalround",
+]);
+
 export function scorePacing(game, before, lastReaction) {
   const { id, view } = game.mode;
   const { number, count } = view;
@@ -67,7 +99,11 @@ export function scorePacing(game, before, lastReaction) {
     const line = event && !(recent && event === lastReaction.line) ? event : "next";
     return { ms: SCORES_MS, line };
   }
-  const line = recent ? null : highlight(game, before);
+  const raw = highlight(game, before);
+  const pacing = count >= 3 && number === count - 1 ? "finalround" : count >= 4 && number * 2 === count ? "midgame" : null;
+  const sameRecent = recent && raw && raw === lastReaction.line;
+  const allowRaw = raw && !sameRecent && (!recent || HIGH_DRAMA.has(raw));
+  const line = allowRaw ? raw : (pacing && !(recent && pacing === lastReaction.line) ? pacing : null);
   const leaders = game.seats.filter((seat) => seat.rank === 1);
   const changed = before.seats.some((seat) => seat.rank === 1 && seat.id !== leaders[0]?.id);
   const linger = number === 1 || leaders.length !== 1 || changed || line;

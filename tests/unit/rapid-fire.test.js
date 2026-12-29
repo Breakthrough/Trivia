@@ -17,7 +17,7 @@ import {
 } from "../rapid-fire-tools.js";
 import { createGame, hostView, loadState, reduce, saveState, seatView } from "../../site/js/game/engine.js";
 import { INPUT_MS, QUESTIONS, REVEAL_MIN_MS, WEDGES, WHEEL_MS, mode } from "../../site/js/game/modes/rapid-fire.js";
-import { readTimeMs } from "../../site/js/game/phases.js";
+import { REVEAL_MAX_MS, readTimeMs } from "../../site/js/game/phases.js";
 import { weighted } from "../../site/js/game/scoring.js";
 
 /** Gives the positions of the wedges of one kind. */
@@ -160,6 +160,37 @@ test("the options have a new order for each question", () => {
   }
   assertEqual(positions.length, 10);
   assert(new Set(positions).size > 1, "positions " + positions.join());
+});
+
+test("the reveal phase caps silent read time and long narration at 9 seconds", () => {
+  const longFact = "This is a much longer fact about the answer. ".repeat(5).trim();
+  const item = { ...makeItems(1)[0], fact: longFact };
+  assert(readTimeMs(item.a + " " + item.fact) > REVEAL_MAX_MS);
+  const started = send(createGame("ROOM", 1), [
+    join(1),
+    join(2),
+    { type: "startShow", modes: ["rapid-fire"], length: "short", lastIsFull: false, items: { "rapid-fire": [item] } },
+  ]);
+  const reveal = toReveal(started, { s1: { atMs: 3000, right: true } });
+  assertEqual(reveal.phase.name, "reveal");
+  assertEqual(reveal.phase.totalMs, REVEAL_MAX_MS);
+  assertEqual(reveal.phase.remainingMs, REVEAL_MAX_MS);
+  assertEqual(reveal.phase.minMs, REVEAL_MIN_MS);
+  assertEqual(reveal.phase.silentMs, REVEAL_MAX_MS);
+
+  // Silent read time ends cleanly at REVEAL_MAX_MS without stopping voice.
+  const silentWait = send(reveal, [{ type: "narrationDone", phaseId: reveal.phase.id, played: false }, tick(REVEAL_MAX_MS - 1)]);
+  assertEqual(silentWait.phase.name, "reveal");
+  const silentEnd = reduce(silentWait, tick(1), MODES);
+  assertEqual(silentEnd.state.phase.name, "wheel");
+  assertEqual(ofType(silentEnd.effects, "stopVoice"), []);
+
+  // Unfinished narration times out at REVEAL_MAX_MS, stops voice and advances.
+  const almost = send(reveal, [tick(REVEAL_MAX_MS - 1)]);
+  assertEqual([almost.phase.name, almost.phase.remainingMs], ["reveal", 1]);
+  const capped = reduce(almost, tick(1), MODES);
+  assertEqual(capped.state.phase.name, "wheel");
+  assertEqual(ofType(capped.effects, "stopVoice"), [{ type: "stopVoice" }]);
 });
 
 // Answers and points --------------------------------------------------------------------------
