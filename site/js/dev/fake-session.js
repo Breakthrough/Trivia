@@ -191,7 +191,8 @@ function createCore(options) {
       } else if (phase.name === "consent" && view.consent === null) {
         intent(seat.id, "consent", true);
       } else if (phase.name === "answers" && view.consent && !view.submitted) {
-        const answers = state.mode.data.order.map((i) => {
+        const { order, batchStart, batchEnd } = state.mode.data;
+        const answers = order.slice(batchStart, batchEnd).map((i) => {
           const choices = state.mode.items[i].decoys;
           return choices[index % choices.length];
         });

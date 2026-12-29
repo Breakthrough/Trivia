@@ -1,7 +1,7 @@
 // One screen on both devices. Only the host opens files and accounts.
 import { html, useLayoutEffect, useRef, useState } from "./lib.js";
 import { mixFor, mixes } from "../game/music-mixes.js";
-import { games, cycles, minimumPlayers, selectedGames } from "../game/show-options.js";
+import { games, cycles, longLengths, minimumPlayers, mixTotals, selectedGames, trackCounts, turnsByGame } from "../game/show-options.js";
 import { marquee } from "./marquee.js";
 import { MixPicker } from "./mix-picker.js";
 import { gameArt } from "./game-art.js";
@@ -108,10 +108,11 @@ export function Setup({ settings, tone, connected, change: apply, editSongs, use
   const category = s.mix === "custom" ? "My links" : s.mix === "audio" ? "My files" : mixFor(s.mix).label;
   const sizes = s.mixCounts?.split(",").map(Number);
   const available = s.trackCount || sizes?.[mixes.findIndex((m) => m.id === s.mix)];
-  const count = mixing ? ids.length * s.cycles
-    : music ? Math.min(s.targetCount, available ?? Infinity) : counts[mode][s.length === "short" ? 0 : 1];
+  const turns = mixing && turnsByGame(ids, s.cycles, s.mixTotal);
+  const count = mixing ? s.mixTotal || ids.length * s.cycles
+    : music ? Math.min(s.targetCount, available ?? Infinity) : Number(s.length) || counts[mode][s.length === "short" ? 0 : 1];
   const empty = ids.includes("music-year") && !s.trackCount && s.source === "text";
-  const short = !empty && mixing && ids.includes("music-year") && available != null && available < s.cycles;
+  const short = !empty && mixing && ids.includes("music-year") && available != null && available < turns["music-year"];
   const few = mixing && ids.length < 2;
   const blocked = s.mediaBlocked && ids.includes("music-year");
   const mediaHint = s.source === "dj"
@@ -120,7 +121,7 @@ export function Setup({ settings, tone, connected, change: apply, editSongs, use
   const order = ids.map(nameOf).join("  /  ");
   const unit = music ? "track" : mode === "draw" ? "drawing" : mode === "bluff" ? "prompt" : "question";
   const amount = count + " " + unit + (count === 1 ? "" : "s");
-  const reason = empty ? host ? "Choose Songs & audio to add playable tracks." : "Waiting for host audio." : few ? "Choose at least two games." : short ? "Pick fewer questions per game or add more songs."
+  const reason = empty ? host ? "Choose Songs & audio to add playable tracks." : "Waiting for host audio." : few ? "Choose at least two games." : short ? "Pick fewer questions or add more songs."
     : connected < need ? nameOf(ids.find((id) => minimumPlayers(id, s.decoyMode) === need)) + " needs " + need + " players." : "";
   const hint = mixing ? order || "Pick games in the order you want to play." : music
     ? sourceLabel[s.source] + (s.source === "videos" ? " may show titles and dates." : " ready.")
@@ -137,15 +138,16 @@ export function Setup({ settings, tone, connected, change: apply, editSongs, use
     change("lineup", list.join(","));
   };
   function choices(key, label, options) {
+    const active = key === "cycles" && s.mixTotal ? null : s[key];
     return html`<fieldset class="setup-group"><legend>${label}</legend>
       <div class="setup-row">
         ${options.map(([value, text, blocked]) => host
           ? html`<label class="setup-choice" key=${value}>
-              <input type="radio" name=${names[key] || key} value=${value} checked=${s[key] === value}
+              <input type="radio" name=${names[key] || key} value=${value} checked=${active === value}
                 disabled=${disabled || blocked} onChange=${() => change(key, value)} />
               <span>${text}</span></label>`
           : html`<button key=${value} type="button" class="setup-choice" name=${key} value=${value}
-              disabled=${disabled || blocked} aria-pressed=${String(s[key] === value)}
+              disabled=${disabled || blocked} aria-pressed=${String(active === value)}
               onClick=${() => change(key, value)}>${text}</button>`)}
       </div></fieldset>`;
   }
@@ -162,7 +164,7 @@ export function Setup({ settings, tone, connected, change: apply, editSongs, use
           <small>Genre or decade</small>${category} <span aria-hidden="true">\u25be</span></button>`}
         ${choices("guessMode", "Guess", [["title", "Title", !s.canTwoPicks], ["year", "Date", !s.canDate], ["both", "Both", !s.canBoth]])}
         ${s.guessMode !== "title" && choices("difficulty", "Date", [["easy", "Decade", s.mix.startsWith("era-")], ["hard", "Year"]])}
-        ${!mixing && choices("targetCount", "Tracks", [5,10,15,20].map((n) => [n, n]))}`;
+        ${!mixing && choices("targetCount", "Tracks", trackCounts.map((n) => [n, n]))}`;
       default: return null;
     }
   }
@@ -202,11 +204,12 @@ export function Setup({ settings, tone, connected, change: apply, editSongs, use
     <div class="setup-options" key=${mode}>
       ${mixing ? html`
         ${choices("cycles", "Questions per game", cycles.map((n) => [n,n]))}
+        ${choices("mixTotal", "Total questions", mixTotals.map((n) => [n, n]))}
         <button type="button" class="btn" disabled=${disabled || !ids.length} id="mix-options"
           aria-haspopup="dialog" onClick=${() => show("options")}>Game options</button>`
         : html`${options(mode)}
           ${!music && choices("length", mode === "draw" ? "Drawings" : mode === "bluff" ? "Prompts" : "Questions",
-            [["short", counts[mode][0]], ["full", counts[mode][1]]])}`}
+            [["short", counts[mode][0]], ["full", counts[mode][1]], ...longLengths.map((n) => [n,n])])}`}
     </div>
     <div class="setup-footer">
       <div class="setup-summary" role="status" tabindex="-1">

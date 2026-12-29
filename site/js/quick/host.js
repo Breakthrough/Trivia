@@ -1,6 +1,7 @@
 // The host page of the quick game: the start screen, the buttons of the host and the screen of
 // the game. host-room.js has the logic of the game. host-screens.js makes the screens.
 
+import { longLengths } from "../game/show-options.js";
 import { readFlags, saveFlagsFile } from "../host/flags.js";
 import { createAudioDirector } from "../host/audio-director.js";
 import { createSoundPanel } from "../host/sound-panel.js";
@@ -75,7 +76,8 @@ function showStart(problem) {
     el("fieldset", null,
       el("legend", { textContent: "Length" }),
       radio("length", "short", "Short - " + MODE.itemCount("short") + " questions", true),
-      radio("length", "full", "Full - " + MODE.itemCount("full") + " questions")),
+      radio("length", "full", "Full - " + MODE.itemCount("full") + " questions"),
+      ...longLengths.map((n) => radio("length", n, n + " questions"))),
     el("label.choice", null, el("input", { type: "checkbox", name: "voice", checked: true }),
       el("span", { textContent: "Read questions and answers aloud" })),
     button,
@@ -92,7 +94,7 @@ function showStart(problem) {
     const settings = {
       voice: audio.isEnabled(),
       tone: adult.checked ? String(data.get("rating")) : "family",
-      length: /** @type {"short" | "full"} */ (data.get("length") === "full" ? "full" : "short"),
+      length: /** @type {import("../game/types.js").Length} */ (data.get("length") || "short"),
     };
     /** @type {HTMLButtonElement} */ (button).disabled = true;
     const code = makeRoomCode();

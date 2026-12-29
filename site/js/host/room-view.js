@@ -46,7 +46,7 @@ import { RapidFireBody, rapidFireMarks, rapidFireNotes, rapidFireProgress } from
  * @property {() => void} closeRoom
  * @property {() => void} dismissNotice
  * @property {(modeId: string) => void} selectMode
- * @property {(length: "short" | "full") => void} selectLength
+ * @property {(length: import("../game/types.js").Length) => void} selectLength
  * @property {(level: "mixed" | "easy" | "medium" | "hard") => void} selectTriviaLevel
  * @property {(level: "medium" | "hard") => void} selectBluffLevel
  * @property {(difficulty: "easy" | "hard") => void} selectDifficulty

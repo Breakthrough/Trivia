@@ -180,7 +180,7 @@ function pick(data, event, ctx) {
   if (data.matched.includes(seatId) || !value || typeof value.double !== "boolean") return { data };
   const option = data.options.find((row) => row.id === value.id);
   if (!option || option.writers.includes(seatId)) return { data };
-  // A tap counts at timeout, but only an explicit confirmation can risk points.
+  // Older phones can send a tentative hold. Only a pick carries a wager.
   const before = lockedPick(data, seatId);
   if (before && (!ctx.answerGrace || event.kind === "hold"
       || (before.id === option.id && before.double === value.double))) return { data };
@@ -318,7 +318,7 @@ export const mode = {
   retiredPhases: ["review"],
   minPlayers: 3,
   pack: "bluff",
-  itemCount: (length) => length === "short" ? 2 : 4,
+  itemCount: (length) => length === "short" ? 2 : length === "full" ? 4 : Number(length),
   start,
   step,
   betweenTurns: clearBluffTurn,

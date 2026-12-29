@@ -1,4 +1,4 @@
-import { games, cycles, defaultLineup, validLineup } from "../game/show-options.js";
+import { games, cycles, defaultLineup, longLengths, mixTotals, validLineup } from "../game/show-options.js";
 import { AVATARS } from "../shared/avatars.js";
 import { cleanText, LIMITS } from "../shared/protocol.js";
 
@@ -6,7 +6,8 @@ const KEY = "studio.host.v1";
 const choices = {
   selected: [...games, "mix"],
   cycles: [2, ...cycles.filter((n) => n !== 2)],
-  length: ["full", "short"],
+  mixTotal: [0, ...mixTotals],
+  length: ["full", "short", ...longLengths],
   triviaLevel: ["mixed", "easy", "medium", "hard"],
   bluffLevel: ["hard", "medium"],
   decoyMode: ["blend", "room", "forge"],
@@ -32,7 +33,8 @@ export function hostDefaults() {
 export function restoredPicks(show) {
   if (!show) return {};
   if (show.cycles) {
-    return { selected: "mix", cycles: show.cycles, lineup: show.modes.map(({ id }) => id).join(",") };
+    const size = show.mixTotal ? { mixTotal: show.mixTotal } : { cycles: show.cycles, mixTotal: 0 };
+    return { selected: "mix", ...size, lineup: show.modes.map(({ id }) => id).join(",") };
   }
   const selected = show.modes[0].id;
   return selected === "music-year" ? { selected } : { selected, length: show.length };

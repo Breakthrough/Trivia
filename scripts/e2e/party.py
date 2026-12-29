@@ -91,11 +91,10 @@ def play(browser, base, out, local):
                 page.wait_for_selector(".bluff-option")
                 assert page.locator(".bluff-option").count() == 5
                 assert lies[index] not in page.inner_text(".pick-list")
-                page.locator(".bluff-option").filter(has_text=lies[(index + 1) % 3]).click()
                 if index == 0:
                     page.check("#double")
                     shot(page, "phone-pick")
-                page.click("#send-pick")
+                page.locator(".bluff-option").filter(has_text=lies[(index + 1) % 3]).click()
             phase("lies")
             phase("reveal")
             shot(host, "reveal")

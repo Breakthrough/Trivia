@@ -40,6 +40,8 @@ import { MAX_LIE_LENGTH, cleanLie, sameAnswer as same } from "./bluff.js";
 /**
  * @typedef {Object} Data
  * @property {number[]} order       The positions of the usable prompts in the items.
+ * @property {number} batchStart    First prompt on the current private sheet.
+ * @property {number} batchEnd      Exclusive end of that sheet in the full order.
  * @property {DecoyMode} decoyMode  The decoy mode that the game uses.
  * @property {boolean} fallback     True when the game replaced the decoy mode of the host with Blend.
  * @property {Object<string, boolean>} consent True for an open book. False for guess only.
@@ -53,8 +55,18 @@ import { MAX_LIE_LENGTH, cleanLie, sameAnswer as same } from "./bluff.js";
  */
 
 export const CONSENT_MS = 25000;
-export const ANSWERS_BASE_MS = 30000;
-export const ANSWERS_EACH_MS = 20000;
+// Keep the first prompt's reading time. Each extra reply adds less time.
+export function writingMs(count) {
+  return Math.round(30 + 20 * Math.sqrt(count)) * 1000;
+}
+
+// A short Mix needs just one sheet. Split longer ones roughly in half,
+// balancing large sets across enough sheets to keep each at six or fewer.
+function batchEnd(total, start, mix) {
+  const left = total - start;
+  const batches = Math.max(Math.ceil(left / 6), mix && !start && total > 4 ? 2 : 1);
+  return start + Math.ceil(left / batches);
+}
 export const SPOTLIGHT_EXTRA_MS = 1500;
 export const FORGE_MS = 40000;
 export const GUESS_MS = 25000;
@@ -112,13 +124,13 @@ function isIn(data, id) {
 }
 
 function sheetOf(data, id) {
-  return own(data.sheets, id) || data.order.map(() => "");
+  return own(data.sheets, id) || Array(data.batchEnd - data.batchStart).fill("");
 }
 
 /** Gives the answer of a seat to a prompt. It is empty for a pass and for no answer. */
 function replyOf(data, id, position) {
   const sheet = own(data.sheets, id);
-  const text = sheet ? sheet[position] : "";
+  const text = sheet ? sheet[position - data.batchStart] : "";
   return typeof text === "string" ? text : "";
 }
 
@@ -145,7 +157,8 @@ function start(ctx) {
   const decoyMode = here < MIN_PLAYERS[wanted] ? "blend" : wanted;
   /** @type {Data} */
   const data = {
-    order, decoyMode, fallback: decoyMode !== wanted, consent: {}, sheets: {}, submitted: [],
+    order, batchStart: 0, batchEnd: batchEnd(order.length, 0, ctx.cycles),
+    decoyMode, fallback: decoyMode !== wanted, consent: {}, sheets: {}, submitted: [],
     index: -1, turns: {}, played: 0, spot: null, closed: null,
   };
   if (!order.length) return { data, done: true };
@@ -178,7 +191,7 @@ function startAnswers(data, ctx) {
   if (!books || small) return close(data, "empty", null);
   return {
     data,
-    phase: { name: "answers", timerMs: ANSWERS_BASE_MS + ANSWERS_EACH_MS * data.order.length },
+    phase: { name: "answers", timerMs: writingMs(data.batchEnd - data.batchStart) },
     effects: [{ type: "sfx", name: "go" }],
   };
 }
@@ -260,7 +273,7 @@ function candidates(data, ctx, position) {
 /** Starts the next prompt that has a subject and a ballot. It skips a prompt that has none. */
 function nextSpotlight(data, ctx) {
   const base = { ...data, spot: null, closed: null };
-  for (let position = data.index + 1; position < data.order.length; position++) {
+  for (let position = data.index + 1; position < data.batchEnd; position++) {
     if (ctx.seats.filter((seat) => seat.connected).length < 2) return close({ ...base, index: position }, "nobody", null);
     for (const { id } of candidates(base, ctx, position)) {
       const spot = openSpot(base, ctx, position, id);
@@ -274,6 +287,13 @@ function nextSpotlight(data, ctx) {
         effects: [{ type: "sfx", name: "land" }],
       };
     }
+  }
+  if (data.batchEnd < data.order.length) {
+    const batchStart = data.batchEnd;
+    return startAnswers({
+      ...base, batchStart, batchEnd: batchEnd(data.order.length, batchStart, ctx.cycles),
+      index: batchStart - 1, sheets: {}, submitted: [],
+    }, ctx);
   }
   const ended = { ...base, index: data.order.length };
   // A game without one spotlight tells the room why it ends.
@@ -415,7 +435,7 @@ function setConsent(data, event, ctx) {
 function writeSheet(data, event, ctx) {
   const { seatId, value } = event;
   if (!isIn(data, seatId) || data.submitted.includes(seatId)) return { data };
-  const count = data.order.length;
+  const count = data.batchEnd - data.batchStart;
   const sheet = sheetOf(data, seatId).slice();
   if (event.kind === "draft") {
     if (!value || typeof value !== "object" || !Number.isInteger(value.index)) return { data };
@@ -451,7 +471,7 @@ function writeFake(data, event, ctx) {
   return lock ? finished(next, ctx) : { data: next };
 }
 
-/** A confirmed guess beats a tentative tap. Only another confirmation can replace it. */
+/** Ignore tentative holds from older phones once a guess is saved. */
 function pick(data, event, ctx) {
   const spot = data.spot;
   const { seatId, value } = event;
@@ -470,7 +490,7 @@ function pick(data, event, ctx) {
 function withdraw(data, seatId) {
   const sheet = own(data.sheets, seatId);
   const sheets = sheet
-    ? { ...data.sheets, [seatId]: sheet.map((text, position) => (position === data.index ? null : text)) }
+    ? { ...data.sheets, [seatId]: sheet.map((text, position) => (position + data.batchStart === data.index ? null : text)) }
     : data.sheets;
   return close({ ...data, sheets }, "withdrawn", seatId);
 }
@@ -521,7 +541,8 @@ function step(data, event, ctx) {
     if (name === "guess") return reveal(data, ctx);
     if (name === "reveal") {
       // A pass on every remaining prompt can end a show before the scheduled count.
-      const lastScore = !ctx.seats.some(({ id }) => sheetOf(data, id).slice(data.index + 1).some(Boolean));
+      const lastScore = data.batchEnd === data.order.length && !ctx.seats.some(({ id }) =>
+        sheetOf(data, id).slice(data.index + 1 - data.batchStart).some(Boolean));
       return { data, lastScore, phase: scoresPhase(), points: data.spot.points, effects: [{ type: "sfx", name: "scores" }] };
     }
     return { data };
@@ -571,6 +592,7 @@ function commonView(data, ctx) {
     decoyMode: data.decoyMode,
     fallback: data.fallback,
     count: data.order.length,
+    ...(name === "answers" ? { batchCount: data.batchEnd - data.batchStart } : {}),
     number: Math.min(data.order.length, Math.max(0, data.index + 1)),
     prompt: item ? promptOf(item) : null,
     subjectId: spot ? spot.subject : closed ? closed.subject : null,
@@ -632,7 +654,7 @@ function seatView(data, ctx, seat) {
   return {
     ...commonView(data, ctx),
     consent: typeof consent === "boolean" ? consent : null,
-    prompts: answering ? data.order.map((index) => promptOf(ctx.items[index])) : [],
+    prompts: answering ? data.order.slice(data.batchStart, data.batchEnd).map((index) => promptOf(ctx.items[index])) : [],
     sheet: answering ? sheetOf(data, seat.id) : [],
     submitted: data.submitted.includes(seat.id),
     role: subject ? "subject" : guesser ? "guesser" : null,
@@ -661,7 +683,7 @@ export const mode = {
   version: 1,
   minPlayers: 3,
   pack: "personal",
-  itemCount: (length) => (length === "short" ? 4 : 6),
+  itemCount: (length) => length === "short" ? 4 : length === "full" ? 6 : Number(length),
   start,
   step,
   betweenTurns: (data, seats) => prune({ ...data, spot: null }, { seats }),

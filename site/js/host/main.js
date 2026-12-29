@@ -13,7 +13,7 @@ import { PackError, itemText, loadPack, loadShowItems, selectBluffs, selectTrivi
 import { playableModes } from "../game/engine.js";
 import { modes } from "../game/modes/index.js";
 import { addSongChoices, eligibleSongs, mixes, mixFor, selectMix } from "../game/music-mixes.js";
-import { minimumPlayers, selectedGames, validLineup } from "../game/show-options.js";
+import { minimumPlayers, selectedGames, turnsByGame, validLineup } from "../game/show-options.js";
 import { drawSongs, recentSongs, rememberSongs, savePicks, songKey } from "./song-library.js";
 import { phoneSite } from "../ui/format.js";
 import { html, render, useEffect, useState } from "../ui/lib.js";
@@ -55,7 +55,7 @@ const SITE = phoneSite(location.href);
 /**
  * All that the page shows.
  * @type {{ view: "start" | "room", busy: boolean, error: string | null, rating: RatingChoice,
- *   saved: { room: string } | null, screen: HostScreen | null, selected: string, length: "short" | "full", starting: boolean,
+ *   saved: { room: string } | null, screen: HostScreen | null, selected: string, length: import("../game/types.js").Length, starting: boolean,
  *   notice: Notice | null, flagCount: number, reloaded: boolean, bluffLevel: "medium" | "hard",
  *   triviaLevel: "mixed" | "easy" | "medium" | "hard", songs: ReturnType<typeof songDefaults> }}
  */
@@ -169,7 +169,7 @@ function publicChoices() {
   const hasVideo = tracks.some((t) => t.videoId);
   const source = hasVideo ? songs.dj ? "dj" : "videos" : tracks.some((t) => t.fileKey) ? "files" : "text";
   const blocked = hasVideo && (songs.dj ? !dj.connected() : !sound.tvEnabled());
-  return { selected, lineup: state.lineup, cycles: state.cycles, length, triviaLevel, bluffLevel, decoyMode,
+  return { selected, lineup: state.lineup, cycles: state.cycles, ...(state.mixTotal ? { mixTotal: state.mixTotal } : {}), length, triviaLevel, bluffLevel, decoyMode,
     difficulty: mix.startsWith("era-") ? "hard" : difficulty, targetCount, guessMode,
     ...(mixCounts ? { mixCounts } : {}),
     canTwoPicks: Boolean(changeGuessMode(songs, "title")),
@@ -187,7 +187,8 @@ function chooseSongs(songs) {
 
 function changeSettings({ key, value }) {
   if (editingSongs() || !["lobby", "final"].includes(state.screen?.game.stage)) return;
-  if (["selected", "length", "triviaLevel", "bluffLevel", "decoyMode", "cycles"].includes(key)) set({ [key]: value });
+  if (["selected", "length", "triviaLevel", "bluffLevel", "decoyMode", "mixTotal"].includes(key)) set({ [key]: value });
+  if (key === "cycles") set({ cycles: value, mixTotal: 0 });
   if (key === "lineup" && validLineup(value)) set({ lineup: value });
   if (key === "mix" && mixFor(value).id === value && !["custom", "audio"].includes(state.songs.mix)) {
     const tracks = eligibleSongs(state.songs.pool || [], state.songs.guessMode).filter(mixFor(value).accepts);
@@ -422,7 +423,8 @@ async function startShow() {
   const modeId = state.selected;
   const rotation = modeId === "mix";
   const ids = selectedGames(state);
-  const cycles = rotation ? state.cycles : undefined;
+  const counts = rotation ? turnsByGame(ids, state.cycles, state.mixTotal) : undefined;
+  const mixOptions = !rotation ? {} : state.mixTotal ? { mixTotal: state.mixTotal } : { cycles: state.cycles };
   if (rotation && ids.length < 2) {
     showNotice({ kind: "info", text: "Choose at least two games for a mix." });
     return;
@@ -448,7 +450,7 @@ async function startShow() {
   }
   const length = rotation ? "full" : music ? state.songs.length : state.length;
   const videos = music && state.songs.tracks.some((song) => song.videoId);
-  const limit = cycles || state.songs.targetCount;
+  const limit = counts?.["music-year"] ?? state.songs.targetCount;
   if (music && !state.songs.tracks.length) {
     showNotice({ kind: "info", text: "Choose a library in Songs & audio first." });
     return;
@@ -490,7 +492,7 @@ async function startShow() {
     };
     const imported = music && ["custom", "audio"].includes(state.songs.mix);
     const packs = ids.filter((id) => id !== "music-year" || !imported);
-    const items = await loadShowItems({ modeIds: packs, modes, tone: game.tone, length, cycles, selectors });
+    const items = await loadShowItems({ modeIds: packs, modes, tone: game.tone, length, counts, selectors });
     if (imported) items["music-year"] = drawSongs(state.songs.tracks).slice(0, videos ? limit * 3 : limit);
     if (items["open-book"]) {
       items["open-book"] = items["open-book"].map((row) => ({ ...row, decoyMode: state.decoyMode }));
@@ -526,7 +528,7 @@ async function startShow() {
     if (blind && !dj.connected()) {
       showNotice({ kind: "error", text: "Reconnect the DJ tab or choose the TV player." });
     } else {
-      current.dispatch({ type: "startShow", answerGrace: true, modes: ids, length, lastIsFull: false, items, ...(rotation ? { cycles } : {}) });
+      current.dispatch({ type: "startShow", answerGrace: true, modes: ids, length, lastIsFull: false, items, ...mixOptions });
     }
   } catch (error) {
     if (session !== current) return;

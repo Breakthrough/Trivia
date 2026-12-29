@@ -213,7 +213,7 @@ function Sheet({ game, send, away }) {
             </li>`)}
         </ol>
         <p class="hint" role="status">
-          ${answered ? plural(answered, "answer", "answers") + ". Tap a line to change it." : "No answers. You only guess in this game."}
+          ${answered ? plural(answered, "answer", "answers") + ". Tap a line to change it." : "No answers. You only guess for these questions."}
         </p>
         <button type="button" id="ob-submit" class="btn btn-primary action ob-sticky" disabled=${away || pending} onClick=${submit}>
           ${pending ? "Sending..." : "Lock in answers"}
@@ -230,7 +230,7 @@ function Sheet({ game, send, away }) {
   return html`
     <section class="ob ob-sheet" aria-labelledby="ob-question">
       <div class="progress">
-        <p class="eyebrow">Question ${step + 1} / ${count}</p>
+        <p class="eyebrow">Question ${step + 1} / ${count}${count < view.count ? " this round" : ""}</p>
         <${TimerBar} phase=${game.phase} paused=${game.paused} label="Time to answer" />
       </div>
       ${steps}
@@ -323,39 +323,21 @@ function Forge({ game, send, away }) {
     </form>`;
 }
 
-/** A tap counts at the deadline. Changing a locked pick requires a new confirmation. @param {Props} props */
+/** @param {Props} props */
 function Guess({ game, send, away }) {
   const view = game.mode.view;
-  const id = view.selection || "";
-  const [pending, setPending] = useState(false);
-  const chosen = view.options.find((option) => option.id === (view.locked ? view.selection : id));
-  if (view.locked) return html`
-    <div class="centered" role="status">
-      <h2>${chosen ? "Guess locked in" : "Answer recorded"}</h2>
-      <bdi class="ob-quote">${chosen ? chosen.text : ""}</bdi>
-      <p class="muted">Watch the big screen.</p>
-    </div>`;
-  const hold = (option) => {
-    if (id !== option.id) send("hold", { id: option.id });
-  };
   return html`
     <h2 class="ob-ask">Which answer is real?
-      <small role="status">${view.revising ? "Lock in to change" : view.holding ? "Sending..."
-        : id ? "Saved for timeout" : plural(view.options.length, "choice", "choices")}</small></h2>
+      <small>${plural(view.options.length, "choice", "choices")}</small></h2>
     <div class="ob-options" role="group" aria-label="Answers">
       ${view.options.map((option) => html`
-        <button type="button" class="btn ob-option" key=${option.id} data-id=${option.id} disabled=${pending || away || !view.canGuess}
-          aria-pressed=${String(id === option.id)} onClick=${() => hold(option)}>
+        <button type="button" class="btn ob-option" key=${option.id} data-id=${option.id} disabled=${away || !view.canGuess}
+          onClick=${() => send("guess", { id: option.id })}>
           <span class="ob-letter" aria-hidden="true">${letterOf(option.id)}</span>
           <bdi>${option.text}</bdi>
-          <span class="ob-mark" aria-hidden="true">${id === option.id ? html`<${Icon} name="check" />` : null}</span>
         </button>`)}
     </div>
-    ${view.decoyMode === "forge" ? html`<p class="hint">Your own fake never shows on your phone.</p>` : null}
-    <button type="button" id="ob-lock" class="btn btn-primary action ob-sticky" disabled=${!chosen || !view.canGuess || away || pending}
-      onClick=${() => { if (send("guess", { id })) setPending(true); }}>
-      ${pending ? "Sending..." : "Lock in guess"}
-    </button>`;
+    ${view.decoyMode === "forge" ? html`<p class="hint">Your own fake never shows on your phone.</p>` : null}`;
 }
 
 /** The phases "reading", "forge" and "guess" for a player who guesses. @param {Props} props */
@@ -417,7 +399,7 @@ function Closed({ game }) {
   let line = "No answer will be revealed.";
   if (view.closed === "empty") {
     title = html`No spotlight this time`;
-    line = "This game had no fair ballot. Nobody gets points.";
+    line = "Too few different answers for another spotlight.";
   } else if (view.closed === "withdrawn") {
     title = mine ? html`You withdrew your answer` : html`${who} withdrew this answer`;
     line = mine ? "No reveal. No points for this spotlight." : "No answer will be revealed. No points for this spotlight.";

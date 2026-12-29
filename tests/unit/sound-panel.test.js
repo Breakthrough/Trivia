@@ -215,3 +215,34 @@ test("when both primary and fallback IDs fail, clipFailed spends one reserve", (
     assertEqual(events, ["clipFailed", "clipReady"]);
     assertEqual(game().phase.remainingMs, LISTEN_MS);
   }, {}, [{ fallbackVideoIds: ["sampleAlt01"] }]));
+
+test("DJ playback continues through reveal and fades only at the end of scores", () =>
+  withPanel(async ({ player, update, settle, game, panel }) => {
+    const levels = [];
+    let stops = 0;
+    player.setVolume = (level, duration) => levels.push([level, duration]);
+    player.stopClip = () => stops++;
+    player.play = () => {};
+    update();
+    await settle();
+    player.options.onClipReady({ videoId: player.clips[0] });
+    await settle();
+    for (const name of ["input", "reveal", "scores"]) {
+      update(tick(game().phase.remainingMs));
+      assertEqual(game().phase.name, name);
+      assertEqual(stops, 0);
+    }
+    update(tick(game().phase.remainingMs - 1500));
+    assertEqual(levels.at(-1)[0], 0);
+    assert(Math.abs(levels.at(-1)[1] - 1500) < 50);
+    update({ type: "pause" });
+    update({ type: "resume" });
+    assertEqual(levels.at(-1)[0], 0);
+    assertEqual(player.clips, ["sample00000"]);
+    panel.restartClip();
+    assertEqual(player.clips.length, 1);
+    player.destroy = () => stops++;
+    update(tick(1500));
+    assertEqual(game().stage, "final");
+    assertEqual(stops, 1);
+  }));

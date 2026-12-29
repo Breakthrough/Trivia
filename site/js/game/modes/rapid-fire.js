@@ -444,7 +444,7 @@ export const mode = {
   retiredPhases: ["spin"],
   minPlayers: 2,
   pack: "trivia",
-  itemCount: (length) => QUESTIONS[length],
+  itemCount: (length) => QUESTIONS[length] ?? Number(length),
   start,
   step,
   currentItem,

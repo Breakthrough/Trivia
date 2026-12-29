@@ -28,7 +28,7 @@ function isolated(name, check) {
 }
 
 isolated("host and phone profiles stay separate and only safe host settings persist", (values) => {
-  const choices = { selected: "music-year", lineup: "bluff,music-year,draw", cycles: 3, length: "short", triviaLevel: "easy", bluffLevel: "medium", decoyMode: "room" };
+  const choices = { selected: "music-year", lineup: "bluff,music-year,draw", cycles: 3, mixTotal: 0, length: "short", triviaLevel: "easy", bluffLevel: "medium", decoyMode: "room" };
   const host = { name: "Sam", avatar: "bolt" };
   const state = { ...choices, host, rating: { adult: true }, room: "TEST", songs: { tracks: ["private"] } };
   saveDefaults(state, { rating: state.rating });
@@ -57,7 +57,7 @@ isolated("corrupt profiles and invalid game settings fall back to safe defaults"
 isolated("continuing a saved Mix restores its order and cycles without changing One game length", () => {
   const modes = [{ id: "music-year" }, { id: "bluff" }, { id: "rapid-fire" }];
   const patch = restoredPicks({ modes, index: 1, cycles: 3, length: "full" });
-  assertEqual(patch, { selected: "mix", cycles: 3, lineup: "music-year,bluff,rapid-fire" });
+  assertEqual(patch, { selected: "mix", cycles: 3, mixTotal: 0, lineup: "music-year,bluff,rapid-fire" });
   const before = { ...hostDefaults(), length: "short" };
   saveDefaults({ ...before, ...patch }, patch);
   assertEqual(hostDefaults(), { ...before, ...patch });
@@ -209,4 +209,17 @@ test("songDefaults initializes built-in defaults on a fresh device and preserves
     "studio.song-picks.v1": JSON.stringify([{ custom: false, mix: "reggae", targetCount: 5, guessMode: "both", difficulty: "easy" }]),
   });
   assertEqual([reggaePending.mix, reggaePending.catalogReady], ["reggae", false]);
+});
+
+isolated("long games, track counts and fixed Mix totals survive a tab reload independently", async () => {
+  const settings = { ...hostDefaults(), length: "30", selected: "mix", cycles: 2, mixTotal: 25 };
+  saveDefaults(settings, settings);
+  assertEqual(hostDefaults(), settings);
+  const restored = restoredPicks({ modes: [{ id: "rapid-fire" }, { id: "draw" }], cycles: 13, mixTotal: 25 });
+  assertEqual(restored, { selected: "mix", mixTotal: 25, lineup: "rapid-fire,draw" });
+  const songs = await newTab();
+  for (const targetCount of [25, 30]) {
+    songs.savePicks({ targetCount, mix: "party", guessMode: "title", difficulty: "easy" });
+    assertEqual((await newTab()).savedPicks().targetCount, targetCount);
+  }
 });

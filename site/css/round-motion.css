@@ -5,7 +5,6 @@
 
   /* A small snap on the phone has a matching check on the host board. */
   .controller .answer.selected .pick-mark,
-  .controller .bluff-option[aria-pressed="true"] .pick-mark,
   .room[data-stage="playing"] .seat.has-done .mark-icon {
     animation: round-check 260ms ease-out var(--round-play, running);
   }
@@ -88,8 +87,7 @@
   }
 
   /* Open Book. Turn only the letter, never a player's answer. */
-  .room .ob-stage[data-step="guess"] .ob-letter,
-  .controller .ob-option[aria-pressed="true"] .ob-letter {
+  .room .ob-stage[data-step="guess"] .ob-letter {
     transform-origin: 10% center;
     animation: round-page 340ms ease-out var(--round-play, running);
   }

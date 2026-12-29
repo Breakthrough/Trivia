@@ -90,7 +90,7 @@ Party Line supports both YouTube embed hosts:
   anyone or paste them into issue reports or config files.
 - **Built-in ad handling during rounds:**
   - **`startSeconds = 20` pre-roll guard:** Built-in linked tracks start at `startSeconds: 20`
-    (playing up to 60 seconds and stopping immediately on reveal or skip). `YouTubeDock`
+    (playing up to 60 seconds, fading out at the end of scores and stopping on skip). `YouTubeDock`
     waits to signal `clipReady` until the player is in the `playing` state, reports the
     requested `videoId`, is visible, and reaches at least `startSeconds - 2` seconds (18
     seconds for built-in tracks). Because a pre-roll ad starts at `0` seconds (or reports a

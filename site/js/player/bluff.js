@@ -2,7 +2,6 @@
 import { cleanText } from "../shared/protocol.js";
 import { AvatarArt } from "../ui/avatar-art.js";
 import { formatChange, ordinal } from "../ui/format.js";
-import { Icon } from "../ui/icons.js";
 import { html, useEffect, useState } from "../ui/lib.js";
 import { TimerBar } from "../ui/parts.js";
 
@@ -57,45 +56,26 @@ function Write({ game, send, away, draft }) {
 /** @param {Props} props */
 function Pick({ game, send, away }) {
   const view = game.mode.view;
-  const id = view.selection || "";
   const [double, setDouble] = useState(false);
-  const [pending, setPending] = useState(false);
-  const pick = view.pick;
-  const selected = view.options.find((option) => option.id === (pick?.id || id));
   if (view.matchedTruth) return html`<div class="centered">
     <${AvatarArt} id="star" />
     <h2>That is the truth. You get 500.</h2>
     <p class="muted">Sit out this vote. Keep the answer secret!</p>
   </div>`;
-  if (pick) return html`<div class="centered">
-    <${AvatarArt} id="target" />
-    <h2 role="status">Pick locked in</h2>
-    <bdi>${selected?.text}</bdi>
-    <p class="muted">${pick.double ? "Double down" : "Standard pick"}</p>
-  </div>`;
   return html`
-    <h2>Pick the truth <small role="status">${view.revising ? "Lock in to change" : view.holding ? "Sending..."
-      : !id ? view.options.length + " choices" : double ? "Standard pick at timeout" : "Saved for timeout"}</small></h2>
-    <div class="pick-list" data-scrolls="true">
-      ${view.options.map((option) => html`
-        <button type="button" class="btn bluff-option" key=${option.id} data-id=${option.id} disabled=${pending || away}
-          aria-pressed=${String(id === option.id)} onClick=${() => {
-            if (id !== option.id) send("hold", { id: option.id, double: false });
-          }}>
-          <bdi>${option.text}</bdi>
-          <span class="pick-mark" aria-hidden="true">${id === option.id ? html`<${Icon} name="check" />` : null}</span>
-        </button>`)}
-    </div>
+    <h2>Pick the truth <small>${view.options.length} choices</small></h2>
     <label class="double">
-      <input type="checkbox" id="double" checked=${double} disabled=${pending}
+      <input type="checkbox" id="double" checked=${double} disabled=${away}
         onChange=${(event) => setDouble(event.currentTarget.checked)} />
       <span><strong>Double down</strong> +1,500 right / -500 wrong, even below zero</span>
     </label>
-    <button type="button" id="send-pick" class="btn btn-primary action"
-      disabled=${!selected || !view.canPick || away || pending}
-      onClick=${() => { if (send("pick", { id, double })) setPending(true); }}>
-      ${pending ? "Sending..." : double ? "Lock in for double down" : "Lock in pick"}
-    </button>`;
+    <div class="pick-list" data-scrolls="true">
+      ${view.options.map((option) => html`
+        <button type="button" class="btn bluff-option" key=${option.id} data-id=${option.id}
+          disabled=${away || !view.canPick} onClick=${() => send("pick", { id: option.id, double })}>
+          <bdi>${option.text}</bdi>
+        </button>`)}
+    </div>`;
 }
 
 /** @param {Props} props */

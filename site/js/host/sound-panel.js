@@ -184,6 +184,24 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
   let retry = 0;
   let generation = 0;
   let fade = 0;
+  const scoreFadeMs = 1500;
+
+  // The score clock owns the fade. Ducking and slider changes can adjust
+  // the level without restarting the fade or raising a finished clip.
+  function fadeLeft() {
+    if (!year?.active || year.fadeEnd == null) return null;
+    return year.paused ? year.fadeLeft : Math.max(0, year.fadeEnd - performance.now());
+  }
+
+  function syncScoreFade(ms, paused) {
+    if (ms == null || ms > scoreFadeMs) return;
+    const left = fadeLeft();
+    if (left != null && year.paused === paused && Math.abs(left - ms) < 120 && ms > 0) return;
+    year.fadeLeft = ms;
+    year.fadeEnd = performance.now() + ms;
+    year.paused = paused;
+    mix();
+  }
 
   const playerOff = () => size.value === "0";
   const offHint = "TV player off. Raise Player size in Sound & music to show it.";
@@ -245,16 +263,25 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
     const target = targetLevel();
     const clipTarget = targetLevel(clips);
     if (local) local.muted = localMuted || clipTarget === 0;
-    if (dock) dock.setVolume(dockLevel(), duration);
+    const left = fadeLeft();
+    const scale = left == null ? 1 : left / scoreFadeMs;
+    if (dock && left != null && year.videoId) {
+      dock.setVolume(Math.round(dockLevel() * scale));
+      if (!year.paused && left > 0) dock.setVolume(0, left);
+    } else if (dock) dock.setVolume(dockLevel(), duration);
     cancelAnimationFrame(fade);
     const from = theme.level();
-    const clipFrom = local?.volume ?? 0;
+    const clipFrom = scale ? (local?.volume ?? 0) / scale : 0;
     const start = performance.now();
     function step() {
       const t = duration ? Math.min(1, (performance.now() - start) / duration) : 1;
       theme.setLevel(from * (1 - t) + target / 100 * t);
-      if (local) local.volume = clipFrom * (1 - t) + clipTarget / 100 * t;
-      if (t < 1) fade = requestAnimationFrame(step);
+      const remaining = fadeLeft();
+      if (local && (fileUrl || remaining == null)) {
+        const gain = remaining == null ? 1 : remaining / scoreFadeMs;
+        local.volume = Math.min(1, (clipFrom * (1 - t) + clipTarget / 100 * t) * gain);
+      }
+      if (t < 1 || (fileUrl && remaining > 0 && !year.paused)) fade = requestAnimationFrame(step);
     }
     step();
   }
@@ -748,9 +775,13 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
     item.started = true;
     mix();
     const { activeVideoId: videoId, startSeconds } = item;
-    // The reveal stops the clip immediately, including after two fast votes.
+    // Leave room for both votes, the reveal and the scoreboard.
     dock.playClip({ videoId, startSeconds, endSeconds: startSeconds + 60 }, ({ ok, error }) => {
       if (item !== year || !item.active || error?.kind === "stopped") return;
+      if (item.finishing) {
+        item.done = true;
+        return;
+      }
       if (error?.kind === "hidden") {
         item.started = false;
         retry = setTimeout(playQuestion, 500);
@@ -781,7 +812,7 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
   }
 
   function restartClip() {
-    if (!year?.active || year.paused || !year.activeVideoId || !dock) return;
+    if (!year?.active || year.finishing || year.paused || !year.activeVideoId || !dock) return;
     dock.stopClip();
     year.pending = null;
     year.started = year.done = false;
@@ -795,7 +826,11 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
     const playingGame = game && (!game.stage || game.stage === "playing");
     const musicRound = mode === "music-year" && playingGame;
     const playing = phase === "reading" || phase === "input" || phase === "identify";
-    const hasClip = Boolean(musicRound && playing && (view.fileKey || view.videoId));
+    // Scores carry no playback metadata. Only continue a current clip,
+    // never start a new one on a reveal, reconnect or restored scoreboard.
+    const continuing = musicRound && (phase === "reveal" || phase === "scores")
+      && year?.active && year.number === view.number && year.started && !year.done;
+    const hasClip = continuing || Boolean(musicRound && playing && (view.fileKey || view.videoId));
     const closing = game?.phase?.remainingMs != null && game.phase.remainingMs <= 800;
     const beforeClip = closing && ((phase === "scores" && game.show?.nextId === "music-year")
       || (musicRound && (phase === "intro" || (phase === "scores" && !game.show?.cycles))
@@ -861,7 +896,13 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
     }
     // A skip can bypass the scheduled fade. Cut the bed before starting media.
     syncTheme(true);
-    if (!year || !year.active || year.mediaKey !== mediaKey || year.number !== number
+    if (continuing) {
+      const changed = year.paused !== game.paused;
+      year.finishing = true;
+      year.waiting = false;
+      if (phase === "scores") syncScoreFade(game.phase.remainingMs, game.paused);
+      if (!changed) return;
+    } else if (!year || !year.active || year.mediaKey !== mediaKey || year.number !== number
         || year.videoId !== videoId || year.fileKey !== fileKey) {
       releaseFile();
       if (year) year.active = false;
@@ -880,7 +921,7 @@ export function createSoundPanel(voice, hint = (text) => {}, { dj, onMedia, onVo
     year.paused = game.paused;
     if (game.paused) {
       clearTimeout(retry);
-      if (fileKey) local?.pause();
+      if (year.fileKey) local?.pause();
       else if (!year.holdClock) dock?.pause();
     } else {
       year.holdClock = false;

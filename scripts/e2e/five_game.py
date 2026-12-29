@@ -292,10 +292,11 @@ class Party:
         for index, page in enumerate(self.phones):
             assert page.locator(".bluff-option").count() == 5
             assert lies[index] not in page.inner_text(".pick-list").casefold()
-            page.locator(".bluff-option").filter(has_text=lies[(index + 1) % 3]).click()
             if index == 0:
+                page.locator(".bluff-option").filter(has_text=lies[2]).click()
+                page.click("#change-answer")
                 page.check("#double")
-            page.click("#send-pick")
+            page.locator(".bluff-option").filter(has_text=lies[(index + 1) % 3]).click()
         self.phase("lies")
         self.phase("reveal")
 
@@ -387,9 +388,11 @@ class Party:
         self.phase("guess", True)
         assert self.lead.locator(".ob-option").count() == 0
         assert self.host.locator(".ob-choice[data-truth]").count() == 0
+        first = self.phones[1]
+        first.locator(".ob-option").filter(has_not_text=answer).first.click()
+        first.click("#change-answer")
         for page in self.phones[1:]:
             page.locator(".ob-option").filter(has_text=answer).click()
-            page.click("#ob-lock")
         self.phase("reveal", True)
         assert self.host.inner_text('.ob-choice[data-truth="true"] .ob-choice-text').casefold() == answer
 

@@ -106,7 +106,8 @@ function Setup({ game }) {
       <div class="ob-setup-main">
         <span class="ob-emblem" aria-hidden="true"></span>
         <div class="ob-setup-text">
-          <p class="eyebrow">${consent ? "Before we start" : "Private round"}</p>
+          <p class="eyebrow">${consent ? "Before we start" : view.batchCount < view.count
+            ? "Private round / " + (view.number + 1) + " to " + (view.number + view.batchCount) + " of " + view.count : "Private round"}</p>
           <h2 class="ob-setup-title">${consent ? "Open your book?" : "Answer on your phone"}</h2>
           ${consent ? html`
             <ul class="intro-rules">
@@ -115,7 +116,7 @@ function Setup({ game }) {
               <li>Locked answers may appear as choices or be revealed with your name.</li>
             </ul>` : html`
             <ul class="intro-rules">
-              <li>${plural(view.count, "light question", "light questions")}. Lock in before time runs out.</li>
+              <li>${plural(view.batchCount, "light question", "light questions")}. Lock in before time runs out.</li>
               <li><strong>Pass</strong> any question you like.</li>
               <li>${line}</li>
             </ul>`}
@@ -198,8 +199,8 @@ function Stage({ game }) {
   else if (phase === "forge") foot = view.answered.length + " of " + plural(total, "writer", "writers") + " ready.";
   else if (phase === "guess") {
     // One line: a line break in a template removes the space before the name.
-    const locked = view.answered.length + " of " + plural(total, "guess", "guesses") + " locked in. ";
-    foot = html`Pick the real answer on your phone. ${locked}${who} can still withdraw.`;
+    const saved = view.answered.length + " of " + plural(total, "guess", "guesses") + " saved. ";
+    foot = html`Pick the real answer on your phone. ${saved}${who} can still withdraw.`;
   } else if (tally.right === 0) foot = html`Nobody found the real answer of ${who}.`;
   else if (tally.right === tally.of) foot = html`Everybody found it. ${who} is an open book!`;
   else foot = html`${tally.right} of ${plural(tally.of, "player", "players")} found the real answer of ${who}.`;
@@ -251,7 +252,7 @@ function Closed({ game }) {
   if (view.closed === "empty") {
     title = html`No spotlight this time`;
     line = view.books
-      ? "The answers were too few or too alike for a fair ballot. Nobody gets points in this game."
+      ? "Too few different answers for another spotlight."
       : "Nobody opened a book, and that is fine. Nobody gets points in this game.";
   } else if (view.closed === "withdrawn") {
     title = html`${who} withdrew this answer`;

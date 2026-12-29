@@ -115,7 +115,7 @@
 }
 /* Mobile keyboards often capitalize the first letter of a player's lie. */
 .bluff-options bdi, .bluff-option bdi { text-transform: uppercase; }
-[data-phase="pick"] :is(.bluff-options li, .bluff-option[aria-pressed="false"]) {
+[data-phase="pick"] :is(.bluff-options li, .bluff-option) {
   background: linear-gradient(115deg, #332855, #1f2740);
   border-color: #795c9c;
 }

@@ -91,7 +91,7 @@ export class HostRoom {
    * @param {import("../shared/crypto.js").RoomKeys} options.keys
    * @param {any[]} options.items The items of the trivia pack.
    * @param {ReturnType<typeof import("../host/audio-director.js").createAudioDirector>} options.audio
-   * @param {{ tone: string, length: "short" | "full" }} options.settings
+   * @param {{ tone: string, length: import("../game/types.js").Length }} options.settings
    * @param {ReturnType<typeof readSavedRoom>} [options.saved] A saved game of the room.
    * @param {() => void} options.onChange The screen must show the new state.
    * @param {() => void} options.onFlag A question went into the list of flagged questions.

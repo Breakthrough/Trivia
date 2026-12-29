@@ -324,6 +324,7 @@ function readUsed(storage) {
  * @param {Tone} options.tone
  * @param {Length} options.length        The length of each mode.
  * @param {boolean} [options.lastIsFull] True when the last mode has the full length.
+ * @param {Record<string, number>} [options.counts] Turns by mode for a partial rotation.
  * @param {number} [options.cycles] In Mix, draw just this many questions per game.
  * @param {Record<string, typeof selectItems>} [options.selectors] Optional draws by game ID.
  * @param {typeof selectItems} [options.select] A custom draw from the pack, using the same play history.
@@ -332,7 +333,7 @@ function readUsed(storage) {
  * @param {typeof fetch} [options.fetcher]
  * @returns {Promise<Object<string, any[]>>} The items for the event "startShow", by mode id.
  */
-export async function loadShowItems({ modeIds, modes, tone, length, cycles, selectors, lastIsFull = false, storage = browserStorage(), random = Math.random, fetcher, select = selectItems }) {
+export async function loadShowItems({ modeIds, modes, tone, length, cycles, counts, selectors, lastIsFull = false, storage = browserStorage(), random = Math.random, fetcher, select = selectItems }) {
   const used = readUsed(storage);
   /** @type {Object<string, any[]>} */
   const result = {};
@@ -341,7 +342,7 @@ export async function loadShowItems({ modeIds, modes, tone, length, cycles, sele
     if (!module) throw new PackError("missing", "The game \"" + id + "\" does not exist.");
     const items = await loadPack(module.pack, fetcher);
     const isLast = index === modeIds.length - 1;
-    const count = cycles ?? module.itemCount(lastIsFull && isLast ? "full" : length);
+    const count = counts?.[id] ?? cycles ?? module.itemCount(lastIsFull && isLast ? "full" : length);
     const list = Array.isArray(used[module.pack]) ? used[module.pack].map(String) : [];
     const draw = selectors?.[id] || select;
     const selected = draw(items, { tone, count, used: list, random });

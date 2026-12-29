@@ -464,7 +464,7 @@ function Easel({ game, send, away }) {
     </section>`;
 }
 
-/** A guesser taps one word. The first tap locks. @param {Props} props */
+/** A guesser taps a word and can revise the pick until zero. @param {Props} props */
 function Guess({ game, send, away }) {
   const view = game.mode.view;
   const name = game.phase.name;

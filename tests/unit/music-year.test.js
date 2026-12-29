@@ -38,9 +38,9 @@ test("Guess the Year accepts one song and caps short and full games at five and 
 });
 
 test("long music games keep the chosen number of questions separate from video spares", () => {
-  for (const size of [15, 20]) {
+  for (const size of [15, 20, 25, 30]) {
     for (const row of [song, { ...song, fileKey: "track" }, video, dj]) {
-      const items = Array.from({ length: 60 }, (_, i) => ({ ...row, id: "track" + i, targetCount: size }));
+      const items = Array.from({ length: size * 3 }, (_, i) => ({ ...row, id: "track" + i, targetCount: size }));
       const state = start(items, 7, "full");
       assertEqual(host(state).count, size);
       assertEqual(state.mode.data.reserves.length, row.videoId ? size * 2 : 0);

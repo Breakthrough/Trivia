@@ -7,7 +7,7 @@ import { scorePacing } from "./score-pacing.js";
 import { SCORES_PHASE } from "./phases.js";
 import { mixes } from "./music-mixes.js";
 import { WRITE_MS, clearBluffTurn } from "./modes/bluff.js";
-import { games, cycles, validLineup } from "./show-options.js";
+import { games, cycles, longLengths, mixTotals, trackCounts, validLineup } from "./show-options.js";
 import { randomSource } from "./random.js";
 import { addPoints, modeWeight, ranks, weighted } from "./scoring.js";
 
@@ -376,13 +376,14 @@ function setTone(state, event) {
 const LEAD_CHOICES = {
   selected: [...games, "mix"],
   cycles,
+  mixTotal: mixTotals,
   decoyMode: ["blend", "room", "forge"],
   mix: [...mixes.map((mix) => mix.id), "custom", "audio"],
-  length: ["short", "full"],
+  length: ["short", "full", ...longLengths],
   triviaLevel: ["mixed", "easy", "medium", "hard"],
   bluffLevel: ["medium", "hard"],
   difficulty: ["easy", "hard"],
-  targetCount: [5, 10, 15, 20],
+  targetCount: trackCounts,
   guessMode: ["title", "year", "both"],
 };
 
@@ -417,7 +418,7 @@ function setSettings(state, input) {
     settings.mixCounts = input.mixCounts;
   }
   for (const [key, choices] of Object.entries(LEAD_CHOICES)) {
-    if (key === "cycles" && input[key] === undefined) continue;
+    if ((key === "cycles" || key === "mixTotal") && input[key] === undefined) continue;
     const value = input[key];
     if (!choices.includes(value)) return null;
     settings[key] = value;
@@ -492,9 +493,10 @@ export function playableModes(state, modes) {
   return modes.filter((module) => connected >= seatsNeeded(module));
 }
 
-/** @param {number} turns @param {number} count */
-function validMix(turns, count) {
-  return cycles.includes(turns) && count >= 2 && count <= games.length;
+/** @param {number} turns @param {number} count @param {number} [total] */
+function validMix(turns, count, total) {
+  if (count < 2 || count > games.length) return false;
+  return total === undefined ? cycles.includes(turns) : mixTotals.includes(total) && turns === Math.ceil(total / count);
 }
 
 /**
@@ -508,14 +510,16 @@ function startShow(state, event, modes, effects) {
   if ((state.stage !== "lobby" && state.stage !== "final") || state.paused) return null;
   const ids = event.modes;
   if (!Array.isArray(ids) || ids.length === 0 || new Set(ids).size !== ids.length) return null;
-  if (event.length !== "short" && event.length !== "full") return null;
+  if (!isLength(event.length)) return null;
   const first = findMode(modes, ids[0]);
   if (!first || !ids.every((id) => findMode(modes, id))) return null;
   if (countConnected(state) < seatsNeeded(first)) return null;
-  const { cycles } = event;
+  const { mixTotal } = event;
+  if (mixTotal !== undefined && (event.cycles !== undefined || !mixTotals.includes(mixTotal))) return null;
+  const cycles = mixTotal === undefined ? event.cycles : Math.ceil(mixTotal / ids.length);
   if (cycles !== undefined) {
     const playable = playableModes(state, modes);
-    if (!validMix(cycles, ids.length) || !ids.every((id) => findMode(playable, id))) return null;
+    if (!validMix(cycles, ids.length, mixTotal) || !ids.every((id) => findMode(playable, id))) return null;
   }
 
   const given = event.items && typeof event.items === "object" ? event.items : {};
@@ -533,7 +537,9 @@ function startShow(state, event, modes, effects) {
     show: {
       modes: ids.slice(), index: 0, length: event.length, lastIsFull: !cycles && Boolean(event.lastIsFull),
       ...(event.answerGrace === true ? { answerGrace: true } : {}),
-      ...(cycles ? { cycles, round: 1, pending: Array.from({ length: cycles * ids.length - 1 }, (_, i) => (i + 1) % ids.length) } : {}),
+      ...(mixTotal ? { mixTotal } : {}),
+      ...(cycles ? { cycles, round: 1,
+        pending: Array.from({ length: (mixTotal ?? cycles * ids.length) - 1 }, (_, i) => (i + 1) % ids.length) } : {}),
     },
     queue,
     mode: null,
@@ -582,7 +588,7 @@ function startMode(state, modes, index, effects) {
   // Only a video playlist needs extra items for replacements.
   const turns = show.pending ? 1 + show.pending.filter((entry) => entry === index).length : 0;
   const reserves = module.acceptsMedia && queued.some((item) => item.videoId);
-  const count = turns && !reserves ? turns : module.itemCount(length, queued);
+  const count = turns ? turns * (reserves ? 3 : 1) : module.itemCount(length, queued);
   const items = queued.slice(0, count);
   next.mode = { id, version: modeVersion(module), length, weight, items, data: null };
   const source = randomSource(next.seed);
@@ -1330,6 +1336,7 @@ function makeCommonView(state, modes) {
       lastIsFull: show.lastIsFull,
       ...(show.pending ? {
         cycles: show.cycles,
+        ...(show.mixTotal ? { mixTotal: show.mixTotal } : {}),
         round: Math.max(1, show.round),
         rounds: Math.max(1, show.round + show.pending.length),
         nextId: show.modes[show.pending[Math.max(0, readyTurn(state, modes))]] ?? null,
@@ -1464,7 +1471,7 @@ function isTimeOrNull(value) {
  * @returns {boolean} True when the value is a length of a mode.
  */
 function isLength(value) {
-  return value === "short" || value === "full";
+  return LEAD_CHOICES.length.includes(value);
 }
 
 /**
@@ -1499,11 +1506,12 @@ function readShow(show) {
   if (show.answerGrace !== undefined && typeof show.answerGrace !== "boolean") return null;
   const base = { modes: show.modes.slice(), index: show.index, length: show.length, lastIsFull: show.lastIsFull,
     ...(show.answerGrace ? { answerGrace: true } : {}) };
-  if (show.cycles === undefined) return show.round === undefined && show.pending === undefined ? base : null;
-  const { cycles, round, pending } = show;
+  if (show.cycles === undefined) return show.mixTotal === undefined && show.round === undefined && show.pending === undefined ? base : null;
+  const { cycles, round, pending, mixTotal } = show;
   const count = show.modes.length;
-  if (!validMix(cycles, count) || show.lastIsFull || !isCount(round) || !Array.isArray(pending)) return null;
-  if (round + pending.length > count * cycles) return null;
+  if (!validMix(cycles, count, mixTotal) || show.lastIsFull || !isCount(round) || !Array.isArray(pending)) return null;
+  const limit = mixTotal ?? count * cycles;
+  if (round + pending.length > limit) return null;
   // Skips may remove any number of turns, but never add a cycle or reorder it.
   let slot = show.index;
   while (slot < round - 1) slot += count;
@@ -1511,8 +1519,8 @@ function readShow(show) {
     if (!isCount(index) || index >= count) return null;
     do slot++; while (slot % count !== index);
   }
-  if (slot >= count * cycles) return null;
-  return { ...base, cycles, round, pending: pending.slice() };
+  if (slot >= limit) return null;
+  return { ...base, cycles, ...(mixTotal ? { mixTotal } : {}), round, pending: pending.slice() };
 }
 
 /**

@@ -29,6 +29,9 @@ def check_setup(party, out, folder):
     assert host.locator(".setup-picker svg").count() == 5
     assert not host.evaluate("""document.querySelectorAll('.setup-art').length === 0 ||
         [...document.querySelectorAll('.setup-art')].some(el => el.getAnimations({subtree:true}).length)""")
+    for length in ("25", "30"):
+        party.choose("length", length)
+        expect(host.locator(".setup-summary")).to_contain_text(length + " questions")
     party.choose("selected", "music-year")
     expect(host.locator("#start-game")).to_be_enabled()
     expect(lead.locator("#lead-start")).to_be_enabled()
@@ -37,7 +40,9 @@ def check_setup(party, out, folder):
     party.add_audio(folder)
     expect(lead.locator(".setup-summary")).to_contain_text("Host audio")
     party.choose("guessMode", "both")
-    party.choose("targetCount", "20")
+    for length in ("25", "30", "20"):
+        party.choose("targetCount", length)
+        expect(host.locator(f'input[name=targetCount][value="{length}"]')).to_be_checked()
     host.wait_for_selector('input[name="guess-mode"][value=both]:checked', state="attached")
     host.wait_for_selector('input[name=targetCount][value="20"]:checked', state="attached")
     for width, height in [(1920, 1080), (1366, 768), (1280, 720), (1024, 720)]:
@@ -95,6 +100,12 @@ def check_setup(party, out, folder):
     host.click("#choose-mix")
     host.click("#lineup-all")
     expect(lead.locator(".setup-card[aria-pressed=true]")).to_have_count(5)
+    for total in ("25", "30"):
+        party.choose("mixTotal", total)
+        expect(host.locator(".setup-summary")).to_contain_text(total + " questions")
+        expect(host.locator("input[name=cycles]:checked")).to_have_count(0)
+    party.choose("cycles", "2")
+    expect(host.locator(".setup-summary")).to_contain_text("10 questions")
     host.click("#mix-options")
     host.check("input[name=decoy-mode][value=room]")
     snap(host, "mix-options")

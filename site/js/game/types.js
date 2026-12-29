@@ -15,7 +15,7 @@
  */
 
 /**
- * @typedef {"short" | "full"} Length
+ * @typedef {"short" | "full" | "25" | "30"} Length
  * The length of a mode. See docs/rules.md for the numbers of each mode.
  */
 
@@ -25,6 +25,7 @@
  * @property {"rapid-fire" | "bluff" | "music-year" | "open-book" | "draw" | "mix"} selected
  * @property {string} [lineup] Public game IDs, in play order.
  * @property {1 | 2 | 3 | 4} [cycles] Number of questions per selected game.
+ * @property {25 | 30} [mixTotal] A fixed total overrides the per-game setting.
  * @property {string} [mixCounts] Counts for each built-in music category in display order.
  * @property {"room" | "blend" | "forge"} decoyMode
  * @property {string} mix
@@ -35,7 +36,7 @@
  * @property {"mixed" | "easy" | "medium" | "hard"} triviaLevel
  * @property {"medium" | "hard"} bluffLevel
  * @property {"easy" | "hard"} difficulty
- * @property {5 | 10 | 15 | 20} targetCount
+ * @property {5 | 10 | 15 | 20 | 25 | 30} targetCount
  * @property {"year" | "title" | "both"} guessMode
  * @property {boolean} canTwoPicks
  * @property {number} trackCount 0 for the built-in catalog, otherwise 1 to 9999.
@@ -105,7 +106,8 @@
  * @property {Length} length        The length of each mode.
  * @property {boolean} lastIsFull   True when the last mode has the full length.
  * @property {boolean} [answerGrace] The host accepts picks in transit for a second after zero.
- * @property {number} [cycles]      Mix only. The number of turns per game.
+ * @property {number} [cycles]      Mix only. Number of rotations, including a partial one.
+ * @property {number} [mixTotal]    Maximum total turns for a fixed-length Mix.
  * @property {number} [round]       The current turn in the whole Mix, starting at 1.
  * @property {number[]} [pending]   Positions in modes of the remaining turns, in play order.
  */
@@ -156,7 +158,7 @@
  *   | { type: "setLead", seatId: string }
  *   | { type: "setTone", tone: Tone }
  *   | { type: "setSettings", settings: LeadSettings }
- *   | { type: "startShow", modes: string[], length: Length, lastIsFull: boolean, cycles?: number, answerGrace?: boolean,
+ *   | { type: "startShow", modes: string[], length: Length, lastIsFull: boolean, cycles?: number, mixTotal?: number, answerGrace?: boolean,
  *       items: Object<string, any[]> }
  *   | { type: "nextMode", phaseId?: number | null }
  *   | { type: "intent", seatId: string, phaseId: number, kind: string, value?: any }
@@ -180,7 +182,7 @@
  * - "startShow" carries the pack items of each mode. The host page selects them, so the engine
  *   stays pure. The engine removes the items that the tone of the game cannot show. The event
  *   also starts a new show after the last mode, and all scores then start at 0.
- *   With cycles (1 to 4), a Mix rotates after each question through 2 to 5 distinct modes.
+ *   With cycles (1 to 4) or mixTotal (25 or 30), a Mix rotates after each question through 2 to 5 distinct modes.
  *   Every turn has weight 1 and each mode starts only once.
  *   With answerGrace, phones lock at zero and the engine gives picks one second to arrive.
  * - "intent" is an input from a phone. The engine ignores it when phaseId is not the current phase
@@ -389,7 +391,7 @@
  * @property {SeatInfo[]} seats
  * @property {string | null} leadId
  * @property {{ modes: { id: string, title: string }[], index: number, length: Length,
- *   lastIsFull: boolean, cycles?: number, round?: number, rounds?: number, nextId?: string | null } | null} show
+ *   lastIsFull: boolean, cycles?: number, mixTotal?: number, round?: number, rounds?: number, nextId?: string | null } | null} show
  *   For a Mix, round counts turns across all modes and rounds includes the remaining schedule.
  *   nextId is null after the last turn.
  * @property {{ id: string, title: string, minPlayers: number, ready: boolean } | null} next

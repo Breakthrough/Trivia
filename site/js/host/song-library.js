@@ -1,3 +1,4 @@
+import { trackCounts } from "../game/show-options.js";
 import { TITLE_LIMIT, ARTIST_LIMIT } from "./credit-limits.js";
 import { LAST_YEAR } from "../game/release-year.js";
 // Local to this host. Saved rows never include files, account imports, credentials or player state.
@@ -61,7 +62,7 @@ export function savedPicks() {
   return {
     mix: picks.mix,
     custom: picks.custom === true,
-    targetCount: [5, 10, 15, 20].includes(picks.targetCount) ? picks.targetCount : 5,
+    targetCount: trackCounts.includes(picks.targetCount) ? picks.targetCount : 5,
     guessMode: ["year", "title", "both"].includes(picks.guessMode) ? picks.guessMode : "year",
     difficulty: picks.difficulty === "hard" ? "hard" : "easy",
   };

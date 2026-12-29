@@ -409,3 +409,18 @@ test("a mode that does not exist gives an error", async () => {
   }
   assertEqual(code, "missing");
 });
+
+test("the family packs supply 30 distinct questions at every difficulty and deal exact partial Mix counts", async () => {
+  const storage = memoryStorage();
+  const modeIds = ["rapid-fire", "bluff", "draw", "open-book"];
+  for (const [trivia, bluff] of [["easy", "hard"], ["medium", "medium"], ["hard", "hard"], ["mixed", "medium"]]) {
+    const items = await loadShowItems({ modeIds, modes, length: "30", tone: "family", storage, selectors: {
+      "rapid-fire": (pack, options) => selectTrivia(pack, options, trivia),
+      bluff: (pack, options) => selectBluffs(pack, options, bluff),
+    } });
+    for (const id of modeIds) assertEqual(new Set(ids(items[id])).size, 30, id + "/" + trivia + "/" + bluff);
+  }
+  const counts = { "rapid-fire": 7, bluff: 6, draw: 6, "open-book": 6 };
+  const items = await loadShowItems({ modeIds, modes, length: "full", counts, tone: "family", storage });
+  for (const id of modeIds) assertEqual(items[id].length, counts[id]);
+});

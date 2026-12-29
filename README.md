@@ -21,29 +21,33 @@ the controller. The site is static. It runs on GitHub Pages and needs no server 
 4. At the final scores, choose **Play again** or pick a different game and start it.
    Everyone stays in the room. The next visit starts at the all-ages rating.
 
-| Game | Players | Short / Full | How to play |
+| Game | Players | Length | How to play |
 |---|---|---|---|
-| Rapid Fire | 2 to 10 | 6 / 10 questions | Answer fast. The bonus wheel spins automatically for the fastest correct player. |
-| Hogwash | 3 to 10 | 2 / 4 prompts | Write a convincing lie, then find the truth among the other players' lies. |
-| Music | 2 to 10 | 5 / 10 / 15 / 20 tracks | Choose Title, Date or Both. Date asks for a decade or an exact year. |
-| Fine Line | 2 to 10 | 4 / 8 drawings | Sketch on your phone. The others watch the big screen and pick from six similar objects. |
-| Open Book | 3 to 10 | 4 / 6 prompts | Answer in private, then guess how a friend answered. |
+| Rapid Fire | 2 to 10 | 6 / 10 / 25 / 30 questions | Answer fast. The bonus wheel spins automatically for the fastest correct player. |
+| Hogwash | 3 to 10 | 2 / 4 / 25 / 30 prompts | Write a convincing lie, then find the truth among the other players' lies. |
+| Music | 2 to 10 | 5 / 10 / 15 / 20 / 25 / 30 tracks | Choose Title, Date or Both. Date asks for a decade or an exact year. |
+| Fine Line | 2 to 10 | 4 / 8 / 25 / 30 drawings | Sketch on your phone. The others watch the big screen and pick from six similar objects. |
+| Open Book | 3 to 10 | 4 / 6 / 25 / 30 prompts | Answer in private, then guess how a friend answered. |
 
 For a Mix, tap two to five games in the order you want. **Clear** lets you start
-over and **All five** fills the lineup. Choose one to four questions per game.
+over and **All five** fills the lineup. Choose one to four questions per game
+or 25 or 30 questions total. A fixed total can end partway through the lineup.
 For example, Hogwash followed by Music with two questions each plays lie, song,
 lie, song. Everyone plays on one shared scoreboard.
 Use **Game options** to pick each difficulty, genre or decade and other rules.
 **Skip game** removes that game's remaining turns.
 
-A submitted pick disappears on the phone after a second. Tap **Change answer** to
-pick again before zero. In Hogwash and Open Book, confirm the new vote to replace
-your previous one. When everyone has answered, the clock runs down to at most three
-more seconds. The host allows one second after zero for messages already on the way.
-Written submissions stay final.
+Tap once to save a pick. It disappears on the phone after a second. Tap
+**Change answer** to pick again before zero. In Hogwash, select **Double down**
+before tapping a choice to wager on that pick. When everyone has answered, the
+clock normally runs down to three seconds. The host allows one second after zero
+for messages already on the way. Written submissions stay final. Hogwash sends
+your last nonempty draft when time runs out.
 
 In Open Book, join the questionnaire or choose to guess only. Pass on any question.
-Lock in your answers before time runs out. Unsubmitted drafts expire. A locked answer may
+In a Mix with more than four Open Book turns, or in a 25- or 30-prompt game,
+you answer in groups of up to six. Lock in each group before time runs out.
+Unsubmitted drafts expire. A locked answer may
 appear as an anonymous choice for another player. Withdrawing prevents the named reveal.
 Blend fills gaps with house answers. Room only (5+) uses replies from the group.
 Written decoys (4+) invites the other players to write fakes and rewards convincing ones.
@@ -102,7 +106,9 @@ YouTube playback, Premium sign-in, privacy-enhanced mode and troubleshooting.
 
 **Title** works without a release year. **Both** asks for a title followed by a date.
 Each correct pick earns points. A track counts toward a streak when every pick is correct.
-Each correct guess earns 1,000 points. The catalog contains no song recordings.
+Each correct guess earns 1,000 points. The song continues through the reveal
+and fades out over the last 1.5 seconds of the scoreboard. The catalog contains
+no song recordings.
 
 Choose **Match folder** to use your own audio with the built-in mixes. Pick a folder
 on the host and check the number of matches on each mix. Choose a mix with matches and

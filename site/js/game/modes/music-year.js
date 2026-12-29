@@ -3,14 +3,15 @@ import { LAST_YEAR } from "../release-year.js";
 import { ALL_ANSWERED_MS, INTRO_SILENT_MS, allAnswered, scoresPhase } from "../phases.js";
 import { shuffle } from "../random.js";
 import { weighted } from "../scoring.js";
+import { trackCounts as TRACK_COUNTS } from "../show-options.js";
+
+export { TRACK_COUNTS };
 
 export const QUESTIONS = Object.freeze({ short: 5, full: 10 });
-export const TRACK_COUNTS = [5, 10, 15, 20];
 
-// The show still uses short/full for every other mode and old saved rooms.
 function trackLimit(length, queued) {
   const target = queued?.[0]?.targetCount;
-  return length === "full" && TRACK_COUNTS.includes(target) ? target : QUESTIONS[length];
+  return length === "full" && TRACK_COUNTS.includes(target) ? target : QUESTIONS[length] ?? Number(length);
 }
 export const READING_MS = 4000;
 export const CLIP_WAIT_MS = 45000;
@@ -258,7 +259,7 @@ function hostView(data, ctx) {
   return {
     ...view,
     ...(counted && item?.historyKey ? { historyKey: item.historyKey, ...(item.historyInTab ? { historyInTab: true } : {}) } : {}),
-    // Playback ends on reveal. Only a later blind track still needs the DJ.
+    // After voting, the current clip can finish without requiring a DJ reconnect.
     usesDj: data.playlist.slice(Math.max(0, data.index + (data.result ? 1 : 0)))
       .some((i) => ctx.items[i]?.videoId && ctx.items[i].blind === true),
     prepareVideo: ctx.phase?.name === "intro" && Boolean(ctx.items[data.playlist[0]]?.videoId),

@@ -302,51 +302,26 @@ def check(page, quick=False):
     print("PASS  Fine Line outside release after capture failure and Clear after guesses open")
 
     options = [{"id": f"a{i}", "text": text} for i, text in enumerate(CHOICES, 1)]
-    for mode, phase, option, button in [
-        ("bluff", "pick", ".bluff-option", "#send-pick"),
-        ("open-book", "guess", ".ob-option", "#ob-lock")]:
-        # An unlocked tap counts at zero. Preserve the status, never its text.
-        js("args => fresh(...args)", [mode, phase, {"options": options, "selection": ""}, 650])
-        js(f"tap('{option}')")
-        assert "Sending..." in page.inner_text("#app")
-        js("update({selection:'a1'},{remainingMs:600})")
-        assert "Saved for timeout" in page.inner_text("#app")
-        if mode == "bluff":
-            js("tap('#double')")
-            assert "Standard pick at timeout" in page.inner_text("#app")
-        wait(700)
-        covered(False)
-        js("remount(); update({}, {locked:true,remainingMs:0})")
-        covered(False)
-
-        # Tap A, B, A again. The prior echo of A cannot confirm the new tap.
-        js("args => fresh(...args)", [mode, phase, {"options": options, "selection": "a1"}])
-        js("window.unacked = 'hold'")
-        js(f"tap('{option}[data-id=a2]')")
-        js(f"tap('{option}[data-id=a1]')")
-        assert "Sending..." in page.inner_text("#app") and "Saved for timeout" not in page.inner_text("#app")
-        js("update({}, {locked:true,remainingMs:0})")
-        covered(False, sending=True)
-        js("window.unacked = null; update({selection:'a2'})")
-        covered(False, sending=True)
-        js("update({selection:'a1'})")
-        covered(False)
-
+    for mode, phase, option in [
+        ("bluff", "pick", ".bluff-option"),
+        ("open-book", "guess", ".ob-option")]:
         js("args => fresh(...args)", [mode, phase, {"options": options, "selection": ""}, 0])
         assert "Time's up" in page.inner_text("#app") and "Hidden" not in page.inner_text("#app")
         js("args => fresh(...args)", [mode, phase, {"options": options, "selection": ""}])
+        count = js("calls.length")
+        if mode == "bluff":
+            page.check("#double")
         js(f"tap('{option}')")
-        wait(1200)
-        assert page.locator(f"{option}[aria-pressed=true]").count() == 1
-        js(f"tap('{button}')")
-        assert js("calls.at(-1)")[0] == phase
+        assert js("calls.length") == count + 1 and js("calls.at(-1)")[0] == phase
+        if mode == "bluff":
+            assert js("calls.at(-1)")[1]["double"]
         wait(280)
         js("tap('#change-answer')")
         assert not page.locator(f"{option}[aria-pressed=true]").count()
-        count = js("calls.length")
         js(f"tap('{option}[data-id=a2]')")
-        assert "Lock in to change" in page.inner_text("#app") and js("calls.length") == count
-        js(f"tap('{button}')")
+        assert js("calls.length") == count + 2
+        if mode == "bluff":
+            assert not js("calls.at(-1)")[1]["double"]
         assert js("calls.at(-1)")[1]["id"] == "a2"
         wait(1020)
         covered(sending=True)
@@ -358,7 +333,6 @@ def check(page, quick=False):
         for next_id in ("a1", "a2"):
             js("tap('#change-answer')")
             js(f"tap('{option}[data-id={next_id}]')")
-            js(f"tap('{button}')")
         wait(1010)
         covered(sending=True)
         js("update({pick:{id:'a1',double:false},selection:'a1'}); window.unacked = null; update()")
@@ -371,6 +345,9 @@ def check(page, quick=False):
         covered(False)
         js("update()")
         covered()
+
+        js("tap('#change-answer'); update({}, {locked:true,remainingMs:0})")
+        covered(False)
 
     for cutoff in ("local", "host"):
         js("fresh('bluff','write',{draft:'Ol'},200)")
@@ -506,19 +483,22 @@ def check_quick_host(page):
         }""")
     js = page.evaluate
     page.goto(BASE + "quick/host/")
-    page.wait_for_function("!!document.querySelector('button.start')", polling=50)
+    page.locator("button.start").wait_for(state="attached")
+    assert page.locator('input[name=length][value="25"]').count() == 1
+    page.check('input[name=length][value="30"]')
     js("document.querySelector('button.start').click()")
-    page.wait_for_function("window.synced?.stage==='lobby'", polling=50)
+    page.locator('html[data-screen="lobby"] #start-game').wait_for(state="attached")
     assert js("activationCount>0")
     js("window.a=seat('a','star'); a.disconnect()")
     page.clock.run_for(3200)
     js("document.querySelector('#players button').click()")
     assert js("!synced.seats.length && !JSON.parse(localStorage['quick.host']).seats.length")
     page.reload()
-    page.wait_for_function("window.synced?.stage==='lobby'", polling=50)
+    page.locator('html[data-screen="lobby"] #start-game').wait_for(state="attached")
     assert js("seat('a','star',true).out.at(-1).reason==='removed' && !synced.seats.length")
     js("seat('b','star'); seat('c','ace'); document.querySelector('#start-game').click()")
     assert js("activationCount>0 && synced.stage==='playing' && !synced.paused")
+    assert js("synced.mode.view.count === 30")
     js("Array.from(document.querySelectorAll('#controls button')).find(b=>b.textContent==='Pause').click()")
     assert js("synced.paused")
     js("document.querySelector('#continue').click()")

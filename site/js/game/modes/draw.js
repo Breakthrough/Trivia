@@ -457,7 +457,7 @@ export const mode = {
   version: 1,
   minPlayers: 2,
   pack: "draw",
-  itemCount: (length) => length === "short" ? ROUNDS.short : ROUNDS.full,
+  itemCount: (length) => ROUNDS[length] ?? Number(length),
   start,
   step,
   betweenTurns: (data) => ({ ...data, ink: blankInk() }),

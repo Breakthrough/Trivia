@@ -4,7 +4,7 @@ import { assert, assertEqual, test } from "../harness.js";
 import { deepFreeze, join, ofType, scores } from "../helpers.js";
 import { createGame, hostView, playableModes, reduce, seatView } from "../../site/js/game/engine.js";
 import {
-  ANSWERS_BASE_MS, ANSWERS_EACH_MS, BLEND_REAL_DECOYS, CLOSED_MS, CONSENT_MS, FORGE_MS, GUESS_MIN_MS, GUESS_MS,
+  writingMs, BLEND_REAL_DECOYS, CLOSED_MS, CONSENT_MS, FORGE_MS, GUESS_MIN_MS, GUESS_MS,
   MAX_ANSWER_LENGTH, MAX_CHOICES, REVEAL_MS, SPOTLIGHT_EXTRA_MS, cleanAnswer, mode,
 } from "../../site/js/game/modes/open-book.js";
 import { readTimeMs } from "../../site/js/game/phases.js";
@@ -196,7 +196,7 @@ test("the game asks each player first, and no choice means guess only", () => {
   state = send(state, 2, "consent", false);
   assertEqual(state.phase.remainingMs, CONSENT_MS);
   state = expire(state);
-  assertEqual([state.phase.name, state.phase.remainingMs], ["answers", ANSWERS_BASE_MS + 6 * ANSWERS_EACH_MS]);
+  assertEqual([state.phase.name, state.phase.remainingMs], ["answers", writingMs(6)]);
   assertEqual(range(4).map((number) => mine(state, number).consent), [true, false, null, null]);
   assertEqual([big(state).books, big(state).pending], [1, ["s1"]]);
   assertEqual(mine(state, 1).prompts.length, 6);
@@ -271,7 +271,7 @@ test("the deadline discards unlocked replies, and all locked books end the quest
   state = send(state, 2, "draft", { index: 0, text: "Banjo north" });
   state = send(state, 2, "submit", null);
   assertEqual(mine(state, 2).sheet, ["Banjo north", null, null, null, null, null]);
-  assertEqual(state.phase.remainingMs, ANSWERS_BASE_MS + 6 * ANSWERS_EACH_MS);
+  assertEqual(state.phase.remainingMs, writingMs(6));
   state = expire(state);
   assertEqual([state.phase.name, state.phase.remainingMs], ["reading", readTimeMs(PROMPT) + SPOTLIGHT_EXTRA_MS]);
   assertEqual(big(state).subjectId, "s2");
@@ -283,7 +283,7 @@ test("the deadline discards unlocked replies, and all locked books end the quest
 
   let quick = toAnswers(4, items(), [1, 2]);
   quick = send(quick, 1, "submit", null);
-  assertEqual(quick.phase.remainingMs, ANSWERS_BASE_MS + 6 * ANSWERS_EACH_MS);
+  assertEqual(quick.phase.remainingMs, writingMs(6));
   quick = send(quick, 2, "submit", null);
   assertEqual(quick.phase.remainingMs, 1000);
   // Two open books that passed all questions give no spotlight.
@@ -1134,4 +1134,9 @@ test("the big screen and the phone draw each phase and show the text of a player
   assert(closed.phones.every((text) => !text.includes(truth)));
   const empty = draw(expire(expire(start(3))), "empty");
   assert(empty.screen.includes("No spotlight this time"));
+});
+
+test("writing time tapers as the private sheet grows", () => {
+  const times = [1, 2, 3, 4, 5, 6].map(writingMs);
+  assertEqual(times, [50000, 58000, 65000, 70000, 75000, 79000]);
 });

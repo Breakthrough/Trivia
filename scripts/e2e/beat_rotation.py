@@ -107,7 +107,7 @@ def exercise(page):
         assert not state["overlap"], f"Simultaneous music and question audio during {message}"
         if expected is not None:
             assert abs(state["music"] - expected) < 0.001, f"Expected music {expected} for {message}"
-        assert abs(state["clip"] - clip) < 0.001, f"Expected clip {clip} for {message}"
+        assert abs(state["clip"] - clip) < 0.004, f"Expected clip {clip} for {message}"
         if fade:
             assert any(0.002 < n < 0.078 for n in levels), f"No intermediate fade level for {message}"
         return state
@@ -152,13 +152,17 @@ def exercise(page):
     playing = step("song('reading', 3, 'a')", 0, clip=0.31)
     same = step("song('identify', 3, 'a'); song('input', 3, 'a')", 0, clip=0.31)
     assert same["plays"] == playing["plays"], "Question audio restarted during voting"
-    reveal = step("song('reveal', 3, 'a')", 0.08, fade=True)
-    assert reveal["track"] == previous, f"Changed the backing track during the game {reveal}"
-    gap(3, "undefined")  # An older view can rely on the previous clip.
+    reveal = step("song('reveal', 3, 'a')", 0, clip=0.31)
+    assert reveal["plays"] == playing["plays"] and reveal["track"] == previous
+    step("score(3, 4000, true)", 0, clip=0.31)
+    step("score(3, 1500, true)", 0, clip=0.155, ms=750)
+    step("show('music-year', 'scores', {number:3}, 750, true)", 0, ms=500)
+    step("score(3, 750, true)", 0, ms=800)
     step("song('reading', 4, 'b')", 0, clip=0.31)
-    step("song('reveal', 4, 'b')", 0.08)
-    step("score(4, 4000, true); speak(true)")
-    step("speak(false); score(4, 800, true)", ms=180)
+    step("song('reveal', 4, 'b')", 0, clip=0.31)
+    step("score(4, 4000, true); speak(true)", 0, clip=0.31 * 0.22)
+    step("score(4, 1500, true)", 0, clip=0.31 * 0.22 / 2, ms=750)
+    step("speak(false); score(4, 750, true)", 0, clip=0.31 * 0.1, ms=600)
     # Skip while the music is fading out and the voice level is recovering.
     step("song('reading', 5, 'a')", 0, clip=0.31)
     print("PASS  File clips, reveal and scores, early fade and skip mid-fade without overlap")

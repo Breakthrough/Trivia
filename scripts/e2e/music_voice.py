@@ -92,7 +92,7 @@ MONITOR = """() => {
       demo.setSpeed(["intro", "scores"].includes(name) ? 1 : name === "reveal" ? 3 : 18);
       if (name === "scores") {
         board = { id, track: mode.data.index + 1, entered: now, budget: phase.remainingMs,
-                  captions: [], text: "", signal: false };
+                  captions: [], text: "", signal: false, playing: player?.paused === false };
         boards.push(board);
       }
     }
@@ -158,8 +158,9 @@ def check(boards, clips, muted):
     lengths.update({"Rae \u00b7 " + item["text"]: item["ms"] for item in guest["clips"]})
     for clip in clips:
         assert clip.get("phase") not in ("reading", "identify", "input", "reveal"), clip
-        assert not clip.get("overlap"), clip
+        assert bool(clip.get("overlap")) == (clip.get("phase") == "scores"), clip
     for board in boards:
+        assert board["playing"], ("Song stopped before scores", board)
         track = board["track"]
         cues = [clip for clip in clips if clip.get("id") == board["id"]]
         captions = board["captions"]

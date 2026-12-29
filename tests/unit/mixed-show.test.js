@@ -2,6 +2,7 @@
 import { assert, assertEqual, test } from "../harness.js";
 import { join, ofType, run, scores } from "../helpers.js";
 import { createGame, hostView, loadState, saveState, seatView } from "../../site/js/game/engine.js";
+import { turnsByGame } from "../../site/js/game/show-options.js";
 import { modes } from "../../site/js/game/modes/index.js";
 
 const games = ["bluff", "music-year", "rapid-fire", "draw", "open-book"];
@@ -10,8 +11,8 @@ const skip = { type: "skipQuestion" };
 const skipGame = { type: "skipMode" };
 const replies = ["Almonds", "Roller skates", "Pineapple", "Vintage bicycles"];
 
-function packs() {
-  const items = (make) => Array.from({ length: 6 }, (_, i) => ({ id: String(i), tone: "family", ...make(i) }));
+function packs(length = 6) {
+  const items = (make) => Array.from({ length }, (_, i) => ({ id: String(i), tone: "family", ...make(i) }));
   return {
     bluff: items((i) => ({ prompt: "Where is " + i + "?", truth: "Paris", lies: ["Lima", "Boston", "Tokyo", "Rome", "Berlin"] })),
     "music-year": items((i) => ({ title: "Song " + i, artist: "Band", year: 1980 + i })),
@@ -540,4 +541,115 @@ test("a broken schedule or incompatible parked game cannot be restored", () => {
   }
   const updated = modes.map((mode) => mode.id === "music-year" ? { ...mode, version: mode.version + 1 } : mode);
   assertEqual(loadState(text, updated), null);
+});
+
+function longShow(ids, total) {
+  const items = packs(30);
+  const mix = ids.length > 1;
+  const counts = mix ? turnsByGame(ids, 2, total) : { [ids[0]]: total };
+  for (const row of items["music-year"]) row.targetCount = counts["music-year"];
+  return { type: "startShow", modes: ids, items, answerGrace: true, lastIsFull: false,
+    length: mix || ids[0] === "music-year" ? "full" : String(total), ...(mix ? { mixTotal: total } : {}) };
+}
+
+function finishLongShow(ids, total) {
+  const mix = ids.length > 1;
+  let state = send(lobby(), longShow(ids, total));
+  const sheets = [];
+  const boards = [];
+  const prompts = new Set();
+  let consent = 0;
+  for (let i = 0; i < total * 12 && state.stage === "playing"; i++) {
+    const game = view(state);
+    const { id, view: screen } = game.mode;
+    const name = game.phase.name;
+    if (mix) assertEqual([game.show.rounds, game.show.round], [total, boards.length + 1]);
+    if (name === "consent") {
+      consent++;
+      for (const seat of state.seats) state = intent(state, seat.id, "consent", seat.id !== "s3");
+    } else if (name === "answers") {
+      const sheet = phone(state).mode.view;
+      assertEqual(sheet.prompts.length, screen.batchCount);
+      assertEqual(sheet.sheet, Array(screen.batchCount).fill(""));
+      assert(!sheet.submitted && sheet.consent);
+      assertEqual(phone(state, "s3").mode.view.prompts, []);
+      sheets.push(sheet.prompts.length);
+      for (const prompt of sheet.prompts) {
+        assert(!prompts.has(prompt));
+        prompts.add(prompt);
+      }
+      for (const seat of ["s1", "s2"]) {
+        state = intent(state, seat, "submit", { answers: sheet.prompts.map(prompt => seat + " " + prompt) });
+      }
+    } else if (name === "scores") {
+      assertEqual(id, ids[boards.length % ids.length]);
+      assertEqual(screen.number, Math.floor(boards.length / ids.length) + 1);
+      if (id === "open-book") {
+        const { spot, turns } = state.mode.data;
+        assertEqual(spot.truth, spot.subject + " " + screen.prompt);
+        assert(Math.abs((turns.s1 || 0) - (turns.s2 || 0)) <= 1);
+      }
+      boards.push(id);
+    }
+    state = send(state, tick);
+  }
+  assertEqual([state.stage, boards.length], ["final", total]);
+  assertEqual(consent, ids.includes("open-book") ? 1 : 0);
+  return sheets;
+}
+
+test("25 and 30 questions play to completion in each standalone game", () => {
+  for (const id of games) {
+    for (const total of [25, 30]) {
+      const batches = finishLongShow([id], total);
+      if (id === "open-book") assertEqual(batches, Array(5).fill(total / 5));
+    }
+  }
+});
+
+test("fixed totals rotate in lineup order including the partial last turn, with balanced Open Book sheets", () => {
+  for (const n of [2, 3, 4, 5]) {
+    const ids = games.slice(-n);
+    for (const total of [25, 30]) {
+      const batches = finishLongShow(ids, total);
+      assertEqual(batches.reduce((a, b) => a + b), Math.floor(total / n));
+      assert(Math.max(...batches) <= 6);
+      if (n === 5) assertEqual(batches, total === 25 ? [3, 2] : [3, 3]);
+    }
+  }
+});
+
+test("partial Mix schedules round-trip without allowing extra turns or conflicting lengths", () => {
+  const event = longShow(["rapid-fire", "music-year", "bluff"], 25);
+  for (const mixTotal of [null, 20, "25", 26, 31]) assertEqual(send(lobby(), { ...event, mixTotal }).stage, "lobby");
+  assertEqual(send(lobby(), { ...event, cycles: 2 }).stage, "lobby");
+  const state = send(until(send(lobby(), event), "scores"), tick);
+  const saved = saveState(state);
+  const restored = loadState(saved, modes);
+  assertEqual([restored.show.mixTotal, restored.show.round, restored.show.pending.length], [25, 2, 23]);
+  const damaged = JSON.parse(saved);
+  damaged.show.pending.push(1);
+  assertEqual(loadState(JSON.stringify(damaged), modes), null);
+});
+
+test("later Open Book sheets forget past replies, discard drafts and withdraw only the current answer", () => {
+  let state = until(send(lobby(), longShow(["open-book"], 25)), "consent");
+  for (const seat of state.seats) state = intent(state, seat.id, "consent", true);
+  state = send(state, tick);
+  const firstPhase = state.phase.id;
+  state = intent(state, "s1", "submit", { answers: ["Oranges", null, null, null, null] });
+  state = send(until(state, "scores"), tick);
+  assertEqual([state.phase.name, state.mode.data.batchStart], ["answers", 5]);
+  assert(!JSON.stringify(state.mode.data).includes("Oranges"));
+  const stale = { type: "intent", phaseId: firstPhase, seatId: "s2", kind: "draft", value: { index: 0, text: "Past" } };
+  assertEqual(send(state, stale), state);
+  state = intent(state, "s1", "submit", { answers: ["River", "Ocean", null, null, null] });
+  state = intent(state, "s2", "draft", { index: 0, text: "Secret" });
+  state = send(state, tick);
+  assert(!JSON.stringify(state.mode.data).includes("Secret"));
+  assertEqual(state.mode.data.spot.truth, "River");
+  state = intent(state, "s1", "withdraw", null);
+  assert(!JSON.stringify(state.mode.data).includes("River"));
+  state = send(state, tick);
+  assertEqual(state.mode.data.spot.truth, "Ocean");
 });

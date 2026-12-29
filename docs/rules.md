@@ -54,7 +54,7 @@ Each question goes through these phases. A mode can add phases of its own.
 - A phase waits at most 30 seconds for a clip.
 - Once all eligible connected players confirm a pick, a longer countdown drops to three
   seconds. A shorter countdown keeps its remaining time. Editing never restarts the timer.
-- The phone hides each submitted pick after one second. **Change answer** opens the options
+- One tap saves a vote in every game. The phone hides each submitted pick after one second. **Change answer** opens the options
   without highlighting the previous choice. The last distinct confirmed pick counts. A change
   also updates the time used for speed points and tie breaks.
 - At zero the phone closes voting and text entry. The host waits one second for deliveries
@@ -86,7 +86,7 @@ Each question goes through these phases. A mode can add phases of its own.
 ### Points
 
 - The number of questions and votes determines the scoring opportunity. For example,
-  Music with Both awards up to 2,000 per track and up to 40,000 over 20 tracks.
+  Music with Both awards up to 2,000 per track and up to 60,000 over 30 tracks.
   Bonus points for fooling other players depend on the share of eligible people fooled.
 - **Speed points:** in modes with a speed bonus, a correct answer gets
   `base x (0.5 + 0.5 x time left / total time)`, rounded to the nearest 10.
@@ -99,8 +99,9 @@ Each question goes through these phases. A mode can add phases of its own.
 
 - The host or lead sets up **One game** or **Mix games**. One game offers its normal lengths.
 - A Mix rotates through two to five distinct games in tap order, one question per turn.
-  Repeat the lineup one to four times. Music with Both counts as one turn with two votes.
-  Each game keeps its progress while the others play. Open Book collects replies once.
+  Repeat the lineup one to four times or play 25 or 30 turns total. A fixed total stops
+  partway through the last rotation if needed. Music with Both counts as one turn with
+  two votes. Each game keeps its progress while the others play.
 - Mix scoreboards last four seconds and announce the next playable game. All players carry
   their scores through the show, including negative balances after Double Down.
 - **Skip game** removes all remaining turns of that game. If a game lacks players when
@@ -123,7 +124,7 @@ Multiple choice, speed, and a bonus wheel. Pack: `trivia`.
 - Difficulty is Mixed, Easy, Medium or Hard. Each level respects the room rating.
   Mixed usually cycles through Easy, Medium and Hard. A single Rapid Fire turn
   in a Mix can draw any level. Unheard questions take priority at every level.
-- Length: 10 questions (short: 6). Timer: 12 seconds. Four options. The screen shows the options
+- Choose 6, 10, 25 or 30 questions. Timer: 12 seconds. Four options. The screen shows the options
   when the `input` phase starts. The `reveal` phase is at least 3 seconds.
 - A correct answer gets speed points with a base of 1,000 (so 500 to 1,000). A wrong answer or no
   answer gets 0.
@@ -151,15 +152,13 @@ Multiple choice, speed, and a bonus wheel. Pack: `trivia`.
 Write a lie, then find the truth. In All ages, the title is **Hogwash**.
 Pack: `bluff`. Minimum 3 players.
 
-- Length: 4 prompts (short: 2).
+- Choose 2, 4, 25 or 30 prompts.
 - **Write** (40 seconds): each player writes a lie that fills the blank. Sending a final
   answer locks it. At the deadline the last nonempty draft on each phone also counts.
 - **Pick** (25 seconds) starts as soon as writing ends. The screen and the phones show the truth, the lies of the players and house
-  lies, in random order. Each player picks the answer that they think is true. With the pick, a
-  player can select **Double down**. A locked vote can be replaced by locking another
-  vote before zero. Until then the old vote stands. With no locked vote, the last
-  selection the host received counts as a standard pick. Only an explicit lock can
-  activate Double down.
+  lies, in random order. Tap an answer to vote. Select **Double down** before tapping to wager
+  on that pick. **Change answer** opens a fresh ballot with Double down off. The previous
+  vote and wager stand until the player taps again.
 - Hard draws from the prompts with the most surprising answers. Medium uses more approachable
   prompts. Both include the truth and every distinct player lie. The game adds house lies
   only to reach six choices. Players never see their own lie on their phone.
@@ -192,8 +191,8 @@ Pack: `bluff`. Minimum 3 players.
 
 ### Fine Line
 
-- Two or more players take turns drawing from the `draw` pack. A game has four or
-  eight drawings. Only the artist sees the target on their phone.
+- Two or more players take turns drawing from the `draw` pack. A game has 4, 8,
+  25 or 30 drawings. Only the artist sees the target on their phone.
 - Draw for up to 45 seconds without letters or numbers. The drawing appears on the
   big screen. Other players pick one of six similar words on their phones.
 - A correct pick earns up to 1,250 points with the speed rule. The artist earns the
@@ -201,8 +200,14 @@ Pack: `bluff`. Minimum 3 players.
 
 ### Open Book
 
-- Collect private replies to four or six prompts from the `personal` pack. Each player
+- Collect private replies to 4, 6, 25 or 30 prompts from the `personal` pack. Each player
   can participate, pass on a question or just guess. Only submitted answers may appear.
+- Ask for consent once. Standalone games with 4 or 6 prompts and Mix games with up
+  to 4 Open Book turns collect one sheet. Otherwise divide the prompts as evenly as
+  possible across at least two sheets with at most six prompts each. Collect the next
+  sheet when the next Open Book turn needs it. A five-game Mix with 30 turns collects
+  three replies at first and three later. Each sheet allows 30 seconds plus 20 times
+  the square root of its prompt count in seconds, rounded to the nearest second.
 - Spotlight one participant and a prompt. Blend (3+) uses other replies and house
   answers. Room only (5+) draws from participants. Written (4+) gives the other
   participating players 40 seconds to invent fakes. If nobody else has opted in
@@ -333,7 +338,7 @@ One player does not get the prompt. Pack: `oddone`. Minimum 3 players.
 
 ### Music
 
-Choose 5, 10, 15 or 20 tracks, up to the number available. Each pick has four choices.
+Choose 5, 10, 15, 20, 25 or 30 tracks, up to the number available. Each pick has four choices.
 Title asks for the song. Year asks for the decade or the exact year. Both asks for
 the title and then the date. The built-in mixes use artist clues. Blind listening uses host audio and conceals the credits until reveal.
 
@@ -343,7 +348,9 @@ the title and then the date. The built-in mixes use artist clues. Blind listenin
   Videos with titles can use either or both picks. The visible TV player may show the title
   or date. Place the DJ window on another screen to keep those details off the TV.
 - For video, wait up to 45 seconds for the selected clip to start. Allow 2.5 seconds to
-  listen before offering choices. Play through both picks and stop at the reveal.
+  listen before offering choices. Keep the song playing through both picks, the
+  reveal and the scoreboard. Fade out over the final 1.5 seconds of scores. A skip
+  stops playback immediately.
   If the player cannot open, pause and let the host retry the same track. If one video
   fails before voting, try a spare without using up a question. Without a spare,
   a Year game can show a title clue on the TV. Skip a track that requires audio.
@@ -365,11 +372,11 @@ Watch a clip, then answer. Pack: `music`. The host must turn YouTube on.
 
 | Mode | Minimum players | Full length | Short length | Pack |
 |---|---|---|---|---|
-| Rapid Fire | 2 | 10 questions | 6 | `trivia` |
-| Bulls**t | 3 | 4 prompts | 2 | `bluff` |
-| Music | 2 | 10, 15 or 20 tracks | 5 | `music-year` |
-| Fine Line | 2 | 8 drawings | 4 | `draw` |
-| Open Book | 3 | 6 prompts | 4 | `personal` |
+| Rapid Fire | 2 | 10, 25 or 30 questions | 6 | `trivia` |
+| Bulls**t | 3 | 4, 25 or 30 prompts | 2 | `bluff` |
+| Music | 2 | 10, 15, 20, 25 or 30 tracks | 5 | `music-year` |
+| Fine Line | 2 | 8, 25 or 30 drawings | 4 | `draw` |
+| Open Book | 3 | 6, 25 or 30 prompts | 4 | `personal` |
 | Time Stamp | 2 | 8 events | 5 | `years` |
 | The Grid | 2 | 12 tiles and Last Stand | 9 tiles and Last Stand | `trivia` |
 | The Climb | 2 | 7 rungs | 5 | `puzzles` |

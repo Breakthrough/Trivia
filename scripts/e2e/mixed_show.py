@@ -203,7 +203,6 @@ class MixedParty(Party):
         assert not self.lead.locator(".ob-option").count()
         for page in self.phones[1:]:
             page.locator(".ob-option").filter(has_text=REPLIES[cycle]).click()
-            page.click("#ob-lock")
         self.phase("reveal", True)
         answer = self.host.inner_text('.ob-choice[data-truth="true"] .ob-choice-text')
         assert answer.casefold() == REPLIES[cycle]

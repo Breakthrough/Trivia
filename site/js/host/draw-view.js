@@ -158,7 +158,7 @@ function hint(game) {
     if (!view.open) return "Guessing opens with the first line.";
     const waiting = game.seats.filter((seat) => seat.id !== view.artistId && seat.connected).length;
     const total = Math.max(waiting, view.answered.length);
-    return "Tap the word on your phone. One guess only. " + view.answered.length + " of " + total + " in.";
+    return "Tap a word. You can change it until zero. " + view.answered.length + " of " + total + " in.";
   }
   if (!view.asked) return "Nobody guessed this round.";
   if (!view.right) return "Nobody found the word.";

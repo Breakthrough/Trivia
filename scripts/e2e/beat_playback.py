@@ -112,25 +112,33 @@ PLAY = r"""async tracks => {
   check(tracks.includes(first) && tracks.includes(second), "Unrecognized shuffle choice");
   const fades = [];
   for (const [number, key] of [[1, "a"], [2, "b"]]) {
-    const before = number === 1 ? "intro" : "scores";
-    show(before, 1, 800);
-    const start = performance.now();
-    await until("fade down", () => !theme.paused && theme.volume < .075 && theme.volume > .005);
-    await until("music stopped before the clip", () => theme.paused && theme.volume === 0, 800);
-    const elapsed = performance.now() - start;
-    check(elapsed < 800, "Fade exceeded the lead time");
-    fades.push(Math.round(elapsed));
+    if (number === 1) {
+      show("intro", 1, 800);
+      const start = performance.now();
+      await until("fade down", () => !theme.paused && theme.volume < .075 && theme.volume > .005);
+      await until("music stopped before the clip", () => theme.paused && theme.volume === 0, 800);
+      fades.push(Math.round(performance.now() - start));
+    }
     const position = theme.currentTime;
     show("reading", number, 4000, key);
     await until("silent question file " + key, () => clip()?.paused === false && clip().currentTime > .12);
     check(theme.paused && Math.abs(theme.currentTime - position) < .03, "Background kept playing under clip");
+    const src = clip().currentSrc;
+    let time = clip().currentTime;
     show("reveal", number, 4000, key);
-    await until("fade up", () => !theme.paused && theme.volume > .005 && theme.volume < .075);
-    await until("restored backing track", full);
-    check(clip().paused && name() === second, "Reveal did not restore the same music");
+    await until("continued playback on reveal", () => clip().currentTime > time + .1);
+    time = clip().currentTime;
     show("scores", number);
-    await until("scoreboard music", full);
+    await until("continued playback on scores", () => clip().currentTime > time + .1);
+    check(theme.paused && name() === second && clip().currentSrc === src, "Song changed before the end");
+    const start = performance.now();
+    show("scores", number, 1500);
+    await until("clip fade", () => clip().volume > .01 && clip().volume < .06);
+    await until("end of clip fade", () => clip().volume === 0, 1750);
+    fades.push(Math.round(performance.now() - start));
   }
+  finish();
+  check(clip().paused, "Final track still playing");
   sound.close();
   await context.close();
   return {durations, first, second, fades};

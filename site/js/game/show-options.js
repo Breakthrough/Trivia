@@ -3,6 +3,14 @@
 export const games = ["rapid-fire", "bluff", "music-year", "draw", "open-book"];
 export const defaultLineup = "rapid-fire,music-year";
 export const cycles = [1, 2, 3, 4];
+export const mixTotals = [25, 30];
+export const longLengths = mixTotals.map(String);
+export const trackCounts = [5, 10, 15, 20, ...mixTotals];
+
+// A partial rotation gives one extra turn to the first games in lineup order.
+export function turnsByGame(ids, cycles, total) {
+  return Object.fromEntries(ids.map((id, i) => [id, total ? Math.ceil((total - i) / ids.length) : cycles]));
+}
 
 export function validLineup(value) {
   if (typeof value !== "string" || value.length > 48) return false;

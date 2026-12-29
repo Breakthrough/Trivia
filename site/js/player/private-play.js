@@ -54,12 +54,9 @@ function Entry({ game, send, away, screen: Screen, kind, confirmed, receipt }) {
     submission.draft = { value: view.draft, sent: view.draft };
   }
   const draft = submission.draft;
-  // A tentative tap stays editable. It only counts as a final vote at zero.
-  const [held, setHeld] = useState(submission.held || "");
-  const holding = vote && !submission.picked && (submission.pending?.("hold") || (held && held !== view.selection));
   // When a player changes back to an earlier pick, its old view can match
   // the new value while the host is still waiting for the change.
-  const sending = pending || holding || (submission.picked && (!confirmed || (submission.sent && !matches(kind, submission.value, view))));
+  const sending = pending || (submission.picked && (!confirmed || (submission.sent && !matches(kind, submission.value, view))));
   const [preview, setPreview] = useState(null);
   const [editing, setEditing] = useState(false);
   const left = useClock(phase, game.paused);
@@ -105,17 +102,18 @@ function Entry({ game, send, away, screen: Screen, kind, confirmed, receipt }) {
   // an older echo while the last edit (including a clear) is still on its way.
   const autoDraft = closed && draft && !submission.picked;
   const saving = autoDraft && (draft.value !== view.draft || submission.pending?.("draft"));
-  const picked = submission.picked || (closed && vote && Boolean(view.selection)) || (autoDraft && Boolean(view.draft));
+  const picked = submission.picked || (autoDraft && Boolean(view.draft));
   if (closed || (picked && !revising && (!showing || vote))) {
     const option = showing && vote ? view.options.find(item => item.id === preview.value.id) : null;
     return html`
       <section class="centered answer-saved">
         <h1 role="status">${sending || saving ? "Sending..." : picked ? "Answer saved" : "Time's up"}</h1>
         ${option ? html`<bdi>${option.text}</bdi>` : null}
+        ${option && preview.value.double ? html`<p>Double down</p>` : null}
         <${TimerBar} phase=${now} paused=${false} />
         ${picked && change ? html`
           <button type="button" id="change-answer" class="btn btn-primary action"
-            onClick=${() => { if (!over()) { setPreview(null); setHeld(""); setEditing(true); } }}>Change answer</button>`
+            onClick=${() => { if (!over()) { setPreview(null); setEditing(true); } }}>Change answer</button>`
           : html`<p class="muted">${closed ? "Watch the big screen." : "Wait for the other players."}</p>`}
       </section>`;
   }
@@ -123,15 +121,6 @@ function Entry({ game, send, away, screen: Screen, kind, confirmed, receipt }) {
   function submit(action, value) {
     if (away || closed || over()) return false;
     if (action === "draft" && submission.picked) return false;
-    // When revising a vote, keep the original saved until its replacement is final.
-    if (vote && action === "hold") {
-      if (!revising) {
-        if (submission.picked || !send(action, value)) return false;
-        submission.held = value.id;
-      }
-      setHeld(value.id);
-      return true;
-    }
     if (action !== kind) return send(action, value);
     if (submission.picked && !editable) return false;
     if (!send(action, value)) return false;
@@ -145,8 +134,7 @@ function Entry({ game, send, away, screen: Screen, kind, confirmed, receipt }) {
 
   // Never preselect the old choice when opening Change answer. A stale response
   // to an earlier submission must not replace the new one-second preview.
-  const fields = revising ? { answer: null, pick: null, selection: held, locked: false, revising: true }
-    : vote ? { selection: held || view.selection, holding }
+  const fields = revising ? { answer: null, pick: null, selection: "", locked: false }
     : showing && kind === "answer" ? { answer: preview.value, sending } : {};
   const current = { ...game, phase: now, mode: { ...mode, view: { ...view, ...fields } } };
   return html`<${Screen} game=${current} send=${submit} away=${away} draft=${draft} />`;
